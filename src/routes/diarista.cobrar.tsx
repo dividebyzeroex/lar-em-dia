@@ -10,7 +10,7 @@ import { useTitle } from "@/lib/useTitle";
 export const Route = createFileRoute("/diarista/cobrar")({ component: Cobrar });
 
 function Cobrar() {
-  useTitle("Cobrar pelo Pix · Lar em Dia");
+  useTitle("Cobrar pelo Pix · Lustrei");
   const { state, markPaid } = useDemo();
   const navigate = useNavigate();
   const ana = state.jobs.find((job) => job.id === "ana-hoje");

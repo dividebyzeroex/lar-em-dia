@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/diarista/naovou")({ component: NaoVou });
 
 function NaoVou() {
-  useTitle("Avisar uma falta · Lar em Dia");
+  useTitle("Avisar uma falta · Lustrei");
   const { state, notifyAbsence } = useDemo();
   const [selected, setSelected] = useState("Joana Lima");
   const paulo = state.jobs.find((job) => job.id === "paulo-amanha");

@@ -10,7 +10,7 @@ const colorGroups = [
   {
     name: "Marca",
     colors: [
-      { name: "Turquesa Lar", hex: "#0B7F78", on: "#FFFFFF", contrast: "4,9:1 com branco", use: "Marca, botão principal, cabeçalhos, links." },
+      { name: "Turquesa Lustrei", hex: "#0B7F78", on: "#FFFFFF", contrast: "4,9:1 com branco", use: "Marca, botão principal, cabeçalhos, links." },
       { name: "Turquesa Clara", hex: "#3CC8B4", on: "#10302D", contrast: "6,8:1 com Noite", use: "Ilustração, folhas, anel de verificada. Não para texto." },
       { name: "Noite", hex: "#10302D", on: "#FFFFFF", contrast: "13,3:1 com Espuma", use: "Todo o texto, fundos de seção escuros." },
       { name: "Espuma", hex: "#EFFAF7", on: "#10302D", contrast: "fundo", use: "Fundo das telas. Branco só dentro dos cartões." },
@@ -52,7 +52,7 @@ const icons = [
 ];
 
 function Guia() {
-  useTitle("Guia da marca · Lar em Dia");
+  useTitle("Guia da marca · Lustrei");
   return (
     <main className="min-h-screen bg-background">
       <header className="bg-linear-to-br from-primary to-brand-bright px-5 py-10 text-primary-foreground">
@@ -61,7 +61,7 @@ function Guia() {
           <SampleBadge dark />
         </div>
         <div className="mx-auto mt-8 max-w-6xl">
-          <p className="text-[17px] font-extrabold text-sol">Nome provisório · Versão 1 · dezembro de 2026</p>
+          <p className="text-[17px] font-extrabold text-sol">Versão 1 · dezembro de 2026</p>
           <h1 className="font-display text-[44px] font-extrabold">Guia da marca</h1>
           <p className="mt-3 max-w-2xl text-[20px] text-brand-soft">
             A ferramenta da diarista, com a cara de casa limpa: cores de água e sol, letras redondas, ícones grandes e frases de colega.

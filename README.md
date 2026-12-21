@@ -1,4 +1,4 @@
-# Lar em Dia (nome provisório)
+# Lustrei
 
 Protótipo de teste do app para diaristas: agenda, clientes, cobrança por Pix e link para o cliente marcar faxina em 4 toques.
 Todos os dados são de exemplo. Nenhum pagamento real acontece.

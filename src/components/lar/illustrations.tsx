@@ -2,7 +2,7 @@ import { cn } from "@/lib/utils";
 
 export function BrandMark({ className }: { className?: string }) {
   return (
-    <svg className={cn("size-12", className)} viewBox="0 0 64 64" role="img" aria-label="Símbolo Lar em Dia">
+    <svg className={cn("size-12", className)} viewBox="0 0 64 64" role="img" aria-label="Símbolo Lustrei">
       <circle cx="32" cy="32" r="32" fill="var(--card)" />
       <path d="M14 33 32 17l18 16v15a3 3 0 0 1-3 3H17a3 3 0 0 1-3-3z" fill="var(--turquesa)" />
       <path d="M26 51V39h12v12" fill="var(--turquesa-clara)" />

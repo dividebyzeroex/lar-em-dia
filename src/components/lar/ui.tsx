@@ -69,7 +69,7 @@ export function SampleBadge({ dark = false }: { dark?: boolean }) {
 export function BrandName({ compact = false }: { compact?: boolean }) {
   return (
     <span className={cn("font-display font-extrabold tracking-tight", compact ? "text-[22px]" : "text-[32px]")}>
-      Lar em Dia
+      Lustrei
     </span>
   );
 }

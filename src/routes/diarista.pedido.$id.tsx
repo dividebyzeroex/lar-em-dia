@@ -8,7 +8,7 @@ import { useTitle } from "@/lib/useTitle";
 export const Route = createFileRoute("/diarista/pedido/$id")({ component: PedidoNovo });
 
 function PedidoNovo() {
-  useTitle("Pedido novo · Lar em Dia");
+  useTitle("Pedido novo · Lustrei");
   const { id } = Route.useParams();
   const { state, acceptRequest, rejectRequest } = useDemo();
   const navigate = useNavigate();

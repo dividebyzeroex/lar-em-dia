@@ -18,7 +18,7 @@ const tabs = [
 ] as const;
 
 function DiaristaLayout() {
-  useTitle("Lar em Dia · app da diarista");
+  useTitle("Lustrei · app da diarista");
   const location = useLocation();
   const { state, mergeRemoteRequests } = useDemo();
   const slug = state.profile.slug;
@@ -43,9 +43,9 @@ function DiaristaLayout() {
     <div className="min-h-screen bg-night sm:p-5">
       <div className="relative mx-auto flex min-h-screen w-full max-w-[430px] flex-col overflow-hidden bg-foam shadow-float sm:min-h-[900px] sm:rounded-[32px]">
         <header className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-2 px-4 pt-4">
-          <Link to="/" className="pointer-events-auto flex min-h-12 items-center gap-2 rounded-full bg-card/90 px-2 pr-3 text-primary shadow-sm" aria-label="Voltar para o início do Lar em Dia">
+          <Link to="/" className="pointer-events-auto flex min-h-12 items-center gap-2 rounded-full bg-card/90 px-2 pr-3 text-primary shadow-sm" aria-label="Voltar para o início do Lustrei">
             <BrandMark className="size-9" />
-            <span className="font-display text-[19px] font-extrabold">Lar em Dia</span>
+            <span className="font-display text-[19px] font-extrabold">Lustrei</span>
           </Link>
           <div className="pointer-events-auto">
             <SpeechButton />

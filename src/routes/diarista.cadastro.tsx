@@ -11,7 +11,7 @@ export const Route = createFileRoute("/diarista/cadastro")({ component: Cadastro
 const neighborhoodOptions = ["Jardim", "Vila Nova", "Centro", "Santa Rosa"];
 
 function Cadastro() {
-  useTitle("Boas-vindas · Lar em Dia");
+  useTitle("Boas-vindas · Lustrei");
   const { state, updateProfile } = useDemo();
   const navigate = useNavigate();
   const [step, setStep] = useState(1);
@@ -39,7 +39,7 @@ function Cadastro() {
       phone,
       neighborhoods,
       dailyRate: price >= 60 ? price : 180,
-      pixKey: pixKey.trim() || "maria.exemplo@lardemdia.test",
+      pixKey: pixKey.trim() || "maria.exemplo@lustrei.test",
     });
     navigate({ to: "/diarista" });
   };
@@ -48,7 +48,7 @@ function Cadastro() {
     <div className="pb-8">
       <section className="relative overflow-hidden bg-linear-to-br from-primary to-brand-bright px-5 pb-6 pt-28 text-primary-foreground">
         <p className="text-[17px] font-bold text-brand-soft">Passo {step} de 2</p>
-        <h1 className="mt-2 max-w-[290px] font-display text-[34px] font-extrabold leading-tight">Boas-vindas ao Lar em Dia</h1>
+        <h1 className="mt-2 max-w-[290px] font-display text-[34px] font-extrabold leading-tight">Boas-vindas ao Lustrei</h1>
         <p className="mt-2 max-w-[280px] text-[18px] text-brand-soft">Seus clientes, sua agenda e seu Pix num lugar só.</p>
         <div className="mt-5 flex gap-2" aria-label={`Passo ${step} de 2`}>
           <span className="h-2 w-16 rounded-full bg-sol" />

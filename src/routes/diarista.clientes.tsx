@@ -14,7 +14,7 @@ const baseClients = [
 ];
 
 function Clientes() {
-  useTitle("Meus clientes · Lar em Dia");
+  useTitle("Meus clientes · Lustrei");
   const { state } = useDemo();
   const extraClients = state.requests
     .filter((request) => !baseClients.some((client) => client.name === request.name))

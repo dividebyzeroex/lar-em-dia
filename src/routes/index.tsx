@@ -7,7 +7,7 @@ import { useTitle } from "@/lib/useTitle";
 export const Route = createFileRoute("/")({ component: Landing });
 
 function Landing() {
-  useTitle("Lar em Dia · demonstração para diaristas");
+  useTitle("Lustrei · demonstração para diaristas");
   return (
     <main className="min-h-screen bg-background">
       <section className="bg-linear-to-br from-primary to-brand-bright px-5 pb-16 pt-8 text-primary-foreground sm:px-10">
@@ -27,7 +27,7 @@ function Landing() {
               </p>
               <h1 className="font-display text-[42px] font-extrabold leading-[1.05] sm:text-[58px]">Seu trabalho, no seu ritmo.</h1>
               <p className="mt-5 max-w-xl text-[20px] leading-8 text-brand-soft">
-                Clientes, agenda e Pix num lugar só. Veja como o Lar em Dia ajuda a diarista e o cliente.
+                Clientes, agenda e Pix num lugar só. Veja como o Lustrei ajuda a diarista e o cliente.
               </p>
               <p className="mt-4 text-[17px] font-bold text-brand-soft">Sem cadastro. Sem pagamento real.</p>
             </div>

@@ -34,7 +34,7 @@ const AGENDA_DAYS: DemoDay[] = Array.from({ length: 15 }, (_, index) => {
 });
 
 function Agenda() {
-  useTitle("Minha semana · Lar em Dia");
+  useTitle("Minha semana · Lustrei");
   const { state, confirmJob } = useDemo();
   const search = Route.useSearch();
   const navigate = useNavigate();

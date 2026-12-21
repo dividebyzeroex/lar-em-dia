@@ -8,7 +8,7 @@ import { useTitle } from "@/lib/useTitle";
 export const Route = createFileRoute("/diarista/")({ component: Hoje });
 
 function Hoje() {
-  useTitle("Hoje · Lar em Dia");
+  useTitle("Hoje · Lustrei");
   const { state, markArrived, confirmJob } = useDemo();
   const navigate = useNavigate();
   const ana = state.jobs.find((job) => job.id === "ana-hoje");

@@ -11,7 +11,7 @@ import { useTitle } from "@/lib/useTitle";
 export const Route = createFileRoute("/diarista/eu")({ component: Eu });
 
 function Eu() {
-  useTitle("Eu · Lar em Dia");
+  useTitle("Eu · Lustrei");
   const { state, resetDemo, setPlanPaid, updateProfile } = useDemo();
   const [showPlanPix, setShowPlanPix] = useState(false);
   const navigate = useNavigate();
@@ -87,7 +87,7 @@ function Eu() {
           )}
           {showPlanPix && !state.planPaid ? (
             <div className="flex flex-col gap-3">
-              <PixPaymentCard pixKey="lardemdia.exemplo@lardemdia.test" amount={59} name="Lar em Dia" caption="Plano do Lar em Dia. Exemplo, nada é cobrado." />
+              <PixPaymentCard pixKey="lustrei.exemplo@lustrei.test" amount={59} name="Lustrei" caption="Plano do Lustrei. Exemplo, nada é cobrado." />
               <Button variant="secondary" onClick={() => setPlanPaid(true)}>Simular plano pago</Button>
             </div>
           ) : null}

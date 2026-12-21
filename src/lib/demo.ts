@@ -1,4 +1,4 @@
-export const DEMO_STORAGE_KEY = "lar-em-dia-demo-v1";
+export const DEMO_STORAGE_KEY = "lustrei-demo-v1";
 
 export type JobStatus = "confirmada" | "esperando" | "falta" | "paga";
 export type RequestStatus = "novo" | "aceito" | "recusado";
@@ -154,7 +154,7 @@ export function createSeedState(): DemoState {
       phone: "(11) 90000-0000",
       neighborhoods: ["Jardim", "Vila Nova"],
       dailyRate: 180,
-      pixKey: "maria.exemplo@lardemdia.test",
+      pixKey: "maria.exemplo@lustrei.test",
       slug: "maria",
     },
     jobs: [
@@ -255,7 +255,7 @@ export function formatBRLShort(value: number): string {
 }
 
 export function getPublicLink(slug = "maria"): string {
-  if (typeof window === "undefined") return `https://lar-em-dia.example/${slug}`;
+  if (typeof window === "undefined") return `https://lustrei.example/${slug}`;
   return `${window.location.origin}/${slug}`;
 }
 
@@ -285,7 +285,7 @@ export function buildPixPayload(key: string, amount: number, name: string): stri
     tlv("58", "BR") +
     tlv("59", name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").slice(0, 25)) +
     tlv("60", "SAO PAULO") +
-    tlv("62", tlv("05", "LARDEMDIA")) +
+    tlv("62", tlv("05", "LUSTREI")) +
     "6304";
   return `${partial}${crc16(partial)}`;
 }

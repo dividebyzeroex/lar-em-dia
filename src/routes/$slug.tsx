@@ -30,7 +30,7 @@ function ClientPage() {
   const client = state.client;
   const profile = state.profile;
   const firstName = profile.name.split(" ")[0] ?? "Maria";
-  useTitle(`Marcar faxina com a ${firstName} · Lar em Dia`);
+  useTitle(`Marcar faxina com a ${firstName} · Lustrei`);
 
   if (slug !== profile.slug) {
     return (
@@ -91,7 +91,7 @@ function ClientPage() {
     <main className="min-h-screen bg-night sm:p-5">
       <div className="relative mx-auto flex min-h-screen w-full max-w-[430px] flex-col overflow-hidden bg-foam shadow-float sm:min-h-[900px] sm:rounded-[32px]">
         <header className="flex items-center justify-between gap-3 bg-night px-4 py-3 text-primary-foreground">
-          <Link to="/" className="flex items-center gap-2" aria-label="Início do Lar em Dia">
+          <Link to="/" className="flex items-center gap-2" aria-label="Início do Lustrei">
             <BrandMark className="size-9" />
             <BrandName compact />
           </Link>
@@ -213,7 +213,7 @@ function ClientPage() {
                 <Avatar initial={firstName.slice(0, 1)} name={profile.name} size="sm" tone="turquoise" />
                 <div>
                   <p className="text-[17px] font-extrabold">{profile.name}</p>
-                  <p className="text-[14px] text-brand-soft">pelo Lar em Dia</p>
+                  <p className="text-[14px] text-brand-soft">pelo Lustrei</p>
                 </div>
               </div>
               <div className="flex flex-1 flex-col gap-3 p-4">
@@ -321,7 +321,7 @@ function WhatsAppIntro({ firstName, onOpen }: { firstName: string; onOpen: () =>
             </div>
             <div className="p-3">
               <p className="text-[16px] font-extrabold">Marcar faxina com a {firstName}</p>
-              <p className="text-[14px] font-bold text-stone">Lar em Dia · Agenda aberta · ★ 4,9</p>
+              <p className="text-[14px] font-bold text-stone">Lustrei · Agenda aberta · ★ 4,9</p>
               <p className="mt-2 flex items-center gap-1 text-[15px] font-extrabold text-primary">
                 Tocar para abrir <ChevronRight className="size-4" aria-hidden="true" />
               </p>
