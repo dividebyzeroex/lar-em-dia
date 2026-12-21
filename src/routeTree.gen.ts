@@ -20,6 +20,7 @@ import { Route as DiaristaClientesRouteImport } from './routes/diarista.clientes
 import { Route as DiaristaCobrarRouteImport } from './routes/diarista.cobrar'
 import { Route as DiaristaEuRouteImport } from './routes/diarista.eu'
 import { Route as DiaristaNaovouRouteImport } from './routes/diarista.naovou'
+import { Route as DiaristaServicosRouteImport } from './routes/diarista.servicos'
 import { Route as DiaristaClientesNomeRouteImport } from './routes/diarista.clientes_.$nome'
 import { Route as DiaristaFaxinaIdRouteImport } from './routes/diarista.faxina.$id'
 import { Route as DiaristaPedidoIdRouteImport } from './routes/diarista.pedido.$id'
@@ -79,6 +80,11 @@ const DiaristaNaovouRoute = DiaristaNaovouRouteImport.update({
   path: '/naovou',
   getParentRoute: () => DiaristaRoute,
 } as any)
+const DiaristaServicosRoute = DiaristaServicosRouteImport.update({
+  id: '/servicos',
+  path: '/servicos',
+  getParentRoute: () => DiaristaRoute,
+} as any)
 const DiaristaClientesNomeRoute = DiaristaClientesNomeRouteImport.update({
   id: '/clientes_/$nome',
   path: '/clientes/$nome',
@@ -106,6 +112,7 @@ export interface FileRoutesByFullPath {
   '/diarista/cobrar': typeof DiaristaCobrarRoute
   '/diarista/eu': typeof DiaristaEuRoute
   '/diarista/naovou': typeof DiaristaNaovouRoute
+  '/diarista/servicos': typeof DiaristaServicosRoute
   '/diarista/': typeof DiaristaIndexRoute
   '/diarista/clientes/$nome': typeof DiaristaClientesNomeRoute
   '/diarista/faxina/$id': typeof DiaristaFaxinaIdRoute
@@ -121,6 +128,7 @@ export interface FileRoutesByTo {
   '/diarista/cobrar': typeof DiaristaCobrarRoute
   '/diarista/eu': typeof DiaristaEuRoute
   '/diarista/naovou': typeof DiaristaNaovouRoute
+  '/diarista/servicos': typeof DiaristaServicosRoute
   '/diarista': typeof DiaristaIndexRoute
   '/diarista/clientes/$nome': typeof DiaristaClientesNomeRoute
   '/diarista/faxina/$id': typeof DiaristaFaxinaIdRoute
@@ -138,6 +146,7 @@ export interface FileRoutesById {
   '/diarista/cobrar': typeof DiaristaCobrarRoute
   '/diarista/eu': typeof DiaristaEuRoute
   '/diarista/naovou': typeof DiaristaNaovouRoute
+  '/diarista/servicos': typeof DiaristaServicosRoute
   '/diarista/': typeof DiaristaIndexRoute
   '/diarista/clientes_/$nome': typeof DiaristaClientesNomeRoute
   '/diarista/faxina/$id': typeof DiaristaFaxinaIdRoute
@@ -156,6 +165,7 @@ export interface FileRouteTypes {
     | '/diarista/cobrar'
     | '/diarista/eu'
     | '/diarista/naovou'
+    | '/diarista/servicos'
     | '/diarista/'
     | '/diarista/clientes/$nome'
     | '/diarista/faxina/$id'
@@ -171,6 +181,7 @@ export interface FileRouteTypes {
     | '/diarista/cobrar'
     | '/diarista/eu'
     | '/diarista/naovou'
+    | '/diarista/servicos'
     | '/diarista'
     | '/diarista/clientes/$nome'
     | '/diarista/faxina/$id'
@@ -187,6 +198,7 @@ export interface FileRouteTypes {
     | '/diarista/cobrar'
     | '/diarista/eu'
     | '/diarista/naovou'
+    | '/diarista/servicos'
     | '/diarista/'
     | '/diarista/clientes_/$nome'
     | '/diarista/faxina/$id'
@@ -279,6 +291,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DiaristaNaovouRouteImport
       parentRoute: typeof DiaristaRoute
     }
+    '/diarista/servicos': {
+      id: '/diarista/servicos'
+      path: '/servicos'
+      fullPath: '/diarista/servicos'
+      preLoaderRoute: typeof DiaristaServicosRouteImport
+      parentRoute: typeof DiaristaRoute
+    }
     '/diarista/clientes_/$nome': {
       id: '/diarista/clientes_/$nome'
       path: '/clientes/$nome'
@@ -310,6 +329,7 @@ interface DiaristaRouteChildren {
   DiaristaCobrarRoute: typeof DiaristaCobrarRoute
   DiaristaEuRoute: typeof DiaristaEuRoute
   DiaristaNaovouRoute: typeof DiaristaNaovouRoute
+  DiaristaServicosRoute: typeof DiaristaServicosRoute
   DiaristaIndexRoute: typeof DiaristaIndexRoute
   DiaristaClientesNomeRoute: typeof DiaristaClientesNomeRoute
   DiaristaFaxinaIdRoute: typeof DiaristaFaxinaIdRoute
@@ -323,6 +343,7 @@ const DiaristaRouteChildren: DiaristaRouteChildren = {
   DiaristaCobrarRoute: DiaristaCobrarRoute,
   DiaristaEuRoute: DiaristaEuRoute,
   DiaristaNaovouRoute: DiaristaNaovouRoute,
+  DiaristaServicosRoute: DiaristaServicosRoute,
   DiaristaIndexRoute: DiaristaIndexRoute,
   DiaristaClientesNomeRoute: DiaristaClientesNomeRoute,
   DiaristaFaxinaIdRoute: DiaristaFaxinaIdRoute,

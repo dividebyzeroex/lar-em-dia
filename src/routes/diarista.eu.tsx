@@ -1,10 +1,11 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { MessageCircle, RotateCcw, Send, ShieldCheck } from "lucide-react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { ChevronRight, MessageCircle, RotateCcw, Send, ShieldCheck, Tags } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { PixPaymentCard } from "@/components/lar/PixCode";
 import { Avatar, Badge, Button, CopyButton, Stars } from "@/components/lar/ui";
-import { getPublicLink, REVIEWS } from "@/lib/demo";
+import { ServiceIcon } from "@/components/lar/ServiceIcon";
+import { formatBRLShort, getPublicLink, REVIEWS } from "@/lib/demo";
 import { useDemo } from "@/lib/demo-store";
 import { useTitle } from "@/lib/useTitle";
 
@@ -51,6 +52,30 @@ function Eu() {
           <Button icon={<MessageCircle className="size-5" aria-hidden="true" />} onClick={() => window.open(`https://wa.me/?text=${encodeURIComponent(shareMessage)}`, "_blank", "noopener,noreferrer")}>
             Mandar meu link no WhatsApp
           </Button>
+        </section>
+
+        <section className="card-lar flex flex-col gap-3 p-5" aria-labelledby="servicos-title">
+          <div className="flex items-center gap-2">
+            <Tags className="size-6 text-primary" aria-hidden="true" />
+            <h2 id="servicos-title" className="font-display text-[26px] font-bold">Meus serviços</h2>
+          </div>
+          <ul className="flex flex-col gap-2">
+            {state.profile.services
+              .filter((service) => service.enabled)
+              .map((service) => (
+                <li key={service.id} className="flex items-center gap-3">
+                  <ServiceIcon icon={service.icon} className="size-10" />
+                  <span className="min-w-0 flex-1 text-[18px] font-extrabold">{service.name}</span>
+                  <span className="font-display text-[22px] font-extrabold text-primary">{formatBRLShort(service.price)}</span>
+                </li>
+              ))}
+          </ul>
+          <Link
+            to="/diarista/servicos"
+            className="flex min-h-14 items-center justify-center gap-2 rounded-[18px] bg-primary px-5 text-[18px] font-extrabold text-primary-foreground shadow-[0_4px_0_var(--turquesa-escura)] transition active:translate-y-[2px] active:scale-[0.97] active:shadow-none"
+          >
+            Mudar serviços e preços <ChevronRight className="size-5" aria-hidden="true" />
+          </Link>
         </section>
 
         <section className="card-lar flex flex-col gap-4 p-5" aria-labelledby="avaliacoes-title">

@@ -4,7 +4,8 @@ import { useState, type ReactNode } from "react";
 import { BrandMark, ClientHomeIllustration, JobDoneIllustration, SentIllustration } from "@/components/lar/illustrations";
 import { PixPaymentCard } from "@/components/lar/PixCode";
 import { Avatar, Badge, BrandName, Button, Field, inputClass, SampleBadge, Sheet, Stars } from "@/components/lar/ui";
-import { CLIENT_DAYS, CLIENT_TIMES, FREQUENCIES, HOUSE_SIZES, formatBRLShort, type BookingRequest, type ClientStep } from "@/lib/demo";
+import { CLIENT_DAYS, CLIENT_TIMES, FREQUENCIES, HOUSE_SIZES, enabledServices, formatBRLShort, lowestPrice, type BookingRequest, type ClientStep } from "@/lib/demo";
+import { ServiceIcon } from "@/components/lar/ServiceIcon";
 import { useDemo } from "@/lib/demo-store";
 import { sendRemoteRequest } from "@/lib/remote";
 import { runTransition, type NavDirection } from "@/lib/transitions";
@@ -23,6 +24,12 @@ function directionFor(from: ClientStep, to: ClientStep): NavDirection {
   return STEP_ORDER.indexOf(to) < STEP_ORDER.indexOf(from) ? "back" : "forward";
 }
 const WEEKDAY_NAMES = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
+
+function addHours(time: string, hours: number): string {
+  const [h, m] = time.split(":").map(Number);
+  const total = (h ?? 8) + hours;
+  return `${Math.min(total, 23)}:${String(m ?? 0).padStart(2, "0")}`;
+}
 
 function nextWeek(dayKey: string) {
   const [y, m, d] = dayKey.split("-").map(Number);
@@ -72,6 +79,9 @@ function ClientPage() {
   const freeAfter = CLIENT_DAYS.filter((day) => isFree(day) && day.key > client.dayKey).slice(0, 3);
 
   const size = HOUSE_SIZES.find((item) => item.label === client.size) ?? HOUSE_SIZES[1]!;
+  const services = enabledServices(profile);
+  const service = services.find((item) => item.id === client.serviceId) ?? services.find((item) => item.id === "padrao") ?? services[0]!;
+  const endTime = client.time ? addHours(client.time, service.hours) : client.endTime;
 
   const buildRequest = (dayKey: string, dayLabel: string): BookingRequest => ({
     id: `pedido-${Date.now().toString(36)}`,
@@ -80,12 +90,13 @@ function ClientPage() {
     dayKey,
     dayLabel,
     time: client.time,
-    endTime: client.endTime,
+    endTime,
     neighborhood: profile.neighborhoods[0] ?? "Jardim",
     size: size.label,
     rooms: size.rooms,
     frequency: client.frequency,
-    value: profile.dailyRate,
+    value: service.price,
+    service: service.name,
     status: "novo",
     createdAt: new Date().toISOString(),
   });
@@ -136,7 +147,7 @@ function ClientPage() {
             <WhatsAppIntro firstName={firstName} onOpen={() => go("dia")} />
           ) : step === "dia" ? (
             <>
-              <ProfileHero firstName={firstName} name={profile.name} neighborhoods={profile.neighborhoods} rate={profile.dailyRate} />
+              <ProfileHero firstName={firstName} name={profile.name} neighborhoods={profile.neighborhoods} rate={lowestPrice(profile)} />
               <Section title="Qual dia?" note={`Só dá para tocar nos dias em que a ${firstName} está livre.`}>
                 <div className="grid grid-cols-4 gap-2">
                   {CLIENT_DAYS.map((day) => (
@@ -176,7 +187,7 @@ function ClientPage() {
                       </span>
                       <span className="flex-1">
                         <span className="block font-display text-[26px] font-extrabold leading-none">{option.time}</span>
-                        <span className="text-[15px] font-bold text-stone">{option.label} · até {option.endTime}</span>
+                        <span className="text-[15px] font-bold text-stone">{option.label}</span>
                       </span>
                       <ChevronRight className="size-6 text-stone" aria-hidden="true" />
                     </button>
@@ -197,10 +208,42 @@ function ClientPage() {
                     </div>
                   </div>
                   <div className="mt-4 flex items-end justify-between border-t border-card/25 pt-3">
-                    <span className="text-[15px] font-bold text-brand-soft">Até {client.endTime}</span>
-                    <span className="font-display text-[34px] font-extrabold leading-none">{formatBRLShort(profile.dailyRate)}</span>
+                    <span className="text-[15px] font-bold text-brand-soft">{service.name} · até {endTime}</span>
+                    <span key={service.id} className="confetti-pop font-display text-[34px] font-extrabold leading-none">{formatBRLShort(service.price)}</span>
                   </div>
                 </div>
+                {services.length > 1 ? (
+                  <fieldset>
+                    <legend className="mb-2 flex items-center gap-2 text-[16px] font-extrabold">
+                      <Sparkles className="size-5 text-primary" aria-hidden="true" />
+                      Qual faxina?
+                    </legend>
+                    <div className="flex flex-col gap-2">
+                      {services.map((item) => {
+                        const active = item.id === service.id;
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() => updateClient({ serviceId: item.id })}
+                            className={cn(
+                              "flex min-h-[64px] items-center gap-3 rounded-[20px] border-2 bg-card px-3 text-left transition active:scale-[0.97]",
+                              active ? "border-primary bg-brand-pale" : "border-mist",
+                            )}
+                          >
+                            <ServiceIcon icon={item.icon} className="size-10" />
+                            <span className="min-w-0 flex-1">
+                              <span className="block text-[16px] font-extrabold">{active ? "✓ " : ""}{item.name}</span>
+                              <span className="block text-[14px] font-bold text-stone">{item.hours} horas</span>
+                            </span>
+                            <span className="font-display text-[22px] font-extrabold text-primary">{formatBRLShort(item.price)}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </fieldset>
+                ) : null}
                 <ChoiceRow label="Tamanho da casa" options={HOUSE_SIZES.map((item) => item.label)} value={client.size} onChange={(value) => updateClient({ size: value })} />
                 <ChoiceRow label="Com que frequência?" options={FREQUENCIES} value={client.frequency} onChange={(value) => updateClient({ frequency: value })} />
                 <div className="card-lar flex flex-col gap-3 p-4">
@@ -342,9 +385,9 @@ function ClientPage() {
               <JobDoneIllustration className="mx-auto h-36 w-full max-w-[280px]" />
               <div className="text-center">
                 <p className="text-[15px] font-extrabold text-stone">Fim da faxina</p>
-                <h1 className="font-display text-[30px] font-extrabold leading-tight">Faxina feita! Pague {formatBRLShort(profile.dailyRate)} para a {firstName} por Pix.</h1>
+                <h1 className="font-display text-[30px] font-extrabold leading-tight">Faxina feita! Pague {formatBRLShort(service.price)} para a {firstName} por Pix.</h1>
               </div>
-              <PixPaymentCard pixKey={profile.pixKey} amount={profile.dailyRate} name={profile.name} client caption={`Pix direto para a ${firstName}. Sem taxa.`} />
+              <PixPaymentCard pixKey={profile.pixKey} amount={service.price} name={profile.name} client caption={`Pix direto para a ${firstName}. Sem taxa.`} />
               <div className="card-lar flex flex-col items-center gap-3 p-5 text-center">
                 <h2 className="font-display text-[24px] font-bold">Como foi?</h2>
                 {reviewSent ? (
@@ -413,7 +456,7 @@ function ClientPage() {
               <div className="rounded-3xl bg-linear-to-br from-manga to-manga-tint p-5 shadow-float">
                 <p className="text-[14px] font-extrabold tracking-wide text-warm-text">SEMANA QUE VEM</p>
                 <p className="font-display text-[34px] font-extrabold leading-tight">{nextWeek(client.dayKey).label}, {client.time}</p>
-                <p className="mt-1 text-[16px] font-bold text-warm-text">Mesmo endereço · {formatBRLShort(profile.dailyRate)} por Pix</p>
+                <p className="mt-1 text-[16px] font-bold text-warm-text">{service.name} · {formatBRLShort(service.price)} por Pix</p>
               </div>
               <ClientHomeIllustration className="mx-auto w-full max-w-[240px]" />
               <Button variant="success" client className="mt-auto min-h-14 text-[18px]" sending={sending} icon={<Check className="size-5" aria-hidden="true" />} onClick={confirmRepeat}>
@@ -487,7 +530,7 @@ function ProfileHero({ firstName, name, neighborhoods, rate }: { firstName: stri
         <Avatar initial={firstName.slice(0, 1)} name={name} size="lg" verified tone="turquoise" />
         <div className="min-w-0">
           <h1 className="font-display text-[28px] font-extrabold leading-tight">{name}</h1>
-          <p className="text-[15px] font-bold text-brand-soft">{neighborhoods.join(" e ")} · {formatBRLShort(rate)} a diária</p>
+          <p className="text-[15px] font-bold text-brand-soft">{neighborhoods.join(" e ")} · a partir de {formatBRLShort(rate)}</p>
           <div className="mt-2 flex flex-wrap gap-2">
             <Badge tone="verified" client>
               <ShieldCheck className="mr-1 size-4" aria-hidden="true" />

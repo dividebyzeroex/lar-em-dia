@@ -3,6 +3,7 @@ import { CalendarCheck2, ChevronRight, QrCode, Users } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { WelcomeIllustration } from "@/components/lar/illustrations";
+import { ServiceIcon } from "@/components/lar/ServiceIcon";
 import { Button, Field, inputClass } from "@/components/lar/ui";
 import { useDemo } from "@/lib/demo-store";
 import { runTransition } from "@/lib/transitions";
@@ -29,6 +30,7 @@ function Cadastro() {
   const [codeError, setCodeError] = useState<string | undefined>();
   const [dailyRate, setDailyRate] = useState(String(state.profile.dailyRate));
   const [pixKey, setPixKey] = useState(state.profile.pixKey);
+  const [extras, setExtras] = useState<string[]>(state.profile.services.filter((service) => service.enabled && service.id !== "padrao").map((service) => service.id));
   const codeInput = useRef<HTMLInputElement>(null);
   const price = Number(dailyRate);
   const priceHint = price > 0 && price < 60 ? `Confira o valor: R$ ${price} parece pouco para uma diária.` : undefined;
@@ -70,13 +72,17 @@ function Cadastro() {
       checkCode(code);
       return;
     }
+    const padraoPrice = price >= 60 ? price : 180;
     updateProfile({
       registered: true,
       name: name.trim() || "Maria Souza",
       phone,
       neighborhoods,
-      dailyRate: price >= 60 ? price : 180,
+      dailyRate: padraoPrice,
       pixKey: pixKey.trim() || "maria.exemplo@lustrei.test",
+      services: state.profile.services.map((service) =>
+        service.id === "padrao" ? { ...service, price: padraoPrice, enabled: true } : { ...service, enabled: extras.includes(service.id) },
+      ),
     });
     navigate({ to: "/diarista" });
   };
@@ -219,9 +225,36 @@ function Cadastro() {
           </>
         ) : (
           <>
-            <Field label="Diária (R$)" hint={priceHint}>
+            <Field label="Faxina padrão, a casa toda (R$)" hint={priceHint}>
               <input className={inputClass} value={dailyRate} onChange={(event) => setDailyRate(event.target.value)} inputMode="decimal" type="number" min="1" required />
             </Field>
+            <fieldset>
+              <legend className="mb-2 text-[17px] font-bold">Você também faz?</legend>
+              <div className="flex flex-col gap-2">
+                {state.profile.services
+                  .filter((service) => service.id !== "padrao")
+                  .map((service) => {
+                    const on = extras.includes(service.id);
+                    return (
+                      <button
+                        key={service.id}
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() => setExtras((current) => (on ? current.filter((id) => id !== service.id) : [...current, service.id]))}
+                        className={cn(
+                          "flex min-h-16 items-center gap-3 rounded-[20px] border-2 bg-card px-3 text-left transition active:scale-[0.97]",
+                          on ? "border-primary bg-brand-pale" : "border-mist",
+                        )}
+                      >
+                        <ServiceIcon icon={service.icon} muted={!on} className="size-10" />
+                        <span className="flex-1 text-[18px] font-extrabold">{service.name}</span>
+                        <span className={cn("text-[17px] font-extrabold", on ? "text-primary" : "text-stone")}>{on ? `✓ R$ ${service.price}` : "Não"}</span>
+                      </button>
+                    );
+                  })}
+              </div>
+              <p className="mt-2 text-[16px] font-bold text-stone">Depois você muda os preços em Eu, Meus serviços.</p>
+            </fieldset>
             <Field label="Chave Pix" hint="Use uma chave de exemplo nesta demonstração.">
               <input className={inputClass} value={pixKey} onChange={(event) => setPixKey(event.target.value)} required />
             </Field>

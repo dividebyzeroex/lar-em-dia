@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
-import { ArrowLeft, Check, Clock3, Home, MapPin, Navigation, Repeat2, StickyNote, UserRound } from "lucide-react";
+import { ArrowLeft, Check, Clock3, Home, MapPin, Navigation, Repeat2, Sparkles, StickyNote, UserRound } from "lucide-react";
 import { Avatar, Badge, Button, IconChip } from "@/components/lar/ui";
 import { CLIENTS, formatBRLShort, slugify, type Job } from "@/lib/demo";
 import { useDemo } from "@/lib/demo-store";
@@ -90,6 +90,7 @@ function FaxinaDetalhe() {
         </section>
 
         <section className="card-lar flex flex-col gap-4 p-5">
+          {job.service ? <IconChip icon={Sparkles} label={job.service} tone="green" /> : null}
           <IconChip icon={Home} label={`Casa ${job.size.toLowerCase()} · ${job.rooms} cômodos`} />
           <IconChip icon={Clock3} label={`${job.time} até ${job.endTime}`} tone="sol" />
           <IconChip icon={Repeat2} label={job.frequency} tone="green" />

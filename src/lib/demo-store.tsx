@@ -8,6 +8,7 @@ import {
   type Job,
   type Profile,
   type Review,
+  type Service,
 } from "./demo";
 
 interface DemoContextValue {
@@ -26,6 +27,9 @@ interface DemoContextValue {
   resetClient: () => void;
   setPlanPaid: (paid: boolean) => void;
   toggleBlockedDay: (dayKey: string) => void;
+  updateService: (id: string, patch: Partial<Service>) => void;
+  addService: (service: Service) => void;
+  removeService: (id: string) => void;
   addReview: (review: Review) => void;
   resetDemo: () => void;
 }
@@ -34,10 +38,17 @@ const DemoContext = createContext<DemoContextValue | null>(null);
 
 function mergeStoredState(stored: Partial<DemoState>): DemoState {
   const seed = createSeedState();
+  const storedProfile = stored.profile;
+  const services =
+    storedProfile && Array.isArray(storedProfile.services) && storedProfile.services.length > 0
+      ? storedProfile.services
+      : seed.profile.services.map((service) =>
+          service.id === "padrao" && storedProfile?.dailyRate ? { ...service, price: storedProfile.dailyRate } : service,
+        );
   return {
     ...seed,
     ...stored,
-    profile: { ...seed.profile, ...stored.profile },
+    profile: { ...seed.profile, ...storedProfile, services },
     client: { ...seed.client, ...stored.client },
     jobs: Array.isArray(stored.jobs) ? stored.jobs : seed.jobs,
     requests: Array.isArray(stored.requests) ? stored.requests : seed.requests,
@@ -75,6 +86,7 @@ function jobFromRequest(request: BookingRequest): Job {
     frequency: request.frequency,
     arrived: false,
     paid: false,
+    ...(request.service ? { service: request.service } : {}),
   };
 }
 
@@ -190,6 +202,23 @@ export function DemoProvider({ children }: { children: ReactNode }) {
     }));
   }, []);
 
+  const setServices = (previous: DemoState, services: Service[]): DemoState => {
+    const padrao = services.find((service) => service.id === "padrao");
+    return { ...previous, profile: { ...previous.profile, services, dailyRate: padrao?.price ?? previous.profile.dailyRate } };
+  };
+
+  const updateService = useCallback((id: string, patch: Partial<Service>) => {
+    setState((previous) => setServices(previous, previous.profile.services.map((service) => (service.id === id ? { ...service, ...patch } : service))));
+  }, []);
+
+  const addService = useCallback((service: Service) => {
+    setState((previous) => setServices(previous, [...previous.profile.services, service]));
+  }, []);
+
+  const removeService = useCallback((id: string) => {
+    setState((previous) => setServices(previous, previous.profile.services.filter((service) => service.id !== id)));
+  }, []);
+
   const addReview = useCallback((review: Review) => {
     setState((previous) => ({ ...previous, newReviews: [review, ...previous.newReviews].slice(0, 5) }));
   }, []);
@@ -215,10 +244,13 @@ export function DemoProvider({ children }: { children: ReactNode }) {
       resetClient,
       setPlanPaid,
       toggleBlockedDay,
+      updateService,
+      addService,
+      removeService,
       addReview,
       resetDemo,
     }),
-    [state, hydrated, updateProfile, addRequest, mergeRemoteRequests, acceptRequest, rejectRequest, markArrived, markPaid, confirmJob, notifyAbsence, updateClient, resetClient, setPlanPaid, toggleBlockedDay, addReview, resetDemo],
+    [state, hydrated, updateProfile, addRequest, mergeRemoteRequests, acceptRequest, rejectRequest, markArrived, markPaid, confirmJob, notifyAbsence, updateClient, resetClient, setPlanPaid, toggleBlockedDay, updateService, addService, removeService, addReview, resetDemo],
   );
 
   return <DemoContext.Provider value={value}>{children}</DemoContext.Provider>;

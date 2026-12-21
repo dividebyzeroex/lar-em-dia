@@ -13,6 +13,18 @@ export type ClientStep =
   | "repetir"
   | "repetido";
 
+export type ServiceIcon = "sparkles" | "brush" | "hammer" | "shirt" | "chef";
+
+export interface Service {
+  id: string;
+  name: string;
+  description: string;
+  hours: number;
+  price: number;
+  enabled: boolean;
+  icon: ServiceIcon;
+}
+
 export interface Profile {
   registered: boolean;
   name: string;
@@ -21,6 +33,24 @@ export interface Profile {
   dailyRate: number;
   pixKey: string;
   slug: string;
+  services: Service[];
+}
+
+export const DEFAULT_SERVICES: Service[] = [
+  { id: "padrao", name: "Faxina padrão", description: "Limpa a casa toda: chão, pó, cozinha e banheiros.", hours: 6, price: 180, enabled: true, icon: "sparkles" },
+  { id: "pesada", name: "Faxina pesada", description: "Janelas, azulejos, dentro do armário e da geladeira.", hours: 8, price: 240, enabled: true, icon: "brush" },
+  { id: "rapida", name: "Faxina rápida", description: "Só cozinha e banheiros, para manter a casa em dia.", hours: 4, price: 120, enabled: false, icon: "chef" },
+  { id: "pos-obra", name: "Pós-obra", description: "Tira pó de obra, tinta e cimento depois de reforma.", hours: 8, price: 320, enabled: false, icon: "hammer" },
+  { id: "roupa", name: "Passar roupa", description: "Passa e dobra as roupas da semana.", hours: 4, price: 100, enabled: false, icon: "shirt" },
+];
+
+export function enabledServices(profile: Profile): Service[] {
+  const list = profile.services.filter((service) => service.enabled);
+  return list.length > 0 ? list : profile.services.slice(0, 1);
+}
+
+export function lowestPrice(profile: Profile): number {
+  return Math.min(...enabledServices(profile).map((service) => service.price));
 }
 
 export interface Job {
@@ -41,6 +71,7 @@ export interface Job {
   arrived: boolean;
   paid: boolean;
   colleague?: string;
+  service?: string;
 }
 
 export interface BookingRequest {
@@ -58,6 +89,7 @@ export interface BookingRequest {
   value: number;
   status: RequestStatus;
   createdAt: string;
+  service?: string;
 }
 
 export interface ClientFlow {
@@ -74,6 +106,7 @@ export interface ClientFlow {
   phone: string;
   rating: number;
   lastRequestId?: string;
+  serviceId?: string;
 }
 
 export interface Review {
@@ -165,6 +198,7 @@ export function createSeedState(): DemoState {
       dailyRate: 180,
       pixKey: "maria.exemplo@lustrei.test",
       slug: "maria",
+      services: DEFAULT_SERVICES,
     },
     jobs: [
       {
@@ -183,6 +217,7 @@ export function createSeedState(): DemoState {
         frequency: "Toda semana",
         arrived: false,
         paid: false,
+        service: "Faxina padrão",
       },
       {
         id: "paulo-amanha",
@@ -200,6 +235,7 @@ export function createSeedState(): DemoState {
         frequency: "A cada 15 dias",
         arrived: false,
         paid: false,
+        service: "Faxina rápida",
       },
       {
         id: "ana-quinta",
@@ -232,9 +268,10 @@ export function createSeedState(): DemoState {
         size: "Média",
         rooms: 3,
         frequency: "A cada 15 dias",
-        value: 180,
+        value: 240,
         status: "novo",
         createdAt: "2026-12-21T07:30:00",
+        service: "Faxina pesada",
       },
     ],
     client: {
