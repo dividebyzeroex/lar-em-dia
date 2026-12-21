@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { CalendarDays, Clock3, Gavel, Home, Lock, MapPin, Repeat2, Sparkles, StickyNote, Undo2, Users } from "lucide-react";
+import { CalendarDays, ClipboardList, Clock3, Home, Lock, MapPin, Repeat2, Sparkles, StickyNote, Undo2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { PriceStepper } from "@/components/lar/PriceStepper";
@@ -12,7 +12,7 @@ import { useTitle } from "@/lib/useTitle";
 export const Route = createFileRoute("/diarista/pedido/$id")({ component: PedidoLance });
 
 function PedidoLance() {
-  useTitle("Pedido · Lustrei");
+  useTitle("Solicitação · Lustrei");
   const { id } = Route.useParams();
   const { data, feed, plan, placeBid, withdrawBid } = useStore();
   const navigate = useNavigate();
@@ -37,10 +37,10 @@ function PedidoLance() {
   if (!item) {
     return (
       <div className="flex min-h-[600px] flex-col items-center justify-center gap-4 px-5 pt-24 text-center">
-        <h1 className="font-display text-3xl font-extrabold">Pedido não está mais aberto</h1>
+        <h1 className="font-display text-3xl font-extrabold">Solicitação encerrada</h1>
         <p className="text-[18px] text-stone">Outra diarista pode ter sido escolhida ou a cliente cancelou.</p>
         <Link to="/diarista/pedidos" className="font-extrabold text-primary underline">
-          Ver outros pedidos
+          Ver outras solicitações
         </Link>
       </div>
     );
@@ -63,7 +63,7 @@ function PedidoLance() {
       return;
     }
     setEditing(false);
-    toast.success(active ? "Lance alterado" : "Lance enviado", { description: `${item.clientName} vê seu preço e suas avaliações.` });
+    toast.success(active ? "Preço alterado" : "Resposta enviada", { description: `${item.clientName} vê seu preço e suas avaliações.` });
   };
 
   const withdraw = async () => {
@@ -71,7 +71,7 @@ function PedidoLance() {
     await withdrawBid(item.id);
     setBusy(null);
     setEditing(false);
-    toast("Lance retirado");
+    toast("Você desistiu desta faxina");
   };
 
   return (
@@ -89,14 +89,13 @@ function PedidoLance() {
       </section>
       <div className="relative -mt-8 flex flex-col gap-4 px-5">
         <section className="card-lar flex flex-col gap-4 p-5">
-          <h2 className="text-[22px] font-extrabold">Pedido de {item.clientName}</h2>
+          <h2 className="text-[22px] font-extrabold">Solicitação de {item.clientName}</h2>
           <IconChip icon={Sparkles} label={`${item.service} · ${item.hours} horas`} tone="green" />
           <IconChip icon={MapPin} label={[item.neighborhood, item.city].filter(Boolean).join(" · ") + (item.inMyArea ? " (seu bairro)" : "")} tone="manga" />
           <IconChip icon={Home} label={`Casa ${item.size.toLowerCase()} · ${item.rooms} cômodos`} />
           <IconChip icon={Clock3} label={`${hour(item.start)} até ${hour(item.end)}`} tone="sol" />
           <IconChip icon={Repeat2} label={item.frequency} tone="green" />
           {item.notes ? <IconChip icon={StickyNote} label={item.notes} tone="manga" /> : null}
-          <IconChip icon={Users} label={item.bidCount === 0 ? "Ninguém deu lance ainda" : item.bidCount === 1 ? "1 lance até agora" : `${item.bidCount} lances até agora`} />
           <p className="flex items-start gap-2 rounded-2xl bg-foam p-3 text-[15px] font-bold text-stone">
             <Lock className="mt-0.5 size-4 shrink-0" aria-hidden="true" /> O telefone e o endereço aparecem quando a cliente escolher você.
           </p>
@@ -115,37 +114,37 @@ function PedidoLance() {
           </>
         ) : item.mine?.status === "perdeu" ? (
           <div className="rounded-3xl bg-warning-bg p-5 text-[18px] font-bold text-warning">
-            {item.clientName} escolheu outra diarista desta vez. Seu lance era {formatBRLShort(item.mine.price)}.
+            {item.clientName} escolheu outra diarista desta vez. Seu preço era {formatBRLShort(item.mine.price)}.
           </div>
         ) : !open ? (
-          <div className="rounded-3xl bg-warning-bg p-5 text-[18px] font-bold text-warning">Este pedido fechou sem escolha.</div>
+          <div className="rounded-3xl bg-warning-bg p-5 text-[18px] font-bold text-warning">Esta solicitação foi encerrada.</div>
         ) : !plan.active ? (
           <Link to="/diarista/eu" hash="plano" className="rounded-3xl bg-error-bg p-5 text-[18px] font-bold text-error-deep">
-            Seu plano está pausado. Para dar lances, ative o plano. Toque aqui.
+            Seu plano está pausado. Para responder, ative o plano. Toque aqui.
           </Link>
         ) : null}
 
         {active && !editing ? (
           <section className="card-lar flex flex-col gap-3 p-5">
             <div className="flex items-center justify-between">
-              <span className="text-[18px] font-extrabold">Seu lance</span>
+              <span className="text-[18px] font-extrabold">Seu preço</span>
               <span className="font-display text-[32px] font-extrabold text-success">{formatBRLShort(item.mine!.price)}</span>
             </div>
             {item.mine!.message ? <p className="text-[16px] text-stone">“{item.mine!.message}”</p> : null}
             <p className="text-[16px] text-stone">Agora é com {item.clientName}. Avisamos quando ela escolher.</p>
-            <Button variant="secondary" icon={<Gavel className="size-5" aria-hidden="true" />} onClick={() => setEditing(true)}>
-              Mudar lance
+            <Button variant="secondary" icon={<ClipboardList className="size-5" aria-hidden="true" />} onClick={() => setEditing(true)}>
+              Mudar meu preço
             </Button>
             <Button variant="ghost" className="text-error" sending={busy === "retirar"} icon={<Undo2 className="size-5" aria-hidden="true" />} onClick={() => void withdraw()}>
-              Retirar lance
+              Desistir desta faxina
             </Button>
           </section>
         ) : null}
 
         {showForm ? (
           <section className="card-lar flex flex-col gap-4 p-5">
-            <h2 className="text-[22px] font-extrabold">{active ? "Mudar meu lance" : "Quanto você cobra?"}</h2>
-            <PriceStepper value={price} min={item.minPrice} label="Seu lance" onChange={setPrice} />
+            <h2 className="text-[22px] font-extrabold">{active ? "Mudar meu preço" : "Quanto você cobra?"}</h2>
+            <PriceStepper value={price} min={item.minPrice} label="Seu preço" onChange={setPrice} />
             <label className="flex flex-col gap-2 text-[17px] font-bold">
               Recado para {item.clientName} (opcional)
               <input
@@ -156,14 +155,14 @@ function PedidoLance() {
                 onChange={(event) => setMessage(event.target.value)}
               />
             </label>
-            <p className="text-[15px] text-stone">Ela vê seu preço, suas estrelas e a última avaliação. As outras diaristas não veem seu lance.</p>
+            <p className="text-[15px] text-stone">Ela vê seu preço, suas estrelas e a última avaliação.</p>
             {error ? (
               <p role="alert" className="rounded-2xl bg-error-bg p-3 text-[16px] font-bold text-error-deep">
                 {error}
               </p>
             ) : null}
-            <Button variant="success" className="min-h-16 text-[21px]" sending={busy === "lance"} icon={<Gavel className="size-6" aria-hidden="true" />} onClick={() => void send()}>
-              {active ? `Mudar para ${formatBRLShort(price)}` : `Dar lance de ${formatBRLShort(price)}`}
+            <Button variant="success" className="min-h-16 text-[21px]" sending={busy === "lance"} icon={<ClipboardList className="size-6" aria-hidden="true" />} onClick={() => void send()}>
+              {active ? `Mudar para ${formatBRLShort(price)}` : `Quero fazer por ${formatBRLShort(price)}`}
             </Button>
             {editing ? (
               <Button variant="ghost" onClick={() => setEditing(false)}>

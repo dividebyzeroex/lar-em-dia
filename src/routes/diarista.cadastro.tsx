@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { ChevronRight, Gavel, QrCode, Users } from "lucide-react";
+import { ChevronRight, ClipboardList, QrCode, Users } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { WelcomeIllustration } from "@/components/lar/illustrations";
@@ -96,7 +96,7 @@ function Cadastro() {
       if (error.includes("link")) goTo("dados");
       return;
     }
-    toast.success("Pronto! Agora é só dar lance nos pedidos da sua cidade.");
+    toast.success("Pronto! Agora é só responder as solicitações da sua cidade.");
     navigate({ to: "/diarista/pedidos" });
   };
 
@@ -108,7 +108,7 @@ function Cadastro() {
         <p className="mt-2 text-[19px] text-brand-soft">Clientes, agenda e Pix num lugar só.</p>
         <ul className="mt-6 flex flex-col gap-3">
           {[
-            { icon: Gavel, text: "Pedidos da sua cidade: você dá o preço" },
+            { icon: ClipboardList, text: "Solicitações de faxina da sua cidade" },
             { icon: Users, text: "Clientes, agenda e avaliações num lugar só" },
             { icon: QrCode, text: "Pix direto na sua conta, sem comissão" },
           ].map(({ icon: Icon, text }) => (
@@ -135,7 +135,7 @@ function Cadastro() {
       <section className="relative overflow-hidden bg-linear-to-br from-primary to-brand-bright px-5 pb-6 pt-28 text-primary-foreground">
         <p className="text-[17px] font-bold text-brand-soft">Passo {stepNumber} de 2</p>
         <h1 className="mt-2 max-w-[290px] font-display text-[34px] font-extrabold leading-tight">{step === "dados" ? "Quem é você?" : "Quanto você cobra?"}</h1>
-        <p className="mt-2 max-w-[280px] text-[18px] text-brand-soft">{step === "dados" ? "As clientes vão ver isso." : "É o preço que já vem preenchido nos seus lances. Muda quando quiser."}</p>
+        <p className="mt-2 max-w-[280px] text-[18px] text-brand-soft">{step === "dados" ? "As clientes vão ver isso." : "É o preço que já vem preenchido quando você responde. Muda quando quiser."}</p>
         <div className="mt-5 flex gap-2" aria-hidden="true">
           {[1, 2].map((item) => (
             <span key={item} className={cn("h-2 w-20 rounded-full transition-colors duration-300", item <= stepNumber ? "bg-sol" : "bg-card/35")} />

@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Ban, Check, ChevronRight, Clock3, Gavel, LockOpen, Plus } from "lucide-react";
+import { Ban, Check, ChevronRight, ClipboardList, Clock3, LockOpen, Plus } from "lucide-react";
 import { EmptyAgendaIllustration } from "@/components/lar/illustrations";
 import { confirmMessage, statusInfo } from "@/components/lar/jobs";
 import { Badge, Button } from "@/components/lar/ui";
@@ -88,7 +88,7 @@ function Agenda() {
             </span>
             <h3 className="font-display text-[26px] font-bold">Dia fechado</h3>
             <p className="text-[18px] font-semibold text-stone">
-              {offDay && !blocked ? "Você não trabalha neste dia da semana. Mude em Eu → Meus dados." : "Você não recebe pedidos para este dia."}
+              {offDay && !blocked ? "Você não trabalha neste dia da semana. Mude em Eu → Meus dados." : "Você não recebe solicitações para este dia."}
             </p>
             {blocked ? (
               <Button variant="secondary" icon={<LockOpen className="size-5" aria-hidden="true" />} onClick={() => void toggleBlockedDay(selected)}>
@@ -100,9 +100,9 @@ function Agenda() {
           <div key={`livre-${selected}`} className="screen-enter card-lar flex flex-col items-center gap-4 p-5 text-center">
             <EmptyAgendaIllustration className="w-full max-w-[280px]" />
             <h3 className="font-display text-[26px] font-bold">Dia livre</h3>
-            <p className="text-[18px] font-semibold text-stone">Veja os pedidos abertos ou feche o dia se não for trabalhar.</p>
-            <Button variant="secondary" icon={<Gavel className="size-5" aria-hidden="true" />} onClick={() => navigate({ to: "/diarista/pedidos" })}>
-              Ver pedidos
+            <p className="text-[18px] font-semibold text-stone">Veja as solicitações abertas ou feche o dia se não for trabalhar.</p>
+            <Button variant="secondary" icon={<ClipboardList className="size-5" aria-hidden="true" />} onClick={() => navigate({ to: "/diarista/pedidos" })}>
+              Ver solicitações
             </Button>
             {selected !== today ? (
               <Button variant="ghost" icon={<Ban className="size-5" aria-hidden="true" />} onClick={() => void toggleBlockedDay(selected)}>

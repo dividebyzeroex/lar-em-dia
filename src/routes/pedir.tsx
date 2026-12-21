@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Check, ChevronRight, Clock3, Gavel, ShieldCheck, Sparkles } from "lucide-react";
+import { Check, ChevronRight, Clock3, ShieldCheck, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { ChoiceRow, Section, Shell, StepTop } from "@/components/lar/ClientShell";
@@ -20,7 +20,7 @@ type Step = "tipo" | "quando" | "dados";
 const DAYS_AHEAD = 21;
 
 function Pedir() {
-  useTitle("Pedir faxina · Lustrei");
+  useTitle("Solicitar faxina · Lustrei");
   const { tipo } = Route.useSearch();
   const navigate = useNavigate();
   const memory = getClientMemory();
@@ -92,10 +92,10 @@ function Pedir() {
           <>
             <div className="bg-linear-to-br from-primary to-brand-bright px-5 pb-6 pt-6 text-primary-foreground">
               <p className="flex items-center gap-2 text-[15px] font-extrabold text-sol">
-                <Gavel className="size-4" aria-hidden="true" /> Diaristas disputam seu pedido
+                <ShieldCheck className="size-4" aria-hidden="true" /> Diaristas avaliadas, preço justo
               </p>
-              <h1 className="mt-2 font-display text-[32px] font-extrabold leading-tight">Peça sua faxina. Escolha quem vai.</h1>
-              <p className="mt-2 text-[17px] font-semibold text-brand-soft">As diaristas da sua cidade mandam o preço delas. Você vê a nota de cada uma e escolhe.</p>
+              <h1 className="mt-2 font-display text-[32px] font-extrabold leading-tight">Solicite sua faxina. Escolha quem vai.</h1>
+              <p className="mt-2 text-[17px] font-semibold text-brand-soft">Você vê as diaristas disponíveis no dia, com o preço e a nota de cada uma, e escolhe.</p>
               {memory && memory.requests.length > 0 ? (
                 <Link to="/pedido/$id" params={{ id: memory.requests[0]!.id }} className="mt-4 flex min-h-12 items-center gap-2 rounded-2xl bg-card/15 px-4 text-[16px] font-extrabold">
                   Ver meu último pedido <ChevronRight className="ml-auto size-5" aria-hidden="true" />
@@ -226,7 +226,7 @@ function Pedir() {
                 As diaristas veem só seu primeiro nome, o bairro e a casa. Telefone e endereço vão só para quem você escolher.
               </p>
               <Button variant="success" client className="min-h-14 text-[18px]" sending={sending} icon={<Check className="size-5" aria-hidden="true" />} onClick={() => void submit()}>
-                Receber lances
+                Solicitar faxina
               </Button>
               <p className="text-center text-[13px] text-stone">
                 Ao pedir, você aceita os <Link to="/termos" className="underline">termos</Link> e a <Link to="/privacidade" className="underline">privacidade</Link>.

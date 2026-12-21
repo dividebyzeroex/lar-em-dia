@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
-import { ArrowLeft, Check, Clock3, Gavel } from "lucide-react";
+import { ArrowLeft, Check, ClipboardList, Clock3 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ServiceIcon } from "@/components/lar/ServiceIcon";
@@ -109,7 +109,7 @@ function MeusServicos() {
             <Check className="size-4" aria-hidden="true" /> {saved ? "Salvo" : ""}
           </span>
         </div>
-        <p className="mt-1 text-[18px] text-stone">Ligue o que você faz. Você só vê pedidos desses tipos. O preço de sempre já vem preenchido quando você dá um lance.</p>
+        <p className="mt-1 text-[18px] text-stone">Ligue o que você faz. Você só recebe solicitações desses tipos. O preço de sempre já vem preenchido quando você responde.</p>
       </div>
 
       <div className="flex flex-col gap-3">
@@ -150,10 +150,10 @@ function MeusServicos() {
 
       <section className="rounded-3xl bg-night p-5 text-primary-foreground" aria-labelledby="como-funciona">
         <h2 id="como-funciona" className="flex items-center gap-2 text-[18px] font-extrabold text-mint">
-          <Gavel className="size-5" aria-hidden="true" /> Como funciona
+          <ClipboardList className="size-5" aria-hidden="true" /> Como funciona
         </h2>
         <p className="mt-2 text-[16px]">
-          A cliente faz o pedido e as diaristas da cidade mandam o preço. Ela vê seu preço, suas estrelas e as avaliações, e escolhe. Ninguém vê o lance da outra.
+          A cliente solicita a faxina e você responde com seu preço. Ela vê seu preço, suas estrelas e as avaliações, e escolhe quem vai.
         </p>
         <Link
           to="/$slug"

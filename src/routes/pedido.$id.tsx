@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Gavel, Heart, Loader2, MessageCircle, Quote, X } from "lucide-react";
+import { ClipboardList, Heart, Loader2, MessageCircle, Quote, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Celebration, ProSummary, Shell, StatusLine } from "@/components/lar/ClientShell";
@@ -17,11 +17,11 @@ function timeLeft(iso: string): string {
   const minutes = Math.max(0, Math.round((new Date(iso).getTime() - Date.now()) / 60000));
   if (minutes < 60) return `${minutes} min`;
   const hours = Math.floor(minutes / 60);
-  return `${hours}h${String(minutes % 60).padStart(2, "0")}`;
+  return `${hours} h`;
 }
 
 function PedidoCliente() {
-  useTitle("Meu pedido · Lustrei");
+  useTitle("Minha solicitação · Lustrei");
   const { id } = Route.useParams();
   const navigate = useNavigate();
   const demo = isDemoMarket();
@@ -67,7 +67,7 @@ function PedidoCliente() {
           <h1 className="font-display text-3xl font-extrabold">Pedido não encontrado neste celular</h1>
           <p className="text-[17px] text-stone">Abra pelo mesmo celular em que você fez o pedido, ou faça um novo.</p>
           <Button client onClick={() => navigate({ to: "/pedir" })}>
-            Pedir faxina
+            Solicitar faxina
           </Button>
         </div>
       </Shell>
@@ -99,7 +99,7 @@ function PedidoCliente() {
   };
 
   const cancel = async () => {
-    if (!window.confirm("Cancelar o pedido? Os lances somem.")) return;
+    if (!window.confirm("Cancelar a solicitação?")) return;
     const result = await cancelRequest(id);
     if (!result.ok) return toast.error(result.error);
     void load();
@@ -127,18 +127,18 @@ function PedidoCliente() {
         {request.status === "aberto" ? (
           <>
             {request.bids.length === 0 ? (
-              <Celebration art={<SentIllustration className="w-full max-w-[220px]" />} title="Pedido enviado!" text="As diaristas da sua cidade estão vendo. Os lances aparecem aqui.">
-                <StatusLine tone="wait">Esperando lances. Pode fechar a página: o pedido fica salvo neste celular.</StatusLine>
+              <Celebration art={<SentIllustration className="w-full max-w-[220px]" />} title="Solicitação enviada!" text="Estamos avisando as diaristas disponíveis na sua região. Quem puder ir aparece aqui com o preço.">
+                <StatusLine tone="wait">Esperando as diaristas. Pode fechar a página: a solicitação fica salva neste celular.</StatusLine>
               </Celebration>
             ) : (
-              <section className="flex flex-col gap-3" aria-labelledby="lances-title">
+              <section className="flex flex-col gap-3" aria-labelledby="diaristas-title">
                 <div className="flex items-end justify-between">
-                  <h1 id="lances-title" className="flex items-center gap-2 font-display text-[28px] font-extrabold">
-                    <Gavel className="size-6 text-primary" aria-hidden="true" /> {request.bids.length} {request.bids.length === 1 ? "lance" : "lances"}
+                  <h1 id="diaristas-title" className="flex items-center gap-2 font-display text-[28px] font-extrabold">
+                    <ClipboardList className="size-6 text-primary" aria-hidden="true" /> {request.bids.length} {request.bids.length === 1 ? "diarista disponível" : "diaristas disponíveis"}
                   </h1>
-                  <span className="text-[14px] font-extrabold text-stone">fecha em {timeLeft(request.expiresAt)}</span>
+                  <span className="text-[14px] font-extrabold text-stone">escolha em até {timeLeft(request.expiresAt)}</span>
                 </div>
-                <p className="text-[15px] font-bold text-stone">Compare preço e reputação. Toque para escolher.</p>
+                <p className="text-[15px] font-bold text-stone">Compare preço e avaliações e escolha quem vai.</p>
                 {request.bids.map((bid) => (
                   <article key={bid.id} className="bubble-in card-lar flex flex-col gap-3 p-4">
                     <div className="flex items-start justify-between gap-2">
@@ -170,15 +170,15 @@ function PedidoCliente() {
                     </div>
                   </article>
                 ))}
-                <StatusLine tone="wait">Mais lances podem chegar até o pedido fechar.</StatusLine>
+                <StatusLine tone="wait">Outras diaristas ainda podem aparecer.</StatusLine>
               </section>
             )}
             <Button client variant="ghost" icon={<X className="size-5" aria-hidden="true" />} onClick={() => void cancel()}>
-              Cancelar pedido
+              Cancelar solicitação
             </Button>
           </>
         ) : request.status === "expirado" ? (
-          <Celebration art={<SentIllustration className="w-full max-w-[200px]" />} title="O pedido fechou" text="Nenhum lance foi escolhido a tempo. Peça de novo, de preferência com um ou dois dias de antecedência.">
+          <Celebration art={<SentIllustration className="w-full max-w-[200px]" />} title="A solicitação expirou" text="Nenhuma diarista foi escolhida a tempo. Solicite de novo, de preferência com um ou dois dias de antecedência.">
             <Button client className="min-h-14 text-[18px]" onClick={newRequest}>
               Pedir de novo
             </Button>
@@ -186,17 +186,17 @@ function PedidoCliente() {
         ) : request.status === "cancelado" ? (
           <Celebration art={<SentIllustration className="w-full max-w-[200px]" />} title="Pedido cancelado" text="Quando precisar, é só pedir de novo.">
             <Button client className="min-h-14 text-[18px]" onClick={newRequest}>
-              Pedir faxina
+              Solicitar faxina
             </Button>
           </Celebration>
         ) : request.jobStatus === "falta" ? (
-          <Celebration art={<SentIllustration className="w-full max-w-[200px]" />} title={`${pro} não vai conseguir ir`} text={request.colleague ? `Ela indicou a ${request.colleague}. Combine pelo WhatsApp ou peça de novo.` : "Peça de novo para receber outros lances."}>
+          <Celebration art={<SentIllustration className="w-full max-w-[200px]" />} title={`${pro} não vai conseguir ir`} text={request.colleague ? `Ela indicou a ${request.colleague}. Combine pelo WhatsApp ou solicite de novo.` : "Solicite de novo para ver outras diaristas disponíveis."}>
             <Button client className="min-h-14 text-[18px]" onClick={newRequest}>
               Pedir de novo
             </Button>
           </Celebration>
         ) : request.jobStatus === "cancelada" ? (
-          <Celebration art={<SentIllustration className="w-full max-w-[200px]" />} title="Faxina cancelada" text="Peça de novo para receber outros lances.">
+          <Celebration art={<SentIllustration className="w-full max-w-[200px]" />} title="Faxina cancelada" text="Solicite de novo para ver outras diaristas disponíveis.">
             <Button client className="min-h-14 text-[18px]" onClick={newRequest}>
               Pedir de novo
             </Button>
@@ -271,7 +271,7 @@ function PedidoCliente() {
         ) : null}
         {request.status === "aceito" && request.jobStatus !== "falta" && request.jobStatus !== "cancelada" ? (
           <Button client variant={paid ? "primary" : "ghost"} onClick={newRequest}>
-            Pedir outra faxina
+            Solicitar outra faxina
           </Button>
         ) : null}
       </div>
@@ -283,7 +283,7 @@ function PedidoCliente() {
             <p className="text-[17px]">
               {dayInfo(request.date).long}, às {hour(request.start)}, por <strong>{formatBRLShort(choosing.price)}</strong> no Pix, direto para ela, depois da faxina.
             </p>
-            <p className="text-[15px] font-bold text-stone">Seu telefone e endereço vão só para ela. Os outros lances são recusados.</p>
+            <p className="text-[15px] font-bold text-stone">Seu telefone e endereço vão só para ela.</p>
             <Button client variant="success" sending={busy} onClick={() => void confirmChoice()}>
               Sim, quero {firstName(choosing.pro.fullName)}
             </Button>

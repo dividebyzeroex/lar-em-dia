@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, BadgeCheck, CalendarCheck2, Check, Gavel, HandCoins, HeartHandshake, QrCode, Scale, ShieldCheck, Sparkles, Users } from "lucide-react";
+import { ArrowRight, BadgeCheck, CalendarCheck2, Check, ClipboardList, HandCoins, HeartHandshake, QrCode, Scale, ShieldCheck, Sparkles, Users } from "lucide-react";
 import { BrandMark, ClientHomeIllustration, WindowIllustration } from "@/components/lar/illustrations";
 import { BrandName } from "@/components/lar/ui";
 import { SiteFooter } from "@/components/lar/SiteFooter";
@@ -10,13 +10,13 @@ import { useTitle } from "@/lib/useTitle";
 export const Route = createFileRoute("/")({ component: Landing });
 
 const steps = [
-  { icon: Sparkles, title: "A cliente pede", text: "Diz o tipo de faxina, o dia, o horário e o bairro. Sem baixar nada." },
-  { icon: Gavel, title: "As diaristas dão o preço", text: "Quem está livre naquele dia manda seu lance. Ninguém vê o lance da outra." },
-  { icon: QrCode, title: "A cliente escolhe", text: "Compara preço e avaliações, escolhe e paga por Pix direto para a diarista." },
+  { icon: Sparkles, title: "Você solicita", text: "Diz o tipo de faxina, o dia, o horário e o bairro. Sem baixar nada." },
+  { icon: Users, title: "Veja quem está disponível", text: "As diaristas livres naquele dia aparecem com o preço e as avaliações." },
+  { icon: QrCode, title: "Escolha e pague no Pix", text: "Escolha quem vai e pague por Pix direto para a diarista, depois da faxina." },
 ];
 
 const features = [
-  { icon: Gavel, title: "Pedidos todo dia", text: "Os pedidos da sua cidade chegam só nos dias em que você está livre. Você escolhe em quais dar lance." },
+  { icon: ClipboardList, title: "Solicitações todo dia", text: "As solicitações da sua cidade chegam só nos dias em que você está livre. Você escolhe quais responder." },
   { icon: Scale, title: "Preço mínimo garantido", text: "Cada tipo de faxina tem um valor mínimo. Ninguém derruba o preço da profissão." },
   { icon: HandCoins, title: "Zero comissão", text: "O Pix vai direto da cliente para você. O Lustrei cobra só o plano mensal." },
   { icon: ShieldCheck, title: "Reputação que vale", text: "Quem contratou avalia. Boas avaliações ajudam você a ganhar mesmo sem ser a mais barata." },
@@ -27,10 +27,10 @@ const features = [
 const faqs = [
   { q: "Preciso pagar para testar?", a: `Não. Você usa tudo por ${TRIAL_DAYS} dias sem pagar nada e sem cadastrar cartão.` },
   { q: "Vocês ficam com parte do meu dinheiro?", a: "Não. O cliente paga a faxina por Pix direto para a sua chave. O Lustrei cobra só o plano mensal." },
-  { q: "Como funciona o leilão?", a: "A cliente publica o pedido. As diaristas da cidade que estão livres naquele dia mandam um preço, nunca abaixo do mínimo do tipo de faxina. Cada uma vê só o próprio lance. A cliente vê todos, com as avaliações, e escolhe." },
-  { q: "Como pago o plano?", a: "Por Pix, boleto ou cartão. Se atrasar, seus lances ficam pausados até pagar, mas seus dados continuam guardados." },
-  { q: "Posso cancelar quando quiser?", a: "Sim, pelo próprio app, sem multa. Você continua dando lances até o fim do mês já pago." },
-  { q: "A cliente precisa baixar aplicativo?", a: "Não. Ela faz o pedido pelo site, acompanha os lances pelo mesmo endereço e paga por Pix." },
+  { q: "Como escolho a diarista?", a: "Você solicita a faxina e vê as diaristas disponíveis naquele dia, com o preço, as estrelas e o que outras clientes disseram. Escolhe uma e pronto. Nenhuma cobra menos que o mínimo justo de cada tipo de faxina." },
+  { q: "Como pago o plano?", a: "Por Pix, boleto ou cartão. Se atrasar, as solicitações ficam pausadas até pagar, mas seus dados continuam guardados." },
+  { q: "Posso cancelar quando quiser?", a: "Sim, pelo próprio app, sem multa. Você continua recebendo solicitações até o fim do mês já pago." },
+  { q: "A cliente precisa baixar aplicativo?", a: "Não. Ela solicita pelo site, escolhe a diarista pelo mesmo endereço e paga por Pix." },
   { q: `Quantas faxinas posso fazer na mesma casa?`, a: `No máximo ${MAX_PER_CLIENT_WEEK} por semana para a mesma cliente: três dias ou mais na mesma casa pode virar vínculo de empregada doméstica. Para clientes diferentes, quantas você conseguir.` },
 ];
 
@@ -48,7 +48,7 @@ function Landing() {
             </Link>
             <div className="flex items-center gap-2">
               <Link to="/pedir" className="hidden min-h-12 items-center rounded-full px-4 text-[17px] font-extrabold sm:flex">
-                Pedir faxina
+                Solicitar faxina
               </Link>
               <a href="#precos" className="hidden min-h-12 items-center rounded-full px-4 text-[17px] font-extrabold sm:flex">Para diaristas</a>
               <Link to={startTo} className="flex min-h-12 items-center rounded-full bg-card/15 px-5 text-[17px] font-extrabold">
@@ -62,19 +62,19 @@ function Landing() {
                 <BadgeCheck className="size-6" aria-hidden="true" />
                 Diaristas avaliadas, preço mínimo justo
               </p>
-              <h1 className="font-display text-[42px] font-extrabold leading-[1.05] sm:text-[58px]">Peça a faxina. As diaristas dão o preço.</h1>
+              <h1 className="font-display text-[42px] font-extrabold leading-[1.05] sm:text-[58px]">Solicite sua faxina. Escolha quem vai.</h1>
               <p className="mt-5 max-w-xl text-[20px] leading-8 text-brand-soft">
-                Você diz o dia e o tipo de faxina. As diaristas livres da sua cidade mandam o preço delas, e você escolhe por preço e avaliações.
+                Você diz o dia e o tipo de faxina e vê as diaristas disponíveis na sua cidade, com preço e avaliações. Escolhe quem vai e paga por Pix direto para ela.
               </p>
               <div className="mt-7 flex flex-col gap-3 sm:flex-row">
                 <Link to="/pedir" className="flex min-h-16 items-center justify-center gap-2 rounded-[18px] bg-manga px-7 text-[20px] font-extrabold text-night shadow-[0_4px_0_var(--manga-escura)] transition active:translate-y-[2px]">
-                  Pedir faxina <ArrowRight className="size-5" aria-hidden="true" />
+                  Solicitar faxina <ArrowRight className="size-5" aria-hidden="true" />
                 </Link>
                 <Link to={startTo} className="flex min-h-16 items-center justify-center rounded-[18px] border-2 border-card/40 px-7 text-[18px] font-extrabold">
                   Sou diarista
                 </Link>
               </div>
-              <p className="mt-4 text-[16px] font-bold text-brand-soft">A cliente não paga nada para pedir. O Pix vai direto para a diarista.</p>
+              <p className="mt-4 text-[16px] font-bold text-brand-soft">A cliente não paga nada para solicitar. O Pix vai direto para a diarista.</p>
             </div>
             <WindowIllustration className="mx-auto w-full max-w-[420px]" />
           </div>
@@ -112,9 +112,9 @@ function Landing() {
           <div className="mx-auto grid max-w-6xl items-center gap-8 lg:grid-cols-2">
             <ClientHomeIllustration className="mx-auto w-full max-w-[360px]" />
             <div>
-              <h2 id="cliente-title" className="font-display text-[34px] font-extrabold leading-tight">Para a cliente, é só pedir</h2>
+              <h2 id="cliente-title" className="font-display text-[34px] font-extrabold leading-tight">Para a cliente, é só solicitar</h2>
               <ul className="mt-5 flex flex-col gap-3 text-[18px] font-bold text-warm-text">
-                {["Escolhe o tipo de faxina, o dia e o horário", "Recebe os preços das diaristas livres em poucos minutos", "Compara estrelas, avaliações e quem atende o bairro", "Paga por Pix direto para a diarista e avalia no fim"].map((item) => (
+                {["Solicita o tipo de faxina, o dia e o horário", "Vê as diaristas disponíveis no dia, com o preço de cada uma", "Compara estrelas, avaliações e quem atende o bairro", "Paga por Pix direto para a diarista e avalia no fim"].map((item) => (
                   <li key={item} className="flex items-start gap-3">
                     <Check className="mt-1 size-5 shrink-0 text-success" aria-hidden="true" />
                     {item}
@@ -125,7 +125,7 @@ function Landing() {
                 Preço mínimo: {SERVICE_TYPES.map((type) => `${type.name.toLowerCase()} ${formatBRL(type.minPrice)}`).join(" · ")}.
               </p>
               <Link to="/pedir" className="mt-5 inline-flex min-h-16 items-center justify-center gap-2 rounded-[18px] bg-primary px-7 text-[20px] font-extrabold text-primary-foreground shadow-[0_4px_0_var(--turquesa-escura)]">
-                Pedir faxina <ArrowRight className="size-5" aria-hidden="true" />
+                Solicitar faxina <ArrowRight className="size-5" aria-hidden="true" />
               </Link>
             </div>
           </div>
@@ -141,7 +141,7 @@ function Landing() {
             </p>
             <p className="text-[17px] font-bold text-stone">Uma faxina paga o mês inteiro.</p>
             <ul className="flex flex-col gap-2 text-left text-[17px] font-bold">
-              {[`${TRIAL_DAYS} dias grátis, sem cartão`, "Lances ilimitados nos pedidos da sua cidade", "Zero comissão sobre as faxinas", "Pix, boleto ou cartão", "Cancele quando quiser"].map((item) => (
+              {[`${TRIAL_DAYS} dias grátis, sem cartão`, "Solicitações ilimitadas na sua cidade", "Zero comissão sobre as faxinas", "Pix, boleto ou cartão", "Cancele quando quiser"].map((item) => (
                 <li key={item} className="flex items-center gap-2">
                   <Check className="size-5 shrink-0 text-success" aria-hidden="true" /> {item}
                 </li>

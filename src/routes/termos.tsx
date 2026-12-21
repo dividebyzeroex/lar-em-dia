@@ -18,9 +18,9 @@ function Termos() {
       </p>
       <h2>2. Como funcionam os pedidos</h2>
       <ul>
-        <li>A cliente publica um pedido com o tipo de faxina, o dia, o horário, a cidade e o bairro. O pedido fica aberto por até 24 horas ou até o dia da faxina.</li>
-        <li>As diaristas com plano ativo, da mesma cidade, que fazem aquele tipo de faxina e estão livres naquele dia podem mandar um preço (lance). Cada diarista vê só o próprio lance; a cliente vê todos, com as avaliações de cada diarista.</li>
-        <li>Cada tipo de faxina tem um preço mínimo definido pelo Lustrei e publicado no app. Não é possível dar lance abaixo dele.</li>
+        <li>A cliente solicita a faxina informando o tipo de faxina, o dia, o horário, a cidade e o bairro. A solicitação fica aberta por até 24 horas ou até o dia da faxina.</li>
+        <li>As diaristas com plano ativo, da mesma cidade, que fazem aquele tipo de faxina e estão livres naquele dia podem responder com o preço delas. A cliente vê as respostas, com as avaliações de cada diarista, e escolhe uma.</li>
+        <li>Cada tipo de faxina tem um preço mínimo definido pelo Lustrei e publicado no app. Nenhuma diarista pode responder com preço abaixo dele.</li>
         <li>Telefone e endereço da cliente só aparecem para a diarista escolhida. A cliente pode cancelar o pedido enquanto ele estiver aberto.</li>
         <li>
           A mesma diarista pode fazer no máximo {MAX_PER_CLIENT_WEEK} faxinas por semana (de segunda a domingo) para a mesma cliente. Para clientes diferentes não há limite. A regra existe
@@ -37,7 +37,7 @@ function Termos() {
       </p>
       <h2>4. Conta da diarista</h2>
       <p>
-        Para usar o app é preciso ter 18 anos ou mais, informar dados verdadeiros e manter o acesso ao e-mail cadastrado. Você é responsável pelo que publica na sua página e nos seus lances
+        Para usar o app é preciso ter 18 anos ou mais, informar dados verdadeiros e manter o acesso ao e-mail cadastrado. Você é responsável pelo que publica na sua página e nas suas respostas
         (nome, cidade, bairros, preços) e pelos dados dos seus clientes que guardar no app, que devem ser usados só para organizar o seu trabalho.
       </p>
       <h2>5. Plano, teste grátis e cancelamento</h2>
@@ -45,13 +45,13 @@ function Termos() {
         <li>Os primeiros {TRIAL_DAYS} dias são grátis e não exigem cartão.</li>
         <li>Depois, o plano custa {formatBRL(PLAN_PRICE)} por mês, cobrado de forma recorrente por Pix, boleto ou cartão, através do nosso parceiro de pagamentos (Asaas).</li>
         <li>O plano mensal é a única cobrança do Lustrei para a diarista. A cliente não paga nada ao Lustrei.</li>
-        <li>Se a mensalidade atrasar, a diarista não consegue dar lances e não aparece para as clientes até o pagamento. Seus dados continuam guardados.</li>
+        <li>Se a mensalidade atrasar, a diarista não consegue responder solicitações e não aparece para as clientes até o pagamento. Seus dados continuam guardados.</li>
         <li>Você pode cancelar a qualquer momento pelo app, sem multa. O acesso continua até o fim do período já pago. Não há reembolso proporcional de mês iniciado, exceto quando a lei exigir.</li>
         <li>Mudanças de preço serão avisadas com pelo menos 30 dias de antecedência.</li>
       </ul>
       <h2>6. Uso proibido</h2>
       <p>
-        Não é permitido usar o Lustrei para enganar clientes ou diaristas, publicar pedidos falsos, dar lances que não pretende cumprir, anunciar serviços que você não presta, combinar preços entre diaristas, enviar mensagens em massa não solicitadas, tentar acessar dados
+        Não é permitido usar o Lustrei para enganar clientes ou diaristas, publicar pedidos falsos, responder solicitações que não pretende cumprir, anunciar serviços que você não presta, combinar preços entre diaristas, enviar mensagens em massa não solicitadas, tentar acessar dados
         de outras pessoas ou prejudicar o funcionamento do serviço. Contas que fizerem isso podem ser suspensas.
       </p>
       <h2>7. Disponibilidade e responsabilidade</h2>

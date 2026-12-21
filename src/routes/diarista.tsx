@@ -1,5 +1,5 @@
 import { createFileRoute, Link, Navigate, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
-import { CalendarDays, Gavel, Home, Loader2, UserRound, Users } from "lucide-react";
+import { CalendarDays, ClipboardList, Home, Loader2, UserRound, Users } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { BrandMark } from "@/components/lar/illustrations";
@@ -13,7 +13,7 @@ export const Route = createFileRoute("/diarista")({ component: DiaristaLayout })
 
 const tabs = [
   { to: "/diarista", label: "Hoje", icon: Home },
-  { to: "/diarista/pedidos", label: "Pedidos", icon: Gavel },
+  { to: "/diarista/pedidos", label: "Solicitações", icon: ClipboardList },
   { to: "/diarista/agenda", label: "Agenda", icon: CalendarDays },
   { to: "/diarista/clientes", label: "Clientes", icon: Users },
   { to: "/diarista/eu", label: "Eu", icon: UserRound },
@@ -49,7 +49,7 @@ function DiaristaLayout() {
       if (before === now) continue;
       const open = () => navigate({ to: "/diarista/pedido/$id", params: { id: item.id } });
       if (before === undefined && item.status === "aberto" && !item.mine) {
-        toast(`Pedido novo: ${item.service}`, {
+        toast(`Solicitação nova: ${item.service}`, {
           description: `${relativeDay(item.date)}, ${hour(item.start)}${item.neighborhood ? ` · ${item.neighborhood}` : ""}`,
           action: { label: "Ver", onClick: open },
           duration: 10000,
@@ -116,7 +116,7 @@ function DiaristaLayout() {
         </div>
       ) : registered && !plan.active && !isCadastro ? (
         <Link to="/diarista/eu" hash="plano" className="vt-badge absolute inset-x-4 top-[76px] z-20 rounded-2xl bg-error px-4 py-2 text-[15px] font-extrabold text-primary-foreground shadow-float">
-          Seus lances estão pausados. Toque para pagar o plano.
+          Suas solicitações estão pausadas. Toque para pagar o plano.
         </Link>
       ) : registered && plan.status === "trial" && plan.daysLeft <= 3 && !isCadastro ? (
         <Link to="/diarista/eu" hash="plano" className="vt-badge absolute left-4 top-[76px] z-20 rounded-full bg-sol-tint px-3 py-1 text-[14px] font-extrabold text-warning">
@@ -142,7 +142,7 @@ function DiaristaLayout() {
                 <span className={cn("relative flex h-8 w-12 items-center justify-center rounded-full transition duration-200", active && "bg-brand-pale")}>
                   <Icon className="size-6" strokeWidth={2} aria-hidden="true" />
                   {pending > 0 ? (
-                    <span className="absolute -right-1 -top-1 flex size-5 items-center justify-center rounded-full bg-manga text-[12px] font-extrabold text-night" aria-label={`${pending} pedidos esperando lance`}>
+                    <span className="absolute -right-1 -top-1 flex size-5 items-center justify-center rounded-full bg-manga text-[12px] font-extrabold text-night" aria-label={`${pending} solicitações novas`}>
                       {pending}
                     </span>
                   ) : null}

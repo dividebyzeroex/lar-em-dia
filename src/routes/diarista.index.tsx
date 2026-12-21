@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { CalendarDays, Check, ChevronRight, Gavel, MapPin } from "lucide-react";
+import { CalendarDays, Check, ChevronRight, ClipboardList, MapPin } from "lucide-react";
 import { toast } from "sonner";
 import { arrivedMessage, confirmMessage, isActive } from "@/components/lar/jobs";
 import { Avatar, Badge, Button } from "@/components/lar/ui";
@@ -90,11 +90,11 @@ function Hoje() {
             className="screen-enter flex min-h-[86px] items-center gap-3 rounded-[22px] bg-manga p-4 text-night shadow-[0_4px_0_var(--manga-escura)] transition active:scale-[0.97]"
           >
             <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-card text-manga-dark">
-              <Gavel className="size-7" aria-hidden="true" />
+              <ClipboardList className="size-7" aria-hidden="true" />
             </span>
             <span className="min-w-0 flex-1">
               <span className="block text-[19px] font-extrabold">
-                {openFeed.length === 1 ? "1 pedido esperando lance" : `${openFeed.length} pedidos esperando lance`}
+                {openFeed.length === 1 ? "1 solicitação nova" : `${openFeed.length} solicitações novas`}
               </span>
               <span className="block text-[17px] font-semibold">
                 {nearby > 0 ? `${nearby} no seu bairro · ` : ""}
@@ -184,10 +184,10 @@ function Hoje() {
           <section className="card-lar flex flex-col gap-3 p-5">
             <h2 className="font-display text-[24px] font-bold">Nenhuma faxina hoje nem amanhã</h2>
             <p className="text-[17px] text-stone">
-              Quando uma cliente de {profile.city || "sua cidade"} pedir faxina num dia que você está livre, o pedido aparece aqui para você dar seu preço.
+              Quando uma cliente de {profile.city || "sua cidade"} solicitar faxina num dia em que você está livre, a solicitação aparece aqui para você responder com seu preço.
             </p>
-            <Button icon={<Gavel className="size-5" aria-hidden="true" />} onClick={() => navigate({ to: "/diarista/pedidos" })}>
-              Ver pedidos
+            <Button icon={<ClipboardList className="size-5" aria-hidden="true" />} onClick={() => navigate({ to: "/diarista/pedidos" })}>
+              Ver solicitações
             </Button>
             <Button variant="secondary" onClick={() => navigate({ to: "/diarista/nova" })}>
               Anotar uma faxina

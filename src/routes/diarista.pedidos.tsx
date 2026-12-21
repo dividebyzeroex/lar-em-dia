@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ChevronRight, Gavel, MapPin, Users } from "lucide-react";
+import { ChevronRight, ClipboardList, Clock3, MapPin } from "lucide-react";
 import { ServiceIcon } from "@/components/lar/ServiceIcon";
 import { Badge } from "@/components/lar/ui";
 import { bidLabel, closesIn } from "@/lib/feedLabels";
@@ -33,7 +33,7 @@ function FeedCard({ item }: { item: FeedItem }) {
           </span>
           {open ? (
             <span className="flex items-center gap-1">
-              <Users className="size-4" aria-hidden="true" /> {item.bidCount} {item.bidCount === 1 ? "lance" : "lances"} · {closesIn(item.expiresAt)}
+              <Clock3 className="size-4" aria-hidden="true" /> {closesIn(item.expiresAt)}
             </span>
           ) : null}
         </span>
@@ -48,7 +48,7 @@ function FeedCard({ item }: { item: FeedItem }) {
 }
 
 function Pedidos() {
-  useTitle("Pedidos · Lustrei");
+  useTitle("Solicitações · Lustrei");
   const { data, feed, plan } = useStore();
   const profile = data.profile!;
   const waiting = feed.filter((item) => item.status === "aberto" && !item.mine).sort((a, b) => Number(b.inMyArea) - Number(a.inMyArea) || a.date.localeCompare(b.date));
@@ -57,31 +57,31 @@ function Pedidos() {
   return (
     <div className="flex flex-col gap-5 px-5 pb-8 pt-28">
       <div>
-        <h1 className="font-display text-[34px] font-extrabold leading-tight">Pedidos</h1>
+        <h1 className="font-display text-[34px] font-extrabold leading-tight">Solicitações</h1>
         <p className="mt-1 text-[18px] text-stone">
-          Faxinas pedidas em {profile.city || "sua cidade"} nos dias em que você está livre. Dê seu preço; a cliente escolhe.
+          Faxinas solicitadas em {profile.city || "sua cidade"} nos dias em que você está livre. Responda com seu preço; a cliente escolhe.
         </p>
       </div>
 
       {!profile.city ? (
         <Link to="/diarista/perfil" className="rounded-3xl bg-warning-bg p-5 text-[17px] font-bold text-warning">
-          Diga em que cidade você trabalha para ver os pedidos. Toque aqui.
+          Diga em que cidade você trabalha para ver as solicitações. Toque aqui.
         </Link>
       ) : null}
       {!plan.active ? (
         <Link to="/diarista/eu" hash="plano" className="rounded-3xl bg-error-bg p-5 text-[17px] font-bold text-error-deep">
-          Seu plano está pausado: você vê os pedidos, mas só dá lance com o plano ativo. Toque aqui.
+          Seu plano está pausado: você vê as solicitações, mas só responde com o plano ativo. Toque aqui.
         </Link>
       ) : null}
 
       <section className="flex flex-col gap-3" aria-labelledby="abertos">
         <h2 id="abertos" className="px-1 text-[18px] font-extrabold text-stone">
-          Esperando seu lance
+          Esperando sua resposta
         </h2>
         {waiting.length === 0 ? (
           <div className="card-lar flex flex-col items-center gap-2 p-6 text-center">
-            <Gavel className="size-10 text-primary" aria-hidden="true" />
-            <p className="text-[18px] font-bold">Nenhum pedido novo agora.</p>
+            <ClipboardList className="size-10 text-primary" aria-hidden="true" />
+            <p className="text-[18px] font-bold">Nenhuma solicitação nova agora.</p>
             <p className="text-[16px] text-stone">Avisamos aqui quando aparecer. Deixe seus dias livres e seus serviços em dia.</p>
             <Link to="/diarista/servicos" className="mt-1 font-extrabold text-primary underline">
               Ver meus serviços
@@ -93,9 +93,9 @@ function Pedidos() {
       </section>
 
       {mine.length > 0 ? (
-        <section className="flex flex-col gap-3" aria-labelledby="meus-lances">
-          <h2 id="meus-lances" className="px-1 text-[18px] font-extrabold text-stone">
-            Meus lances
+        <section className="flex flex-col gap-3" aria-labelledby="minhas-respostas">
+          <h2 id="minhas-respostas" className="px-1 text-[18px] font-extrabold text-stone">
+            Já respondi
           </h2>
           {mine.map((item) => (
             <FeedCard key={item.id} item={item} />

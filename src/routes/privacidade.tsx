@@ -17,12 +17,12 @@ function Privacidade() {
       <ul>
         <li><strong>Da diarista:</strong> e-mail, nome, celular, bairros de atendimento, preço, chave Pix, agenda e, para emitir a cobrança do plano, CPF.</li>
         <li><strong>Da cliente:</strong> nome, celular, cidade, bairro, endereço e recados informados no pedido ou cadastrados pela diarista, e a avaliação, se a cliente enviar.</li>
-        <li><strong>Dos lances:</strong> preço e recado que cada diarista manda para um pedido.</li>
+        <li><strong>Das respostas:</strong> preço e recado que cada diarista manda para uma solicitação.</li>
         <li><strong>De uso:</strong> contagem de visitas sem cookies e registros técnicos de erro, para manter o serviço funcionando.</li>
       </ul>
       <h2>Para que usamos</h2>
       <ul>
-        <li>Publicar os pedidos de faxina para as diaristas da mesma cidade (sem telefone nem endereço), receber os lances e mostrá-los à cliente (execução de contrato).</li>
+        <li>Mostrar as solicitações de faxina às diaristas da mesma cidade (sem telefone nem endereço), receber as respostas e mostrá-las à cliente (execução de contrato).</li>
         <li>Cobrar o plano mensal, por meio do Asaas, nosso parceiro de pagamentos (execução de contrato e obrigação legal).</li>
         <li>Prevenir abuso e fraude e manter a segurança (legítimo interesse).</li>
       </ul>
@@ -34,8 +34,8 @@ function Privacidade() {
         <li>Asaas: emissão e recebimento da mensalidade do plano.</li>
       </ul>
       <p>
-        Na página pública da diarista aparecem só o nome, a cidade, os bairros, os serviços, as avaliações e o primeiro nome de quem avaliou. As diaristas veem os pedidos
-        sem o telefone e o endereço da cliente, que só aparecem para a diarista escolhida. A chave Pix e o celular da diarista só aparecem para a cliente depois que ela escolhe o lance.
+        Na página pública da diarista aparecem só o nome, a cidade, os bairros, os serviços, as avaliações e o primeiro nome de quem avaliou. As diaristas veem as solicitações
+        sem o telefone e o endereço da cliente, que só aparecem para a diarista escolhida. A chave Pix e o celular da diarista só aparecem para a cliente depois que ela escolhe a diarista.
       </p>
       <h2>Por quanto tempo guardamos</h2>
       <p>

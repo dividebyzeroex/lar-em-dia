@@ -64,7 +64,7 @@ function Eu() {
   };
 
   const cancel = async () => {
-    if (!window.confirm("Cancelar a assinatura? Você continua dando lances até o fim do período pago.")) return;
+    if (!window.confirm("Cancelar a assinatura? Você continua recebendo solicitações até o fim do período pago.")) return;
     setBusy(true);
     const result = await callApi<{ ok: boolean }>("/api/assinatura", { method: "DELETE" });
     setBusy(false);
@@ -153,7 +153,7 @@ function Eu() {
             <>
               <p className="text-[16px] font-semibold text-stone">Pix, boleto ou cartão. Sem comissão sobre suas faxinas. Cancele quando quiser.</p>
               <Button variant="success" sending={busy} icon={<CreditCard className="size-5" aria-hidden="true" />} onClick={startSubscribe}>
-                {plan.status === "trial" ? "Assinar agora" : "Pagar e voltar a dar lances"}
+                {plan.status === "trial" ? "Assinar agora" : "Pagar e voltar a receber solicitações"}
               </Button>
             </>
           ) : (

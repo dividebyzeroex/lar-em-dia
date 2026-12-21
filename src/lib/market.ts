@@ -97,21 +97,21 @@ type Result = { ok: true } | { ok: false; error: string };
 // ---------- Mensagens de erro ----------
 
 const ERRORS: Record<string, string> = {
-  abaixo_do_piso: "O lance não pode ficar abaixo do valor mínimo desse tipo de faxina.",
+  abaixo_do_piso: "O preço não pode ficar abaixo do valor mínimo desse tipo de faxina.",
   pedido_fechado: "Esse pedido já foi fechado.",
   dia_ocupado: "Sua agenda está cheia nesse dia.",
   limite_semana: `Essa cliente já tem ${MAX_PER_CLIENT_WEEK} faxinas com você nesta semana. O limite protege você e ela.`,
-  plano_pausado: "Seu plano está pausado. Pague o plano para voltar a dar lances.",
+  plano_pausado: "Seu plano está pausado. Pague o plano para voltar a responder solicitações.",
   fora_da_cidade: "Esse pedido é de outra cidade.",
-  servico_nao_oferecido: "Ligue esse tipo de faxina em Meus serviços para dar lance.",
-  sem_perfil: "Complete seu cadastro para dar lances.",
-  lance_indisponivel: "Essa diarista não pode mais nesse dia. Escolha outro lance.",
+  servico_nao_oferecido: "Ligue esse tipo de faxina em Meus serviços para responder.",
+  sem_perfil: "Complete seu cadastro para responder solicitações.",
+  lance_indisponivel: "Essa diarista não pode mais nesse dia. Escolha outra.",
   dia_indisponivel: "Escolha um dia a partir de amanhã, até 30 dias.",
   hora_invalida: "Escolha um horário entre 6h e 16h.",
   telefone_invalido: "Confira o celular com DDD.",
   cidade_invalida: "Escreva sua cidade.",
   servico_indisponivel: "Esse tipo de faxina não está disponível.",
-  limite: "Você já tem pedidos abertos. Escolha um lance ou espere fechar.",
+  limite: "Você já tem solicitações abertas. Escolha uma diarista ou espere fechar.",
   nao_encontrado: "Pedido não encontrado.",
 };
 

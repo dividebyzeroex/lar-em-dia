@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Gavel, Loader2, MapPin, ShieldCheck, Sparkles } from "lucide-react";
+import { ClipboardList, Loader2, MapPin, ShieldCheck, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
 import { ProSummary, Shell } from "@/components/lar/ClientShell";
 import { ServiceIcon } from "@/components/lar/ServiceIcon";
@@ -49,9 +49,9 @@ function PublicPro() {
       <Shell demo={demo}>
         <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
           <h1 className="font-display text-3xl font-extrabold">Perfil não encontrado</h1>
-          <p className="text-[17px] text-stone">Confira o endereço. Para pedir faxina, faça seu pedido e as diaristas da sua cidade mandam o preço delas.</p>
+          <p className="text-[17px] text-stone">Confira o endereço. Você também pode solicitar uma faxina e escolher entre as diaristas disponíveis.</p>
           <Link to="/pedir" className="mt-2 font-extrabold text-primary underline">
-            Pedir faxina
+            Solicitar faxina
           </Link>
         </div>
       </Shell>
@@ -123,14 +123,14 @@ function PublicPro() {
 
           <section className="rounded-3xl bg-night p-5 text-primary-foreground">
             <h2 className="flex items-center gap-2 text-[18px] font-extrabold text-mint">
-              <Gavel className="size-5" aria-hidden="true" /> Como chamar {first}
+              <ClipboardList className="size-5" aria-hidden="true" /> Como chamar {first}
             </h2>
             <p className="mt-2 text-[16px]">
-              Faça seu pedido no Lustrei. As diaristas da sua cidade que estiverem livres, {first} entre elas, mandam o preço delas. Você compara preço e avaliações e escolhe.
+              Solicite sua faxina no Lustrei. Você vê as diaristas disponíveis no dia, {first} entre elas se estiver livre, com o preço e as avaliações de cada uma, e escolhe.
             </p>
             <Link to="/pedir" className="mt-4 block">
               <Button client variant="success" icon={<Sparkles className="size-5" aria-hidden="true" />}>
-                Pedir faxina
+                Solicitar faxina
               </Button>
             </Link>
           </section>

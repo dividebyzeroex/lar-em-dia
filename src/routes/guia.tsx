@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { CalendarDays, Check, CircleSlash, Home, MapPin, MessageSquare, ShieldCheck, Star, Users, UsersRound, Volume2, Diamond } from "lucide-react";
+import { CalendarDays, Check, CircleSlash, Diamond, Home, MapPin, MessageSquare, ShieldCheck, Star, Users, UsersRound, Volume2 } from "lucide-react";
 import { BrandMark, EmptyAgendaIllustration, JobDoneIllustration, WelcomeIllustration } from "@/components/lar/illustrations";
 import { Avatar, Badge, BrandName, Button, IconChip, SampleBadge, WarningBox } from "@/components/lar/ui";
 import { useTitle } from "@/lib/useTitle";
