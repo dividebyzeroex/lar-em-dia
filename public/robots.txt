@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /diarista
+Disallow: /entrar
+Disallow: /api/
+Sitemap: https://lustrei.com.br/sitemap.xml

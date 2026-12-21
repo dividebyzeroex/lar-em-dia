@@ -1,61 +1,76 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ChevronRight, MessageCircle, Star } from "lucide-react";
-import { Avatar, Button, WarningBox } from "@/components/lar/ui";
-import { getPublicLink, slugify } from "@/lib/demo";
-import { useDemo } from "@/lib/demo-store";
+import { ChevronRight, MessageCircle, Plus, Search, Star } from "lucide-react";
+import { useState } from "react";
+import { bondWarning, clientRating, jobsOf, toneFor } from "@/components/lar/clients";
+import { Avatar, Button, inputClass, WarningBox } from "@/components/lar/ui";
+import { getPublicLink, initialOf, openExternal, relativeDay, todayKey, whatsappLink } from "@/lib/model";
+import { useStore } from "@/lib/store";
 import { useTitle } from "@/lib/useTitle";
 
 export const Route = createFileRoute("/diarista/clientes")({ component: Clientes });
 
-const baseClients = [
-  { name: "Ana", initial: "A", days: "Segunda e quinta · desde março", rating: "5,0", tone: "manga" as const },
-  { name: "Paulo", initial: "P", days: "Terça · a cada 15 dias", rating: "4,9", tone: "turquoise" as const },
-  { name: "Carla", initial: "C", days: "Cliente nova · chegou pelo link", rating: "Novo", tone: "goiaba" as const },
-];
-
 function Clientes() {
   useTitle("Meus clientes · Lustrei");
-  const { state } = useDemo();
-  const extraClients = state.requests
-    .filter((request) => !baseClients.some((client) => client.name === request.name))
-    .filter((request, index, list) => list.findIndex((item) => item.name === request.name) === index)
-    .map((request) => ({ name: request.name, initial: request.name.slice(0, 1), days: "Cliente nova · chegou pelo link", rating: "Novo", tone: "goiaba" as const }));
-  const clients = [...baseClients, ...extraClients];
-  const message = `Oi! Agora você pode marcar uma faxina comigo por este link: ${getPublicLink(state.profile.slug)}`;
+  const { data } = useStore();
+  const [query, setQuery] = useState("");
+  const today = todayKey();
+  const message = `Oi! Agora você marca faxina comigo por este link: ${getPublicLink(data.profile!.slug)}`;
+  const clients = data.clients
+    .filter((client) => client.name.toLowerCase().includes(query.trim().toLowerCase()))
+    .map((client) => {
+      const jobs = jobsOf(client, data.jobs);
+      const next = jobs.filter((job) => job.date >= today && job.status !== "cancelada" && job.status !== "falta").sort((a, b) => a.date.localeCompare(b.date))[0];
+      return { client, jobs, next, warning: bondWarning(client, jobs) };
+    });
+  const warnings = clients.filter((item) => item.warning);
 
   return (
     <div className="flex flex-col gap-5 px-5 pb-8 pt-28">
-      <div>
-        <p className="text-[17px] font-bold text-stone">Seu trabalho, suas relações</p>
-        <h1 className="font-display text-[34px] font-extrabold leading-tight">Meus clientes</h1>
+      <div className="flex items-end justify-between gap-3">
+        <div>
+          <p className="text-[17px] font-bold text-stone">Seu trabalho, suas relações</p>
+          <h1 className="font-display text-[34px] font-extrabold leading-tight">Meus clientes</h1>
+        </div>
+        <Link to="/diarista/clientes/$id" params={{ id: "novo" }} className="flex min-h-12 items-center gap-1 rounded-full bg-primary px-4 text-[16px] font-extrabold text-primary-foreground shadow-[0_3px_0_var(--turquesa-escura)]">
+          <Plus className="size-5" aria-hidden="true" /> Cliente
+        </Link>
       </div>
-      <WarningBox>A casa da Ana já tem 2 dias por semana. Um terceiro dia pode virar vínculo de empregada doméstica.</WarningBox>
+      {warnings.slice(0, 1).map((item) => (
+        <WarningBox key={item.client.id}>{item.warning}</WarningBox>
+      ))}
+      {data.clients.length > 6 ? (
+        <label className="relative">
+          <span className="sr-only">Buscar cliente</span>
+          <Search className="absolute left-4 top-1/2 size-5 -translate-y-1/2 text-stone" aria-hidden="true" />
+          <input className={`${inputClass} pl-12`} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar pelo nome" />
+        </label>
+      ) : null}
+      {data.clients.length === 0 ? (
+        <div className="card-lar flex flex-col gap-3 p-5 text-center">
+          <h2 className="font-display text-[24px] font-bold">Nenhum cliente ainda</h2>
+          <p className="text-[17px] text-stone">Quem pedir faxina pelo seu link aparece aqui. Você também pode cadastrar os clientes que já tem.</p>
+        </div>
+      ) : null}
       <div className="flex flex-col gap-3">
-        {clients.map((client) => (
-          <Link
-            key={client.name}
-            to="/diarista/clientes/$nome"
-            params={{ nome: slugify(client.name) }}
-            className="card-lar flex min-h-[84px] items-center gap-3 p-4 transition active:scale-[0.98]"
-          >
-            <Avatar initial={client.initial} name={client.name} size="sm" tone={client.tone} />
+        {clients.map(({ client, jobs, next }) => (
+          <Link key={client.id} to="/diarista/clientes/$id" params={{ id: client.id }} className="card-lar flex min-h-[84px] items-center gap-3 p-4 transition active:scale-[0.98]">
+            <Avatar initial={initialOf(client.name)} name={client.name} size="sm" tone={toneFor(client.name)} />
             <div className="min-w-0 flex-1">
-              <h2 className="text-[20px] font-extrabold">{client.name}</h2>
-              <p className="text-[17px] font-semibold text-stone">{client.days}</p>
+              <h2 className="truncate text-[20px] font-extrabold">{client.name}</h2>
+              <p className="text-[17px] font-semibold text-stone">
+                {next ? `Próxima: ${relativeDay(next.date).toLowerCase()}` : `${jobs.filter((job) => job.status === "paga").length} faxinas`}
+                {client.neighborhood ? ` · ${client.neighborhood}` : ""}
+              </p>
             </div>
             <div className="flex shrink-0 items-center gap-1 text-[17px] font-extrabold text-warning">
               <Star className="size-5 fill-sol text-gold" aria-hidden="true" />
-              {client.rating}
+              {clientRating(client, data.reviews)}
             </div>
             <ChevronRight className="size-6 shrink-0 text-stone" aria-hidden="true" />
           </Link>
         ))}
       </div>
-      <Button
-        variant="secondary"
-        icon={<MessageCircle className="size-5" aria-hidden="true" />}
-        onClick={() => window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, "_blank", "noopener,noreferrer")}
-      >
+      <Button variant="secondary" icon={<MessageCircle className="size-5" aria-hidden="true" />} onClick={() => openExternal(whatsappLink(null, message))}>
         Convidar cliente pelo WhatsApp
       </Button>
     </div>

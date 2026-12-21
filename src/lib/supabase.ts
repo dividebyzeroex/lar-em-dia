@@ -1,0 +1,50 @@
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+
+const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
+const key = (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? import.meta.env.VITE_SUPABASE_ANON_KEY) as string | undefined;
+
+/** Com Supabase configurado o app funciona de verdade; sem ele, só a demonstração. */
+export const liveEnabled = Boolean(url && key);
+
+export const supabase: SupabaseClient | null = liveEnabled
+  ? createClient(url!, key!, {
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "lustrei-auth" },
+    })
+  : null;
+
+const DEMO_FLAG = "lustrei-modo";
+
+/** A pessoa escolheu ver a demonstração neste aparelho. */
+export function demoChosen(): boolean {
+  if (typeof window === "undefined") return false;
+  return window.localStorage.getItem(DEMO_FLAG) === "demo";
+}
+
+export function setDemoChosen(on: boolean): void {
+  if (on) window.localStorage.setItem(DEMO_FLAG, "demo");
+  else window.localStorage.removeItem(DEMO_FLAG);
+}
+
+export function isDemoMode(): boolean {
+  return !liveEnabled || demoChosen();
+}
+
+/** Chama uma função do servidor (/api) com a sessão de quem está logada. */
+export async function callApi<T>(path: string, init: RequestInit = {}): Promise<{ ok: true; data: T } | { ok: false; error: string }> {
+  try {
+    const session = supabase ? (await supabase.auth.getSession()).data.session : null;
+    const response = await fetch(path, {
+      ...init,
+      headers: {
+        "Content-Type": "application/json",
+        ...(session ? { Authorization: `Bearer ${session.access_token}` } : {}),
+        ...init.headers,
+      },
+    });
+    const body = (await response.json().catch(() => ({}))) as T & { error?: string };
+    if (!response.ok) return { ok: false, error: body.error ?? "Não deu certo agora. Tente de novo em instantes." };
+    return { ok: true, data: body };
+  } catch {
+    return { ok: false, error: "Sem conexão. Confira a internet e tente de novo." };
+  }
+}

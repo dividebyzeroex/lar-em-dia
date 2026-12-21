@@ -1,9 +1,9 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { Check, HeartHandshake } from "lucide-react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { Check, HeartHandshake, UserPlus } from "lucide-react";
 import { useState } from "react";
 import { Avatar, Badge, Button } from "@/components/lar/ui";
-import { COLLEAGUES } from "@/lib/demo";
-import { useDemo } from "@/lib/demo-store";
+import { firstName, hour, initialOf, openExternal, relativeDay, whatsappLink } from "@/lib/model";
+import { useStore } from "@/lib/store";
 import { useTitle } from "@/lib/useTitle";
 import { cn } from "@/lib/utils";
 
@@ -17,23 +17,46 @@ export const Route = createFileRoute("/diarista/naovou")({
 
 function NaoVou() {
   useTitle("Avisar uma falta · Lustrei");
-  const { state, notifyAbsence } = useDemo();
-  const [selected, setSelected] = useState("Joana Lima");
+  const { data, notifyAbsence } = useStore();
   const { id } = Route.useSearch();
-  const paulo = state.jobs.find((job) => job.id === (id ?? "paulo-amanha"));
-  if (!paulo) return null;
-  const notified = paulo.status === "falta";
+  const colleagues = data.profile!.colleagues;
+  const [selected, setSelected] = useState<string | null>(colleagues[0]?.name ?? null);
+  const job = data.jobs.find((item) => item.id === id);
+  if (!job) {
+    return (
+      <div className="flex min-h-[600px] flex-col items-center justify-center gap-4 px-5 pt-24 text-center">
+        <h1 className="font-display text-3xl font-extrabold">Faxina não encontrada</h1>
+        <Link to="/diarista/agenda" className="font-extrabold text-primary underline">
+          Ver minha agenda
+        </Link>
+      </div>
+    );
+  }
+  const notified = job.status === "falta";
+  const proName = firstName(data.profile!.name);
+  const colleague = colleagues.find((item) => item.name === selected);
+
+  const notify = async () => {
+    await notifyAbsence(job.id, colleague?.name ?? null);
+    const when = `${relativeDay(job.date).toLowerCase()}, às ${hour(job.start)}`;
+    const text = colleague
+      ? `Oi ${job.clientName}! Aqui é a ${proName}. Infelizmente não vou conseguir ir ${when}. Indico a ${colleague.name}, de minha confiança${colleague.phone ? ` (${colleague.phone})` : ""}. Se preferir, remarcamos. Desculpe!`
+      : `Oi ${job.clientName}! Aqui é a ${proName}. Infelizmente não vou conseguir ir ${when}. Podemos remarcar? Desculpe!`;
+    openExternal(whatsappLink(job.clientPhone, text));
+  };
 
   return (
     <div className="flex flex-col gap-5 px-5 pb-8 pt-28">
       <div>
         <h1 className="font-display text-[32px] font-extrabold leading-tight">Não vai conseguir ir? Tudo bem.</h1>
-        <p className="mt-2 text-[18px] text-stone">Escolha alguém de confiança.</p>
+        <p className="mt-2 text-[18px] text-stone">Avise o cliente e, se puder, indique alguém de confiança.</p>
       </div>
       <div className="flex items-center justify-between gap-3 rounded-3xl bg-night p-4 text-primary-foreground">
         <div>
-          <h2 className="text-[20px] font-extrabold">Casa de {paulo.clientName}</h2>
-          <p className="text-[17px] font-semibold text-brand-soft">{paulo.dayKey === "2026-12-22" ? "Amanhã, terça" : paulo.dayLabel}, {paulo.time}</p>
+          <h2 className="text-[20px] font-extrabold">Casa de {job.clientName}</h2>
+          <p className="text-[17px] font-semibold text-brand-soft">
+            {relativeDay(job.date)}, {hour(job.start)}
+          </p>
         </div>
         <Badge tone={notified ? "absence" : "waiting"}>{notified ? "Falta avisada" : "Vou faltar"}</Badge>
       </div>
@@ -42,37 +65,42 @@ function NaoVou() {
         <h2 className="font-display text-[26px] font-bold">Quem vai no seu lugar?</h2>
       </div>
       <div className="flex flex-col gap-3">
-        {COLLEAGUES.map((colleague) => {
-          const active = selected === colleague.name;
+        {[...colleagues, null].map((item) => {
+          const key = item?.name ?? null;
+          const active = selected === key;
           return (
             <button
-              key={colleague.name}
+              key={key ?? "ninguem"}
               type="button"
               aria-pressed={active}
               disabled={notified}
-              onClick={() => setSelected(colleague.name)}
+              onClick={() => setSelected(key)}
               className={cn(
-                "flex min-h-[82px] items-center gap-3 rounded-[22px] border-2 bg-card p-3 text-left transition active:scale-[0.97] disabled:opacity-70",
+                "flex min-h-[76px] items-center gap-3 rounded-[22px] border-2 bg-card p-3 text-left transition active:scale-[0.97] disabled:opacity-70",
                 active ? "border-primary bg-brand-pale" : "border-mist",
               )}
             >
-              <Avatar initial={colleague.initial} name={colleague.name} size="sm" recommended tone="goiaba" />
+              {item ? <Avatar initial={initialOf(item.name)} name={item.name} size="sm" recommended tone="goiaba" /> : null}
               <span className="min-w-0 flex-1">
-                <span className="block text-[19px] font-extrabold">{colleague.name}</span>
-                <span className="block text-[17px] font-semibold text-stone">{colleague.line}</span>
+                <span className="block text-[19px] font-extrabold">{item ? item.name : "Ninguém, só avisar e remarcar"}</span>
+                {item?.note ? <span className="block text-[17px] font-semibold text-stone">{item.note}</span> : null}
               </span>
-              <span className="shrink-0 text-[17px] font-extrabold text-warning">★ {colleague.rating}</span>
             </button>
           );
         })}
+        {colleagues.length === 0 ? (
+          <Link to="/diarista/perfil" hash="colegas" className="flex min-h-14 items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-mist text-[17px] font-extrabold text-primary">
+            <UserPlus className="size-5" aria-hidden="true" /> Cadastrar colegas de confiança
+          </Link>
+        ) : null}
       </div>
       {notified ? (
         <div className="screen-enter rounded-3xl bg-success-bg p-5 text-[18px] font-bold text-success-deep">
-          {paulo.clientName} recebeu o aviso e pode aceitar {(paulo.colleague ?? selected).split(" ")[0]} ou remarcar com você.
+          Falta registrada. O dia voltou a ficar livre no seu link.
         </div>
       ) : (
-        <Button icon={<Check className="size-5" aria-hidden="true" />} onClick={() => notifyAbsence(paulo.id, selected)}>
-          Avisar {paulo.clientName}
+        <Button icon={<Check className="size-5" aria-hidden="true" />} onClick={() => void notify()}>
+          Avisar {job.clientName} no WhatsApp
         </Button>
       )}
     </div>

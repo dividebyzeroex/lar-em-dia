@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { createRouter, RouterProvider } from "@tanstack/react-router";
+import { inject } from "@vercel/analytics";
 import { routeTree } from "./routeTree.gen";
 import { directionBetween, setNavDirection } from "./lib/transitions";
 import "./styles.css";
@@ -22,6 +23,9 @@ declare module "@tanstack/react-router" {
     router: typeof router;
   }
 }
+
+// Contagem de visitas sem cookies (Vercel Web Analytics). Só liga em produção.
+if (import.meta.env.PROD) inject({ mode: "production" });
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

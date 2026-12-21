@@ -1,6 +1,6 @@
 import { createRootRoute, Link, Outlet } from "@tanstack/react-router";
 import { Toaster } from "sonner";
-import { DemoProvider } from "@/lib/demo-store";
+import { StoreProvider } from "@/lib/store";
 
 function NotFoundComponent() {
   return (
@@ -8,7 +8,7 @@ function NotFoundComponent() {
       <div className="card-lar max-w-md p-8 text-center">
         <h1 className="font-display text-7xl font-extrabold text-primary">404</h1>
         <h2 className="mt-3 font-display text-3xl font-bold text-foreground">Essa página não existe</h2>
-        <p className="mt-3 text-[18px] text-stone">Volte para o começo da demonstração.</p>
+        <p className="mt-3 text-[18px] text-stone">Confira o link ou volte para o começo.</p>
         <div className="mt-6">
           <Link to="/" className="inline-flex min-h-14 items-center justify-center rounded-[18px] bg-primary px-6 font-extrabold text-primary-foreground">
             Voltar para o início
@@ -19,12 +19,13 @@ function NotFoundComponent() {
   );
 }
 
-function ErrorComponent() {
+function ErrorComponent({ error }: { error: unknown }) {
+  console.error("[lustrei]", error);
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-5">
       <div className="card-lar max-w-md p-8 text-center">
         <h1 className="font-display text-3xl font-extrabold text-foreground">Não conseguimos abrir</h1>
-        <p className="mt-3 text-[18px] text-stone">Tente de novo. Seus dados de exemplo ficam guardados.</p>
+        <p className="mt-3 text-[18px] text-stone">Tente de novo. Seus dados continuam guardados.</p>
         <div className="mt-6 flex flex-col gap-3">
           <button onClick={() => window.location.reload()} className="min-h-14 rounded-[18px] bg-primary px-5 font-extrabold text-primary-foreground">
             Tentar de novo
@@ -46,7 +47,7 @@ export const Route = createRootRoute({
 
 function RootComponent() {
   return (
-    <DemoProvider>
+    <StoreProvider>
       <Outlet />
       <Toaster
         position="top-center"
@@ -71,6 +72,6 @@ function RootComponent() {
           },
         }}
       />
-    </DemoProvider>
+    </StoreProvider>
   );
 }

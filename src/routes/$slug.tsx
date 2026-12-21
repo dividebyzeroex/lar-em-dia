@@ -1,526 +1,540 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, CalendarCheck2, CalendarClock, Check, CheckCheck, ChevronRight, Clock3, Heart, Home, Repeat2, ShieldCheck, Sparkles } from "lucide-react";
-import { useState, type ReactNode } from "react";
-import { BrandMark, ClientHomeIllustration, JobDoneIllustration, SentIllustration } from "@/components/lar/illustrations";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { ArrowLeft, CalendarCheck2, Check, ChevronRight, Clock3, Heart, Home, Loader2, MessageCircle, ShieldCheck, Sparkles } from "lucide-react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { toast } from "sonner";
+import { BrandMark, JobDoneIllustration, SentIllustration } from "@/components/lar/illustrations";
 import { PixPaymentCard } from "@/components/lar/PixCode";
-import { Avatar, Badge, BrandName, Button, Field, inputClass, SampleBadge, Sheet, Stars } from "@/components/lar/ui";
-import { CLIENT_DAYS, CLIENT_TIMES, FREQUENCIES, HOUSE_SIZES, formatBRLShort, type BookingRequest, type ClientStep } from "@/lib/demo";
-import { useDemo } from "@/lib/demo-store";
-import { sendRemoteRequest } from "@/lib/remote";
-import { runTransition, type NavDirection } from "@/lib/transitions";
+import { Avatar, Badge, BrandName, Button, Field, inputClass, SampleBadge, Stars } from "@/components/lar/ui";
+import { DEMO_SLUG } from "@/lib/demo";
+import {
+  FREQUENCIES,
+  HOUSE_SIZES,
+  REVIEW_TAGS,
+  dayInfo,
+  firstName,
+  formatBRLShort,
+  hour,
+  maskPhone,
+  openExternal,
+  relativeDay,
+  todayKey,
+  validPhone,
+  whatsappLink,
+  type Slot,
+} from "@/lib/model";
+import { bookableDays, createBooking, getBooking, getClientMemory, getPublicProfile, submitReview, type BookingView, type PublicProfile } from "@/lib/public";
+import { demoChosen, liveEnabled } from "@/lib/supabase";
+import { runTransition } from "@/lib/transitions";
 import { useTitle } from "@/lib/useTitle";
 import { cn } from "@/lib/utils";
 
-export const Route = createFileRoute("/$slug")({ component: ClientPage });
+export const Route = createFileRoute("/$slug")({
+  validateSearch: (search: Record<string, unknown>): { pedido?: string } => {
+    const pedido = search["pedido"];
+    return typeof pedido === "string" ? { pedido } : {};
+  },
+  component: ClientPage,
+});
 
-const REPEAT_STEPS: ClientStep[] = ["repetir", "repetido"];
-const STEP_ORDER: ClientStep[] = ["inicio", "dia", "hora", "confirmar", "pronto", "vespera", "depois", "repetir", "repetido"];
-const CELEBRATIONS: ClientStep[] = ["pronto", "repetido"];
-const REVIEW_TAGS = ["Pontual", "Caprichosa", "Simpática", "Organizada"];
+type Step = "dia" | "hora" | "confirmar";
 
-function directionFor(from: ClientStep, to: ClientStep): NavDirection {
-  if (CELEBRATIONS.includes(to)) return "up";
-  return STEP_ORDER.indexOf(to) < STEP_ORDER.indexOf(from) ? "back" : "forward";
-}
-const WEEKDAY_NAMES = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
-
-function nextWeek(dayKey: string) {
-  const [y, m, d] = dayKey.split("-").map(Number);
-  const date = new Date(Date.UTC(y ?? 2026, (m ?? 12) - 1, (d ?? 25) + 7));
-  const key = date.toISOString().slice(0, 10);
-  const weekday = WEEKDAY_NAMES[date.getUTCDay()] ?? "";
-  return { key, label: `${weekday.charAt(0).toUpperCase()}${weekday.slice(1)}, ${date.getUTCDate()}`, weekday };
-}
-
-function ClientPage() {
-  const { slug } = Route.useParams();
-  const { state, updateClient, resetClient, addRequest, addReview } = useDemo();
-  const [sending, setSending] = useState(false);
-  const [vespera, setVespera] = useState<"pergunta" | "aceitou" | "remarcado">("pergunta");
-  const [rescheduleOpen, setRescheduleOpen] = useState(false);
-  const [rescheduled, setRescheduled] = useState<string>("");
-  const [tags, setTags] = useState<string[]>([]);
-  const [reviewSent, setReviewSent] = useState(false);
-  const client = state.client;
-  const profile = state.profile;
-  const firstName = profile.name.split(" ")[0] ?? "Maria";
-  useTitle(`Marcar faxina com a ${firstName} · Lustrei`);
-
-  if (slug !== profile.slug) {
-    return (
-      <main className="flex min-h-screen items-center justify-center bg-background p-5">
-        <div className="card-lar max-w-sm p-8 text-center">
-          <h1 className="font-display text-3xl font-extrabold">Link não encontrado</h1>
-          <p className="mt-2 text-[17px] text-stone">Confira o link que a diarista mandou.</p>
-          <Link to="/" className="mt-4 block font-extrabold text-primary underline">Voltar para o início</Link>
-        </div>
-      </main>
-    );
-  }
-
-  const step: ClientStep = client.step === "inicio" && !client.showTouchGuide ? "dia" : client.step;
-  const isRepeat = REPEAT_STEPS.includes(step);
-  const moveTo = (next: ClientStep, patch: Partial<typeof client> = {}) => {
-    runTransition(() => updateClient({ step: next, ...patch }), directionFor(step, next));
-    window.scrollTo({ top: 0 });
-  };
-  const go = (next: ClientStep, patch: Partial<typeof client> = {}, countTouch = true) =>
-    moveTo(next, { touches: countTouch ? client.touches + 1 : client.touches, ...patch });
-  const blocked = new Set(state.blockedDays);
-  const isFree = (day: { key: string; available: boolean }) => day.available && !blocked.has(day.key);
-  const lastRequest = state.requests.find((item) => item.id === client.lastRequestId);
-  const freeAfter = CLIENT_DAYS.filter((day) => isFree(day) && day.key > client.dayKey).slice(0, 3);
-
-  const size = HOUSE_SIZES.find((item) => item.label === client.size) ?? HOUSE_SIZES[1]!;
-
-  const buildRequest = (dayKey: string, dayLabel: string): BookingRequest => ({
-    id: `pedido-${Date.now().toString(36)}`,
-    name: client.name.trim() || "Cliente",
-    phone: client.phone,
-    dayKey,
-    dayLabel,
-    time: client.time,
-    endTime: client.endTime,
-    neighborhood: profile.neighborhoods[0] ?? "Jardim",
-    size: size.label,
-    rooms: size.rooms,
-    frequency: client.frequency,
-    value: profile.dailyRate,
-    status: "novo",
-    createdAt: new Date().toISOString(),
-  });
-
-  const submit = async () => {
-    setSending(true);
-    const request = buildRequest(client.dayKey, client.dayLabel);
-    addRequest(request);
-    await sendRemoteRequest(profile.slug, request);
-    setSending(false);
-    go("pronto", { lastRequestId: request.id });
-  };
-
-  const confirmRepeat = async () => {
-    setSending(true);
-    const next = nextWeek(client.dayKey);
-    const request = { ...buildRequest(next.key, next.label), frequency: "Repetição" };
-    addRequest(request);
-    await sendRemoteRequest(profile.slug, request);
-    setSending(false);
-    go("repetido");
-  };
-
+function Shell({ children, demo }: { children: ReactNode; demo: boolean }) {
   return (
     <main className="min-h-screen bg-night sm:p-5">
       <div className="relative mx-auto flex min-h-screen w-full max-w-[430px] flex-col overflow-clip bg-foam shadow-float sm:min-h-[900px] sm:rounded-[32px]">
         <header className="vt-header relative z-10 flex items-center justify-between gap-3 bg-night px-4 py-3 text-primary-foreground">
-          <Link to="/" className="flex items-center gap-2" aria-label="Início do Lustrei">
+          <Link to="/" className="flex items-center gap-2" aria-label="Conheça o Lustrei">
             <BrandMark className="size-9" />
             <BrandName compact />
           </Link>
-          <SampleBadge dark />
+          {demo ? <SampleBadge dark /> : null}
         </header>
-
-        {client.showTouchGuide ? (
-          <div className="vt-strip relative z-10 flex items-center justify-between gap-2 bg-sol-tint px-4 py-2 text-[15px] font-extrabold text-warning">
-            <span>
-              {isRepeat ? "Repetir" : "Primeira faxina"} · {client.touches} {client.touches === 1 ? "toque" : "toques"} · meta {isRepeat ? 2 : 4}
-            </span>
-            <button type="button" className="min-h-10 rounded-full px-3 underline" onClick={() => updateClient({ showTouchGuide: false })}>
-              Esconder
-            </button>
-          </div>
-        ) : null}
-
-        <div key={step} className="vt-screen route-enter flex flex-1 flex-col bg-foam" data-speech>
-          {step === "inicio" ? (
-            <WhatsAppIntro firstName={firstName} onOpen={() => go("dia")} />
-          ) : step === "dia" ? (
-            <>
-              <ProfileHero firstName={firstName} name={profile.name} neighborhoods={profile.neighborhoods} rate={profile.dailyRate} />
-              <Section title="Qual dia?" note={`Só dá para tocar nos dias em que a ${firstName} está livre.`}>
-                <div className="grid grid-cols-4 gap-2">
-                  {CLIENT_DAYS.map((day) => (
-                    <button
-                      key={day.key}
-                      type="button"
-                      disabled={!isFree(day)}
-                      onClick={() => go("hora", { dayKey: day.key, dayLabel: day.label })}
-                      aria-label={`${day.label}${isFree(day) ? ", livre" : ", ocupado"}`}
-                      className={cn(
-                        "flex min-h-[78px] flex-col items-center justify-center rounded-2xl border-2 transition active:scale-[0.95]",
-                        isFree(day) ? "border-mist bg-card text-foreground shadow-[0_2px_0_var(--nevoa)] hover:border-primary" : "border-transparent bg-disabled text-stone/70",
-                      )}
-                    >
-                      <span className="text-[14px] font-extrabold">{day.weekday}</span>
-                      <span className="font-display text-[24px] font-extrabold leading-none">{day.day}</span>
-                      <span className={cn("text-[12px] font-extrabold", isFree(day) ? "text-success" : "")}>{isFree(day) ? "livre" : "ocupado"}</span>
-                    </button>
-                  ))}
-                </div>
-              </Section>
-            </>
-          ) : step === "hora" ? (
-            <>
-              <StepTop firstName={firstName} subtitle={client.dayLabel} onBack={() => moveTo("dia")} />
-              <Section title={`Que horas a ${firstName} chega?`}>
-                <div className="flex flex-col gap-3">
-                  {CLIENT_TIMES.map((option) => (
-                    <button
-                      key={option.time}
-                      type="button"
-                      onClick={() => go("confirmar", { time: option.time, endTime: option.endTime })}
-                      className="flex min-h-[72px] items-center gap-4 rounded-[22px] border-2 border-mist bg-card px-4 text-left shadow-[0_2px_0_var(--nevoa)] transition hover:border-primary active:scale-[0.97]"
-                    >
-                      <span className="flex size-12 items-center justify-center rounded-full bg-sol-tint text-warning">
-                        <Clock3 className="size-6" aria-hidden="true" />
-                      </span>
-                      <span className="flex-1">
-                        <span className="block font-display text-[26px] font-extrabold leading-none">{option.time}</span>
-                        <span className="text-[15px] font-bold text-stone">{option.label} · até {option.endTime}</span>
-                      </span>
-                      <ChevronRight className="size-6 text-stone" aria-hidden="true" />
-                    </button>
-                  ))}
-                </div>
-              </Section>
-            </>
-          ) : step === "confirmar" ? (
-            <>
-              <StepTop firstName={firstName} subtitle="Confira e peça" onBack={() => moveTo("hora")} />
-              <div className="flex flex-col gap-5 px-5 pb-8 pt-5">
-                <div className="rounded-3xl bg-linear-to-br from-primary to-brand-bright p-5 text-primary-foreground shadow-float">
-                  <div className="flex items-center gap-3">
-                    <Avatar initial={firstName.slice(0, 1)} name={profile.name} size="sm" verified tone="turquoise" />
-                    <div>
-                      <p className="font-display text-[26px] font-extrabold leading-tight">{client.dayLabel}, {client.time}</p>
-                      <p className="text-[15px] font-bold text-brand-soft">{firstName} · Pix no fim da faxina</p>
-                    </div>
-                  </div>
-                  <div className="mt-4 flex items-end justify-between border-t border-card/25 pt-3">
-                    <span className="text-[15px] font-bold text-brand-soft">Até {client.endTime}</span>
-                    <span className="font-display text-[34px] font-extrabold leading-none">{formatBRLShort(profile.dailyRate)}</span>
-                  </div>
-                </div>
-                <ChoiceRow label="Tamanho da casa" options={HOUSE_SIZES.map((item) => item.label)} value={client.size} onChange={(value) => updateClient({ size: value })} />
-                <ChoiceRow label="Com que frequência?" options={FREQUENCIES} value={client.frequency} onChange={(value) => updateClient({ frequency: value })} />
-                <div className="card-lar flex flex-col gap-3 p-4">
-                  <p className="text-[15px] font-extrabold text-stone">Só na primeira vez: seu nome e celular. Sem senha e sem cartão.</p>
-                  <Field label="Seu nome">
-                    <input className={cn(inputClass, "min-h-12 text-[17px]")} value={client.name} onChange={(event) => updateClient({ name: event.target.value })} autoComplete="name" />
-                  </Field>
-                  <Field label="Seu celular">
-                    <input className={cn(inputClass, "min-h-12 text-[17px]")} value={client.phone} onChange={(event) => updateClient({ phone: event.target.value })} inputMode="tel" autoComplete="tel" />
-                  </Field>
-                </div>
-                <Button variant="success" client className="min-h-14 text-[18px]" sending={sending} disabled={!client.name.trim()} icon={<Check className="size-5" aria-hidden="true" />} onClick={submit}>
-                  Pedir faxina
-                </Button>
-              </div>
-            </>
-          ) : step === "pronto" ? (
-            <Celebration
-              art={<SentIllustration className="w-full max-w-[300px]" />}
-              title="Pedido enviado!"
-              text={`A ${firstName} confirma e você recebe o aviso no WhatsApp.`}
-              badge={client.showTouchGuide ? `Feito em ${client.touches} toques` : undefined}
-            >
-              <div
-                className={cn(
-                  "flex items-center gap-3 rounded-2xl p-4 text-left text-[16px] font-extrabold transition-colors duration-300",
-                  lastRequest?.status === "aceito" ? "bg-success-bg text-success-deep" : lastRequest?.status === "recusado" ? "bg-warning-bg text-warning" : "bg-card text-foreground shadow-card",
-                )}
-                aria-live="polite"
-              >
-                {lastRequest?.status === "aceito" ? (
-                  <Check className="confetti-pop size-6 shrink-0" aria-hidden="true" />
-                ) : (
-                  <span className="soft-pulse block size-3 shrink-0 rounded-full bg-manga" aria-hidden="true" />
-                )}
-                <span>
-                  {lastRequest?.status === "aceito"
-                    ? `A ${firstName} aceitou! ${client.dayLabel}, ${client.time}.`
-                    : lastRequest?.status === "recusado"
-                      ? `A ${firstName} não pode nesse dia. Escolha outro.`
-                      : `Esperando a ${firstName} aceitar. O pedido já aparece no app dela.`}
-                </span>
-              </div>
-              {lastRequest?.status === "recusado" ? (
-                <Button client className="min-h-14 text-[18px]" onClick={() => moveTo("dia")}>
-                  Escolher outro dia
-                </Button>
-              ) : (
-                <Button client className="min-h-14 text-[18px]" onClick={() => moveTo("vespera")} icon={<ChevronRight className="size-5" aria-hidden="true" />}>
-                  Ver o aviso da véspera
-                </Button>
-              )}
-            </Celebration>
-          ) : step === "vespera" ? (
-            <div className="flex flex-1 flex-col bg-chat">
-              <div className="flex items-center gap-3 bg-brand-deep px-4 py-3 text-primary-foreground">
-                <Avatar initial={firstName.slice(0, 1)} name={profile.name} size="sm" tone="turquoise" />
-                <div>
-                  <p className="text-[17px] font-extrabold">{profile.name}</p>
-                  <p className="text-[14px] text-brand-soft">pelo Lustrei</p>
-                </div>
-              </div>
-              <div className="flex flex-1 flex-col gap-3 p-4">
-                <span className="mx-auto rounded-lg bg-card/80 px-3 py-1 text-[13px] font-bold text-stone">Na véspera, 18h</span>
-                <Bubble>
-                  <Badge tone="confirmed" client>Confirmada</Badge>
-                  <p className="mt-2 text-[16px]">A {firstName} confirmou: amanhã, {client.time}. Ela mesma tocou em Confirmo.</p>
-                </Bubble>
-                <span className="mx-auto mt-3 rounded-lg bg-card/80 px-3 py-1 text-[13px] font-bold text-stone">E se ela não puder ir?</span>
-                <Bubble>
-                  <p className="text-[16px]">A {firstName} não vai poder amanhã. Ela indicou a Joana para ir no mesmo horário.</p>
-                  <div className="mt-3 flex items-center gap-3 rounded-2xl bg-foam p-3">
-                    <Avatar initial="J" name="Joana Lima" size="sm" recommended tone="goiaba" />
-                    <div>
-                      <p className="text-[17px] font-extrabold">Joana Lima</p>
-                      <p className="text-[14px] font-bold text-stone">★ 4,9 · indicada pela {firstName}</p>
-                    </div>
-                  </div>
-                  {vespera === "pergunta" ? (
-                    <div className="mt-3 grid grid-cols-2 gap-2">
-                      <Button variant="success" client onClick={() => setVespera("aceitou")}>Aceitar a Joana</Button>
-                      <Button variant="secondary" client onClick={() => setRescheduleOpen(true)}>Remarcar</Button>
-                    </div>
-                  ) : null}
-                </Bubble>
-                {vespera === "aceitou" ? (
-                  <>
-                    <OutBubble>Pode ser a Joana, obrigado!</OutBubble>
-                    <Bubble delay>
-                      <Badge tone="confirmed" client>Combinado</Badge>
-                      <p className="mt-2 text-[16px]">A Joana chega amanhã, {client.time}. O Pix continua direto para quem fizer a faxina.</p>
-                    </Bubble>
-                  </>
-                ) : vespera === "remarcado" ? (
-                  <>
-                    <OutBubble>Prefiro remarcar com a {firstName}: {rescheduled}.</OutBubble>
-                    <Bubble delay>
-                      <Badge tone="confirmed" client>Remarcado</Badge>
-                      <p className="mt-2 text-[16px]">{rescheduled}, {client.time}, com a {firstName}. Ela já confirmou.</p>
-                    </Bubble>
-                  </>
-                ) : null}
-              </div>
-              <Sheet open={rescheduleOpen} title={`Remarcar com a ${firstName}`} onClose={() => setRescheduleOpen(false)}>
-                <p className="mb-3 text-[16px] font-bold text-stone">Dias em que a {firstName} está livre, no mesmo horário ({client.time}).</p>
-                <div className="flex flex-col gap-2">
-                  {freeAfter.length === 0 ? (
-                    <p className="rounded-2xl bg-warning-bg p-4 text-[16px] font-bold text-warning">A {firstName} não tem dia livre nas próximas semanas.</p>
-                  ) : (
-                    freeAfter.map((day) => (
-                      <button
-                        key={day.key}
-                        type="button"
-                        onClick={() => {
-                          setRescheduled(day.label);
-                          setRescheduleOpen(false);
-                          setVespera("remarcado");
-                        }}
-                        className="flex min-h-[64px] items-center gap-3 rounded-[20px] border-2 border-mist bg-card px-4 text-left transition hover:border-primary active:scale-[0.97]"
-                      >
-                        <span className="flex size-11 items-center justify-center rounded-full bg-brand-pale text-primary">
-                          <CalendarClock className="size-6" aria-hidden="true" />
-                        </span>
-                        <span className="flex-1 font-display text-[22px] font-extrabold">{day.label}</span>
-                        <ChevronRight className="size-6 text-stone" aria-hidden="true" />
-                      </button>
-                    ))
-                  )}
-                </div>
-              </Sheet>
-              <div className="bg-foam p-4">
-                <Button client className="min-h-14 text-[18px]" onClick={() => moveTo("depois")} icon={<ChevronRight className="size-5" aria-hidden="true" />}>
-                  Ver depois da faxina
-                </Button>
-              </div>
-            </div>
-          ) : step === "depois" ? (
-            <div className="flex flex-col gap-5 px-5 pb-8 pt-6">
-              <JobDoneIllustration className="mx-auto h-36 w-full max-w-[280px]" />
-              <div className="text-center">
-                <p className="text-[15px] font-extrabold text-stone">Fim da faxina</p>
-                <h1 className="font-display text-[30px] font-extrabold leading-tight">Faxina feita! Pague {formatBRLShort(profile.dailyRate)} para a {firstName} por Pix.</h1>
-              </div>
-              <PixPaymentCard pixKey={profile.pixKey} amount={profile.dailyRate} name={profile.name} client caption={`Pix direto para a ${firstName}. Sem taxa.`} />
-              <div className="card-lar flex flex-col items-center gap-3 p-5 text-center">
-                <h2 className="font-display text-[24px] font-bold">Como foi?</h2>
-                {reviewSent ? (
-                  <div className="bubble-in flex flex-col items-center gap-2 text-success-deep">
-                    <Heart className="confetti-pop size-10 fill-goiaba text-goiaba" aria-hidden="true" />
-                    <p className="text-[17px] font-extrabold">Obrigado! A {firstName} já pode ver sua avaliação.</p>
-                  </div>
-                ) : (
-                  <>
-                    <Stars value={client.rating} onChange={(value) => updateClient({ rating: value })} client />
-                    {client.rating > 0 ? (
-                      <div className="bubble-in flex w-full flex-col gap-3">
-                        <div className="flex flex-wrap justify-center gap-2">
-                          {REVIEW_TAGS.map((tag) => {
-                            const on = tags.includes(tag);
-                            return (
-                              <button
-                                key={tag}
-                                type="button"
-                                aria-pressed={on}
-                                onClick={() => setTags((current) => (on ? current.filter((item) => item !== tag) : [...current, tag]))}
-                                className={cn(
-                                  "min-h-11 rounded-full border-2 px-4 text-[15px] font-extrabold transition active:scale-[0.95]",
-                                  on ? "border-primary bg-brand-pale text-brand-deep" : "border-mist bg-card",
-                                )}
-                              >
-                                {on ? "✓ " : ""}
-                                {tag}
-                              </button>
-                            );
-                          })}
-                        </div>
-                        <Button
-                          client
-                          variant="success"
-                          onClick={() => {
-                            addReview({
-                              name: client.name.trim() || "Cliente",
-                              rating: client.rating,
-                              quote: tags.length > 0 ? tags.join(", ") + "." : "Gostei da faxina.",
-                              tags,
-                            });
-                            setReviewSent(true);
-                          }}
-                        >
-                          Mandar avaliação
-                        </Button>
-                      </div>
-                    ) : null}
-                  </>
-                )}
-              </div>
-              <div className="card-lar flex flex-col gap-3 border-2 border-primary p-5">
-                <p className="text-[17px] font-extrabold">Repetir com a {firstName} na semana que vem, mesmo dia e hora?</p>
-                <Button client className="min-h-14 text-[18px]" icon={<Repeat2 className="size-5" aria-hidden="true" />} onClick={() => moveTo("repetir", { touches: 1 })}>
-                  Repetir
-                </Button>
-              </div>
-            </div>
-          ) : step === "repetir" ? (
-            <div className="flex flex-1 flex-col gap-5 px-5 pb-8 pt-6">
-              <div className="flex items-center gap-2">
-                <Repeat2 className="size-6 text-primary" aria-hidden="true" />
-                <h1 className="font-display text-[28px] font-extrabold">Repetir com a {firstName}</h1>
-              </div>
-              <div className="rounded-3xl bg-linear-to-br from-manga to-manga-tint p-5 shadow-float">
-                <p className="text-[14px] font-extrabold tracking-wide text-warm-text">SEMANA QUE VEM</p>
-                <p className="font-display text-[34px] font-extrabold leading-tight">{nextWeek(client.dayKey).label}, {client.time}</p>
-                <p className="mt-1 text-[16px] font-bold text-warm-text">Mesmo endereço · {formatBRLShort(profile.dailyRate)} por Pix</p>
-              </div>
-              <ClientHomeIllustration className="mx-auto w-full max-w-[240px]" />
-              <Button variant="success" client className="mt-auto min-h-14 text-[18px]" sending={sending} icon={<Check className="size-5" aria-hidden="true" />} onClick={confirmRepeat}>
-                Confirmar
-              </Button>
-            </div>
-          ) : (
-            <Celebration
-              art={<JobDoneIllustration className="w-full max-w-[300px]" />}
-              title="Pronto, marcado de novo!"
-              text={`${nextWeek(client.dayKey).label}, ${client.time}, com a ${firstName}.`}
-              badge={client.showTouchGuide ? `Recontratou em ${client.touches} toques` : undefined}
-            >
-              <Button variant="secondary" client className="min-h-14 text-[18px]" onClick={() => runTransition(resetClient, "back")}>
-                Ver tudo de novo
-              </Button>
-            </Celebration>
-          )}
-        </div>
+        {children}
       </div>
     </main>
   );
 }
 
-function WhatsAppIntro({ firstName, onOpen }: { firstName: string; onOpen: () => void }) {
+function ClientPage() {
+  const { slug } = Route.useParams();
+  const { pedido } = Route.useSearch();
+  const navigate = useNavigate();
+  const [profile, setProfile] = useState<PublicProfile | null | undefined>(undefined);
+  const demo = !liveEnabled || (demoChosen() && slug === DEMO_SLUG);
+  const proFirst = profile ? firstName(profile.name) : "";
+  useTitle(profile ? `Marcar faxina com ${proFirst} · Lustrei` : "Lustrei");
+
+  const load = useCallback(() => getPublicProfile(slug).then(setProfile), [slug]);
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  if (profile === undefined) {
+    return (
+      <Shell demo={demo}>
+        <div className="flex flex-1 items-center justify-center text-primary" role="status">
+          <Loader2 className="size-10 animate-spin" aria-hidden="true" />
+          <span className="sr-only">Carregando</span>
+        </div>
+      </Shell>
+    );
+  }
+
+  if (profile === null) {
+    return (
+      <Shell demo={demo}>
+        <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
+          <h1 className="font-display text-3xl font-extrabold">Link não encontrado</h1>
+          <p className="text-[17px] text-stone">Confira o link que a diarista mandou.</p>
+          <Link to="/" className="mt-2 font-extrabold text-primary underline">
+            Conhecer o Lustrei
+          </Link>
+        </div>
+      </Shell>
+    );
+  }
+
+  if (pedido) {
+    return (
+      <Shell demo={demo}>
+        <BookingStatus slug={slug} id={pedido} profile={profile} onNew={() => navigate({ to: "/$slug", params: { slug }, search: {} })} />
+      </Shell>
+    );
+  }
+
   return (
-    <div className="flex flex-1 flex-col bg-chat">
-      <div className="flex items-center gap-3 bg-brand-deep px-4 py-3 text-primary-foreground">
-        <Avatar initial={firstName.slice(0, 1)} name={firstName} size="sm" tone="turquoise" />
-        <div>
-          <p className="text-[17px] font-extrabold">{firstName}</p>
-          <p className="text-[14px] text-brand-soft">Conversa no WhatsApp · simulação</p>
+    <Shell demo={demo}>
+      <BookingFlow
+        slug={slug}
+        profile={profile}
+        onSent={(id) => {
+          void load();
+          void navigate({ to: "/$slug", params: { slug }, search: { pedido: id } });
+        }}
+      />
+    </Shell>
+  );
+}
+
+// ---------- Pedir faxina ----------
+
+function BookingFlow({ slug, profile, onSent }: { slug: string; profile: PublicProfile; onSent: (id: string) => void }) {
+  const memory = getClientMemory(slug);
+  const [step, setStep] = useState<Step>("dia");
+  const [date, setDate] = useState("");
+  const [slot, setSlot] = useState<Slot | null>(null);
+  const [size, setSize] = useState("Média");
+  const [frequency, setFrequency] = useState(FREQUENCIES[0]!);
+  const [name, setName] = useState(memory?.name ?? "");
+  const [phone, setPhone] = useState(memory?.phone ?? "");
+  const [address, setAddress] = useState(memory?.address ?? "");
+  const [neighborhood, setNeighborhood] = useState(memory?.neighborhood ?? profile.neighborhoods[0] ?? "");
+  const [notes, setNotes] = useState("");
+  const [sending, setSending] = useState(false);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const first = firstName(profile.name);
+  const days = bookableDays(profile);
+  const anyFree = days.some((day) => day.free);
+
+  const moveTo = (next: Step, back = false) => {
+    runTransition(() => setStep(next), back ? "back" : "forward");
+    window.scrollTo({ top: 0 });
+  };
+
+  const submit = async () => {
+    const next: Record<string, string> = {};
+    if (name.trim().length < 2) next.name = "Escreva seu nome.";
+    if (!validPhone(phone)) next.phone = "Confira o celular com DDD.";
+    setErrors(next);
+    if (Object.keys(next).length > 0 || !slot) return;
+    setSending(true);
+    const sizeInfo = HOUSE_SIZES.find((item) => item.label === size) ?? HOUSE_SIZES[1]!;
+    const result = await createBooking(slug, {
+      name: name.trim(),
+      phone,
+      date,
+      start: slot.start,
+      end: slot.end,
+      size: sizeInfo.label,
+      rooms: sizeInfo.rooms,
+      frequency,
+      address: address.trim(),
+      neighborhood,
+      notes: notes.trim(),
+    });
+    setSending(false);
+    if (!result.ok) {
+      toast.error(result.error);
+      if (result.error.includes("dia")) moveTo("dia", true);
+      return;
+    }
+    onSent(result.saved.id);
+  };
+
+  if (!profile.accepting) {
+    return (
+      <div className="flex flex-1 flex-col">
+        <ProfileHero profile={profile} />
+        <div className="flex flex-col gap-3 p-5">
+          <p className="rounded-2xl bg-warning-bg p-4 text-[17px] font-bold text-warning">A agenda online de {first} está fechada no momento. Fale direto com ela para marcar.</p>
         </div>
       </div>
-      <div className="flex flex-1 flex-col gap-3 p-4">
-        <span className="mx-auto rounded-lg bg-card/80 px-3 py-1 text-[13px] font-bold text-stone">Hoje</span>
-        <div className="max-w-[88%] rounded-2xl rounded-tl-sm bg-card p-3 shadow-sm">
-          <p className="text-[16px]">Oi! Agora você marca comigo por aqui, sem baixar nada. 😊</p>
-          <button
-            type="button"
-            onClick={onOpen}
-            className="mt-3 block w-full overflow-hidden rounded-xl border-2 border-primary bg-foam text-left transition active:scale-[0.97]"
-          >
-            <div className="flex items-center justify-center bg-linear-to-br from-primary to-brand-bright p-3">
-              <ClientHomeIllustration className="h-24" />
+    );
+  }
+
+  return (
+    <div key={step} className="vt-screen route-enter flex flex-1 flex-col bg-foam" data-speech>
+      {step === "dia" ? (
+        <>
+          <ProfileHero profile={profile} />
+          {memory && memory.bookings.length > 0 ? (
+            <div className="px-5 pt-4">
+              <Link
+                to="/$slug"
+                params={{ slug }}
+                search={{ pedido: memory.bookings[0]!.id }}
+                className="flex min-h-[64px] items-center gap-3 rounded-[20px] border-2 border-primary bg-card px-4 text-[17px] font-extrabold text-primary"
+              >
+                <CalendarCheck2 className="size-6" aria-hidden="true" />
+                <span className="flex-1">Ver meu último pedido</span>
+                <ChevronRight className="size-5" aria-hidden="true" />
+              </Link>
             </div>
-            <div className="p-3">
-              <p className="text-[16px] font-extrabold">Marcar faxina com a {firstName}</p>
-              <p className="text-[14px] font-bold text-stone">Lustrei · Agenda aberta · ★ 4,9</p>
-              <p className="mt-2 flex items-center gap-1 text-[15px] font-extrabold text-primary">
-                Tocar para abrir <ChevronRight className="size-4" aria-hidden="true" />
+          ) : null}
+          <Section title="Qual dia?" note={anyFree ? `Só dá para tocar nos dias em que ${first} está livre.` : undefined}>
+            {anyFree ? (
+              <div className="grid grid-cols-4 gap-2">
+                {days.map((day) => {
+                  const info = dayInfo(day.key);
+                  return (
+                    <button
+                      key={day.key}
+                      type="button"
+                      disabled={!day.free}
+                      onClick={() => {
+                        setDate(day.key);
+                        moveTo("hora");
+                      }}
+                      aria-label={`${info.long}${day.free ? ", livre" : ", ocupado"}`}
+                      className={cn(
+                        "flex min-h-[78px] flex-col items-center justify-center rounded-2xl border-2 transition active:scale-[0.95]",
+                        day.free ? "border-mist bg-card text-foreground shadow-[0_2px_0_var(--nevoa)] hover:border-primary" : "border-transparent bg-disabled text-stone/70",
+                      )}
+                    >
+                      <span className="text-[14px] font-extrabold">{info.weekdayShort}</span>
+                      <span className="font-display text-[24px] font-extrabold leading-none">{info.day}</span>
+                      <span className={cn("text-[12px] font-extrabold", day.free ? "text-success" : "")}>{day.free ? "livre" : info.monthShort}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="rounded-2xl bg-warning-bg p-4 text-[17px] font-bold text-warning">{first} não tem dias livres nas próximas semanas. Fale direto com ela.</p>
+            )}
+          </Section>
+        </>
+      ) : step === "hora" ? (
+        <>
+          <StepTop name={first} subtitle={dayInfo(date).long} onBack={() => moveTo("dia", true)} />
+          <Section title={`Que horas ${first} chega?`}>
+            <div className="flex flex-col gap-3">
+              {profile.slots.map((option) => (
+                <button
+                  key={`${option.start}-${option.end}`}
+                  type="button"
+                  onClick={() => {
+                    setSlot(option);
+                    moveTo("confirmar");
+                  }}
+                  className="flex min-h-[72px] items-center gap-4 rounded-[22px] border-2 border-mist bg-card px-4 text-left shadow-[0_2px_0_var(--nevoa)] transition hover:border-primary active:scale-[0.97]"
+                >
+                  <span className="flex size-12 items-center justify-center rounded-full bg-sol-tint text-warning">
+                    <Clock3 className="size-6" aria-hidden="true" />
+                  </span>
+                  <span className="flex-1">
+                    <span className="block font-display text-[26px] font-extrabold leading-none">{hour(option.start)}</span>
+                    <span className="text-[15px] font-bold text-stone">
+                      {option.label} · até {hour(option.end)}
+                    </span>
+                  </span>
+                  <ChevronRight className="size-6 text-stone" aria-hidden="true" />
+                </button>
+              ))}
+            </div>
+          </Section>
+        </>
+      ) : (
+        <>
+          <StepTop name={first} subtitle="Confira e peça" onBack={() => moveTo("hora", true)} />
+          <div className="flex flex-col gap-5 px-5 pb-8 pt-5">
+            <div className="rounded-3xl bg-linear-to-br from-primary to-brand-bright p-5 text-primary-foreground shadow-float">
+              <p className="font-display text-[26px] font-extrabold leading-tight">
+                {dayInfo(date).short}, {hour(slot?.start ?? "")}
               </p>
+              <p className="text-[15px] font-bold text-brand-soft">{first} · Pix no fim da faxina</p>
+              <div className="mt-4 flex items-end justify-between border-t border-card/25 pt-3">
+                <span className="text-[15px] font-bold text-brand-soft">Até {hour(slot?.end ?? "")}</span>
+                <span className="font-display text-[34px] font-extrabold leading-none">{formatBRLShort(profile.dailyRate)}</span>
+              </div>
             </div>
-          </button>
-          <p className="mt-1 text-right text-[12px] text-stone">10:02</p>
-        </div>
-      </div>
-      <p className="bg-foam px-4 py-3 text-center text-[15px] font-bold text-stone">O link é da {firstName}. Ela manda para os clientes dela.</p>
+            <ChoiceRow label="Tamanho da casa" options={HOUSE_SIZES.map((item) => item.label)} value={size} onChange={setSize} />
+            <ChoiceRow label="Com que frequência?" options={FREQUENCIES} value={frequency} onChange={setFrequency} />
+            <div className="card-lar flex flex-col gap-3 p-4">
+              <p className="text-[15px] font-extrabold text-stone">Seus dados. Sem senha e sem cartão.</p>
+              <Field label="Seu nome" error={errors.name}>
+                <input className={cn(inputClass, "min-h-12 text-[17px]")} value={name} onChange={(event) => setName(event.target.value)} autoComplete="name" maxLength={80} />
+              </Field>
+              <Field label="Seu celular (WhatsApp)" error={errors.phone}>
+                <input className={cn(inputClass, "min-h-12 text-[17px]")} value={phone} onChange={(event) => setPhone(maskPhone(event.target.value))} inputMode="tel" autoComplete="tel" placeholder="(11) 91234-5678" />
+              </Field>
+              {profile.neighborhoods.length > 1 ? (
+                <Field label="Bairro">
+                  <select className={cn(inputClass, "min-h-12 text-[17px]")} value={neighborhood} onChange={(event) => setNeighborhood(event.target.value)}>
+                    {profile.neighborhoods.map((item) => (
+                      <option key={item}>{item}</option>
+                    ))}
+                  </select>
+                </Field>
+              ) : null}
+              <Field label="Endereço (opcional)">
+                <input className={cn(inputClass, "min-h-12 text-[17px]")} value={address} onChange={(event) => setAddress(event.target.value)} autoComplete="street-address" maxLength={200} placeholder="Rua, número, apto" />
+              </Field>
+              <Field label="Recado para a diarista (opcional)">
+                <input className={cn(inputClass, "min-h-12 text-[17px]")} value={notes} onChange={(event) => setNotes(event.target.value)} maxLength={300} placeholder="Ex.: tenho um gato, a chave fica na portaria" />
+              </Field>
+            </div>
+            <Button variant="success" client className="min-h-14 text-[18px]" sending={sending} icon={<Check className="size-5" aria-hidden="true" />} onClick={() => void submit()}>
+              Pedir faxina
+            </Button>
+            <p className="text-center text-[13px] text-stone">
+              Ao pedir, você concorda em compartilhar esses dados com {first}. <Link to="/privacidade" className="underline">Privacidade</Link>
+            </p>
+          </div>
+        </>
+      )}
     </div>
   );
 }
 
-function ProfileHero({ firstName, name, neighborhoods, rate }: { firstName: string; name: string; neighborhoods: string[]; rate: number }) {
+// ---------- Acompanhar o pedido ----------
+
+function BookingStatus({ slug, id, profile, onNew }: { slug: string; id: string; profile: PublicProfile; onNew: () => void }) {
+  const token = getClientMemory(slug)?.bookings.find((item) => item.id === id)?.token ?? null;
+  const [booking, setBooking] = useState<BookingView | null | undefined>(undefined);
+  const [rating, setRating] = useState(0);
+  const [tags, setTags] = useState<string[]>([]);
+  const [quote, setQuote] = useState("");
+  const [sending, setSending] = useState(false);
+  const first = firstName(profile.name);
+
+  const load = useCallback(async () => {
+    if (!token) {
+      setBooking(null);
+      return;
+    }
+    setBooking(await getBooking(slug, id, token));
+  }, [slug, id, token]);
+
+  useEffect(() => {
+    void load();
+    const timer = window.setInterval(() => void load(), 15_000);
+    const onVisible = () => document.visibilityState === "visible" && void load();
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("storage", onVisible);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("storage", onVisible);
+    };
+  }, [load]);
+
+  if (booking === undefined) {
+    return (
+      <div className="flex flex-1 items-center justify-center text-primary" role="status">
+        <Loader2 className="size-10 animate-spin" aria-hidden="true" />
+      </div>
+    );
+  }
+
+  if (booking === null) {
+    return (
+      <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
+        <h1 className="font-display text-3xl font-extrabold">Pedido não encontrado neste celular</h1>
+        <p className="text-[17px] text-stone">Abra pelo mesmo celular em que você fez o pedido, ou faça um novo.</p>
+        <Button client onClick={onNew}>
+          Marcar faxina com {first}
+        </Button>
+      </div>
+    );
+  }
+
+  const today = todayKey();
+  const when = `${relativeDay(booking.date)}, ${hour(booking.start)}`;
+  const due = booking.status === "aceito" && booking.date <= today && booking.jobStatus !== "falta" && booking.jobStatus !== "cancelada";
+  const paid = booking.jobStatus === "paga";
+  const canReview = (due || paid) && !booking.reviewed;
+
+  const sendReview = async () => {
+    setSending(true);
+    const ok = await submitReview(slug, id, token!, rating, tags, quote.trim() || (tags.length ? `${tags.join(", ")}.` : ""));
+    setSending(false);
+    if (!ok) return toast.error("Não conseguimos enviar agora. Tente de novo.");
+    void load();
+  };
+
+  return (
+    <div className="flex flex-1 flex-col gap-4 px-5 pb-8 pt-6" data-speech>
+      {booking.status === "novo" ? (
+        <Celebration art={<SentIllustration className="w-full max-w-[260px]" />} title="Pedido enviado!" text={`${when}. Assim que ${first} aceitar, aparece aqui.`}>
+          <StatusLine tone="wait">Esperando {first} responder. Pode fechar esta página: o link guarda seu pedido.</StatusLine>
+        </Celebration>
+      ) : booking.status === "recusado" ? (
+        <Celebration art={<SentIllustration className="w-full max-w-[220px]" />} title={`${first} não pode nesse dia`} text="Escolha outro dia livre na agenda dela.">
+          <Button client className="min-h-14 text-[18px]" onClick={onNew}>
+            Escolher outro dia
+          </Button>
+        </Celebration>
+      ) : booking.jobStatus === "falta" ? (
+        <Celebration art={<SentIllustration className="w-full max-w-[220px]" />} title={`${first} não vai conseguir ir`} text={booking.colleague ? `Ela indicou a ${booking.colleague}. Combine pelo WhatsApp ou remarque.` : "Combine um novo dia com ela."}>
+          <Button client className="min-h-14 text-[18px]" onClick={onNew}>
+            Remarcar
+          </Button>
+        </Celebration>
+      ) : booking.jobStatus === "cancelada" ? (
+        <Celebration art={<SentIllustration className="w-full max-w-[220px]" />} title="Faxina cancelada" text="Escolha outro dia livre na agenda.">
+          <Button client className="min-h-14 text-[18px]" onClick={onNew}>
+            Marcar outro dia
+          </Button>
+        </Celebration>
+      ) : paid ? (
+        <Celebration art={<JobDoneIllustration className="w-full max-w-[260px]" />} title="Faxina feita e paga!" text={`Obrigado por chamar ${first}.`}>
+          {null}
+        </Celebration>
+      ) : due ? (
+        <>
+          <div className="text-center">
+            <JobDoneIllustration className="mx-auto h-32 w-full max-w-[260px]" />
+            <h1 className="mt-2 font-display text-[28px] font-extrabold leading-tight">
+              Pague {formatBRLShort(booking.value)} para {first} por Pix
+            </h1>
+          </div>
+          {booking.pixKey ? (
+            <PixPaymentCard pixKey={booking.pixKey} pixKeyType={booking.pixKeyType} amount={booking.value} name={booking.proName} city={booking.pixCity} client caption={`Pix direto para ${first}. Sem taxa.`} demo={!liveEnabled || slug === DEMO_SLUG} />
+          ) : null}
+        </>
+      ) : (
+        <Celebration art={<JobDoneIllustration className="w-full max-w-[260px]" />} title={`${first} aceitou!`} text={`${dayInfo(booking.date).long}, das ${hour(booking.start)} às ${hour(booking.end)}.`}>
+          <StatusLine tone="ok">{booking.jobStatus === "confirmada" ? `${first} confirmou. Até lá!` : `Confirmado. ${first} manda uma mensagem na véspera.`}</StatusLine>
+        </Celebration>
+      )}
+
+      {canReview ? (
+        <div className="card-lar flex flex-col items-center gap-3 p-5 text-center">
+          <h2 className="font-display text-[24px] font-bold">Como foi a faxina?</h2>
+          <Stars value={rating} onChange={setRating} client />
+          {rating > 0 ? (
+            <div className="bubble-in flex w-full flex-col gap-3">
+              <div className="flex flex-wrap justify-center gap-2">
+                {REVIEW_TAGS.map((tag) => {
+                  const on = tags.includes(tag);
+                  return (
+                    <button
+                      key={tag}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => setTags((current) => (on ? current.filter((item) => item !== tag) : [...current, tag]))}
+                      className={cn("min-h-11 rounded-full border-2 px-4 text-[15px] font-extrabold transition active:scale-[0.95]", on ? "border-primary bg-brand-pale text-brand-deep" : "border-mist bg-card")}
+                    >
+                      {on ? "✓ " : ""}
+                      {tag}
+                    </button>
+                  );
+                })}
+              </div>
+              <input className={cn(inputClass, "min-h-12 text-[16px]")} value={quote} onChange={(event) => setQuote(event.target.value)} maxLength={300} placeholder="Quer deixar um comentário? (opcional)" aria-label="Comentário" />
+              <Button client variant="success" sending={sending} onClick={() => void sendReview()}>
+                Mandar avaliação
+              </Button>
+            </div>
+          ) : null}
+        </div>
+      ) : booking.reviewed ? (
+        <div className="bubble-in flex items-center justify-center gap-2 rounded-2xl bg-success-bg p-4 text-[17px] font-extrabold text-success-deep">
+          <Heart className="size-6 fill-goiaba text-goiaba" aria-hidden="true" /> Obrigado pela avaliação!
+        </div>
+      ) : null}
+
+      {booking.status === "aceito" && booking.proPhone ? (
+        <Button client variant="secondary" icon={<MessageCircle className="size-5" aria-hidden="true" />} onClick={() => openExternal(whatsappLink(booking.proPhone, `Oi ${first}! Aqui é ${firstName(booking.name)}, sobre a faxina de ${when.toLowerCase()}.`))}>
+          Falar com {first} no WhatsApp
+        </Button>
+      ) : null}
+      {booking.status !== "recusado" && booking.jobStatus !== "falta" && booking.jobStatus !== "cancelada" ? (
+        <Button client variant={paid ? "primary" : "ghost"} onClick={onNew}>
+          {paid ? `Marcar de novo com ${first}` : "Marcar outra faxina"}
+        </Button>
+      ) : null}
+    </div>
+  );
+}
+
+// ---------- Pedaços da tela ----------
+
+function ProfileHero({ profile }: { profile: PublicProfile }) {
+  const first = firstName(profile.name);
+  const review = profile.reviews.find((item) => item.quote);
   return (
     <div className="relative overflow-hidden bg-linear-to-br from-primary to-brand-bright px-5 pb-6 pt-5 text-primary-foreground">
       <p className="flex items-center gap-2 text-[15px] font-extrabold text-sol">
         <Sparkles className="size-4" aria-hidden="true" />
-        Marcar faxina com a {firstName}
+        Marcar faxina com {first}
       </p>
       <div className="mt-3 flex items-center gap-4">
-        <Avatar initial={firstName.slice(0, 1)} name={name} size="lg" verified tone="turquoise" />
+        <Avatar initial={first.slice(0, 1)} name={profile.name} size="lg" verified tone="turquoise" />
         <div className="min-w-0">
-          <h1 className="font-display text-[28px] font-extrabold leading-tight">{name}</h1>
-          <p className="text-[15px] font-bold text-brand-soft">{neighborhoods.join(" e ")} · {formatBRLShort(rate)} a diária</p>
+          <h1 className="font-display text-[28px] font-extrabold leading-tight">{profile.name}</h1>
+          <p className="text-[15px] font-bold text-brand-soft">
+            {profile.neighborhoods.join(" · ")} · {formatBRLShort(profile.dailyRate)} a diária
+          </p>
           <div className="mt-2 flex flex-wrap gap-2">
             <Badge tone="verified" client>
               <ShieldCheck className="mr-1 size-4" aria-hidden="true" />
-              Verificada
+              Pix direto, sem taxa
             </Badge>
-            <Badge tone="waiting" client>★ 4,9 · 12</Badge>
+            {profile.rating.count > 0 ? (
+              <Badge tone="waiting" client>
+                ★ {profile.rating.average} · {profile.rating.count}
+              </Badge>
+            ) : null}
           </div>
         </div>
       </div>
-      <div className="mt-4 rounded-2xl bg-card/15 p-3 text-[15px]">
-        <span className="text-sol">★★★★★</span> <strong>Paulo:</strong> “Chega no horário e deixa tudo brilhando.”
-      </div>
+      {review ? (
+        <div className="mt-4 rounded-2xl bg-card/15 p-3 text-[15px]">
+          <span className="text-sol">{"★".repeat(review.rating)}</span> <strong>{review.name}:</strong> “{review.quote}”
+        </div>
+      ) : null}
       <span className="bubble-float pointer-events-none absolute -right-4 top-4 block size-16 rounded-full border-4 border-card/30" aria-hidden="true" />
     </div>
   );
 }
 
-function StepTop({ firstName, subtitle, onBack }: { firstName: string; subtitle: string; onBack: () => void }) {
+function StepTop({ name, subtitle, onBack }: { name: string; subtitle: string; onBack: () => void }) {
   return (
     <div className="flex items-center gap-3 border-b-2 border-mist bg-card px-3 py-2">
       <button type="button" onClick={onBack} className="flex min-h-12 min-w-12 items-center justify-center rounded-full text-primary" aria-label="Voltar">
         <ArrowLeft className="size-6" aria-hidden="true" />
       </button>
-      <Avatar initial={firstName.slice(0, 1)} name={firstName} size="sm" verified tone="turquoise" />
+      <Avatar initial={name.slice(0, 1)} name={name} size="sm" verified tone="turquoise" />
       <div>
-        <p className="text-[15px] font-bold text-stone">{firstName}</p>
+        <p className="text-[15px] font-bold text-stone">{name}</p>
         <p className="text-[17px] font-extrabold">{subtitle}</p>
       </div>
     </div>
   );
 }
 
-function Section({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
+function Section({ title, note, children }: { title: string; note?: string | undefined; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-3 px-5 pb-8 pt-5">
       <h2 className="flex items-center gap-2 font-display text-[26px] font-extrabold">
@@ -549,10 +563,7 @@ function ChoiceRow({ label, options, value, onChange }: { label: string; options
               type="button"
               aria-pressed={active}
               onClick={() => onChange(option)}
-              className={cn(
-                "min-h-12 rounded-2xl border-2 px-2 text-[15px] font-extrabold leading-tight transition active:scale-[0.95]",
-                active ? "border-primary bg-brand-pale text-brand-deep" : "border-mist bg-card text-foreground",
-              )}
+              className={cn("min-h-12 rounded-2xl border-2 px-2 text-[15px] font-extrabold leading-tight transition active:scale-[0.95]", active ? "border-primary bg-brand-pale text-brand-deep" : "border-mist bg-card text-foreground")}
             >
               {active ? "✓ " : ""}
               {option}
@@ -564,34 +575,20 @@ function ChoiceRow({ label, options, value, onChange }: { label: string; options
   );
 }
 
-function OutBubble({ children }: { children: ReactNode }) {
+function StatusLine({ tone, children }: { tone: "wait" | "ok"; children: ReactNode }) {
   return (
-    <div className="bubble-in-right ml-auto max-w-[85%] rounded-2xl rounded-tr-sm bg-chat-out p-3 shadow-sm">
-      <p className="text-[16px]">{children}</p>
-      <p className="mt-1 flex items-center justify-end gap-1 text-[12px] text-stone">
-        18:02 <CheckCheck className="size-4 text-brand-light" aria-hidden="true" />
-      </p>
+    <div className={cn("flex items-center gap-3 rounded-2xl p-4 text-left text-[16px] font-extrabold", tone === "ok" ? "bg-success-bg text-success-deep" : "bg-card text-foreground shadow-card")} aria-live="polite">
+      {tone === "ok" ? <Check className="confetti-pop size-6 shrink-0" aria-hidden="true" /> : <span className="soft-pulse block size-3 shrink-0 rounded-full bg-manga" aria-hidden="true" />}
+      <span>{children}</span>
     </div>
   );
 }
 
-function Bubble({ children, delay = false }: { children: ReactNode; delay?: boolean }) {
+function Celebration({ art, title, text, children }: { art: ReactNode; title: string; text: string; children: ReactNode }) {
   return (
-    <div className="bubble-in max-w-[92%] rounded-2xl rounded-tl-sm bg-card p-3 shadow-sm" style={delay ? { animationDelay: "450ms" } : undefined}>
-      {children}
-      <p className="mt-1 flex items-center justify-end gap-1 text-[12px] text-stone">
-        {delay ? "18:03" : "18:00"} <CheckCheck className="size-4 text-brand-light" aria-hidden="true" />
-      </p>
-    </div>
-  );
-}
-
-function Celebration({ art, title, text, badge, children }: { art: ReactNode; title: string; text: string; badge?: string | undefined; children: ReactNode }) {
-  return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-4 px-5 pb-8 pt-8 text-center">
+    <div className="flex flex-col items-center justify-center gap-4 pt-4 text-center">
       {art}
-      {badge ? <span className="confetti-pop rounded-2xl bg-success-bg px-4 py-2 text-[17px] font-extrabold text-success-deep">{badge}</span> : null}
-      <h1 className="font-display text-[34px] font-extrabold leading-tight">{title}</h1>
+      <h1 className="font-display text-[32px] font-extrabold leading-tight">{title}</h1>
       <p className="text-[18px] font-semibold text-stone">{text}</p>
       <div className="flex w-full flex-col gap-3">{children}</div>
     </div>

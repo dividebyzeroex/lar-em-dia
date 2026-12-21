@@ -1,0 +1,434 @@
+// Tipos e regras do Lustrei, iguais no modo demonstração e no modo real.
+
+export type JobStatus = "esperando" | "confirmada" | "falta" | "paga" | "cancelada";
+export type RequestStatus = "novo" | "aceito" | "recusado";
+export type PixKeyType = "cpf" | "celular" | "email" | "aleatoria";
+export type PlanStatus = "trial" | "active" | "overdue" | "canceled";
+
+export interface Slot {
+  start: string;
+  end: string;
+  label: string;
+}
+
+export interface Colleague {
+  name: string;
+  phone: string;
+  note?: string;
+}
+
+export interface Profile {
+  id: string;
+  name: string;
+  phone: string;
+  slug: string;
+  neighborhoods: string[];
+  dailyRate: number;
+  pixKey: string;
+  pixKeyType: PixKeyType;
+  pixCity: string;
+  workDays: number[];
+  slots: Slot[];
+  maxPerDay: number;
+  colleagues: Colleague[];
+  planStatus: PlanStatus;
+  trialEndsAt: string | null;
+  paidUntil: string | null;
+  createdAt: string;
+}
+
+export interface Client {
+  id: string;
+  name: string;
+  phone: string;
+  address: string;
+  neighborhood: string;
+  notes: string;
+  createdAt: string;
+}
+
+export interface Job {
+  id: string;
+  clientId: string | null;
+  requestId: string | null;
+  clientName: string;
+  clientPhone: string;
+  date: string;
+  start: string;
+  end: string;
+  address: string;
+  neighborhood: string;
+  value: number;
+  status: JobStatus;
+  size: string;
+  rooms: number;
+  frequency: string;
+  arrivedAt: string | null;
+  paidAt: string | null;
+  colleague: string | null;
+  notes: string;
+}
+
+export interface BookingRequest {
+  id: string;
+  name: string;
+  phone: string;
+  date: string;
+  start: string;
+  end: string;
+  address: string;
+  neighborhood: string;
+  size: string;
+  rooms: number;
+  frequency: string;
+  value: number;
+  notes: string;
+  status: RequestStatus;
+  createdAt: string;
+}
+
+export interface Review {
+  id: string;
+  name: string;
+  rating: number;
+  quote: string;
+  tags: string[];
+  createdAt: string;
+}
+
+export const HOUSE_SIZES = [
+  { label: "Pequena", rooms: 2, note: "até 2 cômodos" },
+  { label: "Média", rooms: 3, note: "3 ou 4 cômodos" },
+  { label: "Grande", rooms: 5, note: "5 cômodos ou mais" },
+];
+
+export const FREQUENCIES = ["Só uma vez", "Toda semana", "A cada 15 dias"];
+
+export const DEFAULT_SLOTS: Slot[] = [
+  { start: "08:00", end: "14:00", label: "Manhã cedo" },
+  { start: "09:00", end: "15:00", label: "Manhã" },
+  { start: "13:00", end: "18:00", label: "Tarde" },
+];
+
+export const DEFAULT_WORK_DAYS = [1, 2, 3, 4, 5, 6];
+
+export const REVIEW_TAGS = ["Pontual", "Caprichosa", "Simpática", "Organizada"];
+
+/** Preço do plano mensal, o mesmo usado pela cobrança no servidor. */
+export const PLAN_PRICE = Number(import.meta.env.VITE_PLAN_PRICE ?? 59) || 59;
+export const TRIAL_DAYS = 14;
+
+// ---------- Datas (sempre no fuso de quem usa o app) ----------
+
+const WEEKDAYS_SHORT = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+const WEEKDAYS_LONG = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
+const MONTHS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+
+function pad(value: number): string {
+  return String(value).padStart(2, "0");
+}
+
+export function toKey(date: Date): string {
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+export function fromKey(key: string): Date {
+  const [y, m, d] = key.split("-").map(Number);
+  return new Date(y ?? 1970, (m ?? 1) - 1, d ?? 1, 12);
+}
+
+export function todayKey(): string {
+  return toKey(new Date());
+}
+
+export function addDays(key: string, days: number): string {
+  const date = fromKey(key);
+  date.setDate(date.getDate() + days);
+  return toKey(date);
+}
+
+export function weekdayOf(key: string): number {
+  return fromKey(key).getDay();
+}
+
+export function daysBetween(fromKeyValue: string, toKeyValue: string): number {
+  return Math.round((fromKey(toKeyValue).getTime() - fromKey(fromKeyValue).getTime()) / 86_400_000);
+}
+
+export interface DayInfo {
+  key: string;
+  weekdayShort: string;
+  day: string;
+  monthShort: string;
+  long: string;
+  short: string;
+}
+
+export function dayInfo(key: string): DayInfo {
+  const date = fromKey(key);
+  const weekday = date.getDay();
+  const month = MONTHS[date.getMonth()] ?? "";
+  return {
+    key,
+    weekdayShort: WEEKDAYS_SHORT[weekday] ?? "",
+    day: String(date.getDate()),
+    monthShort: month.slice(0, 3),
+    long: `${WEEKDAYS_LONG[weekday]}, ${date.getDate()} de ${month}`,
+    short: `${WEEKDAYS_LONG[weekday]}, ${date.getDate()}`,
+  };
+}
+
+/** "Hoje", "Amanhã" ou "Quinta, 24". */
+export function relativeDay(key: string): string {
+  const diff = daysBetween(todayKey(), key);
+  if (diff === 0) return "Hoje";
+  if (diff === 1) return "Amanhã";
+  if (diff === -1) return "Ontem";
+  return dayInfo(key).short;
+}
+
+/** "8:00" a partir de "08:00". */
+export function hour(time: string): string {
+  return time.replace(/^0(\d)/, "$1").slice(0, 5);
+}
+
+export function greeting(): string {
+  const h = new Date().getHours();
+  if (h < 12) return "Bom dia";
+  if (h < 18) return "Boa tarde";
+  return "Boa noite";
+}
+
+// ---------- Dinheiro ----------
+
+export function formatBRL(value: number): string {
+  return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(value);
+}
+
+export function formatBRLShort(value: number): string {
+  return `R$ ${Math.round(value).toLocaleString("pt-BR")}`;
+}
+
+// ---------- Texto ----------
+
+export function slugify(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 40);
+}
+
+export const RESERVED_SLUGS = new Set([
+  "api", "diarista", "entrar", "sair", "demo", "guia", "termos", "privacidade", "precos", "ajuda", "admin", "app", "assets", "static", "login", "cadastro", "conta", "lustrei", "suporte", "contato", "blog",
+]);
+
+export function validSlug(slug: string): boolean {
+  return /^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$/.test(slug) && !RESERVED_SLUGS.has(slug);
+}
+
+export function firstName(name: string): string {
+  return name.trim().split(/\s+/)[0] ?? "";
+}
+
+export function initialOf(name: string): string {
+  return (name.trim().slice(0, 1) || "?").toUpperCase();
+}
+
+export function onlyDigits(value: string): string {
+  return value.replace(/\D/g, "");
+}
+
+/** Formata (11) 91234-5678 enquanto a pessoa digita. */
+export function maskPhone(value: string): string {
+  const d = onlyDigits(value).slice(0, 11);
+  if (d.length <= 2) return d.length ? `(${d}` : "";
+  if (d.length <= 6) return `(${d.slice(0, 2)}) ${d.slice(2)}`;
+  if (d.length <= 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+  return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+}
+
+export function validPhone(value: string): boolean {
+  const d = onlyDigits(value);
+  return d.length === 10 || d.length === 11;
+}
+
+/** Link do WhatsApp para um número brasileiro (ou sem número, para escolher o contato). */
+export function whatsappLink(phone: string | null | undefined, text: string): string {
+  const digits = onlyDigits(phone ?? "");
+  const target = digits.length >= 10 ? (digits.startsWith("55") && digits.length > 11 ? digits : `55${digits}`) : "";
+  return `https://wa.me/${target}?text=${encodeURIComponent(text)}`;
+}
+
+export function openExternal(url: string): void {
+  window.open(url, "_blank", "noopener,noreferrer");
+}
+
+export function validCpf(value: string): boolean {
+  const cpf = onlyDigits(value);
+  if (cpf.length !== 11 || /^(\d)\1{10}$/.test(cpf)) return false;
+  const calc = (length: number) => {
+    let sum = 0;
+    for (let i = 0; i < length; i += 1) sum += Number(cpf[i]) * (length + 1 - i);
+    const rest = (sum * 10) % 11;
+    return rest === 10 ? 0 : rest;
+  };
+  return calc(9) === Number(cpf[9]) && calc(10) === Number(cpf[10]);
+}
+
+export function maskCpf(value: string): string {
+  const d = onlyDigits(value).slice(0, 11);
+  return d
+    .replace(/^(\d{3})(\d)/, "$1.$2")
+    .replace(/^(\d{3})\.(\d{3})(\d)/, "$1.$2.$3")
+    .replace(/\.(\d{3})(\d)/, ".$1-$2");
+}
+
+export function getPublicLink(slug: string): string {
+  const origin = typeof window === "undefined" ? "https://lustrei.com.br" : window.location.origin;
+  return `${origin}/${slug}`;
+}
+
+// ---------- Pix (BR Code estático, padrão do Banco Central) ----------
+
+export function normalizePixKey(key: string, type: PixKeyType): string {
+  const trimmed = key.trim();
+  if (type === "cpf") return onlyDigits(trimmed);
+  if (type === "celular") {
+    const d = onlyDigits(trimmed);
+    return d.startsWith("55") && d.length > 11 ? `+${d}` : `+55${d}`;
+  }
+  if (type === "email") return trimmed.toLowerCase();
+  return trimmed.toLowerCase();
+}
+
+export function validPixKey(key: string, type: PixKeyType): boolean {
+  const trimmed = key.trim();
+  if (type === "cpf") return validCpf(trimmed);
+  if (type === "celular") return validPhone(trimmed);
+  if (type === "email") return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed);
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(trimmed);
+}
+
+function crc16(payload: string): string {
+  let crc = 0xffff;
+  for (let i = 0; i < payload.length; i += 1) {
+    crc ^= payload.charCodeAt(i) << 8;
+    for (let j = 0; j < 8; j += 1) {
+      crc = (crc & 0x8000) !== 0 ? ((crc << 1) ^ 0x1021) & 0xffff : (crc << 1) & 0xffff;
+    }
+  }
+  return crc.toString(16).toUpperCase().padStart(4, "0");
+}
+
+function tlv(id: string, value: string): string {
+  return `${id}${String(value.length).padStart(2, "0")}${value}`;
+}
+
+function pixText(value: string, max: number): string {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^A-Za-z0-9 ]/g, "")
+    .trim()
+    .toUpperCase()
+    .slice(0, max);
+}
+
+export function buildPixPayload(key: string, amount: number, name: string, city = "SAO PAULO", txid = "LUSTREI"): string {
+  const merchant = tlv("00", "br.gov.bcb.pix") + tlv("01", key);
+  const partial =
+    tlv("00", "01") +
+    tlv("26", merchant) +
+    tlv("52", "0000") +
+    tlv("53", "986") +
+    (amount > 0 ? tlv("54", amount.toFixed(2)) : "") +
+    tlv("58", "BR") +
+    tlv("59", pixText(name, 25) || "LUSTREI") +
+    tlv("60", pixText(city, 15) || "SAO PAULO") +
+    tlv("62", tlv("05", txid.replace(/[^A-Za-z0-9]/g, "").slice(0, 25) || "***")) +
+    "6304";
+  return `${partial}${crc16(partial)}`;
+}
+
+// ---------- Plano ----------
+
+export interface PlanInfo {
+  status: PlanStatus;
+  active: boolean;
+  /** Dias até o fim do teste ou do período pago. Negativo se já venceu. */
+  daysLeft: number;
+  until: string | null;
+  label: string;
+}
+
+export function planInfo(profile: Pick<Profile, "planStatus" | "trialEndsAt" | "paidUntil"> | null): PlanInfo {
+  if (!profile) return { status: "trial", active: false, daysLeft: 0, until: null, label: "" };
+  const today = todayKey();
+  const paidUntil = profile.paidUntil?.slice(0, 10) ?? null;
+  const trialUntil = profile.trialEndsAt ? toKey(new Date(profile.trialEndsAt)) : null;
+  if (paidUntil && paidUntil >= today && profile.planStatus !== "canceled") {
+    const daysLeft = daysBetween(today, paidUntil);
+    return { status: "active", active: true, daysLeft, until: paidUntil, label: `Plano em dia até ${dayInfo(paidUntil).long.split(", ")[1]}` };
+  }
+  if (profile.planStatus === "trial" && trialUntil && trialUntil >= today) {
+    const daysLeft = daysBetween(today, trialUntil);
+    return {
+      status: "trial",
+      active: true,
+      daysLeft,
+      until: trialUntil,
+      label: daysLeft === 0 ? "Seu teste grátis acaba hoje" : `Teste grátis: faltam ${daysLeft} ${daysLeft === 1 ? "dia" : "dias"}`,
+    };
+  }
+  if (paidUntil && profile.planStatus === "canceled" && paidUntil >= today) {
+    return { status: "canceled", active: true, daysLeft: daysBetween(today, paidUntil), until: paidUntil, label: "Assinatura cancelada. Vale até o fim do período pago." };
+  }
+  return {
+    status: profile.planStatus === "canceled" ? "canceled" : "overdue",
+    active: false,
+    daysLeft: paidUntil ? daysBetween(today, paidUntil) : trialUntil ? daysBetween(today, trialUntil) : 0,
+    until: paidUntil ?? trialUntil,
+    label: "Seu link está pausado até o plano ser pago.",
+  };
+}
+
+// ---------- Contas ----------
+
+export interface Earnings {
+  total: number;
+  count: number;
+  bars: { key: string; label: string; value: number }[];
+}
+
+export function getEarnings(jobs: Job[], days = 7): Earnings {
+  const today = todayKey();
+  const keys = Array.from({ length: days }, (_, index) => addDays(today, index - (days - 1)));
+  const paid = jobs.filter((job) => job.status === "paga" && job.paidAt);
+  const byDay = new Map<string, number>();
+  for (const job of paid) {
+    const key = toKey(new Date(job.paidAt!));
+    byDay.set(key, (byDay.get(key) ?? 0) + job.value);
+  }
+  const bars = keys.map((key, index) => ({
+    key,
+    label: index === days - 1 ? "Hoje" : dayInfo(key).weekdayShort,
+    value: byDay.get(key) ?? 0,
+  }));
+  const inRange = paid.filter((job) => keys.includes(toKey(new Date(job.paidAt!))));
+  return { total: inRange.reduce((sum, job) => sum + job.value, 0), count: inRange.length, bars };
+}
+
+export function ratingSummary(reviews: Review[]): { average: string; count: number } {
+  if (reviews.length === 0) return { average: "Novo", count: 0 };
+  const avg = reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length;
+  return { average: avg.toFixed(1).replace(".", ","), count: reviews.length };
+}
+
+export function newId(): string {
+  return typeof crypto !== "undefined" && "randomUUID" in crypto
+    ? crypto.randomUUID()
+    : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}

@@ -11,8 +11,12 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SlugRouteImport } from './routes/$slug'
+import { Route as DemoRouteImport } from './routes/demo'
 import { Route as DiaristaRouteImport } from './routes/diarista'
+import { Route as EntrarRouteImport } from './routes/entrar'
 import { Route as GuiaRouteImport } from './routes/guia'
+import { Route as PrivacidadeRouteImport } from './routes/privacidade'
+import { Route as TermosRouteImport } from './routes/termos'
 import { Route as DiaristaIndexRouteImport } from './routes/diarista.index'
 import { Route as DiaristaAgendaRouteImport } from './routes/diarista.agenda'
 import { Route as DiaristaCadastroRouteImport } from './routes/diarista.cadastro'
@@ -20,7 +24,9 @@ import { Route as DiaristaClientesRouteImport } from './routes/diarista.clientes
 import { Route as DiaristaCobrarRouteImport } from './routes/diarista.cobrar'
 import { Route as DiaristaEuRouteImport } from './routes/diarista.eu'
 import { Route as DiaristaNaovouRouteImport } from './routes/diarista.naovou'
-import { Route as DiaristaClientesNomeRouteImport } from './routes/diarista.clientes_.$nome'
+import { Route as DiaristaNovaRouteImport } from './routes/diarista.nova'
+import { Route as DiaristaPerfilRouteImport } from './routes/diarista.perfil'
+import { Route as DiaristaClientesIdRouteImport } from './routes/diarista.clientes_.$id'
 import { Route as DiaristaFaxinaIdRouteImport } from './routes/diarista.faxina.$id'
 import { Route as DiaristaPedidoIdRouteImport } from './routes/diarista.pedido.$id'
 
@@ -34,14 +40,34 @@ const SlugRoute = SlugRouteImport.update({
   path: '/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DemoRoute = DemoRouteImport.update({
+  id: '/demo',
+  path: '/demo',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DiaristaRoute = DiaristaRouteImport.update({
   id: '/diarista',
   path: '/diarista',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EntrarRoute = EntrarRouteImport.update({
+  id: '/entrar',
+  path: '/entrar',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const GuiaRoute = GuiaRouteImport.update({
   id: '/guia',
   path: '/guia',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacidadeRoute = PrivacidadeRouteImport.update({
+  id: '/privacidade',
+  path: '/privacidade',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermosRoute = TermosRouteImport.update({
+  id: '/termos',
+  path: '/termos',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DiaristaIndexRoute = DiaristaIndexRouteImport.update({
@@ -79,9 +105,19 @@ const DiaristaNaovouRoute = DiaristaNaovouRouteImport.update({
   path: '/naovou',
   getParentRoute: () => DiaristaRoute,
 } as any)
-const DiaristaClientesNomeRoute = DiaristaClientesNomeRouteImport.update({
-  id: '/clientes_/$nome',
-  path: '/clientes/$nome',
+const DiaristaNovaRoute = DiaristaNovaRouteImport.update({
+  id: '/nova',
+  path: '/nova',
+  getParentRoute: () => DiaristaRoute,
+} as any)
+const DiaristaPerfilRoute = DiaristaPerfilRouteImport.update({
+  id: '/perfil',
+  path: '/perfil',
+  getParentRoute: () => DiaristaRoute,
+} as any)
+const DiaristaClientesIdRoute = DiaristaClientesIdRouteImport.update({
+  id: '/clientes_/$id',
+  path: '/clientes/$id',
   getParentRoute: () => DiaristaRoute,
 } as any)
 const DiaristaFaxinaIdRoute = DiaristaFaxinaIdRouteImport.update({
@@ -98,31 +134,43 @@ const DiaristaPedidoIdRoute = DiaristaPedidoIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/$slug': typeof SlugRoute
+  '/demo': typeof DemoRoute
   '/diarista': typeof DiaristaRouteWithChildren
+  '/entrar': typeof EntrarRoute
   '/guia': typeof GuiaRoute
+  '/privacidade': typeof PrivacidadeRoute
+  '/termos': typeof TermosRoute
   '/diarista/agenda': typeof DiaristaAgendaRoute
   '/diarista/cadastro': typeof DiaristaCadastroRoute
   '/diarista/clientes': typeof DiaristaClientesRoute
   '/diarista/cobrar': typeof DiaristaCobrarRoute
   '/diarista/eu': typeof DiaristaEuRoute
   '/diarista/naovou': typeof DiaristaNaovouRoute
+  '/diarista/nova': typeof DiaristaNovaRoute
+  '/diarista/perfil': typeof DiaristaPerfilRoute
   '/diarista/': typeof DiaristaIndexRoute
-  '/diarista/clientes/$nome': typeof DiaristaClientesNomeRoute
+  '/diarista/clientes/$id': typeof DiaristaClientesIdRoute
   '/diarista/faxina/$id': typeof DiaristaFaxinaIdRoute
   '/diarista/pedido/$id': typeof DiaristaPedidoIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/$slug': typeof SlugRoute
+  '/demo': typeof DemoRoute
+  '/entrar': typeof EntrarRoute
   '/guia': typeof GuiaRoute
+  '/privacidade': typeof PrivacidadeRoute
+  '/termos': typeof TermosRoute
   '/diarista/agenda': typeof DiaristaAgendaRoute
   '/diarista/cadastro': typeof DiaristaCadastroRoute
   '/diarista/clientes': typeof DiaristaClientesRoute
   '/diarista/cobrar': typeof DiaristaCobrarRoute
   '/diarista/eu': typeof DiaristaEuRoute
   '/diarista/naovou': typeof DiaristaNaovouRoute
+  '/diarista/nova': typeof DiaristaNovaRoute
+  '/diarista/perfil': typeof DiaristaPerfilRoute
   '/diarista': typeof DiaristaIndexRoute
-  '/diarista/clientes/$nome': typeof DiaristaClientesNomeRoute
+  '/diarista/clientes/$id': typeof DiaristaClientesIdRoute
   '/diarista/faxina/$id': typeof DiaristaFaxinaIdRoute
   '/diarista/pedido/$id': typeof DiaristaPedidoIdRoute
 }
@@ -130,16 +178,22 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/$slug': typeof SlugRoute
+  '/demo': typeof DemoRoute
   '/diarista': typeof DiaristaRouteWithChildren
+  '/entrar': typeof EntrarRoute
   '/guia': typeof GuiaRoute
+  '/privacidade': typeof PrivacidadeRoute
+  '/termos': typeof TermosRoute
   '/diarista/agenda': typeof DiaristaAgendaRoute
   '/diarista/cadastro': typeof DiaristaCadastroRoute
   '/diarista/clientes': typeof DiaristaClientesRoute
   '/diarista/cobrar': typeof DiaristaCobrarRoute
   '/diarista/eu': typeof DiaristaEuRoute
   '/diarista/naovou': typeof DiaristaNaovouRoute
+  '/diarista/nova': typeof DiaristaNovaRoute
+  '/diarista/perfil': typeof DiaristaPerfilRoute
   '/diarista/': typeof DiaristaIndexRoute
-  '/diarista/clientes_/$nome': typeof DiaristaClientesNomeRoute
+  '/diarista/clientes_/$id': typeof DiaristaClientesIdRoute
   '/diarista/faxina/$id': typeof DiaristaFaxinaIdRoute
   '/diarista/pedido/$id': typeof DiaristaPedidoIdRoute
 }
@@ -148,47 +202,65 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/$slug'
+    | '/demo'
     | '/diarista'
+    | '/entrar'
     | '/guia'
+    | '/privacidade'
+    | '/termos'
     | '/diarista/agenda'
     | '/diarista/cadastro'
     | '/diarista/clientes'
     | '/diarista/cobrar'
     | '/diarista/eu'
     | '/diarista/naovou'
+    | '/diarista/nova'
+    | '/diarista/perfil'
     | '/diarista/'
-    | '/diarista/clientes/$nome'
+    | '/diarista/clientes/$id'
     | '/diarista/faxina/$id'
     | '/diarista/pedido/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/$slug'
+    | '/demo'
+    | '/entrar'
     | '/guia'
+    | '/privacidade'
+    | '/termos'
     | '/diarista/agenda'
     | '/diarista/cadastro'
     | '/diarista/clientes'
     | '/diarista/cobrar'
     | '/diarista/eu'
     | '/diarista/naovou'
+    | '/diarista/nova'
+    | '/diarista/perfil'
     | '/diarista'
-    | '/diarista/clientes/$nome'
+    | '/diarista/clientes/$id'
     | '/diarista/faxina/$id'
     | '/diarista/pedido/$id'
   id:
     | '__root__'
     | '/'
     | '/$slug'
+    | '/demo'
     | '/diarista'
+    | '/entrar'
     | '/guia'
+    | '/privacidade'
+    | '/termos'
     | '/diarista/agenda'
     | '/diarista/cadastro'
     | '/diarista/clientes'
     | '/diarista/cobrar'
     | '/diarista/eu'
     | '/diarista/naovou'
+    | '/diarista/nova'
+    | '/diarista/perfil'
     | '/diarista/'
-    | '/diarista/clientes_/$nome'
+    | '/diarista/clientes_/$id'
     | '/diarista/faxina/$id'
     | '/diarista/pedido/$id'
   fileRoutesById: FileRoutesById
@@ -196,8 +268,12 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   SlugRoute: typeof SlugRoute
+  DemoRoute: typeof DemoRoute
   DiaristaRoute: typeof DiaristaRouteWithChildren
+  EntrarRoute: typeof EntrarRoute
   GuiaRoute: typeof GuiaRoute
+  PrivacidadeRoute: typeof PrivacidadeRoute
+  TermosRoute: typeof TermosRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -216,6 +292,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/demo': {
+      id: '/demo'
+      path: '/demo'
+      fullPath: '/demo'
+      preLoaderRoute: typeof DemoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/diarista': {
       id: '/diarista'
       path: '/diarista'
@@ -223,11 +306,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DiaristaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/entrar': {
+      id: '/entrar'
+      path: '/entrar'
+      fullPath: '/entrar'
+      preLoaderRoute: typeof EntrarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/guia': {
       id: '/guia'
       path: '/guia'
       fullPath: '/guia'
       preLoaderRoute: typeof GuiaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacidade': {
+      id: '/privacidade'
+      path: '/privacidade'
+      fullPath: '/privacidade'
+      preLoaderRoute: typeof PrivacidadeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/termos': {
+      id: '/termos'
+      path: '/termos'
+      fullPath: '/termos'
+      preLoaderRoute: typeof TermosRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/diarista/': {
@@ -279,11 +383,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DiaristaNaovouRouteImport
       parentRoute: typeof DiaristaRoute
     }
-    '/diarista/clientes_/$nome': {
-      id: '/diarista/clientes_/$nome'
-      path: '/clientes/$nome'
-      fullPath: '/diarista/clientes/$nome'
-      preLoaderRoute: typeof DiaristaClientesNomeRouteImport
+    '/diarista/nova': {
+      id: '/diarista/nova'
+      path: '/nova'
+      fullPath: '/diarista/nova'
+      preLoaderRoute: typeof DiaristaNovaRouteImport
+      parentRoute: typeof DiaristaRoute
+    }
+    '/diarista/perfil': {
+      id: '/diarista/perfil'
+      path: '/perfil'
+      fullPath: '/diarista/perfil'
+      preLoaderRoute: typeof DiaristaPerfilRouteImport
+      parentRoute: typeof DiaristaRoute
+    }
+    '/diarista/clientes_/$id': {
+      id: '/diarista/clientes_/$id'
+      path: '/clientes/$id'
+      fullPath: '/diarista/clientes/$id'
+      preLoaderRoute: typeof DiaristaClientesIdRouteImport
       parentRoute: typeof DiaristaRoute
     }
     '/diarista/faxina/$id': {
@@ -310,8 +428,10 @@ interface DiaristaRouteChildren {
   DiaristaCobrarRoute: typeof DiaristaCobrarRoute
   DiaristaEuRoute: typeof DiaristaEuRoute
   DiaristaNaovouRoute: typeof DiaristaNaovouRoute
+  DiaristaNovaRoute: typeof DiaristaNovaRoute
+  DiaristaPerfilRoute: typeof DiaristaPerfilRoute
   DiaristaIndexRoute: typeof DiaristaIndexRoute
-  DiaristaClientesNomeRoute: typeof DiaristaClientesNomeRoute
+  DiaristaClientesIdRoute: typeof DiaristaClientesIdRoute
   DiaristaFaxinaIdRoute: typeof DiaristaFaxinaIdRoute
   DiaristaPedidoIdRoute: typeof DiaristaPedidoIdRoute
 }
@@ -323,8 +443,10 @@ const DiaristaRouteChildren: DiaristaRouteChildren = {
   DiaristaCobrarRoute: DiaristaCobrarRoute,
   DiaristaEuRoute: DiaristaEuRoute,
   DiaristaNaovouRoute: DiaristaNaovouRoute,
+  DiaristaNovaRoute: DiaristaNovaRoute,
+  DiaristaPerfilRoute: DiaristaPerfilRoute,
   DiaristaIndexRoute: DiaristaIndexRoute,
-  DiaristaClientesNomeRoute: DiaristaClientesNomeRoute,
+  DiaristaClientesIdRoute: DiaristaClientesIdRoute,
   DiaristaFaxinaIdRoute: DiaristaFaxinaIdRoute,
   DiaristaPedidoIdRoute: DiaristaPedidoIdRoute,
 }
@@ -336,8 +458,12 @@ const DiaristaRouteWithChildren = DiaristaRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   SlugRoute: SlugRoute,
+  DemoRoute: DemoRoute,
   DiaristaRoute: DiaristaRouteWithChildren,
+  EntrarRoute: EntrarRoute,
   GuiaRoute: GuiaRoute,
+  PrivacidadeRoute: PrivacidadeRoute,
+  TermosRoute: TermosRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

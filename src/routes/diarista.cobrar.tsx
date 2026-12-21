@@ -1,10 +1,13 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { Check, MessageCircle } from "lucide-react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { CalendarPlus, Check, MessageCircle } from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
 import { JobDoneIllustration } from "@/components/lar/illustrations";
+import { chargeMessage, nextDateFor } from "@/components/lar/jobs";
 import { PixPaymentCard } from "@/components/lar/PixCode";
 import { Button } from "@/components/lar/ui";
-import { buildPixPayload, formatBRL } from "@/lib/demo";
-import { useDemo } from "@/lib/demo-store";
+import { addDays, buildPixPayload, dayInfo, firstName, formatBRL, normalizePixKey, openExternal, whatsappLink } from "@/lib/model";
+import { useStore } from "@/lib/store";
 import { useTitle } from "@/lib/useTitle";
 
 export const Route = createFileRoute("/diarista/cobrar")({
@@ -17,41 +20,70 @@ export const Route = createFileRoute("/diarista/cobrar")({
 
 function Cobrar() {
   useTitle("Cobrar pelo Pix · Lustrei");
-  const { state, markPaid } = useDemo();
+  const { data, mode, markPaid, createJob } = useStore();
   const navigate = useNavigate();
   const { id } = Route.useSearch();
-  const ana = state.jobs.find((job) => job.id === (id ?? "ana-hoje"));
+  const [scheduled, setScheduled] = useState(false);
+  const job = data.jobs.find((item) => item.id === id);
+  const profile = data.profile!;
 
-  if (!ana) return null;
+  if (!job) {
+    return (
+      <div className="flex min-h-[600px] flex-col items-center justify-center gap-4 px-5 pt-24 text-center">
+        <h1 className="font-display text-3xl font-extrabold">Faxina não encontrada</h1>
+        <Link to="/diarista" className="font-extrabold text-primary underline">
+          Voltar para Hoje
+        </Link>
+      </div>
+    );
+  }
 
-  if (ana.paid) {
+  const gap = nextDateFor(job);
+  const nextDate = gap ? addDays(job.date, gap) : null;
+  const nextExists = nextDate ? data.jobs.some((item) => item.date === nextDate && item.clientName === job.clientName && item.status !== "cancelada") : true;
+
+  const scheduleNext = async () => {
+    if (!nextDate) return;
+    const created = await createJob({ ...job, date: nextDate, notes: job.notes });
+    if (created) {
+      setScheduled(true);
+      toast.success(`Marcada: ${dayInfo(nextDate).long}.`);
+    }
+  };
+
+  if (job.status === "paga") {
     return (
       <div className="flex min-h-[720px] flex-col items-center justify-center gap-5 px-5 pb-8 pt-28 text-center">
         <JobDoneIllustration className="w-full max-w-[320px]" />
         <span className="confetti-pop rounded-2xl bg-success-bg px-4 py-2 text-[18px] font-extrabold text-success-deep">Deu certo</span>
         <h1 className="font-display text-[34px] font-extrabold leading-tight">Faxina feita e paga!</h1>
-        <p className="text-[20px] font-semibold text-stone">{formatBRL(ana.value)} de {ana.clientName} caiu na sua conta.</p>
+        <p className="text-[20px] font-semibold text-stone">
+          {formatBRL(job.value)} de {job.clientName}.
+        </p>
+        {nextDate && !nextExists && !scheduled ? (
+          <Button variant="secondary" icon={<CalendarPlus className="size-5" aria-hidden="true" />} onClick={() => void scheduleNext()}>
+            Marcar a próxima: {dayInfo(nextDate).short.toLowerCase()}
+          </Button>
+        ) : null}
         <Button onClick={() => navigate({ to: "/diarista" })}>Voltar para Hoje</Button>
       </div>
     );
   }
 
-  const payload = buildPixPayload(state.profile.pixKey, ana.value, state.profile.name);
-  const message = `Oi ${ana.clientName}! A faxina ficou pronta. O valor é ${formatBRL(ana.value)}. Pix copia e cola (exemplo): ${payload}`;
-  const whatsapp = `https://wa.me/5511900000000?text=${encodeURIComponent(message)}`;
+  const payload = buildPixPayload(normalizePixKey(profile.pixKey, profile.pixKeyType), job.value, profile.name, profile.pixCity);
 
   return (
     <div className="flex flex-col gap-5 px-5 pb-8 pt-28">
       <JobDoneIllustration className="mx-auto h-36 w-full max-w-[280px]" />
       <div className="text-center">
         <h1 className="font-display text-[32px] font-extrabold leading-tight">Faxina feita! Agora é só cobrar.</h1>
-        <p className="mt-2 text-[18px] text-stone">Recebeu? Toque em Recebi.</p>
+        <p className="mt-2 text-[18px] text-stone">Mostre o QR code ou mande o Pix no WhatsApp. Recebeu? Toque em Recebi.</p>
       </div>
-      <PixPaymentCard pixKey={state.profile.pixKey} amount={ana.value} name={state.profile.name} />
-      <Button icon={<MessageCircle className="size-5" aria-hidden="true" />} onClick={() => window.open(whatsapp, "_blank", "noopener,noreferrer")}>
-        Mandar para {ana.clientName} no WhatsApp
+      <PixPaymentCard pixKey={profile.pixKey} pixKeyType={profile.pixKeyType} amount={job.value} name={profile.name} city={profile.pixCity} demo={mode === "demo"} />
+      <Button icon={<MessageCircle className="size-5" aria-hidden="true" />} onClick={() => openExternal(whatsappLink(job.clientPhone, chargeMessage(job, firstName(profile.name), payload)))}>
+        Mandar para {job.clientName} no WhatsApp
       </Button>
-      <Button variant="success" icon={<Check className="size-5" aria-hidden="true" />} onClick={() => markPaid(ana.id)}>
+      <Button variant="success" icon={<Check className="size-5" aria-hidden="true" />} onClick={() => void markPaid(job.id)}>
         Recebi o Pix
       </Button>
     </div>

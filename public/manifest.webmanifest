@@ -1,0 +1,12 @@
+{
+  "name": "Lustrei",
+  "short_name": "Lustrei",
+  "description": "Agenda, clientes e Pix para diaristas.",
+  "lang": "pt-BR",
+  "start_url": "/diarista",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F2FBF9",
+  "theme_color": "#0B7F78",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

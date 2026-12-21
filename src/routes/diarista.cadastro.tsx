@@ -1,37 +1,40 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { CalendarCheck2, ChevronRight, QrCode, Users } from "lucide-react";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { WelcomeIllustration } from "@/components/lar/illustrations";
+import { NeighborhoodPicker, PixFields, SlugField } from "@/components/lar/ProfileFields";
 import { Button, Field, inputClass } from "@/components/lar/ui";
-import { useDemo } from "@/lib/demo-store";
+import { DEFAULT_SLOTS, DEFAULT_WORK_DAYS, PLAN_PRICE, TRIAL_DAYS, formatBRL, maskPhone, slugify, validPhone, validPixKey, type PixKeyType } from "@/lib/model";
+import { useStore } from "@/lib/store";
 import { runTransition } from "@/lib/transitions";
 import { useTitle } from "@/lib/useTitle";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/diarista/cadastro")({ component: Cadastro });
 
-const neighborhoodOptions = ["Jardim", "Vila Nova", "Centro", "Santa Rosa"];
-const EXAMPLE_CODE = "2580";
-
-type Step = "inicio" | "dados" | "codigo" | "preco";
-const ORDER: Step[] = ["inicio", "dados", "codigo", "preco"];
+type Step = "inicio" | "dados" | "preco";
+const ORDER: Step[] = ["inicio", "dados", "preco"];
 
 function Cadastro() {
   useTitle("Boas-vindas · Lustrei");
-  const { state, updateProfile } = useDemo();
+  const { data, saveProfile } = useStore();
+  const profile = data.profile;
   const navigate = useNavigate();
-  const [step, setStep] = useState<Step>("inicio");
-  const [name, setName] = useState(state.profile.name);
-  const [phone, setPhone] = useState(state.profile.phone);
-  const [neighborhoods, setNeighborhoods] = useState(state.profile.neighborhoods);
-  const [code, setCode] = useState("");
-  const [codeError, setCodeError] = useState<string | undefined>();
-  const [dailyRate, setDailyRate] = useState(String(state.profile.dailyRate));
-  const [pixKey, setPixKey] = useState(state.profile.pixKey);
-  const codeInput = useRef<HTMLInputElement>(null);
-  const price = Number(dailyRate);
-  const priceHint = price > 0 && price < 60 ? `Confira o valor: R$ ${price} parece pouco para uma diária.` : undefined;
+  const [step, setStep] = useState<Step>(profile?.name ? "dados" : "inicio");
+  const [name, setName] = useState(profile?.name ?? "");
+  const [phone, setPhone] = useState(profile?.phone ?? "");
+  const [neighborhoods, setNeighborhoods] = useState<string[]>(profile?.neighborhoods ?? []);
+  const [slug, setSlug] = useState(profile?.slug ?? "");
+  const [slugTouched, setSlugTouched] = useState(Boolean(profile?.slug));
+  const [slugOk, setSlugOk] = useState(false);
+  const [dailyRate, setDailyRate] = useState(profile?.dailyRate ? String(profile.dailyRate) : "");
+  const [pixType, setPixType] = useState<PixKeyType>(profile?.pixKeyType ?? "celular");
+  const [pixKey, setPixKey] = useState(profile?.pixKey ?? "");
+  const [pixCity, setPixCity] = useState(profile?.pixCity ?? "");
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [saving, setSaving] = useState(false);
+  const price = Number(dailyRate.replace(",", "."));
   const stepNumber = ORDER.indexOf(step);
 
   const goTo = (next: Step) => {
@@ -40,59 +43,61 @@ function Cadastro() {
     window.scrollTo({ top: 0 });
   };
 
-  useEffect(() => {
-    if (step === "codigo") codeInput.current?.focus();
-  }, [step]);
-
-  const toggleNeighborhood = (neighborhood: string) => {
-    setNeighborhoods((current) => (current.includes(neighborhood) ? current.filter((item) => item !== neighborhood) : [...current, neighborhood]));
+  const onName = (value: string) => {
+    setName(value);
+    if (!slugTouched) setSlug(slugify(value));
   };
 
-  const checkCode = (value: string) => {
-    const digits = value.replace(/\D/g, "").slice(0, 4);
-    setCode(digits);
-    setCodeError(undefined);
-    if (digits.length < 4) return;
-    if (digits === EXAMPLE_CODE) {
-      window.setTimeout(() => goTo("preco"), 250);
-    } else {
-      setCodeError("Esse código não confere. Confira a mensagem.");
-    }
-  };
-
-  const submit = (event: FormEvent<HTMLFormElement>) => {
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (step === "dados") {
-      goTo("codigo");
+      const next: Record<string, string> = {};
+      if (name.trim().length < 2) next.name = "Escreva seu nome.";
+      if (!validPhone(phone)) next.phone = "Confira o celular com DDD.";
+      if (!slugOk) next.slug = "Escolha um endereço disponível.";
+      if (neighborhoods.length === 0) next.neighborhoods = "Adicione pelo menos um bairro.";
+      setErrors(next);
+      if (Object.keys(next).length === 0) goTo("preco");
       return;
     }
-    if (step === "codigo") {
-      checkCode(code);
-      return;
-    }
-    updateProfile({
-      registered: true,
-      name: name.trim() || "Maria Souza",
+    const next: Record<string, string> = {};
+    if (!(price >= 30 && price < 10000)) next.price = "Coloque o valor da sua diária.";
+    if (!validPixKey(pixKey, pixType)) next.pix = "Confira a chave Pix.";
+    setErrors(next);
+    if (Object.keys(next).length > 0) return;
+    setSaving(true);
+    const error = await saveProfile({
+      name: name.trim(),
       phone,
+      slug,
       neighborhoods,
-      dailyRate: price >= 60 ? price : 180,
-      pixKey: pixKey.trim() || "maria.exemplo@lustrei.test",
+      dailyRate: Math.round(price * 100) / 100,
+      pixKey: pixKey.trim(),
+      pixKeyType: pixType,
+      pixCity: pixCity.trim() || "São Paulo",
+      workDays: profile?.workDays ?? DEFAULT_WORK_DAYS,
+      slots: profile?.slots ?? DEFAULT_SLOTS,
     });
-    navigate({ to: "/diarista" });
+    setSaving(false);
+    if (error) {
+      toast.error(error);
+      if (error.includes("link")) goTo("dados");
+      return;
+    }
+    toast.success("Pronto! Agora mande seu link para os clientes.");
+    navigate({ to: "/diarista/eu" });
   };
 
   if (step === "inicio") {
     return (
       <div className="relative flex min-h-screen flex-col overflow-hidden bg-linear-to-b from-night via-brand-deep to-primary px-5 pb-8 pt-28 text-primary-foreground sm:min-h-[900px]">
-        <span className="bubble-float pointer-events-none absolute right-6 top-28 block size-16 rounded-full border-4 border-card/25" aria-hidden="true" />
-        <span className="bubble-float-delayed pointer-events-none absolute right-24 top-48 block size-8 rounded-full border-4 border-card/25" aria-hidden="true" />
         <WelcomeIllustration className="mx-auto w-full max-w-[260px]" />
         <h1 className="mt-4 font-display text-[36px] font-extrabold leading-tight">Seu trabalho, do seu jeito</h1>
         <p className="mt-2 text-[19px] text-brand-soft">Clientes, agenda e Pix num lugar só.</p>
         <ul className="mt-6 flex flex-col gap-3">
           {[
             { icon: Users, text: "Seus clientes ficam com você" },
-            { icon: CalendarCheck2, text: "Confirma a faxina na véspera com um toque" },
+            { icon: CalendarCheck2, text: "Pedidos chegam com dia e hora" },
             { icon: QrCode, text: "Pix direto na sua conta, sem comissão" },
           ].map(({ icon: Icon, text }) => (
             <li key={text} className="flex items-center gap-3 rounded-2xl bg-card/12 p-3">
@@ -103,7 +108,9 @@ function Cadastro() {
             </li>
           ))}
         </ul>
-        <p className="mt-5 text-[17px] font-bold text-sol">Plano de R$ 59 por mês. Nada é cobrado nesta demonstração.</p>
+        <p className="mt-5 text-[17px] font-bold text-sol">
+          {TRIAL_DAYS} dias grátis. Depois, {formatBRL(PLAN_PRICE)} por mês. Cancele quando quiser.
+        </p>
         <Button variant="manga" className="mt-auto min-h-16 text-[21px]" icon={<ChevronRight className="size-6" aria-hidden="true" />} onClick={() => goTo("dados")}>
           Começar
         </Button>
@@ -114,122 +121,50 @@ function Cadastro() {
   return (
     <div className="pb-8">
       <section className="relative overflow-hidden bg-linear-to-br from-primary to-brand-bright px-5 pb-6 pt-28 text-primary-foreground">
-        <p className="text-[17px] font-bold text-brand-soft">Passo {stepNumber} de 3</p>
-        <h1 className="mt-2 max-w-[290px] font-display text-[34px] font-extrabold leading-tight">
-          {step === "dados" ? "Quem é você?" : step === "codigo" ? "Confira seu celular" : "Quanto você cobra?"}
-        </h1>
-        <p className="mt-2 max-w-[280px] text-[18px] text-brand-soft">
-          {step === "dados" ? "Seus clientes vão ver isso." : step === "codigo" ? `Mandamos um código por SMS para ${phone}.` : "Você pode mudar quando quiser."}
-        </p>
-        <div className="mt-5 flex gap-2" aria-label={`Passo ${stepNumber} de 3`}>
-          {[1, 2, 3].map((item) => (
-            <span key={item} className={cn("h-2 w-14 rounded-full transition-colors duration-300", item <= stepNumber ? "bg-sol" : "bg-card/35")} />
+        <p className="text-[17px] font-bold text-brand-soft">Passo {stepNumber} de 2</p>
+        <h1 className="mt-2 max-w-[290px] font-display text-[34px] font-extrabold leading-tight">{step === "dados" ? "Quem é você?" : "Quanto você cobra?"}</h1>
+        <p className="mt-2 max-w-[280px] text-[18px] text-brand-soft">{step === "dados" ? "Seus clientes vão ver isso." : "Você pode mudar quando quiser."}</p>
+        <div className="mt-5 flex gap-2" aria-hidden="true">
+          {[1, 2].map((item) => (
+            <span key={item} className={cn("h-2 w-20 rounded-full transition-colors duration-300", item <= stepNumber ? "bg-sol" : "bg-card/35")} />
           ))}
         </div>
         <WelcomeIllustration className="pointer-events-none absolute -right-12 top-28 w-44 opacity-90" />
       </section>
 
-      <form onSubmit={submit} className="flex flex-col gap-4 px-5 pt-5">
+      <form onSubmit={submit} className="flex flex-col gap-4 px-5 pt-5" noValidate>
         {step === "dados" ? (
           <>
-            <Field label="Seu nome">
-              <input className={inputClass} value={name} onChange={(event) => setName(event.target.value)} autoComplete="name" required />
+            <Field label="Seu nome" error={errors.name}>
+              <input className={inputClass} value={name} onChange={(event) => onName(event.target.value)} autoComplete="name" maxLength={80} />
             </Field>
-            <Field label="Seu celular">
-              <input className={inputClass} value={phone} onChange={(event) => setPhone(event.target.value)} autoComplete="tel" inputMode="tel" required />
+            <Field label="Seu celular (WhatsApp)" error={errors.phone}>
+              <input className={inputClass} value={phone} onChange={(event) => setPhone(maskPhone(event.target.value))} autoComplete="tel" inputMode="tel" placeholder="(11) 91234-5678" />
             </Field>
-            <fieldset>
-              <legend className="mb-2 text-[17px] font-bold">Bairros onde você atende</legend>
-              <div className="flex flex-wrap gap-2">
-                {neighborhoodOptions.map((neighborhood) => {
-                  const selected = neighborhoods.includes(neighborhood);
-                  return (
-                    <button
-                      key={neighborhood}
-                      type="button"
-                      aria-pressed={selected}
-                      onClick={() => toggleNeighborhood(neighborhood)}
-                      className={cn(
-                        "min-h-14 rounded-full border-2 px-4 text-[17px] font-extrabold transition active:scale-[0.97]",
-                        selected ? "border-primary bg-primary text-primary-foreground" : "border-mist bg-card text-foreground",
-                      )}
-                    >
-                      {selected ? "✓ " : ""}
-                      {neighborhood}
-                    </button>
-                  );
-                })}
-              </div>
-            </fieldset>
-            <Button type="submit">Continuar</Button>
-          </>
-        ) : step === "codigo" ? (
-          <>
-            <label className="flex flex-col gap-3 text-[17px] font-bold">
-              <span>Código de 4 números</span>
-              <span className="relative block">
-                <input
-                  ref={codeInput}
-                  className="absolute inset-0 h-full w-full opacity-0"
-                  value={code}
-                  onChange={(event) => checkCode(event.target.value)}
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  maxLength={4}
-                  aria-describedby="codigo-ajuda"
-                />
-                <span className="grid grid-cols-4 gap-3" aria-hidden="true">
-                  {[0, 1, 2, 3].map((index) => {
-                    const digit = code[index];
-                    const current = index === code.length;
-                    return (
-                      <span
-                        key={index}
-                        className={cn(
-                          "flex h-20 items-center justify-center rounded-2xl border-2 bg-card font-display text-[40px] font-extrabold transition",
-                          codeError ? "border-error text-error" : digit ? "border-primary text-foreground" : current ? "border-sol" : "border-mist",
-                          digit && "confetti-pop",
-                        )}
-                      >
-                        {digit ?? ""}
-                      </span>
-                    );
-                  })}
-                </span>
-              </span>
-            </label>
-            {codeError ? <p className="text-[17px] font-bold text-error" role="alert">{codeError}</p> : null}
-            <p id="codigo-ajuda" className="rounded-2xl bg-sol-tint p-4 text-[17px] font-bold text-warning">
-              Código de exemplo: {EXAMPLE_CODE}. Nenhum SMS é enviado nesta demonstração.
-            </p>
-            <Button type="button" variant="secondary" onClick={() => checkCode(EXAMPLE_CODE)}>
-              Usar o código de exemplo
-            </Button>
-            <Button
-              variant="ghost"
-              onClick={() => {
-                setCode("");
-                setCodeError(undefined);
-                toast.success("Código de exemplo enviado de novo.");
+            <SlugField
+              value={slug}
+              onChange={(value) => {
+                setSlugTouched(true);
+                setSlug(value);
               }}
-            >
-              Mandar o código de novo
-            </Button>
-            <Button variant="ghost" onClick={() => goTo("dados")}>Corrigir meu celular</Button>
+              onValidity={setSlugOk}
+            />
+            <NeighborhoodPicker value={neighborhoods} onChange={setNeighborhoods} />
+            {errors.neighborhoods ? <p className="text-[17px] font-bold text-error">{errors.neighborhoods}</p> : null}
+            <Button type="submit">Continuar</Button>
           </>
         ) : (
           <>
-            <Field label="Diária (R$)" hint={priceHint}>
-              <input className={inputClass} value={dailyRate} onChange={(event) => setDailyRate(event.target.value)} inputMode="decimal" type="number" min="1" required />
+            <Field label="Sua diária (R$)" error={errors.price}>
+              <input className={inputClass} value={dailyRate} onChange={(event) => setDailyRate(event.target.value.replace(/[^\d,.]/g, ""))} inputMode="decimal" placeholder="180" />
             </Field>
-            <Field label="Chave Pix" hint="Use uma chave de exemplo nesta demonstração.">
-              <input className={inputClass} value={pixKey} onChange={(event) => setPixKey(event.target.value)} required />
-            </Field>
-            <div className="rounded-2xl bg-brand-pale p-4 text-[17px] font-bold text-brand-deep">
-              Você pode mudar tudo depois. Nenhuma cobrança real acontece.
-            </div>
-            <Button type="submit" variant="success">Pronto, começar</Button>
-            <Button variant="ghost" onClick={() => goTo("dados")}>Voltar ao passo 1</Button>
+            <PixFields type={pixType} value={pixKey} city={pixCity} error={errors.pix} onType={setPixType} onValue={setPixKey} onCity={setPixCity} />
+            <Button type="submit" variant="success" sending={saving}>
+              Pronto, começar
+            </Button>
+            <Button variant="ghost" onClick={() => goTo("dados")}>
+              Voltar ao passo 1
+            </Button>
           </>
         )}
       </form>

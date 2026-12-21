@@ -1,11 +1,11 @@
 import { createFileRoute, Link, Navigate, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
-import { CalendarDays, Home, UserRound, Users } from "lucide-react";
-import { BrandMark } from "@/components/lar/illustrations";
-import { SampleBadge, SpeechButton } from "@/components/lar/ui";
+import { CalendarDays, Home, Loader2, UserRound, Users } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
-import { useDemo } from "@/lib/demo-store";
-import { fetchRemoteRequests, remoteEnabled } from "@/lib/remote";
+import { BrandMark } from "@/components/lar/illustrations";
+import { Button, SampleBadge, SpeechButton } from "@/components/lar/ui";
+import { hour, relativeDay } from "@/lib/model";
+import { useStore } from "@/lib/store";
 import { useTitle } from "@/lib/useTitle";
 import { cn } from "@/lib/utils";
 
@@ -18,97 +18,127 @@ const tabs = [
   { to: "/diarista/eu", label: "Eu", icon: UserRound },
 ] as const;
 
+function Frame({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="min-h-screen bg-night sm:p-5">
+      <div className="relative mx-auto flex min-h-screen w-full max-w-[430px] flex-col overflow-clip bg-foam shadow-float sm:min-h-[900px] sm:rounded-[32px]">{children}</div>
+    </div>
+  );
+}
+
 function DiaristaLayout() {
   useTitle("Lustrei · app da diarista");
   const location = useLocation();
-  const { state, mergeRemoteRequests } = useDemo();
   const navigate = useNavigate();
-  const slug = state.profile.slug;
+  const { status, mode, data, plan, refresh } = useStore();
   const knownRequests = useRef<Set<string> | null>(null);
-  const openedAt = useRef(Date.now());
 
-  // Quando chega pedido novo pelo link com o app aberto, avisa na hora, em qualquer tela.
+  // Pedido novo pelo link com o app aberto: avisa na hora, em qualquer tela.
   useEffect(() => {
-    const fresh = state.requests.filter((request) => request.status === "novo");
+    if (status !== "ready") return;
     if (knownRequests.current === null) {
-      knownRequests.current = new Set(state.requests.map((request) => request.id));
+      knownRequests.current = new Set(data.requests.map((request) => request.id));
       return;
     }
-    for (const request of fresh) {
+    for (const request of data.requests) {
       if (knownRequests.current.has(request.id)) continue;
       knownRequests.current.add(request.id);
-      const createdAt = Date.parse(request.createdAt);
-      if (Number.isFinite(createdAt) && createdAt < openedAt.current - 5000) continue;
-      toast(`Pedido novo da ${request.name}`, {
-        description: `${request.dayLabel}, ${request.time} · ${request.neighborhood}`,
+      if (request.status !== "novo") continue;
+      toast(`Pedido novo de ${request.name}`, {
+        description: `${relativeDay(request.date)}, ${hour(request.start)}${request.neighborhood ? ` · ${request.neighborhood}` : ""}`,
         action: { label: "Ver", onClick: () => navigate({ to: "/diarista/pedido/$id", params: { id: request.id } }) },
-        duration: 8000,
+        duration: 10000,
       });
     }
-    for (const request of state.requests) knownRequests.current.add(request.id);
-  }, [state.requests, navigate]);
+  }, [status, data.requests, navigate]);
 
-  useEffect(() => {
-    if (!remoteEnabled) return;
-    let active = true;
-    const load = () => fetchRemoteRequests(slug).then((items) => active && mergeRemoteRequests(items));
-    load();
-    const timer = window.setInterval(load, 15000);
-    return () => {
-      active = false;
-      window.clearInterval(timer);
-    };
-  }, [slug, mergeRemoteRequests]);
+  const isCadastro = location.pathname.startsWith("/diarista/cadastro");
 
-  const isCadastro = location.pathname === "/diarista/cadastro";
+  if (status === "loading") {
+    return (
+      <Frame>
+        <div className="flex flex-1 items-center justify-center text-primary" role="status">
+          <Loader2 className="size-10 animate-spin" aria-hidden="true" />
+          <span className="sr-only">Carregando</span>
+        </div>
+      </Frame>
+    );
+  }
+  if (status === "signed-out") return <Navigate to="/entrar" />;
+  if (status === "error") {
+    return (
+      <Frame>
+        <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
+          <h1 className="font-display text-[30px] font-extrabold">Sem conexão</h1>
+          <p className="text-[18px] text-stone">Não conseguimos carregar sua agenda. Confira a internet.</p>
+          <Button onClick={() => void refresh()}>Tentar de novo</Button>
+        </div>
+      </Frame>
+    );
+  }
 
-  if (!state.profile.registered && !isCadastro) return <Navigate to="/diarista/cadastro" />;
+  const registered = Boolean(data.profile?.name && data.profile.slug && data.profile.pixKey);
+  if (!registered && !isCadastro) return <Navigate to="/diarista/cadastro" />;
 
   return (
-    <div className="min-h-screen bg-night sm:p-5">
-      <div className="relative mx-auto flex min-h-screen w-full max-w-[430px] flex-col overflow-clip bg-foam shadow-float sm:min-h-[900px] sm:rounded-[32px]">
-        <main className="vt-screen flex-1 bg-foam">
-          <div key={location.pathname} className="route-enter" data-speech>
-            <Outlet />
-          </div>
-        </main>
-        <header className="vt-header pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-2 px-4 pt-4">
-          <Link to="/" className="pointer-events-auto flex min-h-12 items-center gap-2 rounded-full bg-card/90 px-2 pr-3 text-primary shadow-sm" aria-label="Voltar para o início do Lustrei">
-            <BrandMark className="size-9" />
-            <span className="font-display text-[19px] font-extrabold">Lustrei</span>
-          </Link>
-          <div className="pointer-events-auto">
-            <SpeechButton />
-          </div>
-        </header>
+    <Frame>
+      <main className="vt-screen flex-1 bg-foam">
+        <div key={location.pathname} className="route-enter" data-speech>
+          <Outlet />
+        </div>
+      </main>
+      <header className="vt-header pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-2 px-4 pt-4">
+        <Link to="/diarista" className="pointer-events-auto flex min-h-12 items-center gap-2 rounded-full bg-card/90 px-2 pr-3 text-primary shadow-sm" aria-label="Lustrei, ir para Hoje">
+          <BrandMark className="size-9" />
+          <span className="font-display text-[19px] font-extrabold">Lustrei</span>
+        </Link>
+        <div className="pointer-events-auto">
+          <SpeechButton />
+        </div>
+      </header>
+      {mode === "demo" ? (
         <div className="vt-badge absolute left-4 top-[76px] z-20">
           <SampleBadge />
         </div>
-        {!isCadastro ? (
-          <nav className="vt-tabbar sticky bottom-0 z-30 flex border-t-2 border-mist bg-card px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2" aria-label="Seções do app">
-            {tabs.map((tab) => {
-              const active = tab.to === "/diarista" ? location.pathname === "/diarista" || location.pathname === "/diarista/" : location.pathname.startsWith(tab.to);
-              const Icon = tab.icon;
-              return (
-                <Link
-                  key={tab.to}
-                  to={tab.to}
-                  aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "flex min-h-[68px] flex-1 flex-col items-center justify-center gap-1 rounded-2xl text-[17px] font-extrabold transition active:scale-[0.97]",
-                    active ? "text-primary" : "text-stone",
-                  )}
-                >
-                  <span className={cn("flex h-8 w-12 items-center justify-center rounded-full transition duration-200", active && "bg-brand-pale")}>
-                    <Icon className="size-6" strokeWidth={2} aria-hidden="true" />
-                  </span>
-                  {tab.label}
-                </Link>
-              );
-            })}
-          </nav>
-        ) : null}
-      </div>
-    </div>
+      ) : registered && !plan.active && !isCadastro ? (
+        <Link to="/diarista/eu" hash="plano" className="vt-badge absolute inset-x-4 top-[76px] z-20 rounded-2xl bg-error px-4 py-2 text-[15px] font-extrabold text-primary-foreground shadow-float">
+          Seu link está pausado. Toque para pagar o plano.
+        </Link>
+      ) : registered && plan.status === "trial" && plan.daysLeft <= 3 && !isCadastro ? (
+        <Link to="/diarista/eu" hash="plano" className="vt-badge absolute left-4 top-[76px] z-20 rounded-full bg-sol-tint px-3 py-1 text-[14px] font-extrabold text-warning">
+          {plan.label}
+        </Link>
+      ) : null}
+      {!isCadastro ? (
+        <nav className="vt-tabbar sticky bottom-0 z-30 flex border-t-2 border-mist bg-card px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2" aria-label="Seções do app">
+          {tabs.map((tab) => {
+            const active = tab.to === "/diarista" ? location.pathname === "/diarista" || location.pathname === "/diarista/" : location.pathname.startsWith(tab.to);
+            const Icon = tab.icon;
+            const pending = tab.to === "/diarista" ? data.requests.filter((request) => request.status === "novo").length : 0;
+            return (
+              <Link
+                key={tab.to}
+                to={tab.to}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "relative flex min-h-[68px] flex-1 flex-col items-center justify-center gap-1 rounded-2xl text-[17px] font-extrabold transition active:scale-[0.97]",
+                  active ? "text-primary" : "text-stone",
+                )}
+              >
+                <span className={cn("relative flex h-8 w-12 items-center justify-center rounded-full transition duration-200", active && "bg-brand-pale")}>
+                  <Icon className="size-6" strokeWidth={2} aria-hidden="true" />
+                  {pending > 0 ? (
+                    <span className="absolute -right-1 -top-1 flex size-5 items-center justify-center rounded-full bg-manga text-[12px] font-extrabold text-night" aria-label={`${pending} pedidos novos`}>
+                      {pending}
+                    </span>
+                  ) : null}
+                </span>
+                {tab.label}
+              </Link>
+            );
+          })}
+        </nav>
+      ) : null}
+    </Frame>
   );
 }
