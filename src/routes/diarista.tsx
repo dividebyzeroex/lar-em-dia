@@ -1,0 +1,89 @@
+import { createFileRoute, Link, Navigate, Outlet, useLocation } from "@tanstack/react-router";
+import { CalendarDays, Home, UserRound, Users } from "lucide-react";
+import { BrandMark } from "@/components/lar/illustrations";
+import { SampleBadge, SpeechButton } from "@/components/lar/ui";
+import { useEffect } from "react";
+import { useDemo } from "@/lib/demo-store";
+import { fetchRemoteRequests, remoteEnabled } from "@/lib/remote";
+import { useTitle } from "@/lib/useTitle";
+import { cn } from "@/lib/utils";
+
+export const Route = createFileRoute("/diarista")({ component: DiaristaLayout });
+
+const tabs = [
+  { to: "/diarista", label: "Hoje", icon: Home },
+  { to: "/diarista/agenda", label: "Agenda", icon: CalendarDays },
+  { to: "/diarista/clientes", label: "Clientes", icon: Users },
+  { to: "/diarista/eu", label: "Eu", icon: UserRound },
+] as const;
+
+function DiaristaLayout() {
+  useTitle("Lar em Dia · app da diarista");
+  const location = useLocation();
+  const { state, mergeRemoteRequests } = useDemo();
+  const slug = state.profile.slug;
+
+  useEffect(() => {
+    if (!remoteEnabled) return;
+    let active = true;
+    const load = () => fetchRemoteRequests(slug).then((items) => active && mergeRemoteRequests(items));
+    load();
+    const timer = window.setInterval(load, 15000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [slug, mergeRemoteRequests]);
+
+  const isCadastro = location.pathname === "/diarista/cadastro";
+
+  if (!state.profile.registered && !isCadastro) return <Navigate to="/diarista/cadastro" />;
+
+  return (
+    <div className="min-h-screen bg-night sm:p-5">
+      <div className="relative mx-auto flex min-h-screen w-full max-w-[430px] flex-col overflow-hidden bg-foam shadow-float sm:min-h-[900px] sm:rounded-[32px]">
+        <header className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-2 px-4 pt-4">
+          <Link to="/" className="pointer-events-auto flex min-h-12 items-center gap-2 rounded-full bg-card/90 px-2 pr-3 text-primary shadow-sm" aria-label="Voltar para o início do Lar em Dia">
+            <BrandMark className="size-9" />
+            <span className="font-display text-[19px] font-extrabold">Lar em Dia</span>
+          </Link>
+          <div className="pointer-events-auto">
+            <SpeechButton />
+          </div>
+        </header>
+        <div className="absolute left-4 top-[76px] z-20">
+          <SampleBadge />
+        </div>
+        <main className="flex-1">
+          <div key={location.pathname} className="screen-enter" data-speech>
+            <Outlet />
+          </div>
+        </main>
+        {!isCadastro ? (
+          <nav className="sticky bottom-0 z-30 flex border-t-2 border-mist bg-card px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2" aria-label="Seções do app">
+            {tabs.map((tab) => {
+              const active = tab.to === "/diarista" ? location.pathname === "/diarista" || location.pathname === "/diarista/" : location.pathname.startsWith(tab.to);
+              const Icon = tab.icon;
+              return (
+                <Link
+                  key={tab.to}
+                  to={tab.to}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "flex min-h-[68px] flex-1 flex-col items-center justify-center gap-1 rounded-2xl text-[17px] font-extrabold transition active:scale-[0.97]",
+                    active ? "text-primary" : "text-stone",
+                  )}
+                >
+                  <span className={cn("flex h-8 w-12 items-center justify-center rounded-full transition", active && "bg-brand-pale")}>
+                    <Icon className="size-6" strokeWidth={2} aria-hidden="true" />
+                  </span>
+                  {tab.label}
+                </Link>
+              );
+            })}
+          </nav>
+        ) : null}
+      </div>
+    </div>
+  );
+}

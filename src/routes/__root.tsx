@@ -1,0 +1,65 @@
+import { createRootRoute, Link, Outlet } from "@tanstack/react-router";
+import { Toaster } from "sonner";
+import { DemoProvider } from "@/lib/demo-store";
+
+function NotFoundComponent() {
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-background px-5">
+      <div className="card-lar max-w-md p-8 text-center">
+        <h1 className="font-display text-7xl font-extrabold text-primary">404</h1>
+        <h2 className="mt-3 font-display text-3xl font-bold text-foreground">Essa página não existe</h2>
+        <p className="mt-3 text-[18px] text-stone">Volte para o começo da demonstração.</p>
+        <div className="mt-6">
+          <Link to="/" className="inline-flex min-h-14 items-center justify-center rounded-[18px] bg-primary px-6 font-extrabold text-primary-foreground">
+            Voltar para o início
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ErrorComponent() {
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-background px-5">
+      <div className="card-lar max-w-md p-8 text-center">
+        <h1 className="font-display text-3xl font-extrabold text-foreground">Não conseguimos abrir</h1>
+        <p className="mt-3 text-[18px] text-stone">Tente de novo. Seus dados de exemplo ficam guardados.</p>
+        <div className="mt-6 flex flex-col gap-3">
+          <button onClick={() => window.location.reload()} className="min-h-14 rounded-[18px] bg-primary px-5 font-extrabold text-primary-foreground">
+            Tentar de novo
+          </button>
+          <Link to="/" className="flex min-h-14 items-center justify-center rounded-[18px] border-2 border-mist bg-card px-5 font-extrabold text-foreground">
+            Voltar para o início
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export const Route = createRootRoute({
+  component: RootComponent,
+  notFoundComponent: NotFoundComponent,
+  errorComponent: ErrorComponent,
+});
+
+function RootComponent() {
+  return (
+    <DemoProvider>
+      <Outlet />
+      <Toaster
+        position="top-center"
+        toastOptions={{
+          style: {
+            background: "var(--card)",
+            color: "var(--noite)",
+            border: "2px solid var(--nevoa)",
+            fontFamily: "var(--font-text)",
+            fontWeight: 800,
+          },
+        }}
+      />
+    </DemoProvider>
+  );
+}

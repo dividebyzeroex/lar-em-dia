@@ -1,0 +1,170 @@
+@import "tailwindcss" source(none);
+@source "../src";
+@import "tw-animate-css";
+
+@theme inline {
+  --font-display: var(--font-title);
+  --font-body: var(--font-text);
+
+  --color-background: var(--espuma);
+  --color-foreground: var(--noite);
+  --color-card: var(--card);
+  --color-card-foreground: var(--noite);
+  --color-primary: var(--turquesa);
+  --color-primary-foreground: var(--on-turquesa);
+  --color-secondary: var(--espuma);
+  --color-muted: var(--nevoa);
+  --color-muted-foreground: var(--pedra);
+  --color-accent: var(--manga);
+  --color-destructive: var(--erro);
+  --color-border: var(--nevoa);
+  --color-input: var(--nevoa);
+  --color-ring: var(--sol);
+
+  --color-brand: var(--turquesa);
+  --color-brand-light: var(--turquesa-clara);
+  --color-brand-bright: var(--turquesa-brilho);
+  --color-brand-dark: var(--turquesa-escura);
+  --color-brand-deep: var(--turquesa-profunda);
+  --color-brand-pale: var(--turquesa-palida);
+  --color-brand-soft: var(--turquesa-suave);
+  --color-night: var(--noite);
+  --color-foam: var(--espuma);
+  --color-manga: var(--manga);
+  --color-manga-dark: var(--manga-escura);
+  --color-manga-tint: var(--manga-clara);
+  --color-sol: var(--sol);
+  --color-sol-tint: var(--sol-claro);
+  --color-gold: var(--dourado);
+  --color-goiaba: var(--goiaba);
+  --color-goiaba-dark: var(--goiaba-escura);
+  --color-goiaba-tint: var(--goiaba-clara);
+  --color-success: var(--confirmado);
+  --color-success-dark: var(--confirmado-escuro);
+  --color-success-deep: var(--confirmado-profundo);
+  --color-success-bg: var(--confirmado-fundo);
+  --color-warning: var(--atencao);
+  --color-warning-bg: var(--atencao-fundo);
+  --color-error: var(--erro);
+  --color-error-bg: var(--erro-fundo);
+  --color-error-deep: var(--erro-profundo);
+  --color-error-text: var(--erro-texto);
+  --color-stone: var(--pedra);
+  --color-mist: var(--nevoa);
+  --color-disabled: var(--desativado);
+  --color-leaf: var(--folha);
+  --color-mint: var(--menta);
+  --color-mint-light: var(--menta-clara);
+  --color-chat: var(--conversa);
+  --color-chat-out: var(--conversa-saida);
+  --color-warm-bg: var(--calor-fundo);
+  --color-warm-text: var(--calor-texto);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+
+  --shadow-card: var(--shadow-card-value);
+  --shadow-float: var(--shadow-float-value);
+}
+
+:root {
+  --radius: 1.25rem;
+  --font-title: "Baloo 2", sans-serif;
+  --font-text: "Nunito Sans", sans-serif;
+
+  --turquesa: #0b7f78;
+  --turquesa-clara: #3cc8b4;
+  --turquesa-brilho: oklch(0.6174 0.1075 183.49);
+  --turquesa-escura: oklch(0.4289 0.0724 188.27);
+  --turquesa-profunda: #0a5f5a;
+  --turquesa-palida: #ddf4f1;
+  --turquesa-suave: oklch(0.9014 0.0326 182.17);
+  --noite: #10302d;
+  --espuma: #effaf7;
+  --manga: #ff9446;
+  --manga-escura: oklch(0.6576 0.1529 50.52);
+  --manga-clara: #ffe8d6;
+  --sol: #ffcb45;
+  --sol-claro: #fff3cc;
+  --dourado: oklch(0.8228 0.1606 76.63);
+  --goiaba: #ff6f7d;
+  --goiaba-escura: oklch(0.6492 0.1815 16.99);
+  --goiaba-clara: oklch(0.9395 0.031 10.34);
+  --confirmado: #187a43;
+  --confirmado-escuro: oklch(0.413 0.0987 153.01);
+  --confirmado-profundo: #14532f;
+  --confirmado-fundo: #e2f4e8;
+  --atencao: #8a4500;
+  --atencao-fundo: #fff0db;
+  --erro: #c0392b;
+  --erro-fundo: #fde7e5;
+  --erro-profundo: #a02a1f;
+  --erro-texto: #8e2318;
+  --pedra: #4e6461;
+  --nevoa: #d5e6e2;
+  --desativado: #e7eeec;
+  --folha: oklch(0.6614 0.1083 181.54);
+  --menta: oklch(0.8718 0.0723 181.69);
+  --menta-clara: oklch(0.9183 0.052 181.26);
+  --conversa: #efe7dd;
+  --conversa-saida: #d9fdd3;
+  --calor-fundo: oklch(0.973 0.0178 64.94);
+  --calor-texto: oklch(0.4232 0.0352 63.29);
+  --card: #ffffff;
+  --on-turquesa: #ffffff;
+  --shadow-card-value: 0 2px 0 var(--nevoa), 0 16px 36px -28px color-mix(in oklab, var(--noite) 45%, transparent);
+  --shadow-float-value: 0 18px 50px -24px color-mix(in oklab, var(--noite) 45%, transparent);
+}
+
+@utility card-lar {
+  background-color: var(--card);
+  border-radius: 24px;
+  box-shadow: var(--shadow-card-value);
+}
+
+@layer base {
+  * { border-color: var(--nevoa); box-sizing: border-box; }
+  html { background: var(--espuma); scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--espuma);
+    color: var(--noite);
+    font-family: var(--font-text);
+    font-size: 18px;
+    line-height: 1.5;
+    text-rendering: optimizeLegibility;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button, input, textarea, select { font: inherit; }
+  button { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 4px solid var(--sol); outline-offset: 3px; }
+  ::selection { background: var(--sol); color: var(--noite); }
+}
+
+.screen-enter { animation: screen-enter 280ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.bubble-float { animation: bubble-float 4.5s ease-in-out infinite; transform-origin: center; }
+.bubble-float-delayed { animation: bubble-float 5.5s ease-in-out 700ms infinite; transform-origin: center; }
+.confetti-pop { animation: confetti-pop 900ms cubic-bezier(0.22, 1, 0.36, 1) both; transform-origin: center; }
+.soft-pulse { animation: soft-pulse 2.8s ease-in-out infinite; }
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+@keyframes screen-enter { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes bubble-float { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-7px) scale(1.04); } }
+@keyframes confetti-pop { from { opacity: 0; transform: translateY(16px) rotate(-8deg) scale(0.7); } to { opacity: 1; transform: translateY(0) rotate(0) scale(1); } }
+@keyframes soft-pulse { 0%, 100% { opacity: 0.7; } 50% { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
