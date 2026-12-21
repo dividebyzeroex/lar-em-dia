@@ -7,6 +7,7 @@ import {
   type DemoState,
   type Job,
   type Profile,
+  type Review,
 } from "./demo";
 
 interface DemoContextValue {
@@ -24,6 +25,8 @@ interface DemoContextValue {
   updateClient: (patch: Partial<ClientFlow>) => void;
   resetClient: () => void;
   setPlanPaid: (paid: boolean) => void;
+  toggleBlockedDay: (dayKey: string) => void;
+  addReview: (review: Review) => void;
   resetDemo: () => void;
 }
 
@@ -38,6 +41,8 @@ function mergeStoredState(stored: Partial<DemoState>): DemoState {
     client: { ...seed.client, ...stored.client },
     jobs: Array.isArray(stored.jobs) ? stored.jobs : seed.jobs,
     requests: Array.isArray(stored.requests) ? stored.requests : seed.requests,
+    blockedDays: Array.isArray(stored.blockedDays) ? stored.blockedDays : seed.blockedDays,
+    newReviews: Array.isArray(stored.newReviews) ? stored.newReviews : seed.newReviews,
   };
 }
 
@@ -176,6 +181,19 @@ export function DemoProvider({ children }: { children: ReactNode }) {
     setState((previous) => ({ ...previous, planPaid: paid }));
   }, []);
 
+  const toggleBlockedDay = useCallback((dayKey: string) => {
+    setState((previous) => ({
+      ...previous,
+      blockedDays: previous.blockedDays.includes(dayKey)
+        ? previous.blockedDays.filter((key) => key !== dayKey)
+        : [...previous.blockedDays, dayKey],
+    }));
+  }, []);
+
+  const addReview = useCallback((review: Review) => {
+    setState((previous) => ({ ...previous, newReviews: [review, ...previous.newReviews].slice(0, 5) }));
+  }, []);
+
   const resetDemo = useCallback(() => {
     setState(createSeedState());
   }, []);
@@ -196,9 +214,11 @@ export function DemoProvider({ children }: { children: ReactNode }) {
       updateClient,
       resetClient,
       setPlanPaid,
+      toggleBlockedDay,
+      addReview,
       resetDemo,
     }),
-    [state, hydrated, updateProfile, addRequest, mergeRemoteRequests, acceptRequest, rejectRequest, markArrived, markPaid, confirmJob, notifyAbsence, updateClient, resetClient, setPlanPaid, resetDemo],
+    [state, hydrated, updateProfile, addRequest, mergeRemoteRequests, acceptRequest, rejectRequest, markArrived, markPaid, confirmJob, notifyAbsence, updateClient, resetClient, setPlanPaid, toggleBlockedDay, addReview, resetDemo],
   );
 
   return <DemoContext.Provider value={value}>{children}</DemoContext.Provider>;

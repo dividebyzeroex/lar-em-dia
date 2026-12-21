@@ -1,5 +1,5 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { Check, Clock3, MessageCircle } from "lucide-react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { Ban, Check, ChevronRight, Clock3, LockOpen, MessageCircle } from "lucide-react";
 import { EmptyAgendaIllustration } from "@/components/lar/illustrations";
 import { Badge, Button } from "@/components/lar/ui";
 import { formatBRLShort, getPublicLink, type DemoDay } from "@/lib/demo";
@@ -35,11 +35,12 @@ const AGENDA_DAYS: DemoDay[] = Array.from({ length: 15 }, (_, index) => {
 
 function Agenda() {
   useTitle("Minha semana · Lustrei");
-  const { state, confirmJob } = useDemo();
+  const { state, confirmJob, toggleBlockedDay } = useDemo();
   const search = Route.useSearch();
   const navigate = useNavigate();
   const selectedDay = AGENDA_DAYS.find((day) => day.key === search.dia) ?? AGENDA_DAYS[0]!;
   const jobs = state.jobs.filter((job) => job.dayKey === selectedDay.key);
+  const blocked = state.blockedDays.includes(selectedDay.key);
   const message = `Oi! Agora você pode marcar uma faxina comigo por este link: ${getPublicLink(state.profile.slug)}`;
 
   return (
@@ -52,6 +53,7 @@ function Agenda() {
         {AGENDA_DAYS.map((day) => {
           const count = state.jobs.filter((job) => job.dayKey === day.key).length;
           const active = day.key === selectedDay.key;
+          const closed = state.blockedDays.includes(day.key);
           return (
             <button
               key={day.key}
@@ -65,8 +67,8 @@ function Agenda() {
             >
               <span className="text-[15px] font-extrabold">{day.weekday}</span>
               <span className="font-display text-[26px] font-extrabold leading-none">{day.day}</span>
-              <span className={cn("text-[14px] font-extrabold", active ? "text-sol" : count > 0 ? "text-primary" : "text-stone")}>
-                {count === 0 ? "livre" : `${count} ${count === 1 ? "faxina" : "faxinas"}`}
+              <span className={cn("text-[14px] font-extrabold", active ? "text-sol" : closed ? "text-error" : count > 0 ? "text-primary" : "text-stone")}>
+                {closed ? "fechado" : count === 0 ? "livre" : `${count} ${count === 1 ? "faxina" : "faxinas"}`}
               </span>
             </button>
           );
@@ -75,17 +77,31 @@ function Agenda() {
 
       <section aria-live="polite" aria-label={`Faxinas de ${selectedDay.label}`}>
         <h2 className="mb-3 text-[18px] font-extrabold text-stone">{selectedDay.label}</h2>
-        {jobs.length === 0 ? (
-          <div className="card-lar flex flex-col items-center gap-4 p-5 text-center">
+        {jobs.length === 0 && blocked ? (
+          <div key={`fechado-${selectedDay.key}`} className="screen-enter card-lar flex flex-col items-center gap-4 border-2 border-error/30 p-5 text-center">
+            <span className="flex size-16 items-center justify-center rounded-full bg-error-bg text-error">
+              <Ban className="size-8" aria-hidden="true" />
+            </span>
+            <h3 className="font-display text-[26px] font-bold">Dia fechado</h3>
+            <p className="text-[18px] font-semibold text-stone">Seus clientes não conseguem marcar neste dia pelo link.</p>
+            <Button variant="secondary" icon={<LockOpen className="size-5" aria-hidden="true" />} onClick={() => toggleBlockedDay(selectedDay.key)}>
+              Abrir este dia de novo
+            </Button>
+          </div>
+        ) : jobs.length === 0 ? (
+          <div key={`livre-${selectedDay.key}`} className="screen-enter card-lar flex flex-col items-center gap-4 p-5 text-center">
             <EmptyAgendaIllustration className="w-full max-w-[280px]" />
             <h3 className="font-display text-[26px] font-bold">Dia livre</h3>
-            <p className="text-[18px] font-semibold text-stone">Mande seu link para os clientes.</p>
+            <p className="text-[18px] font-semibold text-stone">Mande seu link para os clientes ou feche o dia se não for trabalhar.</p>
             <Button
               variant="secondary"
               icon={<MessageCircle className="size-5" aria-hidden="true" />}
               onClick={() => window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, "_blank", "noopener,noreferrer")}
             >
               Mandar meu link
+            </Button>
+            <Button variant="ghost" icon={<Ban className="size-5" aria-hidden="true" />} onClick={() => toggleBlockedDay(selectedDay.key)}>
+              Fechar este dia
             </Button>
           </div>
         ) : (
@@ -100,7 +116,7 @@ function Agenda() {
                     job.status === "falta" ? "border-error bg-error-bg" : job.status === "esperando" ? "border-mist bg-card" : "border-primary bg-primary text-primary-foreground",
                   )}
                 >
-                  <div className="flex items-start justify-between gap-3">
+                  <Link to="/diarista/faxina/$id" params={{ id: job.id }} className="flex items-start justify-between gap-3 rounded-2xl transition active:scale-[0.98]">
                     <div>
                       <p className={cn("flex items-center gap-2 text-[17px] font-bold", dark ? "text-brand-soft" : "text-stone")}>
                         <Clock3 className="size-5" aria-hidden="true" />
@@ -111,10 +127,11 @@ function Agenda() {
                     <Badge tone={job.status === "falta" ? "absence" : job.status === "esperando" ? "waiting" : job.status === "paga" ? "paid" : "confirmed"}>
                       {job.status === "falta" ? "Falta avisada" : job.status === "esperando" ? "Esperando resposta" : job.status === "paga" ? "Paga" : "Confirmada"}
                     </Badge>
-                  </div>
-                  <p className={cn("mt-2 text-[17px] font-semibold", dark ? "text-brand-soft" : "text-stone")}>
-                    {job.neighborhood} · {formatBRLShort(job.value)}
-                  </p>
+                  </Link>
+                  <Link to="/diarista/faxina/$id" params={{ id: job.id }} className={cn("mt-2 flex items-center justify-between gap-2 text-[17px] font-semibold", dark ? "text-brand-soft" : "text-stone")}>
+                    <span>{job.neighborhood} · {formatBRLShort(job.value)}</span>
+                    <span className="flex items-center gap-1 font-extrabold">Detalhes <ChevronRight className="size-5" aria-hidden="true" /></span>
+                  </Link>
                   {job.status === "esperando" ? (
                     <Button variant="success" className="mt-4" icon={<Check className="size-5" aria-hidden="true" />} onClick={() => confirmJob(job.id)}>
                       Confirmo na véspera

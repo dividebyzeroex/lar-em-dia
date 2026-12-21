@@ -7,13 +7,20 @@ import { useDemo } from "@/lib/demo-store";
 import { useTitle } from "@/lib/useTitle";
 import { cn } from "@/lib/utils";
 
-export const Route = createFileRoute("/diarista/naovou")({ component: NaoVou });
+export const Route = createFileRoute("/diarista/naovou")({
+  validateSearch: (search: Record<string, unknown>): { id?: string } => {
+    const id = search["id"];
+    return typeof id === "string" ? { id } : {};
+  },
+  component: NaoVou,
+});
 
 function NaoVou() {
   useTitle("Avisar uma falta · Lustrei");
   const { state, notifyAbsence } = useDemo();
   const [selected, setSelected] = useState("Joana Lima");
-  const paulo = state.jobs.find((job) => job.id === "paulo-amanha");
+  const { id } = Route.useSearch();
+  const paulo = state.jobs.find((job) => job.id === (id ?? "paulo-amanha"));
   if (!paulo) return null;
   const notified = paulo.status === "falta";
 
@@ -25,8 +32,8 @@ function NaoVou() {
       </div>
       <div className="flex items-center justify-between gap-3 rounded-3xl bg-night p-4 text-primary-foreground">
         <div>
-          <h2 className="text-[20px] font-extrabold">Casa do Paulo</h2>
-          <p className="text-[17px] font-semibold text-brand-soft">Amanhã, terça, 8h</p>
+          <h2 className="text-[20px] font-extrabold">Casa de {paulo.clientName}</h2>
+          <p className="text-[17px] font-semibold text-brand-soft">{paulo.dayKey === "2026-12-22" ? "Amanhã, terça" : paulo.dayLabel}, {paulo.time}</p>
         </div>
         <Badge tone={notified ? "absence" : "waiting"}>{notified ? "Falta avisada" : "Vou faltar"}</Badge>
       </div>
@@ -61,11 +68,11 @@ function NaoVou() {
       </div>
       {notified ? (
         <div className="screen-enter rounded-3xl bg-success-bg p-5 text-[18px] font-bold text-success-deep">
-          Avisamos o Paulo. Ele aceita a {(paulo.colleague ?? selected).split(" ")[0]} ou remarca com você.
+          {paulo.clientName} recebeu o aviso e pode aceitar {(paulo.colleague ?? selected).split(" ")[0]} ou remarcar com você.
         </div>
       ) : (
         <Button icon={<Check className="size-5" aria-hidden="true" />} onClick={() => notifyAbsence(paulo.id, selected)}>
-          Avisar o Paulo
+          Avisar {paulo.clientName}
         </Button>
       )}
     </div>

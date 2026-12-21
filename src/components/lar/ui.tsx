@@ -309,3 +309,45 @@ export const inputClass =
 export function WarningBox({ children }: { children: ReactNode }) {
   return <div className="rounded-[20px] bg-warning-bg p-4 text-[17px] font-bold leading-6 text-warning">{children}</div>;
 }
+
+export function Sheet({
+  open,
+  title,
+  onClose,
+  children,
+}: {
+  open: boolean;
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+
+  if (!open) return null;
+  return (
+    <div className="absolute inset-0 z-40 flex flex-col justify-end" role="dialog" aria-modal="true" aria-label={title}>
+      <button type="button" aria-label="Fechar" className="sheet-backdrop absolute inset-0 bg-night/45" onClick={onClose} />
+      <div className="sheet-panel relative rounded-t-[28px] bg-card px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 shadow-float">
+        <span className="mx-auto mb-3 block h-1.5 w-12 rounded-full bg-mist" aria-hidden="true" />
+        <h2 className="mb-4 font-display text-[26px] font-extrabold leading-tight">{title}</h2>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+export function StatPill({ value, label }: { value: string; label: string }) {
+  return (
+    <div className="flex flex-1 flex-col items-center rounded-2xl bg-card/15 px-2 py-3 text-center">
+      <span className="font-display text-[26px] font-extrabold leading-none">{value}</span>
+      <span className="mt-1 text-[15px] font-bold text-brand-soft">{label}</span>
+    </div>
+  );
+}

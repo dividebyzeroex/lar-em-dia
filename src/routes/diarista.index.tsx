@@ -75,10 +75,15 @@ function Hoje() {
             </span>
             <Badge tone={ana.paid ? "paid" : "confirmed"}>{ana.paid ? "Paga" : "Confirmada"}</Badge>
           </div>
-          <div className="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <span className="font-display text-[44px] font-extrabold leading-none">{ana.time}</span>
-            <h2 id="agora-title" className="font-display text-[26px] font-bold">Casa da Ana</h2>
-          </div>
+          <Link to="/diarista/faxina/$id" params={{ id: ana.id }} className="mt-3 flex items-center gap-3 rounded-2xl transition active:scale-[0.98]">
+            <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 gap-y-1">
+              <span className="font-display text-[44px] font-extrabold leading-none">{ana.time}</span>
+              <span id="agora-title" className="font-display text-[26px] font-bold">Casa da Ana</span>
+            </span>
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-card/15" aria-label="Ver detalhes da faxina">
+              <ChevronRight className="size-6" aria-hidden="true" />
+            </span>
+          </Link>
           <p className="mt-2 flex items-center gap-2 text-[17px] text-brand-soft">
             <MapPin className="size-5 shrink-0" aria-hidden="true" />
             {ana.address} · {formatBRLShort(ana.value)}
@@ -88,7 +93,7 @@ function Hoje() {
           ) : ana.arrived ? (
             <>
               <p className="mt-4 text-[17px] font-bold text-mint">Você chegou às 7:56. A Ana foi avisada.</p>
-              <Button variant="manga" className="mt-4" onClick={() => navigate({ to: "/diarista/cobrar" })}>
+              <Button variant="manga" className="mt-4" onClick={() => navigate({ to: "/diarista/cobrar", search: { id: ana.id } })}>
                 Terminei, cobrar
               </Button>
             </>
@@ -120,23 +125,24 @@ function Hoje() {
         ))}
 
         <section className="card-lar flex flex-col gap-4 p-5" aria-labelledby="paulo-title">
-          <div className="flex items-start gap-3">
+          <Link to="/diarista/faxina/$id" params={{ id: paulo.id }} className="flex items-start gap-3 rounded-2xl transition active:scale-[0.98]">
             <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-brand-pale text-primary">
               <CalendarDays className="size-7" aria-hidden="true" />
             </span>
-            <div className="min-w-0">
-              <h2 id="paulo-title" className="text-[19px] font-extrabold">Amanhã, 8h, casa do Paulo</h2>
-              <p className="text-[17px] font-semibold text-stone">
+            <span className="min-w-0 flex-1">
+              <span id="paulo-title" className="block text-[19px] font-extrabold">Amanhã, 8h, casa do Paulo</span>
+              <span className="block text-[17px] font-semibold text-stone">
                 {paulo.status === "esperando" ? "Ele espera sua confirmação" : paulo.status === "falta" ? "Falta avisada" : "Você confirmou esta faxina"}
-              </p>
-            </div>
-          </div>
+              </span>
+            </span>
+            <ChevronRight className="mt-3 size-6 shrink-0 text-stone" aria-hidden="true" />
+          </Link>
           {paulo.status === "esperando" ? (
             <div className="grid grid-cols-2 gap-3">
               <Button variant="success" icon={<Check className="size-5" aria-hidden="true" />} onClick={() => confirmJob(paulo.id)}>
                 Confirmo
               </Button>
-              <Button variant="danger" className="px-3 text-[17px] leading-tight" onClick={() => navigate({ to: "/diarista/naovou" })}>
+              <Button variant="danger" className="px-3 text-[17px] leading-tight" onClick={() => navigate({ to: "/diarista/naovou", search: { id: paulo.id } })}>
                 Não vou conseguir
               </Button>
             </div>

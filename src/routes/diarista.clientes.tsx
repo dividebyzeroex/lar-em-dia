@@ -1,7 +1,7 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { MessageCircle, Star } from "lucide-react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { ChevronRight, MessageCircle, Star } from "lucide-react";
 import { Avatar, Button, WarningBox } from "@/components/lar/ui";
-import { getPublicLink } from "@/lib/demo";
+import { getPublicLink, slugify } from "@/lib/demo";
 import { useDemo } from "@/lib/demo-store";
 import { useTitle } from "@/lib/useTitle";
 
@@ -32,7 +32,12 @@ function Clientes() {
       <WarningBox>A casa da Ana já tem 2 dias por semana. Um terceiro dia pode virar vínculo de empregada doméstica.</WarningBox>
       <div className="flex flex-col gap-3">
         {clients.map((client) => (
-          <article key={client.name} className="card-lar flex items-center gap-3 p-4">
+          <Link
+            key={client.name}
+            to="/diarista/clientes/$nome"
+            params={{ nome: slugify(client.name) }}
+            className="card-lar flex min-h-[84px] items-center gap-3 p-4 transition active:scale-[0.98]"
+          >
             <Avatar initial={client.initial} name={client.name} size="sm" tone={client.tone} />
             <div className="min-w-0 flex-1">
               <h2 className="text-[20px] font-extrabold">{client.name}</h2>
@@ -42,7 +47,8 @@ function Clientes() {
               <Star className="size-5 fill-sol text-gold" aria-hidden="true" />
               {client.rating}
             </div>
-          </article>
+            <ChevronRight className="size-6 shrink-0 text-stone" aria-hidden="true" />
+          </Link>
         ))}
       </div>
       <Button

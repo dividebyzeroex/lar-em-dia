@@ -36,7 +36,7 @@ function Eu() {
         <h1 className="font-display text-[34px] font-extrabold">{state.profile.name}</h1>
         <div className="flex flex-wrap justify-center gap-2">
           <Badge tone="verified">Verificada</Badge>
-          <Badge tone="waiting">★ 4,9 · 12 avaliações</Badge>
+          <Badge tone="waiting">★ 4,9 · {12 + state.newReviews.length} avaliações</Badge>
         </div>
       </section>
       <div className="flex flex-col gap-4 px-5 pt-5">
@@ -58,10 +58,13 @@ function Eu() {
             <ShieldCheck className="size-6 text-primary" aria-hidden="true" />
             <h2 id="avaliacoes-title" className="font-display text-[26px] font-bold">Quem já chamou</h2>
           </div>
-          {REVIEWS.map((review) => (
-            <div key={review.name} className="border-t-2 border-mist pt-3 first:border-0 first:pt-0">
+          {[...state.newReviews, ...REVIEWS].map((review, index) => (
+            <div key={`${review.name}-${index}`} className={index < state.newReviews.length ? "bubble-in border-t-2 border-mist pt-3 first:border-0 first:pt-0" : "border-t-2 border-mist pt-3 first:border-0 first:pt-0"}>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-[18px] font-extrabold">{review.name}</h3>
+                <h3 className="flex items-center gap-2 text-[18px] font-extrabold">
+                  {review.name}
+                  {index < state.newReviews.length ? <Badge tone="new">nova</Badge> : null}
+                </h3>
                 <Stars value={review.rating} />
               </div>
               <p className="mt-2 text-[17px] italic text-stone">“{review.quote}”</p>

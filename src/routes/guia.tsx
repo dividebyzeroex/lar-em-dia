@@ -195,6 +195,35 @@ function Guia() {
           </div>
         </section>
 
+        <section aria-labelledby="movimento-title">
+          <h2 id="movimento-title" className="font-display text-3xl font-extrabold">Movimento</h2>
+          <p className="mt-2 max-w-2xl text-[18px] text-stone">
+            Cada troca de tela mostra para onde a pessoa foi, e nenhuma passa de 300 ms. Se o celular pede para reduzir movimento, nada se mexe.
+          </p>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            {[
+              { title: "Avançar", rule: "A tela nova entra pela direita em 240 ms.", demo: "vt-in-right" },
+              { title: "Voltar", rule: "A tela anterior volta pela esquerda em 240 ms.", demo: "vt-in-left" },
+              { title: "Trocar de aba", rule: "Só esmaece em 160 ms. As abas e o topo ficam parados.", demo: "vt-fade-in" },
+              { title: "Comemorar", rule: "Pedido feito e Pix recebido sobem de baixo em 300 ms.", demo: "vt-in-up" },
+            ].map((item) => (
+              <div key={item.title} className="card-lar flex items-center gap-4 p-5">
+                <span className="relative flex h-16 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border-2 border-mist bg-foam" aria-hidden="true">
+                  <span
+                    className="block h-10 w-8 rounded-md bg-primary"
+                    style={{ animation: `${item.demo} 1.6s cubic-bezier(0.22, 1, 0.36, 1) infinite` }}
+                  />
+                </span>
+                <span>
+                  <span className="block font-display text-[22px] font-extrabold">{item.title}</span>
+                  <span className="block text-[17px] text-stone">{item.rule}</span>
+                </span>
+              </div>
+            ))}
+          </div>
+          <p className="mt-3 text-[17px] font-bold text-stone">Folhas de escolha sobem de baixo, mensagens novas aparecem como bolhas, e todo botão afunda um pouco ao toque.</p>
+        </section>
+
         <section className="card-lar overflow-hidden">
           <div className="p-5">
             <h2 className="font-display text-3xl font-extrabold">Tom de voz</h2>

@@ -1,18 +1,27 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, CalendarCheck2, Check, CheckCheck, ChevronRight, Clock3, Home, Repeat2, ShieldCheck, Sparkles } from "lucide-react";
+import { ArrowLeft, CalendarCheck2, CalendarClock, Check, CheckCheck, ChevronRight, Clock3, Heart, Home, Repeat2, ShieldCheck, Sparkles } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { BrandMark, ClientHomeIllustration, JobDoneIllustration, SentIllustration } from "@/components/lar/illustrations";
 import { PixPaymentCard } from "@/components/lar/PixCode";
-import { Avatar, Badge, BrandName, Button, Field, inputClass, SampleBadge, Stars } from "@/components/lar/ui";
+import { Avatar, Badge, BrandName, Button, Field, inputClass, SampleBadge, Sheet, Stars } from "@/components/lar/ui";
 import { CLIENT_DAYS, CLIENT_TIMES, FREQUENCIES, HOUSE_SIZES, formatBRLShort, type BookingRequest, type ClientStep } from "@/lib/demo";
 import { useDemo } from "@/lib/demo-store";
 import { sendRemoteRequest } from "@/lib/remote";
+import { runTransition, type NavDirection } from "@/lib/transitions";
 import { useTitle } from "@/lib/useTitle";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/$slug")({ component: ClientPage });
 
 const REPEAT_STEPS: ClientStep[] = ["repetir", "repetido"];
+const STEP_ORDER: ClientStep[] = ["inicio", "dia", "hora", "confirmar", "pronto", "vespera", "depois", "repetir", "repetido"];
+const CELEBRATIONS: ClientStep[] = ["pronto", "repetido"];
+const REVIEW_TAGS = ["Pontual", "Caprichosa", "Simpática", "Organizada"];
+
+function directionFor(from: ClientStep, to: ClientStep): NavDirection {
+  if (CELEBRATIONS.includes(to)) return "up";
+  return STEP_ORDER.indexOf(to) < STEP_ORDER.indexOf(from) ? "back" : "forward";
+}
 const WEEKDAY_NAMES = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
 
 function nextWeek(dayKey: string) {
@@ -25,8 +34,13 @@ function nextWeek(dayKey: string) {
 
 function ClientPage() {
   const { slug } = Route.useParams();
-  const { state, updateClient, resetClient, addRequest } = useDemo();
+  const { state, updateClient, resetClient, addRequest, addReview } = useDemo();
   const [sending, setSending] = useState(false);
+  const [vespera, setVespera] = useState<"pergunta" | "aceitou" | "remarcado">("pergunta");
+  const [rescheduleOpen, setRescheduleOpen] = useState(false);
+  const [rescheduled, setRescheduled] = useState<string>("");
+  const [tags, setTags] = useState<string[]>([]);
+  const [reviewSent, setReviewSent] = useState(false);
   const client = state.client;
   const profile = state.profile;
   const firstName = profile.name.split(" ")[0] ?? "Maria";
@@ -46,8 +60,16 @@ function ClientPage() {
 
   const step: ClientStep = client.step === "inicio" && !client.showTouchGuide ? "dia" : client.step;
   const isRepeat = REPEAT_STEPS.includes(step);
+  const moveTo = (next: ClientStep, patch: Partial<typeof client> = {}) => {
+    runTransition(() => updateClient({ step: next, ...patch }), directionFor(step, next));
+    window.scrollTo({ top: 0 });
+  };
   const go = (next: ClientStep, patch: Partial<typeof client> = {}, countTouch = true) =>
-    updateClient({ step: next, touches: countTouch ? client.touches + 1 : client.touches, ...patch });
+    moveTo(next, { touches: countTouch ? client.touches + 1 : client.touches, ...patch });
+  const blocked = new Set(state.blockedDays);
+  const isFree = (day: { key: string; available: boolean }) => day.available && !blocked.has(day.key);
+  const lastRequest = state.requests.find((item) => item.id === client.lastRequestId);
+  const freeAfter = CLIENT_DAYS.filter((day) => isFree(day) && day.key > client.dayKey).slice(0, 3);
 
   const size = HOUSE_SIZES.find((item) => item.label === client.size) ?? HOUSE_SIZES[1]!;
 
@@ -90,7 +112,7 @@ function ClientPage() {
   return (
     <main className="min-h-screen bg-night sm:p-5">
       <div className="relative mx-auto flex min-h-screen w-full max-w-[430px] flex-col overflow-hidden bg-foam shadow-float sm:min-h-[900px] sm:rounded-[32px]">
-        <header className="flex items-center justify-between gap-3 bg-night px-4 py-3 text-primary-foreground">
+        <header className="vt-header relative z-10 flex items-center justify-between gap-3 bg-night px-4 py-3 text-primary-foreground">
           <Link to="/" className="flex items-center gap-2" aria-label="Início do Lustrei">
             <BrandMark className="size-9" />
             <BrandName compact />
@@ -99,7 +121,7 @@ function ClientPage() {
         </header>
 
         {client.showTouchGuide ? (
-          <div className="flex items-center justify-between gap-2 bg-sol-tint px-4 py-2 text-[15px] font-extrabold text-warning">
+          <div className="vt-strip relative z-10 flex items-center justify-between gap-2 bg-sol-tint px-4 py-2 text-[15px] font-extrabold text-warning">
             <span>
               {isRepeat ? "Repetir" : "Primeira faxina"} · {client.touches} {client.touches === 1 ? "toque" : "toques"} · meta {isRepeat ? 2 : 4}
             </span>
@@ -109,7 +131,7 @@ function ClientPage() {
           </div>
         ) : null}
 
-        <div key={step} className="screen-enter flex flex-1 flex-col" data-speech>
+        <div key={step} className="vt-screen route-enter flex flex-1 flex-col bg-foam" data-speech>
           {step === "inicio" ? (
             <WhatsAppIntro firstName={firstName} onOpen={() => go("dia")} />
           ) : step === "dia" ? (
@@ -121,17 +143,17 @@ function ClientPage() {
                     <button
                       key={day.key}
                       type="button"
-                      disabled={!day.available}
+                      disabled={!isFree(day)}
                       onClick={() => go("hora", { dayKey: day.key, dayLabel: day.label })}
-                      aria-label={`${day.label}${day.available ? ", livre" : ", ocupado"}`}
+                      aria-label={`${day.label}${isFree(day) ? ", livre" : ", ocupado"}`}
                       className={cn(
                         "flex min-h-[78px] flex-col items-center justify-center rounded-2xl border-2 transition active:scale-[0.95]",
-                        day.available ? "border-mist bg-card text-foreground shadow-[0_2px_0_var(--nevoa)] hover:border-primary" : "border-transparent bg-disabled text-stone/70",
+                        isFree(day) ? "border-mist bg-card text-foreground shadow-[0_2px_0_var(--nevoa)] hover:border-primary" : "border-transparent bg-disabled text-stone/70",
                       )}
                     >
                       <span className="text-[14px] font-extrabold">{day.weekday}</span>
                       <span className="font-display text-[24px] font-extrabold leading-none">{day.day}</span>
-                      <span className={cn("text-[12px] font-extrabold", day.available ? "text-success" : "")}>{day.available ? "livre" : "ocupado"}</span>
+                      <span className={cn("text-[12px] font-extrabold", isFree(day) ? "text-success" : "")}>{isFree(day) ? "livre" : "ocupado"}</span>
                     </button>
                   ))}
                 </div>
@@ -139,7 +161,7 @@ function ClientPage() {
             </>
           ) : step === "hora" ? (
             <>
-              <StepTop firstName={firstName} subtitle={client.dayLabel} onBack={() => updateClient({ step: "dia" })} />
+              <StepTop firstName={firstName} subtitle={client.dayLabel} onBack={() => moveTo("dia")} />
               <Section title={`Que horas a ${firstName} chega?`}>
                 <div className="flex flex-col gap-3">
                   {CLIENT_TIMES.map((option) => (
@@ -164,7 +186,7 @@ function ClientPage() {
             </>
           ) : step === "confirmar" ? (
             <>
-              <StepTop firstName={firstName} subtitle="Confira e peça" onBack={() => updateClient({ step: "hora" })} />
+              <StepTop firstName={firstName} subtitle="Confira e peça" onBack={() => moveTo("hora")} />
               <div className="flex flex-col gap-5 px-5 pb-8 pt-5">
                 <div className="rounded-3xl bg-linear-to-br from-primary to-brand-bright p-5 text-primary-foreground shadow-float">
                   <div className="flex items-center gap-3">
@@ -202,10 +224,35 @@ function ClientPage() {
               text={`A ${firstName} confirma e você recebe o aviso no WhatsApp.`}
               badge={client.showTouchGuide ? `Feito em ${client.touches} toques` : undefined}
             >
-              <Button client className="min-h-14 text-[18px]" onClick={() => updateClient({ step: "vespera" })} icon={<ChevronRight className="size-5" aria-hidden="true" />}>
-                Ver o aviso da véspera
-              </Button>
-              <p className="text-center text-[15px] font-bold text-stone">No app da {firstName}, o seu pedido já aparece em Hoje.</p>
+              <div
+                className={cn(
+                  "flex items-center gap-3 rounded-2xl p-4 text-left text-[16px] font-extrabold transition-colors duration-300",
+                  lastRequest?.status === "aceito" ? "bg-success-bg text-success-deep" : lastRequest?.status === "recusado" ? "bg-warning-bg text-warning" : "bg-card text-foreground shadow-card",
+                )}
+                aria-live="polite"
+              >
+                {lastRequest?.status === "aceito" ? (
+                  <Check className="confetti-pop size-6 shrink-0" aria-hidden="true" />
+                ) : (
+                  <span className="soft-pulse block size-3 shrink-0 rounded-full bg-manga" aria-hidden="true" />
+                )}
+                <span>
+                  {lastRequest?.status === "aceito"
+                    ? `A ${firstName} aceitou! ${client.dayLabel}, ${client.time}.`
+                    : lastRequest?.status === "recusado"
+                      ? `A ${firstName} não pode nesse dia. Escolha outro.`
+                      : `Esperando a ${firstName} aceitar. O pedido já aparece no app dela.`}
+                </span>
+              </div>
+              {lastRequest?.status === "recusado" ? (
+                <Button client className="min-h-14 text-[18px]" onClick={() => moveTo("dia")}>
+                  Escolher outro dia
+                </Button>
+              ) : (
+                <Button client className="min-h-14 text-[18px]" onClick={() => moveTo("vespera")} icon={<ChevronRight className="size-5" aria-hidden="true" />}>
+                  Ver o aviso da véspera
+                </Button>
+              )}
             </Celebration>
           ) : step === "vespera" ? (
             <div className="flex flex-1 flex-col bg-chat">
@@ -232,14 +279,60 @@ function ClientPage() {
                       <p className="text-[14px] font-bold text-stone">★ 4,9 · indicada pela {firstName}</p>
                     </div>
                   </div>
-                  <div className="mt-3 grid grid-cols-2 gap-2">
-                    <Button variant="success" client>Aceitar a Joana</Button>
-                    <Button variant="secondary" client>Remarcar</Button>
-                  </div>
+                  {vespera === "pergunta" ? (
+                    <div className="mt-3 grid grid-cols-2 gap-2">
+                      <Button variant="success" client onClick={() => setVespera("aceitou")}>Aceitar a Joana</Button>
+                      <Button variant="secondary" client onClick={() => setRescheduleOpen(true)}>Remarcar</Button>
+                    </div>
+                  ) : null}
                 </Bubble>
+                {vespera === "aceitou" ? (
+                  <>
+                    <OutBubble>Pode ser a Joana, obrigado!</OutBubble>
+                    <Bubble delay>
+                      <Badge tone="confirmed" client>Combinado</Badge>
+                      <p className="mt-2 text-[16px]">A Joana chega amanhã, {client.time}. O Pix continua direto para quem fizer a faxina.</p>
+                    </Bubble>
+                  </>
+                ) : vespera === "remarcado" ? (
+                  <>
+                    <OutBubble>Prefiro remarcar com a {firstName}: {rescheduled}.</OutBubble>
+                    <Bubble delay>
+                      <Badge tone="confirmed" client>Remarcado</Badge>
+                      <p className="mt-2 text-[16px]">{rescheduled}, {client.time}, com a {firstName}. Ela já confirmou.</p>
+                    </Bubble>
+                  </>
+                ) : null}
               </div>
+              <Sheet open={rescheduleOpen} title={`Remarcar com a ${firstName}`} onClose={() => setRescheduleOpen(false)}>
+                <p className="mb-3 text-[16px] font-bold text-stone">Dias em que a {firstName} está livre, no mesmo horário ({client.time}).</p>
+                <div className="flex flex-col gap-2">
+                  {freeAfter.length === 0 ? (
+                    <p className="rounded-2xl bg-warning-bg p-4 text-[16px] font-bold text-warning">A {firstName} não tem dia livre nas próximas semanas.</p>
+                  ) : (
+                    freeAfter.map((day) => (
+                      <button
+                        key={day.key}
+                        type="button"
+                        onClick={() => {
+                          setRescheduled(day.label);
+                          setRescheduleOpen(false);
+                          setVespera("remarcado");
+                        }}
+                        className="flex min-h-[64px] items-center gap-3 rounded-[20px] border-2 border-mist bg-card px-4 text-left transition hover:border-primary active:scale-[0.97]"
+                      >
+                        <span className="flex size-11 items-center justify-center rounded-full bg-brand-pale text-primary">
+                          <CalendarClock className="size-6" aria-hidden="true" />
+                        </span>
+                        <span className="flex-1 font-display text-[22px] font-extrabold">{day.label}</span>
+                        <ChevronRight className="size-6 text-stone" aria-hidden="true" />
+                      </button>
+                    ))
+                  )}
+                </div>
+              </Sheet>
               <div className="bg-foam p-4">
-                <Button client className="min-h-14 text-[18px]" onClick={() => updateClient({ step: "depois" })} icon={<ChevronRight className="size-5" aria-hidden="true" />}>
+                <Button client className="min-h-14 text-[18px]" onClick={() => moveTo("depois")} icon={<ChevronRight className="size-5" aria-hidden="true" />}>
                   Ver depois da faxina
                 </Button>
               </div>
@@ -254,11 +347,59 @@ function ClientPage() {
               <PixPaymentCard pixKey={profile.pixKey} amount={profile.dailyRate} name={profile.name} client caption={`Pix direto para a ${firstName}. Sem taxa.`} />
               <div className="card-lar flex flex-col items-center gap-3 p-5 text-center">
                 <h2 className="font-display text-[24px] font-bold">Como foi?</h2>
-                <Stars value={client.rating} onChange={(value) => updateClient({ rating: value })} client />
+                {reviewSent ? (
+                  <div className="bubble-in flex flex-col items-center gap-2 text-success-deep">
+                    <Heart className="confetti-pop size-10 fill-goiaba text-goiaba" aria-hidden="true" />
+                    <p className="text-[17px] font-extrabold">Obrigado! A {firstName} já pode ver sua avaliação.</p>
+                  </div>
+                ) : (
+                  <>
+                    <Stars value={client.rating} onChange={(value) => updateClient({ rating: value })} client />
+                    {client.rating > 0 ? (
+                      <div className="bubble-in flex w-full flex-col gap-3">
+                        <div className="flex flex-wrap justify-center gap-2">
+                          {REVIEW_TAGS.map((tag) => {
+                            const on = tags.includes(tag);
+                            return (
+                              <button
+                                key={tag}
+                                type="button"
+                                aria-pressed={on}
+                                onClick={() => setTags((current) => (on ? current.filter((item) => item !== tag) : [...current, tag]))}
+                                className={cn(
+                                  "min-h-11 rounded-full border-2 px-4 text-[15px] font-extrabold transition active:scale-[0.95]",
+                                  on ? "border-primary bg-brand-pale text-brand-deep" : "border-mist bg-card",
+                                )}
+                              >
+                                {on ? "✓ " : ""}
+                                {tag}
+                              </button>
+                            );
+                          })}
+                        </div>
+                        <Button
+                          client
+                          variant="success"
+                          onClick={() => {
+                            addReview({
+                              name: client.name.trim() || "Cliente",
+                              rating: client.rating,
+                              quote: tags.length > 0 ? tags.join(", ") + "." : "Gostei da faxina.",
+                              tags,
+                            });
+                            setReviewSent(true);
+                          }}
+                        >
+                          Mandar avaliação
+                        </Button>
+                      </div>
+                    ) : null}
+                  </>
+                )}
               </div>
               <div className="card-lar flex flex-col gap-3 border-2 border-primary p-5">
                 <p className="text-[17px] font-extrabold">Repetir com a {firstName} na semana que vem, mesmo dia e hora?</p>
-                <Button client className="min-h-14 text-[18px]" icon={<Repeat2 className="size-5" aria-hidden="true" />} onClick={() => updateClient({ step: "repetir", touches: 1 })}>
+                <Button client className="min-h-14 text-[18px]" icon={<Repeat2 className="size-5" aria-hidden="true" />} onClick={() => moveTo("repetir", { touches: 1 })}>
                   Repetir
                 </Button>
               </div>
@@ -286,7 +427,7 @@ function ClientPage() {
               text={`${nextWeek(client.dayKey).label}, ${client.time}, com a ${firstName}.`}
               badge={client.showTouchGuide ? `Recontratou em ${client.touches} toques` : undefined}
             >
-              <Button variant="secondary" client className="min-h-14 text-[18px]" onClick={resetClient}>
+              <Button variant="secondary" client className="min-h-14 text-[18px]" onClick={() => runTransition(resetClient, "back")}>
                 Ver tudo de novo
               </Button>
             </Celebration>
@@ -423,9 +564,20 @@ function ChoiceRow({ label, options, value, onChange }: { label: string; options
   );
 }
 
-function Bubble({ children }: { children: ReactNode }) {
+function OutBubble({ children }: { children: ReactNode }) {
   return (
-    <div className="max-w-[92%] rounded-2xl rounded-tl-sm bg-card p-3 shadow-sm">
+    <div className="bubble-in-right ml-auto max-w-[85%] rounded-2xl rounded-tr-sm bg-chat-out p-3 shadow-sm">
+      <p className="text-[16px]">{children}</p>
+      <p className="mt-1 flex items-center justify-end gap-1 text-[12px] text-stone">
+        18:02 <CheckCheck className="size-4 text-brand-light" aria-hidden="true" />
+      </p>
+    </div>
+  );
+}
+
+function Bubble({ children, delay = false }: { children: ReactNode; delay?: boolean }) {
+  return (
+    <div className="bubble-in max-w-[92%] rounded-2xl rounded-tl-sm bg-card p-3 shadow-sm" style={delay ? { animationDelay: "450ms" } : undefined}>
       {children}
       <p className="mt-1 flex items-center justify-end gap-1 text-[12px] text-stone">
         18:00 <CheckCheck className="size-4 text-brand-light" aria-hidden="true" />

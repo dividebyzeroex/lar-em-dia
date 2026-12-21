@@ -76,12 +76,21 @@ export interface ClientFlow {
   lastRequestId?: string;
 }
 
+export interface Review {
+  name: string;
+  rating: number;
+  quote: string;
+  tags?: string[];
+}
+
 export interface DemoState {
   profile: Profile;
   jobs: Job[];
   requests: BookingRequest[];
   client: ClientFlow;
   planPaid: boolean;
+  blockedDays: string[];
+  newReviews: Review[];
 }
 
 export interface DemoDay {
@@ -140,7 +149,7 @@ export const COLLEAGUES = [
   { name: "Sônia Reis", initial: "S", rating: "4,7", line: "Atende Centro · tem carro próprio" },
 ];
 
-export const REVIEWS = [
+export const REVIEWS: Review[] = [
   { name: "Paulo", rating: 5, quote: "Chega no horário e deixa tudo brilhando." },
   { name: "Ana", rating: 5, quote: "Confio na Maria. Minha casa fica leve." },
   { name: "Carla", rating: 5, quote: "Explicou tudo e foi muito cuidadosa." },
@@ -243,6 +252,8 @@ export function createSeedState(): DemoState {
       rating: 0,
     },
     planPaid: false,
+    blockedDays: [],
+    newReviews: [],
   };
 }
 
@@ -298,4 +309,82 @@ export function getEarnings(state: DemoState): { total: number; count: number; b
     count: 4 + paidJobs.length,
     bars: [180, 0, 180, 180, 0, 180, paidJobs.some((job) => job.id === "ana-hoje") ? 180 : 0],
   };
+}
+
+export interface ClientInfo {
+  slug: string;
+  name: string;
+  initial: string;
+  tone: "manga" | "turquoise" | "goiaba";
+  since: string;
+  days: string;
+  address: string;
+  cleanings: number;
+  received: number;
+  rating: string;
+  note: string;
+  warning?: string;
+  history: { date: string; value: number }[];
+}
+
+export const CLIENTS: ClientInfo[] = [
+  {
+    slug: "ana",
+    name: "Ana",
+    initial: "A",
+    tone: "manga",
+    since: "Cliente desde março",
+    days: "Segunda e quinta, 8h",
+    address: "Rua das Acácias, 120 · Jardim",
+    cleanings: 64,
+    received: 11520,
+    rating: "5,0",
+    note: "Tem um cachorro calmo, o Biscoito. A chave fica com o porteiro.",
+    warning: "A casa da Ana já tem 2 dias por semana. Um terceiro dia pode virar vínculo de empregada doméstica.",
+    history: [
+      { date: "Quinta, 17 de dezembro", value: 180 },
+      { date: "Segunda, 14 de dezembro", value: 180 },
+      { date: "Quinta, 10 de dezembro", value: 180 },
+    ],
+  },
+  {
+    slug: "paulo",
+    name: "Paulo",
+    initial: "P",
+    tone: "turquoise",
+    since: "Cliente desde agosto",
+    days: "Terça, a cada 15 dias",
+    address: "Rua do Bosque, 45 · Vila Nova",
+    cleanings: 9,
+    received: 1440,
+    rating: "4,9",
+    note: "Apartamento pequeno. Prefere produtos sem cheiro forte.",
+    history: [
+      { date: "Terça, 8 de dezembro", value: 160 },
+      { date: "Terça, 24 de novembro", value: 160 },
+    ],
+  },
+  {
+    slug: "carla",
+    name: "Carla",
+    initial: "C",
+    tone: "goiaba",
+    since: "Cliente nova",
+    days: "Ainda sem dia fixo",
+    address: "Jardim · endereço combinado no pedido",
+    cleanings: 0,
+    received: 0,
+    rating: "Novo",
+    note: "Chegou pelo seu link.",
+    history: [],
+  },
+];
+
+export function slugify(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
 }
