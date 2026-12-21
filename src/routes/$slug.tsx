@@ -580,7 +580,7 @@ function Bubble({ children, delay = false }: { children: ReactNode; delay?: bool
     <div className="bubble-in max-w-[92%] rounded-2xl rounded-tl-sm bg-card p-3 shadow-sm" style={delay ? { animationDelay: "450ms" } : undefined}>
       {children}
       <p className="mt-1 flex items-center justify-end gap-1 text-[12px] text-stone">
-        18:00 <CheckCheck className="size-4 text-brand-light" aria-hidden="true" />
+        {delay ? "18:03" : "18:00"} <CheckCheck className="size-4 text-brand-light" aria-hidden="true" />
       </p>
     </div>
   );
