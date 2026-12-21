@@ -101,7 +101,7 @@ export function SlugField({ value, onChange, onValidity }: { value: string; onCh
   const host = typeof window === "undefined" ? "lustrei.com.br" : window.location.host;
   return (
     <Field
-      label="Endereço do seu link"
+      label="Endereço da sua página de avaliações"
       error={state === "taken" ? "Esse já é de outra pessoa. Tente outro." : state === "invalid" ? "Use de 3 a 40 letras sem acento, números ou hífen." : undefined}
     >
       <div className="flex items-center overflow-hidden rounded-2xl border-2 border-mist bg-card focus-within:border-primary">
@@ -251,4 +251,25 @@ export function cleanSlots(slots: Slot[]): Slot[] {
 export function phoneDigitsOk(value: string): boolean {
   const d = onlyDigits(value);
   return d.length === 10 || d.length === 11;
+}
+
+const CITIES = [
+  "São Paulo", "Rio de Janeiro", "Belo Horizonte", "Brasília", "Salvador", "Fortaleza", "Recife", "Curitiba", "Porto Alegre", "Manaus", "Belém", "Goiânia",
+  "Campinas", "Guarulhos", "São Bernardo do Campo", "Santo André", "Osasco", "Niterói", "São Gonçalo", "Florianópolis", "Vitória", "Natal", "João Pessoa",
+  "Maceió", "Teresina", "São Luís", "Campo Grande", "Cuiabá", "Aracaju", "Ribeirão Preto", "Sorocaba", "Uberlândia", "Contagem", "Joinville", "Londrina",
+];
+
+/** Cidade onde a diarista trabalha: é por ela que os pedidos do leilão chegam. */
+export function CityField({ value, onChange, error }: { value: string; onChange: (value: string) => void; error?: string | undefined }) {
+  return (
+    <Field label="Cidade onde você trabalha" error={error}>
+      <input className={inputClass} value={value} onChange={(event) => onChange(event.target.value)} list="lustrei-cidades" autoComplete="address-level2" maxLength={60} placeholder="Ex.: São Paulo" />
+      <datalist id="lustrei-cidades">
+        {CITIES.map((city) => (
+          <option key={city} value={city} />
+        ))}
+      </datalist>
+      <span className="text-[15px] font-bold text-stone">Você recebe os pedidos de faxina desta cidade.</span>
+    </Field>
+  );
 }

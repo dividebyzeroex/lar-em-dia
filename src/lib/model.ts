@@ -1,7 +1,7 @@
 // Tipos e regras do Lustrei, iguais no modo demonstração e no modo real.
 
 export type JobStatus = "esperando" | "confirmada" | "falta" | "paga" | "cancelada";
-export type RequestStatus = "novo" | "aceito" | "recusado";
+export type RequestStatus = "aberto" | "aceito" | "cancelado";
 export type PixKeyType = "cpf" | "celular" | "email" | "aleatoria";
 export type PlanStatus = "trial" | "active" | "overdue" | "canceled";
 
@@ -45,6 +45,7 @@ export interface Profile {
   maxPerDay: number;
   colleagues: Colleague[];
   services: Service[];
+  city: string;
   planStatus: PlanStatus;
   trialEndsAt: string | null;
   paidUntil: string | null;
@@ -135,25 +136,49 @@ export const DEFAULT_SERVICES: Service[] = [
   { id: "pos-obra", name: "Pós-obra", description: "Tira pó de obra, tinta e cimento depois de reforma.", hours: 8, price: 320, enabled: false, icon: "hammer" },
   { id: "roupa", name: "Passar roupa", description: "Passa e dobra as roupas da semana.", hours: 4, price: 100, enabled: false, icon: "shirt" },
 ];
-export const BUILT_IN_SERVICES = new Set(DEFAULT_SERVICES.map((service) => service.id));
 
-/** Garante uma lista válida: usa a padrão quando vier vazia e liga ao menos um serviço. */
+/** Tipos de faxina que a cliente pode pedir, com o piso de preço do lance (igual à tabela service_types). */
+export interface ServiceType {
+  id: string;
+  name: string;
+  description: string;
+  hours: number;
+  minPrice: number;
+  icon: ServiceIconName;
+}
+
+export const SERVICE_TYPES: ServiceType[] = [
+  { id: "padrao", name: "Faxina padrão", description: "Limpa a casa toda: chão, pó, cozinha e banheiros.", hours: 6, minPrice: 150, icon: "sparkles" },
+  { id: "pesada", name: "Faxina pesada", description: "Janelas, azulejos, dentro do armário e da geladeira.", hours: 8, minPrice: 200, icon: "brush" },
+  { id: "rapida", name: "Faxina rápida", description: "Só cozinha e banheiros, para manter a casa em dia.", hours: 4, minPrice: 100, icon: "chef" },
+  { id: "pos-obra", name: "Pós-obra", description: "Tira pó de obra, tinta e cimento depois de reforma.", hours: 8, minPrice: 250, icon: "hammer" },
+  { id: "roupa", name: "Passar roupa", description: "Passa e dobra as roupas da semana.", hours: 4, minPrice: 80, icon: "shirt" },
+];
+
+export function serviceType(id: string | null | undefined): ServiceType | undefined {
+  return SERVICE_TYPES.find((type) => type.id === id);
+}
+
+/** No máximo 2 faxinas por semana da mesma diarista para a mesma cliente. */
+export const MAX_PER_CLIENT_WEEK = 2;
+
+/** Horários que a cliente pode escolher para a diarista chegar. */
+export const START_TIMES = ["07:00", "08:00", "09:00", "10:00", "13:00", "14:00"];
+
+/**
+ * Serviços da diarista: o que ela faz e quanto costuma cobrar, sempre a partir da lista oficial de tipos.
+ * O preço de costume nunca fica abaixo do piso.
+ */
 export function normalizeServices(list: unknown, dailyRate?: number): Service[] {
-  const icons = new Set<ServiceIconName>(["sparkles", "brush", "hammer", "shirt", "chef"]);
-  const parsed = Array.isArray(list)
-    ? (list as Partial<Service>[])
-        .filter((item) => item && typeof item.id === "string" && typeof item.name === "string")
-        .map((item) => ({
-          id: item.id!,
-          name: item.name!.slice(0, 60),
-          description: typeof item.description === "string" ? item.description.slice(0, 160) : "",
-          hours: Math.max(1, Math.min(12, Number(item.hours) || 6)),
-          price: Math.max(0, Math.min(5000, Number(item.price) || 0)),
-          enabled: item.enabled !== false,
-          icon: icons.has(item.icon as ServiceIconName) ? (item.icon as ServiceIconName) : "sparkles",
-        }))
-    : [];
-  const services = parsed.length > 0 ? parsed : DEFAULT_SERVICES.map((service) => (service.id === "padrao" && dailyRate ? { ...service, price: dailyRate } : { ...service }));
+  const stored = new Map<string, Partial<Service>>();
+  if (Array.isArray(list)) for (const item of list as Partial<Service>[]) if (item && typeof item.id === "string") stored.set(item.id, item);
+  const services = DEFAULT_SERVICES.map((base) => {
+    const type = serviceType(base.id)!;
+    const saved = stored.get(base.id);
+    const fallbackPrice = base.id === "padrao" && dailyRate ? dailyRate : base.price;
+    const price = Number(saved?.price) || fallbackPrice;
+    return { ...base, price: Math.max(type.minPrice, Math.min(5000, price)), enabled: saved ? saved.enabled !== false : stored.size === 0 ? base.enabled : false };
+  });
   if (!services.some((service) => service.enabled)) services[0] = { ...services[0]!, enabled: true };
   return services;
 }
@@ -173,6 +198,57 @@ export function endAfter(start: string, hours: number): string {
   const [h = 8, m = 0] = start.split(":").map(Number);
   const total = Math.min(h + hours, 23);
   return `${String(total).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+}
+
+/** Reputação pública de uma diarista, mostrada junto do lance. */
+export interface ProCard {
+  name: string;
+  fullName: string;
+  slug: string;
+  neighborhoods: string[];
+  rating: number | null;
+  reviewCount: number;
+  jobsDone: number;
+  since: string;
+  lastReview: string | null;
+}
+
+export type BidStatus = "ativo" | "aceito" | "perdeu" | "retirado";
+
+/** Pedido aberto visto pela diarista (sem telefone nem endereço da cliente). */
+export interface FeedItem {
+  id: string;
+  clientName: string;
+  date: string;
+  start: string;
+  end: string;
+  city: string;
+  neighborhood: string;
+  size: string;
+  rooms: number;
+  frequency: string;
+  notes: string;
+  serviceId: string;
+  service: string;
+  minPrice: number;
+  hours: number;
+  expiresAt: string;
+  status: RequestStatus | "expirado";
+  bidCount: number;
+  inMyArea: boolean;
+  mine: { price: number; message: string; status: BidStatus } | null;
+  createdAt: string;
+}
+
+/** Início da semana (segunda-feira) de uma data, para o limite por cliente. */
+export function weekKey(key: string): string {
+  const weekday = weekdayOf(key);
+  return addDays(key, weekday === 0 ? -6 : 1 - weekday);
+}
+
+export function sameCity(a: string, b: string): boolean {
+  const norm = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+  return norm(a) !== "" && norm(a) === norm(b);
 }
 
 export const REVIEW_TAGS = ["Pontual", "Caprichosa", "Simpática", "Organizada"];

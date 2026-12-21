@@ -2,7 +2,7 @@
 import { addDays, DEFAULT_SERVICES, DEFAULT_SLOTS, normalizeServices, todayKey, type BookingRequest, type Client, type Job, type Profile, type Review } from "./model";
 import type { AppData } from "./backend";
 
-export const DEMO_STORAGE_KEY = "lustrei-demo-v2";
+export const DEMO_STORAGE_KEY = "lustrei-demo-v3";
 export const DEMO_SLUG = "maria";
 
 function at(dayOffset: number, hourValue: number): string {
@@ -32,6 +32,7 @@ export function createSeed(): AppData {
       { name: "Rita Alves", phone: "(11) 90000-0002", note: "Atende Jardim · capricha nos detalhes" },
     ],
     services: DEFAULT_SERVICES.map((service) => ({ ...service })),
+    city: "São Paulo",
     planStatus: "trial",
     trialEndsAt: at(14, 23),
     paidUntil: null,
@@ -57,26 +58,8 @@ export function createSeed(): AppData {
     { ...base, ...ana, id: "j-ana-3d", date: addDays(today, 3), status: "confirmada", paidAt: null },
   ];
 
-  const requests: BookingRequest[] = [
-    {
-      id: "r-carla",
-      name: "Carla",
-      phone: "(11) 97777-0000",
-      date: addDays(today, 4),
-      start: "09:00",
-      end: "17:00",
-      address: "",
-      neighborhood: "Jardim",
-      size: "Média",
-      rooms: 3,
-      frequency: "A cada 15 dias",
-      value: 240,
-      notes: "",
-      service: "Faxina pesada",
-      status: "novo",
-      createdAt: at(0, 7),
-    },
-  ];
+  // Pedidos ganhos no leilão entram aqui; os abertos ficam no mercado da demonstração.
+  const requests: BookingRequest[] = [];
 
   const reviews: Review[] = [
     { id: "rv-1", name: "Paulo", rating: 5, quote: "Chega no horário e deixa tudo brilhando.", tags: ["Pontual"], createdAt: at(-20, 18) },
@@ -95,6 +78,7 @@ export function readDemo(): AppData {
       if (parsed && Array.isArray(parsed.jobs) && parsed.profile) {
         // Demonstrações salvas antes dos serviços ganham a lista padrão.
         parsed.profile.services = normalizeServices(parsed.profile.services, parsed.profile.dailyRate);
+        parsed.profile.city = parsed.profile.city ?? "São Paulo";
         return parsed;
       }
     }

@@ -189,7 +189,7 @@ function Guia() {
               <div className="rounded-2xl bg-success-bg p-4 font-bold text-success-deep">Deu certo · Pronto! A Carla vai receber a confirmação.</div>
               <div className="rounded-2xl bg-warning-bg p-4 font-bold text-warning">Esperando · Esperando a Maria confirmar.</div>
               <div className="rounded-2xl bg-error-bg p-4 font-bold text-error-text">Não deu · Não conseguimos enviar. Tente de novo.</div>
-              <div className="rounded-2xl bg-brand-pale p-4 font-bold text-brand-deep">Vazio · Mande seu link para os clientes.</div>
+              <div className="rounded-2xl bg-brand-pale p-4 font-bold text-brand-deep">Vazio · Nenhum pedido novo agora.</div>
               <div className="rounded-2xl bg-disabled p-4 font-bold text-foreground">Sem internet agora. Guardamos e enviamos depois.</div>
             </div>
           </div>

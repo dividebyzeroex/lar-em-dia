@@ -1,9 +1,9 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { CalendarDays, Check, ChevronRight, MapPin, MessageCircle, Send } from "lucide-react";
+import { CalendarDays, Check, ChevronRight, Gavel, MapPin } from "lucide-react";
 import { toast } from "sonner";
 import { arrivedMessage, confirmMessage, isActive } from "@/components/lar/jobs";
 import { Avatar, Badge, Button } from "@/components/lar/ui";
-import { addDays, dayInfo, firstName, formatBRLShort, getEarnings, getPublicLink, greeting, hour, openExternal, relativeDay, todayKey, whatsappLink, type Job } from "@/lib/model";
+import { addDays, dayInfo, firstName, formatBRLShort, getEarnings, greeting, hour, openExternal, relativeDay, todayKey, whatsappLink, type Job } from "@/lib/model";
 import { useStore } from "@/lib/store";
 import { useTitle } from "@/lib/useTitle";
 
@@ -11,7 +11,7 @@ export const Route = createFileRoute("/diarista/")({ component: Hoje });
 
 function Hoje() {
   useTitle("Hoje · Lustrei");
-  const { data, markArrived, confirmJob } = useStore();
+  const { data, feed, markArrived, confirmJob } = useStore();
   const navigate = useNavigate();
   const profile = data.profile!;
   const name = firstName(profile.name);
@@ -19,11 +19,11 @@ function Hoje() {
   const tomorrow = addDays(today, 1);
   const todayJobs = data.jobs.filter((job) => job.date === today && isActive(job));
   const tomorrowJobs = data.jobs.filter((job) => job.date === tomorrow && isActive(job));
-  const newRequests = data.requests.filter((request) => request.status === "novo").sort((a, b) => a.date.localeCompare(b.date));
+  const openFeed = feed.filter((item) => item.status === "aberto" && !item.mine);
+  const nearby = openFeed.filter((item) => item.inMyArea).length;
   const upcoming = data.jobs.filter((job) => job.date > tomorrow && isActive(job)).slice(0, 3);
   const earnings = getEarnings(data.jobs);
   const maxBar = Math.max(1, ...earnings.bars.map((bar) => bar.value));
-  const link = getPublicLink(profile.slug);
 
   const arrive = async (job: Job) => {
     await markArrived(job.id);
@@ -84,26 +84,26 @@ function Hoje() {
           </div>
         </section>
 
-        {newRequests.map((request) => (
+        {openFeed.length > 0 ? (
           <Link
-            key={request.id}
-            to="/diarista/pedido/$id"
-            params={{ id: request.id }}
+            to="/diarista/pedidos"
             className="screen-enter flex min-h-[86px] items-center gap-3 rounded-[22px] bg-manga p-4 text-night shadow-[0_4px_0_var(--manga-escura)] transition active:scale-[0.97]"
           >
             <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-card text-manga-dark">
-              <MessageCircle className="size-7" aria-hidden="true" />
+              <Gavel className="size-7" aria-hidden="true" />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-[19px] font-extrabold">Pedido novo</span>
+              <span className="block text-[19px] font-extrabold">
+                {openFeed.length === 1 ? "1 pedido esperando lance" : `${openFeed.length} pedidos esperando lance`}
+              </span>
               <span className="block text-[17px] font-semibold">
-                {request.name} · {relativeDay(request.date).toLowerCase()}, {hour(request.start)}
-                {request.neighborhood ? ` · ${request.neighborhood}` : ""}
+                {nearby > 0 ? `${nearby} no seu bairro · ` : ""}
+                {relativeDay(openFeed[0]!.date).toLowerCase()}, {hour(openFeed[0]!.start)} · {openFeed[0]!.service}
               </span>
             </span>
             <ChevronRight className="size-7 shrink-0" aria-hidden="true" />
           </Link>
-        ))}
+        ) : null}
 
         {todayJobs.map((job) => (
           <section key={job.id} className="rounded-3xl bg-linear-to-br from-night to-brand-deep p-5 text-primary-foreground shadow-float" aria-label={`Faxina de hoje na casa de ${job.clientName}`}>
@@ -180,15 +180,14 @@ function Hoje() {
           </section>
         ))}
 
-        {todayJobs.length === 0 && tomorrowJobs.length === 0 && newRequests.length === 0 ? (
+        {todayJobs.length === 0 && tomorrowJobs.length === 0 && openFeed.length === 0 ? (
           <section className="card-lar flex flex-col gap-3 p-5">
             <h2 className="font-display text-[24px] font-bold">Nenhuma faxina hoje nem amanhã</h2>
-            <p className="text-[17px] text-stone">Mande seu link para os clientes marcarem direto na sua agenda.</p>
-            <Button
-              icon={<Send className="size-5" aria-hidden="true" />}
-              onClick={() => openExternal(whatsappLink(null, `Oi! Agora você marca faxina comigo por aqui, sem baixar nada: ${link}`))}
-            >
-              Mandar meu link no WhatsApp
+            <p className="text-[17px] text-stone">
+              Quando uma cliente de {profile.city || "sua cidade"} pedir faxina num dia que você está livre, o pedido aparece aqui para você dar seu preço.
+            </p>
+            <Button icon={<Gavel className="size-5" aria-hidden="true" />} onClick={() => navigate({ to: "/diarista/pedidos" })}>
+              Ver pedidos
             </Button>
             <Button variant="secondary" onClick={() => navigate({ to: "/diarista/nova" })}>
               Anotar uma faxina

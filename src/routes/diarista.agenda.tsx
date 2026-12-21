@@ -1,9 +1,9 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Ban, Check, ChevronRight, Clock3, LockOpen, MessageCircle, Plus } from "lucide-react";
+import { Ban, Check, ChevronRight, Clock3, Gavel, LockOpen, Plus } from "lucide-react";
 import { EmptyAgendaIllustration } from "@/components/lar/illustrations";
 import { confirmMessage, statusInfo } from "@/components/lar/jobs";
 import { Badge, Button } from "@/components/lar/ui";
-import { addDays, dayInfo, firstName, formatBRLShort, getPublicLink, hour, openExternal, todayKey, weekdayOf, whatsappLink, type Job } from "@/lib/model";
+import { addDays, dayInfo, firstName, formatBRLShort, hour, openExternal, todayKey, weekdayOf, whatsappLink, type Job } from "@/lib/model";
 import { useStore } from "@/lib/store";
 import { useTitle } from "@/lib/useTitle";
 import { cn } from "@/lib/utils";
@@ -31,7 +31,6 @@ function Agenda() {
   const jobs = data.jobs.filter((job) => job.date === selected).sort((a, b) => a.start.localeCompare(b.start));
   const blocked = data.blockedDays.includes(selected);
   const offDay = !profile.workDays.includes(weekdayOf(selected));
-  const message = `Oi! Agora você marca faxina comigo por este link: ${getPublicLink(profile.slug)}`;
 
   const confirm = async (job: Job) => {
     await confirmJob(job.id);
@@ -89,7 +88,7 @@ function Agenda() {
             </span>
             <h3 className="font-display text-[26px] font-bold">Dia fechado</h3>
             <p className="text-[18px] font-semibold text-stone">
-              {offDay && !blocked ? "Você não trabalha neste dia da semana. Mude em Eu → Meus dados." : "Seus clientes não conseguem marcar neste dia pelo link."}
+              {offDay && !blocked ? "Você não trabalha neste dia da semana. Mude em Eu → Meus dados." : "Você não recebe pedidos para este dia."}
             </p>
             {blocked ? (
               <Button variant="secondary" icon={<LockOpen className="size-5" aria-hidden="true" />} onClick={() => void toggleBlockedDay(selected)}>
@@ -101,9 +100,9 @@ function Agenda() {
           <div key={`livre-${selected}`} className="screen-enter card-lar flex flex-col items-center gap-4 p-5 text-center">
             <EmptyAgendaIllustration className="w-full max-w-[280px]" />
             <h3 className="font-display text-[26px] font-bold">Dia livre</h3>
-            <p className="text-[18px] font-semibold text-stone">Mande seu link para os clientes ou feche o dia se não for trabalhar.</p>
-            <Button variant="secondary" icon={<MessageCircle className="size-5" aria-hidden="true" />} onClick={() => openExternal(whatsappLink(null, message))}>
-              Mandar meu link
+            <p className="text-[18px] font-semibold text-stone">Veja os pedidos abertos ou feche o dia se não for trabalhar.</p>
+            <Button variant="secondary" icon={<Gavel className="size-5" aria-hidden="true" />} onClick={() => navigate({ to: "/diarista/pedidos" })}>
+              Ver pedidos
             </Button>
             {selected !== today ? (
               <Button variant="ghost" icon={<Ban className="size-5" aria-hidden="true" />} onClick={() => void toggleBlockedDay(selected)}>

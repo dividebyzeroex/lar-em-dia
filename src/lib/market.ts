@@ -1,0 +1,754 @@
+// O leilão de faxinas: a cliente abre um pedido, as diaristas dão lance fechado e a cliente escolhe.
+// Funciona no Supabase (de verdade) ou no navegador (demonstração), com as mesmas regras.
+import { reviewFromRow } from "./backend";
+import { readDemo, writeDemo } from "./demo";
+import {
+  addDays,
+  MAX_PER_CLIENT_WEEK,
+  normalizeServices,
+  ratingSummary,
+  sameCity,
+  SERVICE_TYPES,
+  serviceType,
+  todayKey,
+  weekdayOf,
+  weekKey,
+  type BidStatus,
+  type FeedItem,
+  type JobStatus,
+  type PixKeyType,
+  type ProCard,
+  type RequestStatus,
+  type Review,
+  type Service,
+  type ServiceIconName,
+  type ServiceType,
+} from "./model";
+import { demoChosen, liveEnabled, supabase } from "./supabase";
+
+export const isDemoMarket = (): boolean => !liveEnabled || demoChosen();
+
+// ---------- Tipos ----------
+
+export interface OpenRequestInput {
+  name: string;
+  phone: string;
+  city: string;
+  neighborhood: string;
+  address: string;
+  date: string;
+  start: string;
+  serviceId: string;
+  size: string;
+  rooms: number;
+  frequency: string;
+  notes: string;
+}
+
+export interface BidView {
+  id: string;
+  price: number;
+  message: string;
+  createdAt: string;
+  pro: ProCard;
+}
+
+export interface RequestView {
+  id: string;
+  status: RequestStatus | "expirado";
+  date: string;
+  start: string;
+  end: string;
+  value: number | null;
+  serviceId: string;
+  service: string;
+  minPrice: number;
+  size: string;
+  rooms: number;
+  frequency: string;
+  city: string;
+  address: string;
+  neighborhood: string;
+  notes: string;
+  name: string;
+  phone: string;
+  expiresAt: string;
+  bids: BidView[];
+  pro: ProCard | null;
+  proName: string;
+  proPhone: string;
+  pixKey: string;
+  pixKeyType: PixKeyType;
+  pixCity: string;
+  jobStatus: JobStatus | null;
+  colleague: string | null;
+  reviewed: boolean;
+}
+
+export interface PublicProfile extends ProCard {
+  city: string;
+  services: Service[];
+  active: boolean;
+  reviews: Review[];
+}
+
+type Result = { ok: true } | { ok: false; error: string };
+
+// ---------- Mensagens de erro ----------
+
+const ERRORS: Record<string, string> = {
+  abaixo_do_piso: "O lance não pode ficar abaixo do valor mínimo desse tipo de faxina.",
+  pedido_fechado: "Esse pedido já foi fechado.",
+  dia_ocupado: "Sua agenda está cheia nesse dia.",
+  limite_semana: `Essa cliente já tem ${MAX_PER_CLIENT_WEEK} faxinas com você nesta semana. O limite protege você e ela.`,
+  plano_pausado: "Seu plano está pausado. Pague o plano para voltar a dar lances.",
+  fora_da_cidade: "Esse pedido é de outra cidade.",
+  servico_nao_oferecido: "Ligue esse tipo de faxina em Meus serviços para dar lance.",
+  sem_perfil: "Complete seu cadastro para dar lances.",
+  lance_indisponivel: "Essa diarista não pode mais nesse dia. Escolha outro lance.",
+  dia_indisponivel: "Escolha um dia a partir de amanhã, até 30 dias.",
+  hora_invalida: "Escolha um horário entre 6h e 16h.",
+  telefone_invalido: "Confira o celular com DDD.",
+  cidade_invalida: "Escreva sua cidade.",
+  servico_indisponivel: "Esse tipo de faxina não está disponível.",
+  limite: "Você já tem pedidos abertos. Escolha um lance ou espere fechar.",
+  nao_encontrado: "Pedido não encontrado.",
+};
+
+export function errorMessage(raw: string | undefined | null, fallback = "Não conseguimos agora. Confira a internet e tente de novo."): string {
+  if (!raw) return fallback;
+  const key = Object.keys(ERRORS).find((code) => raw.includes(code));
+  return key ? ERRORS[key]! : fallback;
+}
+
+// ---------- Tipos de faxina (com o piso atual) ----------
+
+let typesCache: ServiceType[] | null = null;
+
+export async function getServiceTypes(): Promise<ServiceType[]> {
+  if (typesCache) return typesCache;
+  if (isDemoMarket()) return SERVICE_TYPES;
+  const { data, error } = await supabase!.from("service_types").select("*").order("sort");
+  if (error || !data?.length) return SERVICE_TYPES;
+  typesCache = (data as Record<string, unknown>[]).map((row) => ({
+    id: String(row.id),
+    name: String(row.name),
+    description: String(row.description ?? ""),
+    hours: Number(row.hours),
+    minPrice: Number(row.min_price),
+    icon: (String(row.icon ?? "sparkles") as ServiceIconName),
+  }));
+  return typesCache;
+}
+
+// ---------- Pedidos lembrados neste celular ----------
+
+const MINE_KEY = "lustrei-meus-pedidos-v2";
+
+export interface SavedRequest {
+  id: string;
+  token: string;
+  createdAt: string;
+}
+
+export interface ClientMemory {
+  name: string;
+  phone: string;
+  city: string;
+  neighborhood: string;
+  address: string;
+  requests: SavedRequest[];
+}
+
+export function getClientMemory(): ClientMemory | null {
+  try {
+    const parsed = JSON.parse(window.localStorage.getItem(MINE_KEY) ?? "null") as ClientMemory | null;
+    return parsed && Array.isArray(parsed.requests) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function rememberRequest(input: OpenRequestInput, saved: SavedRequest): void {
+  const previous = getClientMemory();
+  const next: ClientMemory = {
+    name: input.name,
+    phone: input.phone,
+    city: input.city,
+    neighborhood: input.neighborhood,
+    address: input.address,
+    requests: [saved, ...(previous?.requests ?? []).filter((item) => item.id !== saved.id)].slice(0, 30),
+  };
+  window.localStorage.setItem(MINE_KEY, JSON.stringify(next));
+}
+
+export function tokenFor(id: string): string | null {
+  return getClientMemory()?.requests.find((item) => item.id === id)?.token ?? null;
+}
+
+// ---------- Leitura das respostas do Supabase ----------
+
+type Row = Record<string, unknown>;
+const text = (value: unknown, fallback = ""): string => (typeof value === "string" ? value : fallback);
+const time = (value: unknown): string => text(value).slice(0, 5);
+
+function proFromRow(row: Row | null | undefined): ProCard | null {
+  if (!row) return null;
+  return {
+    name: text(row.name),
+    fullName: text(row.full_name, text(row.name)),
+    slug: text(row.slug),
+    neighborhoods: Array.isArray(row.neighborhoods) ? (row.neighborhoods as string[]) : [],
+    rating: row.rating === null || row.rating === undefined ? null : Number(row.rating),
+    reviewCount: Number(row.review_count ?? 0),
+    jobsDone: Number(row.jobs_done ?? 0),
+    since: text(row.since),
+    lastReview: (row.last_review as string | null) ?? null,
+  };
+}
+
+function feedFromRow(row: Row): FeedItem {
+  return {
+    id: text(row.id),
+    clientName: text(row.client_name),
+    date: text(row.date),
+    start: time(row.start_time),
+    end: time(row.end_time),
+    city: text(row.city),
+    neighborhood: text(row.neighborhood),
+    size: text(row.size, "Média"),
+    rooms: Number(row.rooms ?? 3),
+    frequency: text(row.frequency, "Só uma vez"),
+    notes: text(row.notes),
+    serviceId: text(row.service_id),
+    service: text(row.service),
+    minPrice: Number(row.min_price ?? 0),
+    hours: Number(row.hours ?? 6),
+    expiresAt: text(row.expires_at),
+    status: text(row.status, "aberto") as FeedItem["status"],
+    bidCount: Number(row.bid_count ?? 0),
+    inMyArea: Boolean(row.in_my_area),
+    mine: row.mine_status ? { price: Number(row.mine_price), message: text(row.mine_message), status: row.mine_status as BidStatus } : null,
+    createdAt: text(row.created_at),
+  };
+}
+
+// =====================================================================
+// Demonstração: um "mercado" guardado no navegador, com diaristas de exemplo
+// =====================================================================
+
+const MARKET_KEY = "lustrei-demo-market-v1";
+const DEMO_PRO = "demo";
+
+interface DemoBid {
+  id: string;
+  proId: string;
+  price: number;
+  message: string;
+  status: BidStatus;
+  createdAt: string;
+}
+
+interface DemoRequest extends OpenRequestInput {
+  id: string;
+  token: string;
+  end: string;
+  status: RequestStatus;
+  expiresAt: string;
+  createdAt: string;
+  winner: string | null;
+  value: number | null;
+  reviewed: boolean;
+  bids: DemoBid[];
+  /** Pedido de exemplo: a "cliente" escolhe sozinha um lance pouco depois da diarista da demonstração dar o dela. */
+  simulated?: boolean;
+}
+
+const FAKE_PROS: Record<string, ProCard> = {
+  joana: { name: "Joana", fullName: "Joana Lima", slug: "joana", neighborhoods: ["Vila Nova", "Centro"], rating: 4.9, reviewCount: 38, jobsDone: 112, since: "2025-03-10", lastReview: "Muito cuidadosa com as plantas e os bichos." },
+  rita: { name: "Rita", fullName: "Rita Alves", slug: "rita", neighborhoods: ["Jardim"], rating: 4.6, reviewCount: 12, jobsDone: 41, since: "2026-02-01", lastReview: "Rápida e caprichosa." },
+  cida: { name: "Cida", fullName: "Aparecida Rocha", slug: "cida", neighborhoods: ["Jardim", "Bela Vista"], rating: null, reviewCount: 0, jobsDone: 0, since: "2026-12-01", lastReview: null },
+};
+
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`);
+const iso = (msFromNow: number) => new Date(Date.now() + msFromNow).toISOString();
+
+function endFor(start: string, serviceId: string): string {
+  const hours = serviceType(serviceId)?.hours ?? 6;
+  const [h = 8, m = 0] = start.split(":").map(Number);
+  return `${String(Math.min(h + hours, 23)).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+}
+
+/** Próximo dia livre da diarista da demonstração a partir de N dias, para os pedidos de exemplo aparecerem para ela. */
+function freeDayFrom(days: number, taken: string[]): string {
+  let key = addDays(todayKey(), days);
+  for (let i = 0; i < 14 && (!demoFreeOn(key) || taken.includes(key)); i += 1) key = addDays(key, 1);
+  taken.push(key);
+  return key;
+}
+
+function seedMarket(): DemoRequest[] {
+  const taken: string[] = [];
+  const make = (name: string, phone: string, neighborhood: string, days: number, start: string, serviceId: string, size: string, rooms: number, frequency: string, notes: string, bids: [string, number, string, number][]): DemoRequest => ({
+    id: uid(),
+    token: uid(),
+    name,
+    phone,
+    city: "São Paulo",
+    neighborhood,
+    address: "",
+    date: freeDayFrom(days, taken),
+    start,
+    end: endFor(start, serviceId),
+    serviceId,
+    size,
+    rooms,
+    frequency,
+    notes,
+    status: "aberto",
+    expiresAt: iso(20 * 3600 * 1000),
+    createdAt: iso(-2 * 3600 * 1000),
+    winner: null,
+    value: null,
+    reviewed: false,
+    simulated: true,
+    bids: bids.map(([proId, price, message, minutesAgo]) => ({ id: uid(), proId, price, message, status: "ativo", createdAt: iso(-minutesAgo * 60 * 1000) })),
+  });
+  return [
+    make("Fernanda", "(11) 96666-1000", "Jardim", 2, "08:00", "pesada", "Grande", 5, "Só uma vez", "Mudança: preciso de tudo limpo antes de chegarem os móveis.", [["joana", 260, "Levo meus produtos.", 40]]),
+    make("Lucas", "(11) 96666-2000", "Vila Nova", 3, "09:00", "padrao", "Pequena", 2, "Toda semana", "Apartamento com um gato.", []),
+    make("Beatriz", "(11) 96666-3000", "Bela Vista", 5, "13:00", "rapida", "Média", 3, "A cada 15 dias", "", [["rita", 120, "", 90], ["cida", 110, "Moro perto.", 20]]),
+  ];
+}
+
+function readMarket(): DemoRequest[] {
+  try {
+    const parsed = JSON.parse(window.localStorage.getItem(MARKET_KEY) ?? "null") as DemoRequest[] | null;
+    if (Array.isArray(parsed)) return parsed;
+  } catch {
+    // Dados estranhos: recomeça.
+  }
+  const seed = seedMarket();
+  writeMarket(seed);
+  return seed;
+}
+
+function writeMarket(list: DemoRequest[]): void {
+  window.localStorage.setItem(MARKET_KEY, JSON.stringify(list));
+  window.dispatchEvent(new StorageEvent("storage", { key: MARKET_KEY }));
+}
+
+export function resetDemoMarket(): void {
+  window.localStorage.removeItem(MARKET_KEY);
+}
+
+const visibleBids = (request: DemoRequest) => request.bids.filter((bid) => bid.createdAt <= new Date().toISOString());
+const demoOpen = (request: DemoRequest) => request.status === "aberto" && request.expiresAt > new Date().toISOString() && request.date > todayKey();
+const demoStatus = (request: DemoRequest): RequestView["status"] => (request.status === "aberto" && !demoOpen(request) ? "expirado" : request.status);
+
+function demoProCard(proId: string): ProCard {
+  if (proId !== DEMO_PRO) return FAKE_PROS[proId] ?? FAKE_PROS.cida!;
+  const data = readDemo();
+  const profile = data.profile!;
+  const summary = ratingSummary(data.reviews);
+  return {
+    name: profile.name.split(" ")[0] ?? profile.name,
+    fullName: profile.name,
+    slug: profile.slug,
+    neighborhoods: profile.neighborhoods,
+    rating: summary.count ? Number(summary.average.replace(",", ".")) : null,
+    reviewCount: summary.count,
+    jobsDone: data.jobs.filter((job) => job.status === "paga").length,
+    since: profile.createdAt,
+    lastReview: data.reviews.find((review) => review.quote)?.quote ?? null,
+  };
+}
+
+function demoWeekCount(phone: string, date: string): number {
+  const digits = phone.replace(/\D/g, "").slice(-9);
+  const week = weekKey(date);
+  return readDemo().jobs.filter(
+    (job) => job.status !== "cancelada" && job.status !== "falta" && weekKey(job.date) === week && job.clientPhone.replace(/\D/g, "").slice(-9) === digits && digits.length >= 9,
+  ).length;
+}
+
+function demoFreeOn(date: string): boolean {
+  const data = readDemo();
+  const profile = data.profile!;
+  const taken = data.jobs.filter((job) => job.date === date && job.status !== "cancelada" && job.status !== "falta").length;
+  return profile.workDays.includes(weekdayOf(date)) && !data.blockedDays.includes(date) && taken < profile.maxPerDay;
+}
+
+function demoDoes(serviceId: string): boolean {
+  const profile = readDemo().profile!;
+  return normalizeServices(profile.services, profile.dailyRate).some((service) => service.id === serviceId && service.enabled);
+}
+
+function demoFeed(): FeedItem[] {
+  const profile = readDemo().profile!;
+  const twoWeeks = iso(-14 * 24 * 3600 * 1000);
+  return readMarket()
+    .filter((request) => {
+      const mine = request.bids.find((bid) => bid.proId === DEMO_PRO);
+      if (mine) return request.createdAt > twoWeeks;
+      return demoOpen(request) && sameCity(request.city, profile.city) && demoDoes(request.serviceId) && demoFreeOn(request.date) && demoWeekCount(request.phone, request.date) < MAX_PER_CLIENT_WEEK;
+    })
+    .map((request) => {
+      const type = serviceType(request.serviceId)!;
+      const mine = request.bids.find((bid) => bid.proId === DEMO_PRO);
+      return {
+        id: request.id,
+        clientName: request.name.split(" ")[0] ?? request.name,
+        date: request.date,
+        start: request.start,
+        end: request.end,
+        city: request.city,
+        neighborhood: request.neighborhood,
+        size: request.size,
+        rooms: request.rooms,
+        frequency: request.frequency,
+        notes: request.notes,
+        serviceId: request.serviceId,
+        service: type.name,
+        minPrice: type.minPrice,
+        hours: type.hours,
+        expiresAt: request.expiresAt,
+        status: demoStatus(request),
+        bidCount: visibleBids(request).filter((bid) => bid.status === "ativo").length,
+        inMyArea: profile.neighborhoods.some((item) => sameCity(item, request.neighborhood)),
+        mine: mine ? { price: mine.price, message: mine.message, status: mine.status } : null,
+        createdAt: request.createdAt,
+      } satisfies FeedItem;
+    })
+    .sort((a, b) => Number(Boolean(a.mine)) - Number(Boolean(b.mine)) || a.date.localeCompare(b.date) || a.start.localeCompare(b.start));
+}
+
+function demoAccept(request: DemoRequest, bid: DemoBid): void {
+  // Duas abas abertas podem simular a mesma escolha: a faxina entra na agenda uma vez só.
+  if (bid.proId === DEMO_PRO && !readDemo().jobs.some((job) => job.requestId === request.id)) {
+    // A diarista da demonstração ganhou: entra na agenda e na lista de clientes dela.
+    const data = readDemo();
+    const digits = request.phone.replace(/\D/g, "").slice(-9);
+    let client = data.clients.find((item) => item.phone.replace(/\D/g, "").slice(-9) === digits);
+    if (!client) {
+      client = { id: uid(), name: request.name, phone: request.phone, address: request.address, neighborhood: request.neighborhood, notes: request.notes, createdAt: new Date().toISOString() };
+      data.clients = [...data.clients, client];
+    }
+    const type = serviceType(request.serviceId)!;
+    data.jobs = [
+      ...data.jobs,
+      {
+        id: uid(), clientId: client.id, requestId: request.id, clientName: request.name, clientPhone: request.phone, date: request.date, start: request.start, end: request.end,
+        address: request.address, neighborhood: request.neighborhood, value: bid.price, status: "confirmada", size: request.size, rooms: request.rooms,
+        frequency: request.frequency, arrivedAt: null, paidAt: null, colleague: null, service: type.name, notes: request.notes,
+      },
+    ];
+    data.requests = [
+      ...data.requests,
+      {
+        id: request.id, name: request.name, phone: request.phone, date: request.date, start: request.start, end: request.end, address: request.address, neighborhood: request.neighborhood,
+        size: request.size, rooms: request.rooms, frequency: request.frequency, value: bid.price, notes: request.notes, service: type.name, status: "aceito", createdAt: request.createdAt,
+      },
+    ];
+    writeDemo(data);
+  }
+  request.status = "aceito";
+  request.winner = bid.proId;
+  request.value = bid.price;
+  request.bids = request.bids.map((item) => (item.status === "ativo" ? { ...item, status: item.id === bid.id ? "aceito" : "perdeu" } : item));
+}
+
+/** Clientes de exemplo: 20 s depois do lance da diarista da demonstração, escolhem o menor preço. */
+function simulateClients(market: DemoRequest[]): boolean {
+  const cutoff = new Date(Date.now() - 20_000).toISOString();
+  let changed = false;
+  for (const request of market) {
+    if (!request.simulated || !demoOpen(request)) continue;
+    const mine = request.bids.find((bid) => bid.proId === DEMO_PRO && bid.status === "ativo");
+    if (!mine || mine.createdAt > cutoff) continue;
+    const best = visibleBids(request)
+      .filter((bid) => bid.status === "ativo")
+      .sort((a, b) => a.price - b.price || Number(b.proId === DEMO_PRO) - Number(a.proId === DEMO_PRO))[0];
+    if (!best) continue;
+    demoAccept(request, best);
+    changed = true;
+  }
+  return changed;
+}
+
+// =====================================================================
+// Diarista
+// =====================================================================
+
+export async function fetchFeed(demo: boolean): Promise<FeedItem[]> {
+  if (demo) {
+    const market = readMarket();
+    if (simulateClients(market)) writeMarket(market);
+    return demoFeed();
+  }
+  const { data, error } = await supabase!.rpc("pro_feed");
+  if (error) throw new Error(error.message);
+  return ((data as Row[] | null) ?? []).map(feedFromRow);
+}
+
+export async function placeBid(demo: boolean, requestId: string, price: number, message: string): Promise<Result> {
+  if (demo) {
+    const market = readMarket();
+    const request = market.find((item) => item.id === requestId);
+    const type = serviceType(request?.serviceId);
+    if (!request || !type || !demoOpen(request)) return { ok: false, error: ERRORS.pedido_fechado! };
+    if (price < type.minPrice) return { ok: false, error: ERRORS.abaixo_do_piso! };
+    const existing = request.bids.find((bid) => bid.proId === DEMO_PRO);
+    if (!existing && !demoFreeOn(request.date)) return { ok: false, error: ERRORS.dia_ocupado! };
+    if (!existing && demoWeekCount(request.phone, request.date) >= MAX_PER_CLIENT_WEEK) return { ok: false, error: ERRORS.limite_semana! };
+    const bid: DemoBid = { id: existing?.id ?? uid(), proId: DEMO_PRO, price: Math.round(price * 100) / 100, message: message.trim().slice(0, 200), status: "ativo", createdAt: new Date().toISOString() };
+    request.bids = [...request.bids.filter((item) => item.proId !== DEMO_PRO), bid];
+    writeMarket(market);
+    return { ok: true };
+  }
+  const { error } = await supabase!.rpc("place_bid", { p_request: requestId, p_price: price, p_message: message });
+  return error ? { ok: false, error: errorMessage(error.message) } : { ok: true };
+}
+
+export async function withdrawBid(demo: boolean, requestId: string): Promise<Result> {
+  if (demo) {
+    const market = readMarket();
+    const bid = market.find((item) => item.id === requestId)?.bids.find((item) => item.proId === DEMO_PRO && item.status === "ativo");
+    if (bid) bid.status = "retirado";
+    writeMarket(market);
+    return { ok: true };
+  }
+  const { error } = await supabase!.rpc("withdraw_bid", { p_request: requestId });
+  return error ? { ok: false, error: errorMessage(error.message) } : { ok: true };
+}
+
+// =====================================================================
+// Cliente
+// =====================================================================
+
+export async function createOpenRequest(input: OpenRequestInput): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
+  if (isDemoMarket()) {
+    const type = serviceType(input.serviceId)!;
+    const id = uid();
+    const token = uid();
+    const createdAt = new Date().toISOString();
+    // Na demonstração, diaristas de exemplo dão lance aos poucos, como seria de verdade.
+    const fake = (proId: string, extra: number, seconds: number, message: string): DemoBid => ({ id: uid(), proId, price: type.minPrice + extra, message, status: "ativo", createdAt: iso(seconds * 1000) });
+    const request: DemoRequest = {
+      ...input,
+      id,
+      token,
+      end: endFor(input.start, input.serviceId),
+      status: "aberto",
+      expiresAt: iso(24 * 3600 * 1000),
+      createdAt,
+      winner: null,
+      value: null,
+      reviewed: false,
+      bids: [fake("joana", 40, 6, "Levo meus produtos e panos."), fake("cida", 10, 14, "Moro perto, chego no horário."), fake("rita", 25, 30, "")],
+    };
+    writeMarket([request, ...readMarket()]);
+    rememberRequest(input, { id, token, createdAt });
+    return { ok: true, id };
+  }
+  const { data, error } = await supabase!.rpc("create_open_request", {
+    p_name: input.name,
+    p_phone: input.phone,
+    p_city: input.city,
+    p_neighborhood: input.neighborhood,
+    p_address: input.address,
+    p_date: input.date,
+    p_start: input.start,
+    p_service: input.serviceId,
+    p_size: input.size,
+    p_rooms: input.rooms,
+    p_frequency: input.frequency,
+    p_notes: input.notes,
+  });
+  if (error || !data) return { ok: false, error: errorMessage(error?.message, "Não conseguimos enviar. Confira a internet e tente de novo.") };
+  const row = data as { id: string; token: string };
+  rememberRequest(input, { id: row.id, token: row.token, createdAt: new Date().toISOString() });
+  return { ok: true, id: row.id };
+}
+
+export async function getRequest(id: string): Promise<RequestView | null> {
+  const token = tokenFor(id);
+  if (!token) return null;
+  if (isDemoMarket()) {
+    const request = readMarket().find((item) => item.id === id && item.token === token);
+    if (!request) return null;
+    const type = serviceType(request.serviceId)!;
+    const status = demoStatus(request);
+    const data = readDemo();
+    const winnerIsMe = request.winner === DEMO_PRO;
+    const job = winnerIsMe ? data.jobs.find((item) => item.requestId === id) : undefined;
+    const profile = data.profile!;
+    const winner = request.winner ? demoProCard(request.winner) : null;
+    return {
+      id,
+      status,
+      date: job?.date ?? request.date,
+      start: job?.start ?? request.start,
+      end: job?.end ?? request.end,
+      value: job?.value ?? request.value,
+      serviceId: request.serviceId,
+      service: type.name,
+      minPrice: type.minPrice,
+      size: request.size,
+      rooms: request.rooms,
+      frequency: request.frequency,
+      city: request.city,
+      address: request.address,
+      neighborhood: request.neighborhood,
+      notes: request.notes,
+      name: request.name,
+      phone: request.phone,
+      expiresAt: request.expiresAt,
+      bids:
+        status === "aberto"
+          ? visibleBids(request)
+              .filter((bid) => bid.status === "ativo")
+              .sort((a, b) => a.price - b.price)
+              .map((bid) => ({ id: bid.id, price: bid.price, message: bid.message, createdAt: bid.createdAt, pro: demoProCard(bid.proId) }))
+          : [],
+      pro: winner,
+      proName: winner?.fullName ?? "",
+      proPhone: winnerIsMe ? profile.phone : request.winner ? "(11) 90000-0009" : "",
+      pixKey: winnerIsMe ? profile.pixKey : request.winner ? `${request.winner}.exemplo@lustrei.test` : "",
+      pixKeyType: winnerIsMe ? profile.pixKeyType : "email",
+      pixCity: winnerIsMe ? profile.pixCity : "São Paulo",
+      jobStatus: winnerIsMe ? (job?.status ?? null) : request.winner ? "confirmada" : null,
+      colleague: job?.colleague ?? null,
+      reviewed: winnerIsMe ? data.reviews.some((review) => review.id === `rv-${id}`) : request.reviewed,
+    };
+  }
+  const { data, error } = await supabase!.rpc("request_status", { p_id: id, p_token: token });
+  if (error || !data) return null;
+  const row = data as Row;
+  return {
+    id,
+    status: text(row.status) as RequestView["status"],
+    date: text(row.date),
+    start: time(row.start_time),
+    end: time(row.end_time),
+    value: row.value === null || row.value === undefined ? null : Number(row.value),
+    serviceId: text(row.service_id),
+    service: text(row.service),
+    minPrice: Number(row.min_price ?? 0),
+    size: text(row.size),
+    rooms: Number(row.rooms ?? 0),
+    frequency: text(row.frequency),
+    city: text(row.city),
+    address: text(row.address),
+    neighborhood: text(row.neighborhood),
+    notes: text(row.notes),
+    name: text(row.name),
+    phone: text(row.phone),
+    expiresAt: text(row.expires_at),
+    bids: ((row.bids as Row[] | null) ?? []).map((bid) => ({
+      id: text(bid.id),
+      price: Number(bid.price),
+      message: text(bid.message),
+      createdAt: text(bid.created_at),
+      pro: proFromRow(bid.pro as Row)!,
+    })),
+    pro: proFromRow(row.pro as Row | null),
+    proName: text(row.pro_name),
+    proPhone: text(row.pro_phone),
+    pixKey: text(row.pix_key),
+    pixKeyType: (text(row.pix_key_type, "celular") as PixKeyType),
+    pixCity: text(row.pix_city),
+    jobStatus: (row.job_status as JobStatus | null) ?? null,
+    colleague: (row.colleague as string | null) ?? null,
+    reviewed: Boolean(row.reviewed),
+  };
+}
+
+export async function acceptBid(id: string, bidId: string): Promise<Result> {
+  const token = tokenFor(id);
+  if (!token) return { ok: false, error: ERRORS.nao_encontrado! };
+  if (isDemoMarket()) {
+    const market = readMarket();
+    const request = market.find((item) => item.id === id && item.token === token);
+    const bid = request?.bids.find((item) => item.id === bidId && item.status === "ativo");
+    if (!request || !bid || !demoOpen(request)) return { ok: false, error: ERRORS.pedido_fechado! };
+    demoAccept(request, bid);
+    writeMarket(market);
+    return { ok: true };
+  }
+  const { error } = await supabase!.rpc("accept_bid", { p_id: id, p_token: token, p_bid: bidId });
+  return error ? { ok: false, error: errorMessage(error.message) } : { ok: true };
+}
+
+export async function cancelRequest(id: string): Promise<Result> {
+  const token = tokenFor(id);
+  if (!token) return { ok: false, error: ERRORS.nao_encontrado! };
+  if (isDemoMarket()) {
+    const market = readMarket();
+    const request = market.find((item) => item.id === id && item.token === token && item.status === "aberto");
+    if (request) {
+      request.status = "cancelado";
+      request.bids = request.bids.map((bid) => (bid.status === "ativo" ? { ...bid, status: "perdeu" } : bid));
+      writeMarket(market);
+    }
+    return { ok: true };
+  }
+  const { error } = await supabase!.rpc("cancel_request", { p_id: id, p_token: token });
+  return error ? { ok: false, error: errorMessage(error.message) } : { ok: true };
+}
+
+export async function submitReview(id: string, rating: number, tags: string[], quote: string): Promise<boolean> {
+  const token = tokenFor(id);
+  if (!token) return false;
+  if (isDemoMarket()) {
+    const market = readMarket();
+    const request = market.find((item) => item.id === id && item.token === token);
+    if (!request) return false;
+    if (request.winner === DEMO_PRO) {
+      const data = readDemo();
+      const review: Review = { id: `rv-${id}`, name: request.name, rating, tags, quote, createdAt: new Date().toISOString() };
+      writeDemo({ ...data, reviews: [review, ...data.reviews.filter((item) => item.id !== review.id)] });
+    }
+    request.reviewed = true;
+    writeMarket(market);
+    return true;
+  }
+  const { error } = await supabase!.rpc("submit_review", { p_id: id, p_token: token, p_rating: rating, p_tags: tags, p_quote: quote });
+  return !error;
+}
+
+// ---------- Página pública da diarista (reputação) ----------
+
+export async function getPublicProfile(slug: string): Promise<PublicProfile | null> {
+  if (isDemoMarket()) {
+    const data = readDemo();
+    if (data.profile && data.profile.slug === slug) {
+      return {
+        ...demoProCard(DEMO_PRO),
+        city: data.profile.city,
+        services: normalizeServices(data.profile.services, data.profile.dailyRate).filter((service) => service.enabled),
+        active: true,
+        reviews: data.reviews.filter((review) => review.quote).slice(0, 5),
+      };
+    }
+    const fake = Object.values(FAKE_PROS).find((pro) => pro.slug === slug);
+    if (!fake) return null;
+    return {
+      ...fake,
+      city: "São Paulo",
+      services: normalizeServices(null).filter((service) => service.enabled),
+      active: true,
+      reviews: fake.lastReview ? [{ id: "f1", name: "Cliente", rating: 5, quote: fake.lastReview, tags: [], createdAt: fake.since }] : [],
+    };
+  }
+  const { data, error } = await supabase!.rpc("public_profile", { p_slug: slug });
+  if (error || !data) return null;
+  const row = data as Row;
+  return {
+    ...proFromRow(row)!,
+    city: text(row.city),
+    services: normalizeServices(row.services).filter((service) => service.enabled),
+    active: Boolean(row.active),
+    reviews: Array.isArray(row.reviews) ? (row.reviews as Row[]).map(reviewFromRow) : [],
+  };
+}

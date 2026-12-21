@@ -14,7 +14,7 @@ function Clientes() {
   const { data } = useStore();
   const [query, setQuery] = useState("");
   const today = todayKey();
-  const message = `Oi! Agora você marca faxina comigo por este link: ${getPublicLink(data.profile!.slug)}`;
+  const message = `Oi! Estas são minhas avaliações no Lustrei: ${getPublicLink(data.profile!.slug)} . Para marcar faxina, faça o pedido por lá e eu mando meu preço.`;
   const clients = data.clients
     .filter((client) => client.name.toLowerCase().includes(query.trim().toLowerCase()))
     .map((client) => {
@@ -48,7 +48,7 @@ function Clientes() {
       {data.clients.length === 0 ? (
         <div className="card-lar flex flex-col gap-3 p-5 text-center">
           <h2 className="font-display text-[24px] font-bold">Nenhum cliente ainda</h2>
-          <p className="text-[17px] text-stone">Quem pedir faxina pelo seu link aparece aqui. Você também pode cadastrar os clientes que já tem.</p>
+          <p className="text-[17px] text-stone">Quem escolher você no Lustrei aparece aqui. Você também pode cadastrar os clientes que já tem.</p>
         </div>
       ) : null}
       <div className="flex flex-col gap-3">

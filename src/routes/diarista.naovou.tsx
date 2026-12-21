@@ -96,7 +96,7 @@ function NaoVou() {
       </div>
       {notified ? (
         <div className="screen-enter rounded-3xl bg-success-bg p-5 text-[18px] font-bold text-success-deep">
-          Falta registrada. O dia voltou a ficar livre no seu link.
+          Falta registrada. O dia voltou a ficar livre para novos pedidos.
         </div>
       ) : (
         <Button icon={<Check className="size-5" aria-hidden="true" />} onClick={() => void notify()}>

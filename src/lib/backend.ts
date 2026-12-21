@@ -1,6 +1,6 @@
 // Onde os dados da diarista ficam guardados: no navegador (demonstração) ou no Supabase (de verdade).
 import { readDemo, writeDemo } from "./demo";
-import { addDays, DEFAULT_SLOTS, DEFAULT_WORK_DAYS, todayKey, type BookingRequest, type Client, type Job, type PixKeyType, normalizeServices, type PlanStatus, type Profile, type Review, type Slot } from "./model";
+import { addDays, DEFAULT_SLOTS, DEFAULT_WORK_DAYS, todayKey, type BookingRequest, type Client, type Job, type PixKeyType, normalizeServices, type PlanStatus, type Profile, MAX_PER_CLIENT_WEEK, weekKey, type Review, type Slot } from "./model";
 import { supabase } from "./supabase";
 
 export interface AppData {
@@ -17,10 +17,26 @@ export const EMPTY_DATA: AppData = { profile: null, clients: [], jobs: [], reque
 export interface Backend {
   load(): Promise<AppData>;
   saveProfile(profile: Profile): Promise<string | null>;
-  saveJob(job: Job): Promise<boolean>;
-  saveRequest(request: BookingRequest): Promise<boolean>;
+  /** Devolve a mensagem de erro, ou null quando salvou. */
+  saveJob(job: Job): Promise<string | null>;
   saveClient(client: Client): Promise<boolean>;
   setBlocked(date: string, blocked: boolean): Promise<boolean>;
+}
+
+export const LIMIT_MESSAGE = `Essa cliente já tem ${MAX_PER_CLIENT_WEEK} faxinas com você nesta semana. O limite protege você e ela.`;
+
+/** Quantas faxinas a diarista já tem com a mesma cliente na semana da faxina (sem contar ela mesma). */
+export function clientWeekCount(jobs: Job[], job: Pick<Job, "id" | "date" | "clientPhone" | "clientId">): number {
+  const digits = job.clientPhone.replace(/\D/g, "").slice(-9);
+  const week = weekKey(job.date);
+  return jobs.filter(
+    (other) =>
+      other.id !== job.id &&
+      other.status !== "cancelada" &&
+      other.status !== "falta" &&
+      weekKey(other.date) === week &&
+      ((digits.length >= 9 && other.clientPhone.replace(/\D/g, "").slice(-9) === digits) || (job.clientId !== null && other.clientId === job.clientId)),
+  ).length;
 }
 
 // ---------- Demonstração ----------
@@ -37,8 +53,12 @@ function upsert<T extends { id: string }>(list: T[], item: T): T[] {
 export const demoBackend: Backend = {
   load: () => Promise.resolve(readDemo()),
   saveProfile: (profile) => patchDemo((data) => ({ ...data, profile })).then(() => null),
-  saveJob: (job) => patchDemo((data) => ({ ...data, jobs: upsert(data.jobs, job) })),
-  saveRequest: (request) => patchDemo((data) => ({ ...data, requests: upsert(data.requests, request) })),
+  saveJob: (job) => {
+    const data = readDemo();
+    if (job.status !== "cancelada" && job.status !== "falta" && clientWeekCount(data.jobs, job) >= MAX_PER_CLIENT_WEEK) return Promise.resolve(LIMIT_MESSAGE);
+    writeDemo({ ...data, jobs: upsert(data.jobs, job) });
+    return Promise.resolve(null);
+  },
   saveClient: (client) => patchDemo((data) => ({ ...data, clients: upsert(data.clients, client) })),
   setBlocked: (date, blocked) =>
     patchDemo((data) => ({
@@ -70,6 +90,7 @@ export function profileFromRow(row: Row): Profile {
     maxPerDay: num(row.max_per_day, 1),
     colleagues: Array.isArray(row.colleagues) ? (row.colleagues as Profile["colleagues"]) : [],
     services: normalizeServices(row.services, num(row.daily_rate, 180)),
+    city: str(row.city),
     planStatus: str(row.plan_status, "trial") as PlanStatus,
     trialEndsAt: (row.trial_ends_at as string | null) ?? null,
     paidUntil: (row.paid_until as string | null) ?? null,
@@ -118,7 +139,7 @@ export function requestFromRow(row: Row): BookingRequest {
     value: num(row.value),
     notes: str(row.notes),
     service: (row.service as string | null) ?? null,
-    status: str(row.status, "novo") as BookingRequest["status"],
+    status: str(row.status, "aberto") as BookingRequest["status"],
     createdAt: str(row.created_at),
   };
 }
@@ -166,7 +187,7 @@ export const liveBackend: Backend = {
       db.from("profiles").select("*").eq("id", uid).maybeSingle(),
       db.from("clients").select("*").order("name"),
       db.from("jobs").select("*").gte("date", since).order("date").order("start_time"),
-      db.from("booking_requests").select("id,name,phone,date,start_time,end_time,address,neighborhood,size,rooms,frequency,value,notes,service,status,created_at").gte("created_at", addDays(todayKey(), -90)).order("created_at", { ascending: false }),
+      db.from("booking_requests").select("id,name,phone,date,start_time,end_time,address,neighborhood,size,rooms,frequency,value,notes,service,status,created_at").eq("status", "aceito").gte("created_at", addDays(todayKey(), -90)).order("created_at", { ascending: false }),
       db.from("reviews").select("*").order("created_at", { ascending: false }).limit(50),
       db.from("blocked_days").select("date").gte("date", todayKey()),
     ]);
@@ -198,6 +219,7 @@ export const liveBackend: Backend = {
       max_per_day: profile.maxPerDay,
       colleagues: profile.colleagues,
       services: profile.services,
+      city: profile.city.trim(),
     });
     if (!error) return null;
     console.error("[lustrei]", error.message);
@@ -230,12 +252,9 @@ export const liveBackend: Backend = {
       service: job.service,
       notes: job.notes,
     });
-    return report(error);
-  },
-
-  async saveRequest(request) {
-    const { error } = await supabase!.from("booking_requests").update({ status: request.status }).eq("id", request.id);
-    return report(error);
+    if (!error) return null;
+    console.error("[lustrei]", error.message);
+    return error.message.includes("limite_semana") ? LIMIT_MESSAGE : "Não conseguimos salvar. Confira a internet e tente de novo.";
   },
 
   async saveClient(client) {

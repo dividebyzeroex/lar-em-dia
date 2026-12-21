@@ -1,10 +1,10 @@
 import { createFileRoute, Link, Navigate, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
-import { CalendarDays, Home, Loader2, UserRound, Users } from "lucide-react";
+import { CalendarDays, Gavel, Home, Loader2, UserRound, Users } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { BrandMark } from "@/components/lar/illustrations";
 import { Button, SampleBadge, SpeechButton } from "@/components/lar/ui";
-import { hour, relativeDay } from "@/lib/model";
+import { formatBRLShort, hour, relativeDay } from "@/lib/model";
 import { useStore } from "@/lib/store";
 import { useTitle } from "@/lib/useTitle";
 import { cn } from "@/lib/utils";
@@ -13,6 +13,7 @@ export const Route = createFileRoute("/diarista")({ component: DiaristaLayout })
 
 const tabs = [
   { to: "/diarista", label: "Hoje", icon: Home },
+  { to: "/diarista/pedidos", label: "Pedidos", icon: Gavel },
   { to: "/diarista/agenda", label: "Agenda", icon: CalendarDays },
   { to: "/diarista/clientes", label: "Clientes", icon: Users },
   { to: "/diarista/eu", label: "Eu", icon: UserRound },
@@ -30,27 +31,40 @@ function DiaristaLayout() {
   useTitle("Lustrei · app da diarista");
   const location = useLocation();
   const navigate = useNavigate();
-  const { status, mode, data, plan, refresh } = useStore();
-  const knownRequests = useRef<Set<string> | null>(null);
+  const { status, mode, data, feed, plan, refresh } = useStore();
+  const known = useRef<Map<string, string> | null>(null);
 
-  // Pedido novo pelo link com o app aberto: avisa na hora, em qualquer tela.
+  // Pedido novo no leilão ou resposta da cliente com o app aberto: avisa na hora, em qualquer tela.
   useEffect(() => {
     if (status !== "ready") return;
-    if (knownRequests.current === null) {
-      knownRequests.current = new Set(data.requests.map((request) => request.id));
+    const stateOf = (item: (typeof feed)[number]) => `${item.status}:${item.mine?.status ?? ""}`;
+    if (known.current === null) {
+      known.current = new Map(feed.map((item) => [item.id, stateOf(item)]));
       return;
     }
-    for (const request of data.requests) {
-      if (knownRequests.current.has(request.id)) continue;
-      knownRequests.current.add(request.id);
-      if (request.status !== "novo") continue;
-      toast(`Pedido novo de ${request.name}`, {
-        description: `${relativeDay(request.date)}, ${hour(request.start)}${request.neighborhood ? ` · ${request.neighborhood}` : ""}`,
-        action: { label: "Ver", onClick: () => navigate({ to: "/diarista/pedido/$id", params: { id: request.id } }) },
-        duration: 10000,
-      });
+    for (const item of feed) {
+      const before = known.current.get(item.id);
+      const now = stateOf(item);
+      known.current.set(item.id, now);
+      if (before === now) continue;
+      const open = () => navigate({ to: "/diarista/pedido/$id", params: { id: item.id } });
+      if (before === undefined && item.status === "aberto" && !item.mine) {
+        toast(`Pedido novo: ${item.service}`, {
+          description: `${relativeDay(item.date)}, ${hour(item.start)}${item.neighborhood ? ` · ${item.neighborhood}` : ""}`,
+          action: { label: "Ver", onClick: open },
+          duration: 10000,
+        });
+      } else if (item.mine?.status === "aceito") {
+        toast.success(`${item.clientName} escolheu você!`, {
+          description: `${relativeDay(item.date)}, ${hour(item.start)} por ${formatBRLShort(item.mine.price)}. Já está na sua agenda.`,
+          action: { label: "Ver", onClick: open },
+          duration: 12000,
+        });
+      } else if (item.mine?.status === "perdeu") {
+        toast(`${item.clientName} escolheu outra diarista desta vez.`, { duration: 6000 });
+      }
     }
-  }, [status, data.requests, navigate]);
+  }, [status, feed, navigate]);
 
   const isCadastro = location.pathname.startsWith("/diarista/cadastro");
 
@@ -102,7 +116,7 @@ function DiaristaLayout() {
         </div>
       ) : registered && !plan.active && !isCadastro ? (
         <Link to="/diarista/eu" hash="plano" className="vt-badge absolute inset-x-4 top-[76px] z-20 rounded-2xl bg-error px-4 py-2 text-[15px] font-extrabold text-primary-foreground shadow-float">
-          Seu link está pausado. Toque para pagar o plano.
+          Seus lances estão pausados. Toque para pagar o plano.
         </Link>
       ) : registered && plan.status === "trial" && plan.daysLeft <= 3 && !isCadastro ? (
         <Link to="/diarista/eu" hash="plano" className="vt-badge absolute left-4 top-[76px] z-20 rounded-full bg-sol-tint px-3 py-1 text-[14px] font-extrabold text-warning">
@@ -114,21 +128,21 @@ function DiaristaLayout() {
           {tabs.map((tab) => {
             const active = tab.to === "/diarista" ? location.pathname === "/diarista" || location.pathname === "/diarista/" : location.pathname.startsWith(tab.to);
             const Icon = tab.icon;
-            const pending = tab.to === "/diarista" ? data.requests.filter((request) => request.status === "novo").length : 0;
+            const pending = tab.to === "/diarista/pedidos" ? feed.filter((item) => item.status === "aberto" && !item.mine).length : 0;
             return (
               <Link
                 key={tab.to}
                 to={tab.to}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "relative flex min-h-[68px] flex-1 flex-col items-center justify-center gap-1 rounded-2xl text-[17px] font-extrabold transition active:scale-[0.97]",
+                  "relative flex min-h-[68px] min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-2xl text-[15px] font-extrabold transition active:scale-[0.97]",
                   active ? "text-primary" : "text-stone",
                 )}
               >
                 <span className={cn("relative flex h-8 w-12 items-center justify-center rounded-full transition duration-200", active && "bg-brand-pale")}>
                   <Icon className="size-6" strokeWidth={2} aria-hidden="true" />
                   {pending > 0 ? (
-                    <span className="absolute -right-1 -top-1 flex size-5 items-center justify-center rounded-full bg-manga text-[12px] font-extrabold text-night" aria-label={`${pending} pedidos novos`}>
+                    <span className="absolute -right-1 -top-1 flex size-5 items-center justify-center rounded-full bg-manga text-[12px] font-extrabold text-night" aria-label={`${pending} pedidos esperando lance`}>
                       {pending}
                     </span>
                   ) : null}

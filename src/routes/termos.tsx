@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { LegalPage } from "@/components/lar/LegalPage";
 import { COMPANY_DOC, COMPANY_NAME, SUPPORT_EMAIL } from "@/lib/config";
-import { PLAN_PRICE, TRIAL_DAYS, formatBRL } from "@/lib/model";
+import { MAX_PER_CLIENT_WEEK, PLAN_PRICE, TRIAL_DAYS, formatBRL } from "@/lib/model";
 import { useTitle } from "@/lib/useTitle";
 
 export const Route = createFileRoute("/termos")({ component: Termos });
@@ -12,40 +12,47 @@ function Termos() {
     <LegalPage title="Termos de uso">
       <h2>1. Quem somos</h2>
       <p>
-        O Lustrei é um aplicativo de agenda, cadastro de clientes e cobrança por Pix para diaristas que trabalham por conta própria, oferecido por{" "}
+        O Lustrei é uma plataforma que aproxima clientes que precisam de faxina e diaristas que trabalham por conta própria, com agenda, cadastro de clientes e cobrança por Pix para as diaristas. É oferecido por{" "}
         {COMPANY_NAME}
         {COMPANY_DOC ? `, CNPJ ${COMPANY_DOC}` : ""}. Contato: {SUPPORT_EMAIL}.
       </p>
-      <h2>2. O que o Lustrei faz e o que não faz</h2>
+      <h2>2. Como funcionam os pedidos</h2>
+      <ul>
+        <li>A cliente publica um pedido com o tipo de faxina, o dia, o horário, a cidade e o bairro. O pedido fica aberto por até 24 horas ou até o dia da faxina.</li>
+        <li>As diaristas com plano ativo, da mesma cidade, que fazem aquele tipo de faxina e estão livres naquele dia podem mandar um preço (lance). Cada diarista vê só o próprio lance; a cliente vê todos, com as avaliações de cada diarista.</li>
+        <li>Cada tipo de faxina tem um preço mínimo definido pelo Lustrei e publicado no app. Não é possível dar lance abaixo dele.</li>
+        <li>Telefone e endereço da cliente só aparecem para a diarista escolhida. A cliente pode cancelar o pedido enquanto ele estiver aberto.</li>
+        <li>
+          A mesma diarista pode fazer no máximo {MAX_PER_CLIENT_WEEK} faxinas por semana (de segunda a domingo) para a mesma cliente. Para clientes diferentes não há limite. A regra existe
+          porque o trabalho doméstico por mais de dois dias por semana para o mesmo contratante pode caracterizar vínculo de emprego (Lei Complementar 150/2015).
+        </li>
+      </ul>
+      <h2>3. O que o Lustrei faz e o que não faz</h2>
       <p>
-        O Lustrei é uma ferramenta. A diarista é quem combina, presta e cobra o serviço; o cliente contrata diretamente a diarista. O Lustrei não é empregador,
-        agência, intermediador de pagamento nem parte do acordo entre diarista e cliente, e não garante a realização, a qualidade ou o pagamento de nenhuma faxina.
+        O Lustrei só aproxima as partes. A diarista é quem presta e cobra o serviço; a cliente contrata diretamente a diarista que escolheu. O Lustrei não é empregador,
+        agência, intermediador de pagamento nem parte do acordo entre diarista e cliente, não cobra comissão sobre as faxinas e não garante a realização, a qualidade ou o pagamento de nenhuma faxina.
       </p>
       <p>
         Os pagamentos das faxinas são feitos por Pix diretamente da conta do cliente para a chave informada pela diarista. O Lustrei não recebe, não guarda e não repassa esse dinheiro.
       </p>
-      <h2>3. Conta da diarista</h2>
+      <h2>4. Conta da diarista</h2>
       <p>
-        Para usar o app é preciso ter 18 anos ou mais, informar dados verdadeiros e manter o acesso ao e-mail cadastrado. Você é responsável pelo que publica no seu link
-        (nome, bairros, preços) e pelos dados dos seus clientes que guardar no app, que devem ser usados só para organizar o seu trabalho.
+        Para usar o app é preciso ter 18 anos ou mais, informar dados verdadeiros e manter o acesso ao e-mail cadastrado. Você é responsável pelo que publica na sua página e nos seus lances
+        (nome, cidade, bairros, preços) e pelos dados dos seus clientes que guardar no app, que devem ser usados só para organizar o seu trabalho.
       </p>
-      <h2>4. Plano, teste grátis e cancelamento</h2>
+      <h2>5. Plano, teste grátis e cancelamento</h2>
       <ul>
         <li>Os primeiros {TRIAL_DAYS} dias são grátis e não exigem cartão.</li>
         <li>Depois, o plano custa {formatBRL(PLAN_PRICE)} por mês, cobrado de forma recorrente por Pix, boleto ou cartão, através do nosso parceiro de pagamentos (Asaas).</li>
-        <li>Se a mensalidade atrasar, o link para clientes fica pausado até o pagamento. Seus dados continuam guardados.</li>
+        <li>O plano mensal é a única cobrança do Lustrei para a diarista. A cliente não paga nada ao Lustrei.</li>
+        <li>Se a mensalidade atrasar, a diarista não consegue dar lances e não aparece para as clientes até o pagamento. Seus dados continuam guardados.</li>
         <li>Você pode cancelar a qualquer momento pelo app, sem multa. O acesso continua até o fim do período já pago. Não há reembolso proporcional de mês iniciado, exceto quando a lei exigir.</li>
         <li>Mudanças de preço serão avisadas com pelo menos 30 dias de antecedência.</li>
       </ul>
-      <h2>5. Uso proibido</h2>
+      <h2>6. Uso proibido</h2>
       <p>
-        Não é permitido usar o Lustrei para enganar clientes, anunciar serviços que você não presta, enviar mensagens em massa não solicitadas, tentar acessar dados
+        Não é permitido usar o Lustrei para enganar clientes ou diaristas, publicar pedidos falsos, dar lances que não pretende cumprir, anunciar serviços que você não presta, combinar preços entre diaristas, enviar mensagens em massa não solicitadas, tentar acessar dados
         de outras pessoas ou prejudicar o funcionamento do serviço. Contas que fizerem isso podem ser suspensas.
-      </p>
-      <h2>6. Aviso sobre vínculo de emprego</h2>
-      <p>
-        O app avisa quando uma mesma casa passa a ter muitos dias por semana, porque o trabalho doméstico por mais de dois dias por semana para o mesmo contratante pode
-        caracterizar vínculo empregatício (Lei Complementar 150/2015). O aviso é informativo e não substitui orientação jurídica.
       </p>
       <h2>7. Disponibilidade e responsabilidade</h2>
       <p>

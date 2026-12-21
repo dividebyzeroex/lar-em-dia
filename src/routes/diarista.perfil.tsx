@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-r
 import { ArrowLeft, ChevronRight, Plus, Tags, Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { ChipToggle, cleanSlots, NeighborhoodPicker, PixFields, SlotsEditor, SlugField, WorkDaysPicker } from "@/components/lar/ProfileFields";
+import { ChipToggle, CityField, NeighborhoodPicker, PixFields, SlugField, WorkDaysPicker } from "@/components/lar/ProfileFields";
 import { Button, Field, inputClass } from "@/components/lar/ui";
 import { maskPhone, validPhone, validPixKey, type Colleague } from "@/lib/model";
 import { useStore } from "@/lib/store";
@@ -20,36 +20,35 @@ function Perfil() {
   const [phone, setPhone] = useState(profile.phone);
   const [slug, setSlug] = useState(profile.slug);
   const [slugOk, setSlugOk] = useState(true);
+  const [city, setCity] = useState(profile.city);
   const [neighborhoods, setNeighborhoods] = useState(profile.neighborhoods);
   const [pixType, setPixType] = useState(profile.pixKeyType);
   const [pixKey, setPixKey] = useState(profile.pixKey);
   const [pixCity, setPixCity] = useState(profile.pixCity);
   const [workDays, setWorkDays] = useState(profile.workDays);
-  const [slots, setSlots] = useState(profile.slots);
   const [maxPerDay, setMaxPerDay] = useState(profile.maxPerDay);
   const [colleagues, setColleagues] = useState<Colleague[]>(profile.colleagues);
   const [saving, setSaving] = useState(false);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    const cleaned = cleanSlots(slots);
     if (name.trim().length < 2) return toast.error("Escreva seu nome.");
     if (!validPhone(phone)) return toast.error("Confira seu celular com DDD.");
-    if (!slugOk) return toast.error("Escolha um endereço de link disponível.");
+    if (!slugOk) return toast.error("Escolha um endereço de página disponível.");
+    if (city.trim().length < 2) return toast.error("Escreva a cidade onde você trabalha.");
     if (!validPixKey(pixKey, pixType)) return toast.error("Confira a chave Pix.");
     if (workDays.length === 0) return toast.error("Escolha pelo menos um dia de trabalho.");
-    if (cleaned.length === 0) return toast.error("Confira os horários: a saída precisa ser depois da chegada.");
     setSaving(true);
     const error = await saveProfile({
       name: name.trim(),
       phone,
       slug,
+      city: city.trim(),
       neighborhoods,
       pixKey: pixKey.trim(),
       pixKeyType: pixType,
       pixCity: pixCity.trim() || "São Paulo",
       workDays,
-      slots: cleaned,
       maxPerDay,
       colleagues: colleagues.filter((item) => item.name.trim()).map((item) => ({ ...item, name: item.name.trim() })),
     });
@@ -67,7 +66,7 @@ function Perfil() {
       <h1 className="font-display text-[32px] font-extrabold">Meus dados</h1>
 
       <section className="card-lar flex flex-col gap-4 p-5">
-        <h2 className="font-display text-[22px] font-bold">O que o cliente vê</h2>
+        <h2 className="font-display text-[22px] font-bold">O que a cliente vê</h2>
         <Field label="Seu nome">
           <input className={inputClass} value={name} onChange={(event) => setName(event.target.value)} maxLength={80} />
         </Field>
@@ -75,7 +74,8 @@ function Perfil() {
           <input className={inputClass} value={phone} onChange={(event) => setPhone(maskPhone(event.target.value))} inputMode="tel" />
         </Field>
         <SlugField value={slug} onChange={setSlug} onValidity={setSlugOk} />
-        {slug !== profile.slug ? <p className="text-[15px] font-bold text-warning">Atenção: o link antigo para de funcionar. Mande o novo para seus clientes.</p> : null}
+        {slug !== profile.slug ? <p className="text-[15px] font-bold text-warning">Atenção: o endereço antigo da sua página para de funcionar.</p> : null}
+        <CityField value={city} onChange={setCity} />
         <NeighborhoodPicker value={neighborhoods} onChange={setNeighborhoods} />
         <Link to="/diarista/servicos" className="flex min-h-14 items-center gap-3 rounded-[18px] border-2 border-mist bg-card px-4 text-[17px] font-extrabold text-primary">
           <Tags className="size-5" aria-hidden="true" />
@@ -86,8 +86,8 @@ function Perfil() {
 
       <section className="card-lar flex flex-col gap-4 p-5">
         <h2 className="font-display text-[22px] font-bold">Quando você trabalha</h2>
+        <p className="text-[16px] text-stone">Você só vê pedidos nos dias em que trabalha e ainda tem vaga.</p>
         <WorkDaysPicker value={workDays} onChange={setWorkDays} />
-        <SlotsEditor value={slots} onChange={setSlots} />
         <fieldset>
           <legend className="mb-2 text-[17px] font-bold">Quantas faxinas por dia, no máximo?</legend>
           <div className="flex gap-2">

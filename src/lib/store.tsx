@@ -1,7 +1,9 @@
+import { toast } from "sonner";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { demoBackend, EMPTY_DATA, liveBackend, type AppData, type Backend } from "./backend";
-import { createSeed, DEMO_STORAGE_KEY, writeDemo } from "./demo";
-import { newId, planInfo, todayKey, type BookingRequest, type Client, type Job, type PlanInfo, type Profile } from "./model";
+import { createSeed, writeDemo } from "./demo";
+import { fetchFeed, placeBid as placeBidIn, resetDemoMarket, withdrawBid as withdrawBidIn } from "./market";
+import { newId, planInfo, todayKey, type Client, type FeedItem, type Job, type PlanInfo, type Profile } from "./model";
 import { isDemoMode, setDemoChosen, supabase } from "./supabase";
 
 export type StoreStatus = "loading" | "signed-out" | "ready" | "error";
@@ -32,8 +34,10 @@ interface StoreValue {
   plan: PlanInfo;
   refresh: () => Promise<void>;
   saveProfile: (patch: Partial<Profile>) => Promise<string | null>;
-  acceptRequest: (id: string) => Promise<Job | null>;
-  rejectRequest: (id: string) => Promise<void>;
+  /** Pedidos do leilão para dar lance e os lances que ela já deu. */
+  feed: FeedItem[];
+  placeBid: (requestId: string, price: number, message: string) => Promise<string | null>;
+  withdrawBid: (requestId: string) => Promise<void>;
   confirmJob: (id: string) => Promise<void>;
   markArrived: (id: string) => Promise<void>;
   markPaid: (id: string) => Promise<void>;
@@ -57,19 +61,27 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [data, setData] = useState<AppData>(EMPTY_DATA);
   const [email, setEmail] = useState<string | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
+  const [feed, setFeed] = useState<FeedItem[]>([]);
   const dataRef = useRef(data);
   dataRef.current = data;
 
   const refresh = useCallback(async () => {
     try {
-      const next = await backend.load();
+      const [next, nextFeed] = await Promise.all([
+        backend.load(),
+        fetchFeed(mode === "demo").catch((error: unknown) => {
+          console.error("[lustrei]", error);
+          return null;
+        }),
+      ]);
       setData(next);
+      if (nextFeed) setFeed(nextFeed);
       setStatus("ready");
     } catch (error) {
       console.error("[lustrei]", error);
       setStatus((current) => (current === "ready" ? current : "error"));
     }
-  }, [backend]);
+  }, [backend, mode]);
 
   // Troca de modo quando a pessoa entra ou sai da demonstração em outra tela.
   useEffect(() => {
@@ -88,7 +100,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setUserId("demo");
       void refresh();
       const onStorage = (event: StorageEvent) => {
-        if (event.key === DEMO_STORAGE_KEY) void refresh();
+        if (event.key?.startsWith("lustrei-demo")) void refresh();
       };
       window.addEventListener("storage", onStorage);
       return () => window.removeEventListener("storage", onStorage);
@@ -102,6 +114,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         setEmail(null);
         setUserId(null);
         setData(EMPTY_DATA);
+        setFeed([]);
         setStatus("signed-out");
         return;
       }
@@ -119,10 +132,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     };
   }, [mode, refresh]);
 
-  // Pedidos novos chegam pelo link: confere de tempos em tempos e quando o app volta à tela.
+  // Pedidos novos chegam pelo leilão: confere de tempos em tempos e quando o app volta à tela.
   useEffect(() => {
-    if (status !== "ready" || mode !== "live") return;
-    const timer = window.setInterval(() => void refresh(), 20_000);
+    if (status !== "ready") return;
+    // Na demonstração as clientes de exemplo respondem em segundos.
+    const timer = window.setInterval(() => void refresh(), mode === "demo" ? 5_000 : 20_000);
     const onVisible = () => document.visibilityState === "visible" && void refresh();
     document.addEventListener("visibilitychange", onVisible);
     return () => {
@@ -137,8 +151,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (!job) return;
       const next = { ...job, ...patch };
       setData((previous) => ({ ...previous, jobs: previous.jobs.map((item) => (item.id === id ? next : item)) }));
-      const ok = await backend.saveJob(next);
-      if (!ok) void refresh();
+      const error = await backend.saveJob(next);
+      if (error) {
+        toast.error(error);
+        void refresh();
+      }
     },
     [backend, refresh],
   );
@@ -174,8 +191,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       // Faxina futura espera a diarista confirmar na véspera.
       const job: Job = { ...input, service: input.service ?? null, id: newId(), requestId, status: input.date > todayKey() ? "esperando" : "confirmada", arrivedAt: null, paidAt: null, colleague: null };
       setData((previous) => ({ ...previous, jobs: [...previous.jobs, job] }));
-      const ok = await backend.saveJob(job);
-      if (!ok) {
+      const error = await backend.saveJob(job);
+      if (error) {
+        toast.error(error);
         void refresh();
         return null;
       }
@@ -184,62 +202,22 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [backend, refresh],
   );
 
-  const setRequestStatus = useCallback(
-    async (request: BookingRequest, status: BookingRequest["status"]) => {
-      const next = { ...request, status };
-      setData((previous) => ({ ...previous, requests: previous.requests.map((item) => (item.id === request.id ? next : item)) }));
-      await backend.saveRequest(next);
+  const placeBid = useCallback(
+    async (requestId: string, price: number, message: string) => {
+      const result = await placeBidIn(mode === "demo", requestId, price, message);
+      void refresh();
+      return result.ok ? null : result.error;
     },
-    [backend],
+    [mode, refresh],
   );
 
-  const acceptRequest = useCallback(
-    async (id: string) => {
-      const request = dataRef.current.requests.find((item) => item.id === id);
-      if (!request) return null;
-      const already = dataRef.current.jobs.find((job) => job.requestId === id);
-      if (already) return already;
-      const known = dataRef.current.clients.find((client) => (request.phone && samePhone(client.phone, request.phone)) || client.name.toLowerCase() === request.name.toLowerCase());
-      const client =
-        known ??
-        (await saveClient({
-          name: request.name,
-          phone: request.phone,
-          address: request.address,
-          neighborhood: request.neighborhood,
-          notes: request.notes,
-        }));
-      const job = await createJob(
-        {
-          clientId: client?.id ?? null,
-          clientName: request.name,
-          clientPhone: request.phone,
-          date: request.date,
-          start: request.start,
-          end: request.end,
-          address: request.address || client?.address || "",
-          neighborhood: request.neighborhood,
-          value: request.value,
-          size: request.size,
-          rooms: request.rooms,
-          frequency: request.frequency,
-          notes: request.notes,
-          service: request.service,
-        },
-        id,
-      );
-      if (job) await setRequestStatus(request, "aceito");
-      return job;
+  const withdrawBid = useCallback(
+    async (requestId: string) => {
+      const result = await withdrawBidIn(mode === "demo", requestId);
+      if (!result.ok) toast.error(result.error);
+      void refresh();
     },
-    [createJob, saveClient, setRequestStatus],
-  );
-
-  const rejectRequest = useCallback(
-    async (id: string) => {
-      const request = dataRef.current.requests.find((item) => item.id === id);
-      if (request) await setRequestStatus(request, "recusado");
-    },
-    [setRequestStatus],
+    [mode, refresh],
   );
 
   const saveProfile = useCallback(
@@ -301,8 +279,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const resetDemo = useCallback(() => {
     const seed = createSeed();
     writeDemo(seed);
+    resetDemoMarket();
     setData(seed);
-  }, []);
+    void refresh();
+  }, [refresh]);
 
   const value = useMemo<StoreValue>(
     () => ({
@@ -314,8 +294,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       plan: planInfo(data.profile),
       refresh,
       saveProfile,
-      acceptRequest,
-      rejectRequest,
+      feed,
+      placeBid,
+      withdrawBid,
       confirmJob: (id) => updateJob(id, { status: "confirmada" }),
       markArrived: (id) => updateJob(id, { arrivedAt: new Date().toISOString() }),
       markPaid: (id) => updateJob(id, { status: "paga", paidAt: new Date().toISOString() }),
@@ -327,7 +308,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       signOut,
       resetDemo,
     }),
-    [mode, status, email, userId, data, refresh, saveProfile, acceptRequest, rejectRequest, updateJob, createJob, saveClient, toggleBlockedDay, signOut, resetDemo],
+    [mode, status, email, userId, data, feed, refresh, saveProfile, placeBid, withdrawBid, updateJob, createJob, saveClient, toggleBlockedDay, signOut, resetDemo],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

@@ -1,0 +1,111 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { ChevronRight, Gavel, MapPin, Users } from "lucide-react";
+import { ServiceIcon } from "@/components/lar/ServiceIcon";
+import { Badge } from "@/components/lar/ui";
+import { bidLabel, closesIn } from "@/lib/feedLabels";
+import { MAX_PER_CLIENT_WEEK, formatBRLShort, hour, relativeDay, serviceType, type FeedItem } from "@/lib/model";
+import { useStore } from "@/lib/store";
+import { useTitle } from "@/lib/useTitle";
+import { cn } from "@/lib/utils";
+
+export const Route = createFileRoute("/diarista/pedidos")({ component: Pedidos });
+
+function FeedCard({ item }: { item: FeedItem }) {
+  const label = bidLabel(item);
+  const open = item.status === "aberto";
+  return (
+    <Link
+      to="/diarista/pedido/$id"
+      params={{ id: item.id }}
+      className={cn("card-lar flex items-center gap-3 p-4 transition active:scale-[0.98]", open && !item.mine && "border-2 border-manga")}
+    >
+      <ServiceIcon icon={serviceType(item.serviceId)?.icon ?? "sparkles"} muted={!open && item.mine?.status !== "aceito"} />
+      <span className="min-w-0 flex-1">
+        <span className="block text-[19px] font-extrabold leading-tight">
+          {relativeDay(item.date)}, {hour(item.start)}
+        </span>
+        <span className="block text-[16px] font-bold text-stone">
+          {item.service} · {item.clientName}
+        </span>
+        <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px] font-bold text-stone">
+          <span className={cn("flex items-center gap-1", item.inMyArea && "text-success")}>
+            <MapPin className="size-4" aria-hidden="true" /> {item.neighborhood || item.city}
+          </span>
+          {open ? (
+            <span className="flex items-center gap-1">
+              <Users className="size-4" aria-hidden="true" /> {item.bidCount} {item.bidCount === 1 ? "lance" : "lances"} · {closesIn(item.expiresAt)}
+            </span>
+          ) : null}
+        </span>
+        <span className="mt-2 flex flex-wrap gap-2">
+          <Badge tone={label.tone}>{label.text}</Badge>
+          {open && !item.mine ? <span className="self-center text-[15px] font-bold text-stone">a partir de {formatBRLShort(item.minPrice)}</span> : null}
+        </span>
+      </span>
+      <ChevronRight className="size-6 shrink-0 text-stone" aria-hidden="true" />
+    </Link>
+  );
+}
+
+function Pedidos() {
+  useTitle("Pedidos · Lustrei");
+  const { data, feed, plan } = useStore();
+  const profile = data.profile!;
+  const waiting = feed.filter((item) => item.status === "aberto" && !item.mine).sort((a, b) => Number(b.inMyArea) - Number(a.inMyArea) || a.date.localeCompare(b.date));
+  const mine = feed.filter((item) => item.mine);
+
+  return (
+    <div className="flex flex-col gap-5 px-5 pb-8 pt-28">
+      <div>
+        <h1 className="font-display text-[34px] font-extrabold leading-tight">Pedidos</h1>
+        <p className="mt-1 text-[18px] text-stone">
+          Faxinas pedidas em {profile.city || "sua cidade"} nos dias em que você está livre. Dê seu preço; a cliente escolhe.
+        </p>
+      </div>
+
+      {!profile.city ? (
+        <Link to="/diarista/perfil" className="rounded-3xl bg-warning-bg p-5 text-[17px] font-bold text-warning">
+          Diga em que cidade você trabalha para ver os pedidos. Toque aqui.
+        </Link>
+      ) : null}
+      {!plan.active ? (
+        <Link to="/diarista/eu" hash="plano" className="rounded-3xl bg-error-bg p-5 text-[17px] font-bold text-error-deep">
+          Seu plano está pausado: você vê os pedidos, mas só dá lance com o plano ativo. Toque aqui.
+        </Link>
+      ) : null}
+
+      <section className="flex flex-col gap-3" aria-labelledby="abertos">
+        <h2 id="abertos" className="px-1 text-[18px] font-extrabold text-stone">
+          Esperando seu lance
+        </h2>
+        {waiting.length === 0 ? (
+          <div className="card-lar flex flex-col items-center gap-2 p-6 text-center">
+            <Gavel className="size-10 text-primary" aria-hidden="true" />
+            <p className="text-[18px] font-bold">Nenhum pedido novo agora.</p>
+            <p className="text-[16px] text-stone">Avisamos aqui quando aparecer. Deixe seus dias livres e seus serviços em dia.</p>
+            <Link to="/diarista/servicos" className="mt-1 font-extrabold text-primary underline">
+              Ver meus serviços
+            </Link>
+          </div>
+        ) : (
+          waiting.map((item) => <FeedCard key={item.id} item={item} />)
+        )}
+      </section>
+
+      {mine.length > 0 ? (
+        <section className="flex flex-col gap-3" aria-labelledby="meus-lances">
+          <h2 id="meus-lances" className="px-1 text-[18px] font-extrabold text-stone">
+            Meus lances
+          </h2>
+          {mine.map((item) => (
+            <FeedCard key={item.id} item={item} />
+          ))}
+        </section>
+      ) : null}
+
+      <p className="rounded-2xl bg-foam px-1 text-[15px] text-stone">
+        Regra do Lustrei: no máximo {MAX_PER_CLIENT_WEEK} faxinas por semana na casa da mesma cliente. Para clientes diferentes, quantas você conseguir.
+      </p>
+    </div>
+  );
+}

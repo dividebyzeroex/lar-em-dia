@@ -31,7 +31,7 @@ function Eu() {
   const [cpf, setCpf] = useState("");
   const [busy, setBusy] = useState(false);
   const publicLink = getPublicLink(profile.slug);
-  const shareMessage = `Oi! Agora você marca faxina comigo por aqui, sem baixar nada: ${publicLink}`;
+  const shareMessage = `Oi! Estas são minhas avaliações no Lustrei: ${publicLink} . Para marcar faxina, faça o pedido por lá e eu mando meu preço.`;
   const rating = ratingSummary(data.reviews);
   const demo = mode === "demo";
 
@@ -64,7 +64,7 @@ function Eu() {
   };
 
   const cancel = async () => {
-    if (!window.confirm("Cancelar a assinatura? Seu link funciona até o fim do período pago.")) return;
+    if (!window.confirm("Cancelar a assinatura? Você continua dando lances até o fim do período pago.")) return;
     setBusy(true);
     const result = await callApi<{ ok: boolean }>("/api/assinatura", { method: "DELETE" });
     setBusy(false);
@@ -74,7 +74,7 @@ function Eu() {
   };
 
   const deleteAccount = async () => {
-    const answer = window.prompt('Isso apaga para sempre seu link, clientes, agenda e avaliações. Para confirmar, escreva EXCLUIR.');
+    const answer = window.prompt('Isso apaga para sempre sua página, clientes, agenda e avaliações. Para confirmar, escreva EXCLUIR.');
     if (answer?.trim().toUpperCase() !== "EXCLUIR") return;
     const result = await callApi<{ ok: boolean }>("/api/conta", { method: "DELETE" });
     if (!result.ok) return toast.error(result.error);
@@ -105,16 +105,16 @@ function Eu() {
         <section className="card-lar flex flex-col gap-3 p-5">
           <div className="flex items-center gap-2 text-[17px] font-bold text-stone">
             <Send className="size-5 text-primary" aria-hidden="true" />
-            Seu link para clientes
+            Sua página de avaliações
           </div>
           <p className="break-all font-display text-[24px] font-extrabold text-primary">{publicLink.replace(/^https?:\/\//, "")}</p>
-          <p className="text-[17px]">Clientes marcam faxina por aqui. Eles são seus, mesmo se você sair.</p>
+          <p className="text-[17px]">Mostra suas estrelas e o que as clientes disseram. Quem abrir pode pedir faxina por ali.</p>
           <Button icon={<MessageCircle className="size-5" aria-hidden="true" />} onClick={() => openExternal(whatsappLink(null, shareMessage))}>
-            Mandar meu link no WhatsApp
+            Mandar no WhatsApp
           </Button>
-          <CopyButton value={publicLink} label="Copiar meu link" client={false} />
+          <CopyButton value={publicLink} label="Copiar endereço" client={false} />
           <Link to="/$slug" params={{ slug: profile.slug }} className="flex min-h-12 items-center justify-center gap-2 text-[17px] font-extrabold text-primary">
-            Ver como o cliente vê <ExternalLink className="size-5" aria-hidden="true" />
+            Ver como a cliente vê <ExternalLink className="size-5" aria-hidden="true" />
           </Link>
         </section>
 
@@ -153,7 +153,7 @@ function Eu() {
             <>
               <p className="text-[16px] font-semibold text-stone">Pix, boleto ou cartão. Sem comissão sobre suas faxinas. Cancele quando quiser.</p>
               <Button variant="success" sending={busy} icon={<CreditCard className="size-5" aria-hidden="true" />} onClick={startSubscribe}>
-                {plan.status === "trial" ? "Assinar agora" : "Pagar e reativar meu link"}
+                {plan.status === "trial" ? "Assinar agora" : "Pagar e voltar a dar lances"}
               </Button>
             </>
           ) : (

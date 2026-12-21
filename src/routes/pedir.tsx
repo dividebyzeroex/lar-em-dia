@@ -1,0 +1,240 @@
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { Check, ChevronRight, Clock3, Gavel, ShieldCheck, Sparkles } from "lucide-react";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
+import { ChoiceRow, Section, Shell, StepTop } from "@/components/lar/ClientShell";
+import { ServiceIcon } from "@/components/lar/ServiceIcon";
+import { Button, Field, inputClass } from "@/components/lar/ui";
+import { createOpenRequest, getClientMemory, getServiceTypes, isDemoMarket } from "@/lib/market";
+import { addDays, dayInfo, FREQUENCIES, formatBRLShort, hour, HOUSE_SIZES, MAX_PER_CLIENT_WEEK, SERVICE_TYPES, START_TIMES, todayKey, validPhone, maskPhone, type ServiceType } from "@/lib/model";
+import { runTransition } from "@/lib/transitions";
+import { useTitle } from "@/lib/useTitle";
+import { cn } from "@/lib/utils";
+
+export const Route = createFileRoute("/pedir")({
+  validateSearch: (search: Record<string, unknown>): { tipo?: string } => (typeof search.tipo === "string" ? { tipo: search.tipo } : {}),
+  component: Pedir,
+});
+
+type Step = "tipo" | "quando" | "dados";
+const DAYS_AHEAD = 21;
+
+function Pedir() {
+  useTitle("Pedir faxina · Lustrei");
+  const { tipo } = Route.useSearch();
+  const navigate = useNavigate();
+  const memory = getClientMemory();
+  const [types, setTypes] = useState<ServiceType[]>(SERVICE_TYPES);
+  const [step, setStep] = useState<Step>(tipo ? "quando" : "tipo");
+  const [serviceId, setServiceId] = useState(tipo ?? "padrao");
+  const [date, setDate] = useState("");
+  const [start, setStart] = useState("");
+  const [size, setSize] = useState("Média");
+  const [frequency, setFrequency] = useState(FREQUENCIES[0]!);
+  const [city, setCity] = useState(memory?.city ?? "");
+  const [neighborhood, setNeighborhood] = useState(memory?.neighborhood ?? "");
+  const [address, setAddress] = useState(memory?.address ?? "");
+  const [name, setName] = useState(memory?.name ?? "");
+  const [phone, setPhone] = useState(memory?.phone ?? "");
+  const [notes, setNotes] = useState("");
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [sending, setSending] = useState(false);
+  const demo = isDemoMarket();
+
+  useEffect(() => {
+    void getServiceTypes().then(setTypes);
+  }, []);
+
+  const type = types.find((item) => item.id === serviceId) ?? types[0]!;
+  const days = Array.from({ length: DAYS_AHEAD }, (_, index) => addDays(todayKey(), index + 1));
+
+  const moveTo = (next: Step, back = false) => {
+    runTransition(() => setStep(next), back ? "back" : "forward");
+    window.scrollTo({ top: 0 });
+  };
+
+  const submit = async () => {
+    const next: Record<string, string> = {};
+    if (city.trim().length < 2) next.city = "Escreva sua cidade.";
+    if (neighborhood.trim().length < 2) next.neighborhood = "Escreva seu bairro.";
+    if (name.trim().length < 2) next.name = "Escreva seu nome.";
+    if (!validPhone(phone)) next.phone = "Confira o celular com DDD.";
+    setErrors(next);
+    if (Object.keys(next).length > 0) return;
+    setSending(true);
+    const sizeInfo = HOUSE_SIZES.find((item) => item.label === size) ?? HOUSE_SIZES[1]!;
+    const result = await createOpenRequest({
+      name: name.trim(),
+      phone,
+      city: city.trim(),
+      neighborhood: neighborhood.trim(),
+      address: address.trim(),
+      date,
+      start,
+      serviceId: type.id,
+      size: sizeInfo.label,
+      rooms: sizeInfo.rooms,
+      frequency,
+      notes: notes.trim(),
+    });
+    setSending(false);
+    if (!result.ok) {
+      toast.error(result.error);
+      return;
+    }
+    void navigate({ to: "/pedido/$id", params: { id: result.id } });
+  };
+
+  return (
+    <Shell demo={demo}>
+      <div key={step} className="vt-screen route-enter flex flex-1 flex-col bg-foam" data-speech>
+        {step === "tipo" ? (
+          <>
+            <div className="bg-linear-to-br from-primary to-brand-bright px-5 pb-6 pt-6 text-primary-foreground">
+              <p className="flex items-center gap-2 text-[15px] font-extrabold text-sol">
+                <Gavel className="size-4" aria-hidden="true" /> Diaristas disputam seu pedido
+              </p>
+              <h1 className="mt-2 font-display text-[32px] font-extrabold leading-tight">Peça sua faxina. Escolha quem vai.</h1>
+              <p className="mt-2 text-[17px] font-semibold text-brand-soft">As diaristas da sua cidade mandam o preço delas. Você vê a nota de cada uma e escolhe.</p>
+              {memory && memory.requests.length > 0 ? (
+                <Link to="/pedido/$id" params={{ id: memory.requests[0]!.id }} className="mt-4 flex min-h-12 items-center gap-2 rounded-2xl bg-card/15 px-4 text-[16px] font-extrabold">
+                  Ver meu último pedido <ChevronRight className="ml-auto size-5" aria-hidden="true" />
+                </Link>
+              ) : null}
+            </div>
+            <Section title="Qual faxina?">
+              <div className="flex flex-col gap-2">
+                {types.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      setServiceId(item.id);
+                      moveTo("quando");
+                    }}
+                    className="flex min-h-[76px] items-center gap-3 rounded-[22px] border-2 border-mist bg-card px-3 text-left shadow-[0_2px_0_var(--nevoa)] transition hover:border-primary active:scale-[0.97]"
+                  >
+                    <ServiceIcon icon={item.icon} className="size-11" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[18px] font-extrabold">{item.name}</span>
+                      <span className="block text-[14px] font-bold text-stone">{item.description}</span>
+                    </span>
+                    <span className="text-right">
+                      <span className="block text-[12px] font-extrabold text-stone">a partir de</span>
+                      <span className="font-display text-[20px] font-extrabold text-primary">{formatBRLShort(item.minPrice)}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+              <p className="flex items-start gap-2 rounded-2xl bg-card p-3 text-[15px] font-bold text-stone">
+                <ShieldCheck className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
+                Existe um valor mínimo para cada faxina, para ninguém trabalhar por menos do que vale.
+              </p>
+            </Section>
+          </>
+        ) : step === "quando" ? (
+          <>
+            <StepTop title="Quando?" subtitle={type.name} onBack={() => moveTo("tipo", true)} />
+            <Section title="Qual dia?">
+              <div className="grid grid-cols-4 gap-2">
+                {days.map((key) => {
+                  const info = dayInfo(key);
+                  const active = key === date;
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setDate(key)}
+                      aria-label={info.long}
+                      className={cn(
+                        "flex min-h-[72px] flex-col items-center justify-center rounded-2xl border-2 transition active:scale-[0.95]",
+                        active ? "border-primary bg-brand-pale text-brand-deep" : "border-mist bg-card",
+                      )}
+                    >
+                      <span className="text-[14px] font-extrabold">{info.weekdayShort}</span>
+                      <span className="font-display text-[24px] font-extrabold leading-none">{info.day}</span>
+                      <span className="text-[12px] font-extrabold text-stone">{info.monthShort}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </Section>
+            {date ? (
+              <section className="bubble-in flex flex-col gap-3 px-5 pb-8">
+                <h2 className="flex items-center gap-2 font-display text-[24px] font-extrabold">
+                  <Clock3 className="size-6 text-primary" aria-hidden="true" /> Que horas a diarista chega?
+                </h2>
+                <div className="grid grid-cols-3 gap-2">
+                  {START_TIMES.map((time) => (
+                    <button
+                      key={time}
+                      type="button"
+                      onClick={() => {
+                        setStart(time);
+                        moveTo("dados");
+                      }}
+                      className={cn("min-h-14 rounded-2xl border-2 text-[20px] font-extrabold transition active:scale-[0.95]", time === start ? "border-primary bg-brand-pale" : "border-mist bg-card")}
+                    >
+                      {hour(time)}
+                    </button>
+                  ))}
+                </div>
+                <p className="text-[15px] font-bold text-stone">{type.name} leva umas {type.hours} horas.</p>
+              </section>
+            ) : null}
+          </>
+        ) : (
+          <>
+            <StepTop title="Seus dados" subtitle={`${type.name} · ${dayInfo(date).short}, ${hour(start)}`} onBack={() => moveTo("quando", true)} />
+            <div className="flex flex-col gap-5 px-5 pb-8 pt-5">
+              <ChoiceRow label="Tamanho da casa" options={HOUSE_SIZES.map((item) => item.label)} value={size} onChange={setSize} />
+              <ChoiceRow label="Com que frequência?" options={FREQUENCIES} value={frequency} onChange={setFrequency} />
+              {frequency !== "Só uma vez" ? (
+                <p className="rounded-2xl bg-card p-3 text-[15px] font-bold text-stone">
+                  Cada diarista faz no máximo {MAX_PER_CLIENT_WEEK} faxinas por semana na mesma casa. Assim a diária continua diária, como manda a lei.
+                </p>
+              ) : null}
+              <div className="card-lar flex flex-col gap-3 p-4">
+                <p className="text-[15px] font-extrabold text-stone">Onde é a faxina?</p>
+                <div className="grid grid-cols-2 gap-2">
+                  <Field label="Cidade" error={errors.city}>
+                    <input className={cn(inputClass, "min-h-12 text-[17px]")} value={city} onChange={(event) => setCity(event.target.value)} autoComplete="address-level2" maxLength={60} placeholder="São Paulo" />
+                  </Field>
+                  <Field label="Bairro" error={errors.neighborhood}>
+                    <input className={cn(inputClass, "min-h-12 text-[17px]")} value={neighborhood} onChange={(event) => setNeighborhood(event.target.value)} maxLength={60} placeholder="Jardim" />
+                  </Field>
+                </div>
+                <Field label="Endereço (só a escolhida vê)">
+                  <input className={cn(inputClass, "min-h-12 text-[17px]")} value={address} onChange={(event) => setAddress(event.target.value)} autoComplete="street-address" maxLength={200} placeholder="Rua, número, apto" />
+                </Field>
+              </div>
+              <div className="card-lar flex flex-col gap-3 p-4">
+                <p className="text-[15px] font-extrabold text-stone">Seus dados. Sem senha e sem cartão.</p>
+                <Field label="Seu nome" error={errors.name}>
+                  <input className={cn(inputClass, "min-h-12 text-[17px]")} value={name} onChange={(event) => setName(event.target.value)} autoComplete="name" maxLength={80} />
+                </Field>
+                <Field label="Seu celular (WhatsApp)" error={errors.phone}>
+                  <input className={cn(inputClass, "min-h-12 text-[17px]")} value={phone} onChange={(event) => setPhone(maskPhone(event.target.value))} inputMode="tel" autoComplete="tel" placeholder="(11) 91234-5678" />
+                </Field>
+                <Field label="Recado para as diaristas (opcional)">
+                  <input className={cn(inputClass, "min-h-12 text-[17px]")} value={notes} onChange={(event) => setNotes(event.target.value)} maxLength={300} placeholder="Ex.: tenho um gato, preciso limpar janelas" />
+                </Field>
+              </div>
+              <p className="flex items-start gap-2 text-[15px] font-bold text-stone">
+                <Sparkles className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
+                As diaristas veem só seu primeiro nome, o bairro e a casa. Telefone e endereço vão só para quem você escolher.
+              </p>
+              <Button variant="success" client className="min-h-14 text-[18px]" sending={sending} icon={<Check className="size-5" aria-hidden="true" />} onClick={() => void submit()}>
+                Receber lances
+              </Button>
+              <p className="text-center text-[13px] text-stone">
+                Ao pedir, você aceita os <Link to="/termos" className="underline">termos</Link> e a <Link to="/privacidade" className="underline">privacidade</Link>.
+              </p>
+            </div>
+          </>
+        )}
+      </div>
+    </Shell>
+  );
+}

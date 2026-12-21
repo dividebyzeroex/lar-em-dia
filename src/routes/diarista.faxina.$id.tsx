@@ -46,7 +46,7 @@ function FaxinaDetalhe() {
   };
 
   const cancel = async () => {
-    if (!window.confirm(`Cancelar a faxina de ${job.clientName}? O dia volta a ficar livre no seu link.`)) return;
+    if (!window.confirm(`Cancelar a faxina de ${job.clientName}? O dia volta a ficar livre para novos pedidos.`)) return;
     await cancelJob(job.id);
     toast.success("Faxina cancelada.");
     if (job.clientPhone) openExternal(whatsappLink(job.clientPhone, `Oi ${job.clientName}! Aqui é a ${proName}. Preciso cancelar a faxina de ${relativeDay(job.date).toLowerCase()}, às ${hour(job.start)}. Podemos remarcar?`));

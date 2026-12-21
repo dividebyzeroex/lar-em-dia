@@ -1,12 +1,12 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { CalendarCheck2, ChevronRight, QrCode, Users } from "lucide-react";
+import { ChevronRight, Gavel, QrCode, Users } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { WelcomeIllustration } from "@/components/lar/illustrations";
 import { ServiceIcon } from "@/components/lar/ServiceIcon";
-import { NeighborhoodPicker, PixFields, SlugField } from "@/components/lar/ProfileFields";
+import { CityField, NeighborhoodPicker, PixFields, SlugField } from "@/components/lar/ProfileFields";
 import { Button, Field, inputClass } from "@/components/lar/ui";
-import { DEFAULT_SLOTS, DEFAULT_WORK_DAYS, normalizeServices, PLAN_PRICE, TRIAL_DAYS, formatBRL, maskPhone, slugify, validPhone, validPixKey, type PixKeyType } from "@/lib/model";
+import { DEFAULT_SLOTS, DEFAULT_WORK_DAYS, normalizeServices, serviceType, PLAN_PRICE, TRIAL_DAYS, formatBRL, maskPhone, slugify, validPhone, validPixKey, type PixKeyType } from "@/lib/model";
 import { useStore } from "@/lib/store";
 import { runTransition } from "@/lib/transitions";
 import { useTitle } from "@/lib/useTitle";
@@ -25,6 +25,7 @@ function Cadastro() {
   const [step, setStep] = useState<Step>(profile?.name ? "dados" : "inicio");
   const [name, setName] = useState(profile?.name ?? "");
   const [phone, setPhone] = useState(profile?.phone ?? "");
+  const [city, setCity] = useState(profile?.city ?? "");
   const [neighborhoods, setNeighborhoods] = useState<string[]>(profile?.neighborhoods ?? []);
   const [slug, setSlug] = useState(profile?.slug ?? "");
   const [slugTouched, setSlugTouched] = useState(Boolean(profile?.slug));
@@ -38,6 +39,7 @@ function Cadastro() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const price = Number(dailyRate.replace(",", "."));
+  const floor = serviceType("padrao")?.minPrice ?? 150;
   const stepNumber = ORDER.indexOf(step);
 
   const goTo = (next: Step) => {
@@ -58,13 +60,14 @@ function Cadastro() {
       if (name.trim().length < 2) next.name = "Escreva seu nome.";
       if (!validPhone(phone)) next.phone = "Confira o celular com DDD.";
       if (!slugOk) next.slug = "Escolha um endereço disponível.";
+      if (city.trim().length < 2) next.city = "Escreva a cidade onde você trabalha.";
       if (neighborhoods.length === 0) next.neighborhoods = "Adicione pelo menos um bairro.";
       setErrors(next);
       if (Object.keys(next).length === 0) goTo("preco");
       return;
     }
     const next: Record<string, string> = {};
-    if (!(price >= 30 && price < 10000)) next.price = "Coloque quanto você cobra pela faxina padrão.";
+    if (!(price >= floor && price < 10000)) next.price = `Coloque quanto você cobra pela faxina padrão. O mínimo do Lustrei é R$ ${floor}.`;
     if (!validPixKey(pixKey, pixType)) next.pix = "Confira a chave Pix.";
     setErrors(next);
     if (Object.keys(next).length > 0) return;
@@ -77,12 +80,13 @@ function Cadastro() {
       name: name.trim(),
       phone,
       slug,
+      city: city.trim(),
       neighborhoods,
       dailyRate: padraoPrice,
       services,
       pixKey: pixKey.trim(),
       pixKeyType: pixType,
-      pixCity: pixCity.trim() || "São Paulo",
+      pixCity: pixCity.trim() || city.trim() || "São Paulo",
       workDays: profile?.workDays ?? DEFAULT_WORK_DAYS,
       slots: profile?.slots ?? DEFAULT_SLOTS,
     });
@@ -92,8 +96,8 @@ function Cadastro() {
       if (error.includes("link")) goTo("dados");
       return;
     }
-    toast.success("Pronto! Agora mande seu link para os clientes.");
-    navigate({ to: "/diarista/eu" });
+    toast.success("Pronto! Agora é só dar lance nos pedidos da sua cidade.");
+    navigate({ to: "/diarista/pedidos" });
   };
 
   if (step === "inicio") {
@@ -104,8 +108,8 @@ function Cadastro() {
         <p className="mt-2 text-[19px] text-brand-soft">Clientes, agenda e Pix num lugar só.</p>
         <ul className="mt-6 flex flex-col gap-3">
           {[
-            { icon: Users, text: "Seus clientes ficam com você" },
-            { icon: CalendarCheck2, text: "Pedidos chegam com dia e hora" },
+            { icon: Gavel, text: "Pedidos da sua cidade: você dá o preço" },
+            { icon: Users, text: "Clientes, agenda e avaliações num lugar só" },
             { icon: QrCode, text: "Pix direto na sua conta, sem comissão" },
           ].map(({ icon: Icon, text }) => (
             <li key={text} className="flex items-center gap-3 rounded-2xl bg-card/12 p-3">
@@ -131,7 +135,7 @@ function Cadastro() {
       <section className="relative overflow-hidden bg-linear-to-br from-primary to-brand-bright px-5 pb-6 pt-28 text-primary-foreground">
         <p className="text-[17px] font-bold text-brand-soft">Passo {stepNumber} de 2</p>
         <h1 className="mt-2 max-w-[290px] font-display text-[34px] font-extrabold leading-tight">{step === "dados" ? "Quem é você?" : "Quanto você cobra?"}</h1>
-        <p className="mt-2 max-w-[280px] text-[18px] text-brand-soft">{step === "dados" ? "Seus clientes vão ver isso." : "Você pode mudar quando quiser."}</p>
+        <p className="mt-2 max-w-[280px] text-[18px] text-brand-soft">{step === "dados" ? "As clientes vão ver isso." : "É o preço que já vem preenchido nos seus lances. Muda quando quiser."}</p>
         <div className="mt-5 flex gap-2" aria-hidden="true">
           {[1, 2].map((item) => (
             <span key={item} className={cn("h-2 w-20 rounded-full transition-colors duration-300", item <= stepNumber ? "bg-sol" : "bg-card/35")} />
@@ -157,6 +161,7 @@ function Cadastro() {
               }}
               onValidity={setSlugOk}
             />
+            <CityField value={city} onChange={setCity} error={errors.city} />
             <NeighborhoodPicker value={neighborhoods} onChange={setNeighborhoods} />
             {errors.neighborhoods ? <p className="text-[17px] font-bold text-error">{errors.neighborhoods}</p> : null}
             <Button type="submit">Continuar</Button>
@@ -165,6 +170,7 @@ function Cadastro() {
           <>
             <Field label="Faxina padrão, a casa toda (R$)" error={errors.price}>
               <input className={inputClass} value={dailyRate} onChange={(event) => setDailyRate(event.target.value.replace(/[^\d,.]/g, ""))} inputMode="decimal" placeholder="180" />
+              <span className="text-[15px] font-bold text-stone">Mínimo do Lustrei: R$ {floor}.</span>
             </Field>
             <fieldset>
               <legend className="mb-2 text-[17px] font-bold">Você também faz?</legend>
