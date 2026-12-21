@@ -7,11 +7,13 @@ const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
 
 export const remoteEnabled = Boolean(url && key);
 
-const headers = () => ({
-  apikey: key ?? "",
-  Authorization: `Bearer ${key ?? ""}`,
-  "Content-Type": "application/json",
-});
+// Chave publicável nova (sb_publishable_...) vai só em "apikey";
+// a chave anon antiga (JWT) também vai em Authorization.
+const headers = (): Record<string, string> => {
+  const base: Record<string, string> = { apikey: key ?? "", "Content-Type": "application/json" };
+  if (key?.startsWith("eyJ")) base.Authorization = `Bearer ${key}`;
+  return base;
+};
 
 interface Row {
   id: string;
