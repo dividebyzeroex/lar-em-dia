@@ -414,7 +414,7 @@ declare
 begin
   select * into r from public.booking_requests where id = p_id and client_token = p_token and status = 'aceito';
   if not found then raise exception 'nao_encontrado'; end if;
-  if not exists (select 1 from public.jobs where request_id = r.id and (status = 'paga' or date <= current_date)) then
+  if not exists (select 1 from public.jobs where request_id = r.id and (status = 'paga' or date <= public.today_br())) then
     raise exception 'cedo_demais';
   end if;
   insert into public.reviews (owner, request_id, name, rating, quote, tags)
