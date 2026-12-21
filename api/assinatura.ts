@@ -1,115 +1,211 @@
-// Assinatura do plano mensal pelo Asaas (Pix, boleto ou cartão, a diarista escolhe na fatura).
-import { addMonths, asaas, AsaasError, env, fail, findProfile, getUser, json, maxDate, onlyDigits, todaySaoPaulo, updateProfile } from "./_lib.js";
-
-interface Payment {
-  id: string;
-  status: string;
-  invoiceUrl: string;
-  dueDate: string;
-}
+// Assinatura do plano mensal pelo Stripe: Checkout para assinar, portal para trocar cartão,
+// lista de faturas para o histórico.
+import { env, fail, findProfile, getUser, json, siteUrl, stripe, StripeError, updateProfile, type AuthUser, type ProfileRow } from "./_lib.js";
 
 interface Subscription {
   id: string;
-  status: string;
+  status: "trialing" | "active" | "past_due" | "unpaid" | "canceled" | "incomplete" | "incomplete_expired" | "paused";
+  cancel_at_period_end: boolean;
+  current_period_end: number;
+  latest_invoice: string | { id: string; status: string; hosted_invoice_url: string | null } | null;
+  default_payment_method: { card?: { brand: string; last4: string }; type: string } | null;
 }
 
-function validCpfCnpj(value: string): boolean {
-  if (value.length === 14) return !/^(\d)\1{13}$/.test(value);
-  if (value.length !== 11 || /^(\d)\1{10}$/.test(value)) return false;
-  const calc = (length: number) => {
-    let sum = 0;
-    for (let i = 0; i < length; i += 1) sum += Number(value[i]) * (length + 1 - i);
-    const rest = (sum * 10) % 11;
-    return rest === 10 ? 0 : rest;
-  };
-  return calc(9) === Number(value[9]) && calc(10) === Number(value[10]);
+interface Invoice {
+  id: string;
+  number: string | null;
+  created: number;
+  status: "draft" | "open" | "paid" | "void" | "uncollectible";
+  total: number;
+  amount_paid: number;
+  amount_due: number;
+  hosted_invoice_url: string | null;
+  invoice_pdf: string | null;
+  attempt_count: number;
+  next_payment_attempt: number | null;
+  billing_reason: string | null;
+  lines: { data: { period: { start: number; end: number } }[] };
 }
 
-async function openInvoice(subscriptionId: string): Promise<string | null> {
-  const list = await asaas<{ data: Payment[] }>(`/subscriptions/${subscriptionId}/payments?limit=10`);
-  const open = list.data
-    .filter((payment) => ["PENDING", "OVERDUE"].includes(payment.status))
-    .sort((a, b) => a.dueDate.localeCompare(b.dueDate))[0];
-  return open?.invoiceUrl ?? null;
+const LIVE = new Set(["trialing", "active", "past_due", "unpaid", "incomplete"]);
+
+function notConfigured(): Response | null {
+  if (!env.stripeKey || !env.serviceKey) return fail("Pagamento ainda não configurado. Fale com o suporte.", 503);
+  return null;
 }
 
+async function ensureCustomer(profile: ProfileRow, user: AuthUser): Promise<string> {
+  if (profile.stripe_customer_id) return profile.stripe_customer_id;
+  const customer = await stripe<{ id: string }>("/customers", {
+    name: profile.name,
+    email: user.email,
+    phone: profile.phone || undefined,
+    preferred_locales: ["pt-BR"],
+    metadata: { profile_id: profile.id },
+  });
+  await updateProfile(profile.id, { stripe_customer_id: customer.id });
+  return customer.id;
+}
+
+async function currentSubscription(profile: ProfileRow): Promise<Subscription | null> {
+  if (!profile.stripe_subscription_id) return null;
+  try {
+    return await stripe<Subscription>(`/subscriptions/${profile.stripe_subscription_id}`, { expand: ["latest_invoice", "default_payment_method"] }, "GET");
+  } catch (error) {
+    if (error instanceof StripeError && error.status === 404) return null;
+    throw error;
+  }
+}
+
+/** Fim do período que ela já tem (teste grátis ou mês pago), em segundos. */
+function coveredUntil(profile: ProfileRow): number {
+  const dates: number[] = [];
+  if (profile.plan_status === "trial" && profile.trial_ends_at) dates.push(new Date(profile.trial_ends_at).getTime());
+  if (profile.paid_until) dates.push(new Date(`${profile.paid_until}T23:59:00-03:00`).getTime());
+  return Math.floor(Math.max(0, ...dates) / 1000);
+}
+
+async function portalUrl(customer: string, base: string, flow?: "payment_method_update"): Promise<string> {
+  const session = await stripe<{ url: string }>("/billing_portal/sessions", {
+    customer,
+    return_url: `${base}/diarista/eu#plano`,
+    locale: "pt-BR",
+    configuration: env.stripePortalConfig || undefined,
+    flow_data: flow ? { type: flow } : undefined,
+  });
+  return session.url;
+}
+
+/**
+ * POST { action }:
+ * - "assinar" (padrão): abre o Checkout; se já assina, leva para a fatura em aberto ou para o portal.
+ * - "cartao": portal direto na troca do cartão (correção de falha na renovação).
+ * - "portal": portal completo (faturas, cartão, cancelar).
+ * - "retomar": desfaz um cancelamento marcado para o fim do período.
+ */
 export async function POST(request: Request): Promise<Response> {
-  if (!env.asaasKey || !env.serviceKey) return fail("Pagamento ainda não configurado. Fale com o suporte.", 503);
+  const missing = notConfigured();
+  if (missing) return missing;
   const user = await getUser(request);
   if (!user) return fail("Entre na sua conta de novo.", 401);
+  const { action = "assinar" } = (await request.json().catch(() => ({}))) as { action?: string };
 
   try {
     const profile = await findProfile(`id=eq.${user.id}`);
     if (!profile || !profile.name) return fail("Complete seu cadastro antes de assinar.");
+    const base = siteUrl(request);
+    const customer = await ensureCustomer(profile, user);
+    const subscription = await currentSubscription(profile);
 
-    // Já tem assinatura ativa: devolve a fatura em aberto, se houver.
-    if (profile.asaas_subscription_id) {
-      const current = await asaas<Subscription>(`/subscriptions/${profile.asaas_subscription_id}`).catch(() => null);
-      if (current && current.status === "ACTIVE") {
-        const invoiceUrl = await openInvoice(current.id);
-        return json({ invoiceUrl, alreadySubscribed: true });
-      }
+    if (action === "cartao") return json({ url: await portalUrl(customer, base, subscription ? "payment_method_update" : undefined) });
+    if (action === "portal") return json({ url: await portalUrl(customer, base) });
+    if (action === "retomar") {
+      if (!subscription) return fail("Você não tem assinatura para retomar.");
+      await stripe(`/subscriptions/${subscription.id}`, { cancel_at_period_end: false });
+      await updateProfile(profile.id, { cancel_at: null });
+      return json({ ok: true });
     }
 
-    const body = (await request.json().catch(() => ({}))) as { cpfCnpj?: string };
-    const cpfCnpj = onlyDigits(body.cpfCnpj);
-    let customerId = profile.asaas_customer_id;
-    if (!customerId) {
-      if (!validCpfCnpj(cpfCnpj)) return fail("Confira o CPF. Ele é pedido para emitir a cobrança.");
-      const customer = await asaas<{ id: string }>("/customers", {
-        method: "POST",
-        body: JSON.stringify({
-          name: profile.name,
-          cpfCnpj,
-          email: user.email,
-          mobilePhone: onlyDigits(profile.phone) || undefined,
-          externalReference: profile.id,
-        }),
-      });
-      customerId = customer.id;
-      await updateProfile(profile.id, { asaas_customer_id: customerId });
+    if (subscription && LIVE.has(subscription.status)) {
+      const invoice = typeof subscription.latest_invoice === "object" ? subscription.latest_invoice : null;
+      if (invoice && invoice.status === "open" && invoice.hosted_invoice_url) return json({ url: invoice.hosted_invoice_url, alreadySubscribed: true });
+      return json({ url: await portalUrl(customer, base), alreadySubscribed: true });
     }
 
-    // Primeira cobrança no fim do teste grátis (ou hoje, se já acabou).
-    const today = todaySaoPaulo();
-    const trialEnd = profile.plan_status === "trial" ? profile.trial_ends_at?.slice(0, 10) : null;
-    const paidEnd = profile.paid_until ? addMonths(profile.paid_until, 0, 1) : null;
-    const nextDueDate = maxDate(today, trialEnd, paidEnd);
-
-    const subscription = await asaas<Subscription>("/subscriptions", {
-      method: "POST",
-      body: JSON.stringify({
-        customer: customerId,
-        billingType: "UNDEFINED",
-        value: env.planPrice,
-        nextDueDate,
-        cycle: "MONTHLY",
-        description: "Plano mensal Lustrei",
-        externalReference: profile.id,
-      }),
+    // Primeira cobrança só quando acabar o teste grátis ou o mês já pago.
+    // O Stripe pede pelo menos 48 h de teste; abaixo disso cobra na hora.
+    const covered = coveredUntil(profile);
+    const trialEnd = covered > Date.now() / 1000 + 48 * 3600 ? covered : undefined;
+    const session = await stripe<{ url: string }>("/checkout/sessions", {
+      mode: "subscription",
+      customer,
+      client_reference_id: profile.id,
+      locale: "pt-BR",
+      line_items: [
+        {
+          quantity: 1,
+          price_data: {
+            currency: "brl",
+            unit_amount: Math.round(env.planPrice * 100),
+            recurring: { interval: "month" },
+            product_data: { name: "Plano mensal Lustrei" },
+          },
+        },
+      ],
+      subscription_data: { metadata: { profile_id: profile.id }, trial_end: trialEnd },
+      payment_method_collection: "always",
+      success_url: `${base}/diarista/eu?assinatura=ok#plano`,
+      cancel_url: `${base}/diarista/eu#plano`,
     });
-    await updateProfile(profile.id, { asaas_subscription_id: subscription.id });
-    const invoiceUrl = await openInvoice(subscription.id);
-    return json({ invoiceUrl, nextDueDate });
+    return json({ url: session.url, trialEnd: trialEnd ?? null });
   } catch (error) {
     console.error("[assinatura]", error);
-    if (error instanceof AsaasError && error.status < 500) return fail(error.message);
-    return fail("Não conseguimos gerar a cobrança agora. Tente de novo em instantes.", 502);
+    if (error instanceof StripeError && error.status < 500) return fail("Não conseguimos abrir o pagamento. Tente de novo em instantes.", 502);
+    return fail("Não conseguimos falar com o sistema de pagamento agora. Tente de novo em instantes.", 502);
   }
 }
 
-/** Cancela a assinatura. O link continua funcionando até o fim do período já pago. */
-export async function DELETE(request: Request): Promise<Response> {
+/** Histórico: faturas, situação da assinatura, cartão e crédito de indicação. */
+export async function GET(request: Request): Promise<Response> {
+  const missing = notConfigured();
+  if (missing) return missing;
   const user = await getUser(request);
   if (!user) return fail("Entre na sua conta de novo.", 401);
   try {
     const profile = await findProfile(`id=eq.${user.id}`);
-    if (!profile?.asaas_subscription_id) return fail("Você não tem assinatura ativa.");
-    await asaas(`/subscriptions/${profile.asaas_subscription_id}`, { method: "DELETE" }).catch((error) => {
-      if (!(error instanceof AsaasError && error.status === 404)) throw error;
+    if (!profile?.stripe_customer_id) return json({ invoices: [], subscription: null, credit: 0 });
+    const [list, customer, subscription] = await Promise.all([
+      stripe<{ data: Invoice[] }>("/invoices", { customer: profile.stripe_customer_id, limit: 24 }, "GET"),
+      stripe<{ balance: number }>(`/customers/${profile.stripe_customer_id}`, undefined, "GET"),
+      currentSubscription(profile),
+    ]);
+    const invoices = list.data
+      .filter((invoice) => invoice.status !== "draft" && !(invoice.total === 0 && invoice.status === "paid" && invoice.billing_reason === "subscription_create"))
+      .map((invoice) => ({
+        id: invoice.id,
+        number: invoice.number,
+        createdAt: new Date(invoice.created * 1000).toISOString(),
+        periodEnd: invoice.lines.data[0] ? new Date(invoice.lines.data[0].period.end * 1000).toISOString() : null,
+        amount: invoice.total / 100,
+        status: invoice.status,
+        url: invoice.hosted_invoice_url,
+        pdf: invoice.invoice_pdf,
+        attempts: invoice.attempt_count,
+        nextAttempt: invoice.next_payment_attempt ? new Date(invoice.next_payment_attempt * 1000).toISOString() : null,
+      }));
+    const card = subscription?.default_payment_method?.card;
+    return json({
+      invoices,
+      credit: customer.balance < 0 ? -customer.balance / 100 : 0,
+      subscription: subscription
+        ? {
+            status: subscription.status,
+            renewsAt: new Date(subscription.current_period_end * 1000).toISOString(),
+            cancelAtPeriodEnd: subscription.cancel_at_period_end,
+            card: card ? `${card.brand.toUpperCase()} final ${card.last4}` : null,
+          }
+        : null,
     });
-    await updateProfile(profile.id, { plan_status: "canceled", asaas_subscription_id: null });
-    return json({ ok: true });
+  } catch (error) {
+    console.error("[assinatura:historico]", error);
+    return fail("Não conseguimos carregar o histórico agora.", 502);
+  }
+}
+
+/** Cancela no fim do período já pago: ela continua recebendo solicitações até lá. */
+export async function DELETE(request: Request): Promise<Response> {
+  const missing = notConfigured();
+  if (missing) return missing;
+  const user = await getUser(request);
+  if (!user) return fail("Entre na sua conta de novo.", 401);
+  try {
+    const profile = await findProfile(`id=eq.${user.id}`);
+    const subscription = profile ? await currentSubscription(profile) : null;
+    if (!profile || !subscription || !LIVE.has(subscription.status)) return fail("Você não tem assinatura ativa.");
+    const updated = await stripe<Subscription>(`/subscriptions/${subscription.id}`, { cancel_at_period_end: true });
+    const cancelAt = new Date(updated.current_period_end * 1000).toISOString().slice(0, 10);
+    await updateProfile(profile.id, { cancel_at: cancelAt });
+    return json({ ok: true, cancelAt });
   } catch (error) {
     console.error("[assinatura:cancelar]", error);
     return fail("Não conseguimos cancelar agora. Tente de novo em instantes.", 502);

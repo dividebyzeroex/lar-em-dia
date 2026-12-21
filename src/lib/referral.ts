@@ -1,0 +1,50 @@
+// Indicação de diaristas: o código é o endereço da página da diarista que indicou.
+import { supabase } from "./supabase";
+
+const KEY = "lustrei-indicacao";
+/** Dias grátis de quem chega por indicação (em vez dos 14 de sempre). */
+export const REFERRAL_TRIAL_DAYS = 30;
+
+export interface ReferralItem {
+  name: string;
+  createdAt: string;
+  rewarded: boolean;
+}
+
+export function referralLink(slug: string): string {
+  const origin = typeof window === "undefined" ? "https://lustrei.com.br" : window.location.origin;
+  return `${origin}/indicacao/${slug}`;
+}
+
+/** Guarda o código neste aparelho até a conta ser criada. */
+export function rememberReferral(code: string): void {
+  const clean = code.trim().toLowerCase();
+  if (/^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(clean)) window.localStorage.setItem(KEY, clean);
+}
+
+export function pendingReferral(): string | null {
+  if (typeof window === "undefined") return null;
+  return window.localStorage.getItem(KEY);
+}
+
+/** Depois do cadastro: liga a conta nova a quem indicou. Devolve o primeiro nome dela. */
+export async function claimPendingReferral(ownSlug: string): Promise<string | null> {
+  const code = pendingReferral();
+  if (!code || !supabase) return null;
+  window.localStorage.removeItem(KEY);
+  if (code === ownSlug.toLowerCase()) return null;
+  const { data, error } = await supabase.rpc("claim_referral", { p_code: code });
+  if (error) {
+    console.warn("[indicação]", error.message);
+    return null;
+  }
+  const result = data as { ok: boolean; referrer?: string };
+  return result.ok && result.referrer ? result.referrer : null;
+}
+
+export async function myReferrals(): Promise<ReferralItem[]> {
+  if (!supabase) return [];
+  const { data, error } = await supabase.rpc("my_referrals");
+  if (error || !Array.isArray(data)) return [];
+  return (data as { name: string; created_at: string; rewarded: boolean }[]).map((item) => ({ name: item.name, createdAt: item.created_at, rewarded: item.rewarded }));
+}

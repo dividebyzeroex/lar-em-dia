@@ -28,7 +28,8 @@ const faqs = [
   { q: "Preciso pagar para testar?", a: `Não. Você usa tudo por ${TRIAL_DAYS} dias sem pagar nada e sem cadastrar cartão.` },
   { q: "Vocês ficam com parte do meu dinheiro?", a: "Não. O cliente paga a faxina por Pix direto para a sua chave. O Lustrei cobra só o plano mensal." },
   { q: "Como escolho a diarista?", a: "Você solicita a faxina e vê as diaristas disponíveis naquele dia, com o preço, as estrelas e o que outras clientes disseram. Escolhe uma e pronto. Nenhuma cobra menos que o mínimo justo de cada tipo de faxina." },
-  { q: "Como pago o plano?", a: "Por Pix, boleto ou cartão. Se atrasar, as solicitações ficam pausadas até pagar, mas seus dados continuam guardados." },
+  { q: "Como pago o plano?", a: "No cartão de crédito, todo mês. Se a cobrança falhar, você paga a fatura ou troca o cartão pelo próprio app. Seus dados continuam guardados." },
+  { q: "Ganho algo indicando uma colega?", a: "Sim. Ela ganha 30 dias grátis e, quando pagar a primeira mensalidade, você ganha um mês grátis. Não tem limite de indicações." },
   { q: "Posso cancelar quando quiser?", a: "Sim, pelo próprio app, sem multa. Você continua recebendo solicitações até o fim do mês já pago." },
   { q: "A cliente precisa baixar aplicativo?", a: "Não. Ela solicita pelo site, escolhe a diarista pelo mesmo endereço e paga por Pix." },
   { q: `Quantas faxinas posso fazer na mesma casa?`, a: `No máximo ${MAX_PER_CLIENT_WEEK} por semana para a mesma cliente: três dias ou mais na mesma casa pode virar vínculo de empregada doméstica. Para clientes diferentes, quantas você conseguir.` },
@@ -141,7 +142,7 @@ function Landing() {
             </p>
             <p className="text-[17px] font-bold text-stone">Uma faxina paga o mês inteiro.</p>
             <ul className="flex flex-col gap-2 text-left text-[17px] font-bold">
-              {[`${TRIAL_DAYS} dias grátis, sem cartão`, "Solicitações ilimitadas na sua cidade", "Zero comissão sobre as faxinas", "Pix, boleto ou cartão", "Cancele quando quiser"].map((item) => (
+              {[`${TRIAL_DAYS} dias grátis, sem cartão`, "Solicitações ilimitadas na sua cidade", "Zero comissão sobre as faxinas", "Indique colegas e ganhe meses grátis", "Cancele quando quiser"].map((item) => (
                 <li key={item} className="flex items-center gap-2">
                   <Check className="size-5 shrink-0 text-success" aria-hidden="true" /> {item}
                 </li>

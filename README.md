@@ -2,7 +2,7 @@
 
 Faxina por leilão: a cliente publica o pedido (tipo, dia, horário, bairro), as diaristas livres da cidade mandam um preço e a cliente escolhe por preço e reputação. A diarista organiza a agenda, cobra por Pix (direto na conta dela, sem comissão) e paga uma assinatura mensal ao Lustrei.
 
-**Modelo de receita:** só a assinatura da diarista, R$ 59/mês (configurável em `VITE_PLAN_PRICE`) com 14 dias grátis, cobrada pelo Asaas (Pix, boleto ou cartão). Sem comissão e sem cobrança da cliente. Se a mensalidade atrasar, os lances da diarista somem para as clientes e ela não consegue dar lance novo até pagar.
+**Modelo de receita:** só a assinatura da diarista, R$ 59/mês (configurável em `VITE_PLAN_PRICE`) com 14 dias grátis, cobrada pelo Stripe (cartão, com portal para trocar o cartão e ver recibos). Indicação: a diarista indicada ganha 30 dias grátis e quem indicou ganha uma mensalidade de crédito quando a indicada paga a primeira. Sem comissão e sem cobrança da cliente. Se a mensalidade atrasar, os lances da diarista somem para as clientes e ela não consegue dar lance novo até pagar.
 
 **Regras do leilão:**
 - Lances fechados: cada diarista vê só o próprio lance; a cliente vê todos, com nota, número de faxinas e última avaliação.
@@ -45,21 +45,24 @@ npm run dev
 5. **Authentication → SMTP:** configure um SMTP próprio (Resend, Brevo, SES). O e-mail padrão do Supabase tem limite baixo de envios por hora e não serve para produção.
 6. Copie a URL, a chave publicável (anon/publishable) e a chave secreta (service_role).
 
-### 2. Asaas (cobrança da assinatura)
-1. Abra a conta PJ no Asaas e conclua a verificação. Para testar, use antes uma conta do sandbox (`sandbox.asaas.com`).
-2. Gere a chave de API (Integrações).
-3. Crie o webhook (Integrações → Webhooks): URL `https://<seu-dominio>/api/asaas-webhook`, com um token de autenticação secreto, eventos de **Cobranças** (`PAYMENT_CONFIRMED`, `PAYMENT_RECEIVED`, `PAYMENT_OVERDUE`, `PAYMENT_REFUNDED`, `PAYMENT_CHARGEBACK_REQUESTED`) e de **Assinaturas** (`SUBSCRIPTION_DELETED`, `SUBSCRIPTION_INACTIVATED`).
+### 2. Stripe (cobrança da assinatura)
+1. Use a conta do Stripe da empresa. Teste primeiro com as chaves de teste (`sk_test_...`).
+2. Rode `STRIPE_SECRET_KEY=sk_... node scripts/stripe-setup.mjs https://<seu-dominio>`. Ele cria o webhook (`/api/stripe-webhook`) e o portal da assinatura, e imprime `STRIPE_WEBHOOK_SECRET` e `STRIPE_PORTAL_CONFIG`.
+3. Não precisa criar produto nem preço: o Checkout usa `VITE_PLAN_PRICE` em reais.
+4. Indicação: o crédito de quem indicou é um saldo negativo no cliente do Stripe, que desconta sozinho da próxima fatura.
 
 ### 3. Vercel (hospedagem)
 1. Importe o repositório (o `vercel.json` já define build, rotas e cabeçalhos de segurança).
-2. Em **Settings → Environment Variables**, preencha tudo do `.env.example`. As chaves `SUPABASE_SERVICE_ROLE_KEY`, `ASAAS_API_KEY` e `ASAAS_WEBHOOK_TOKEN` **nunca** levam o prefixo `VITE_`.
+2. Em **Settings → Environment Variables**, preencha tudo do `.env.example`. As chaves `SUPABASE_SERVICE_ROLE_KEY`, `STRIPE_SECRET_KEY` e `STRIPE_WEBHOOK_SECRET` **nunca** levam o prefixo `VITE_`.
 3. Ligue **Analytics** no projeto (contagem de visitas sem cookies).
 4. Aponte o domínio. Se não for `lustrei.com.br`, troque também em `index.html` (canonical), `public/robots.txt` e `public/sitemap.xml`.
 
 ### 4. Teste antes de divulgar
-1. Com `ASAAS_ENV=sandbox`: crie uma conta de diarista com cidade, peça uma faxina em `/pedir` em outro celular, dê um lance, escolha o lance como cliente, cobre, avalie.
-2. Em Eu → Assinar: pague a fatura do sandbox e confira que o aviso "lances pausados" some e o plano aparece em dia.
-3. Troque para `ASAAS_ENV=production` com a chave de produção e refaça o webhook na conta de produção.
+1. Com a chave de teste do Stripe: crie uma conta de diarista com cidade, solicite uma faxina em `/pedir` em outro celular, responda com um preço, escolha a diarista como cliente, cobre, avalie.
+2. Em Eu → Assinar: pague no Checkout com o cartão `4242 4242 4242 4242` e confira que o plano aparece em dia e o pagamento entra no histórico.
+3. Falha na renovação: no Stripe, avance o relógio de teste (Test clocks) ou use o cartão `4000 0000 0000 0341`. O app mostra o aviso com "Pagar agora" e "Trocar cartão".
+4. Indicação: abra `/indicacao/<endereço-da-diarista>` em outro aparelho, crie a conta, assine. Quem indicou ganha o crédito no histórico.
+5. Troque para as chaves reais e rode o `stripe-setup.mjs` de novo com a chave real.
 
 ### 5. Jurídico
 - Preencha `VITE_COMPANY_NAME`, `VITE_COMPANY_CNPJ` e `VITE_SUPPORT_EMAIL`: aparecem no rodapé, nos termos e na política de privacidade.

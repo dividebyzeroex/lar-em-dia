@@ -29,6 +29,7 @@ import { Route as DiaristaNovaRouteImport } from './routes/diarista.nova'
 import { Route as DiaristaPedidosRouteImport } from './routes/diarista.pedidos'
 import { Route as DiaristaPerfilRouteImport } from './routes/diarista.perfil'
 import { Route as DiaristaServicosRouteImport } from './routes/diarista.servicos'
+import { Route as IndicacaoCodeRouteImport } from './routes/indicacao.$code'
 import { Route as PedidoIdRouteImport } from './routes/pedido.$id'
 import { Route as DiaristaClientesIdRouteImport } from './routes/diarista.clientes_.$id'
 import { Route as DiaristaFaxinaIdRouteImport } from './routes/diarista.faxina.$id'
@@ -134,6 +135,11 @@ const DiaristaServicosRoute = DiaristaServicosRouteImport.update({
   path: '/servicos',
   getParentRoute: () => DiaristaRoute,
 } as any)
+const IndicacaoCodeRoute = IndicacaoCodeRouteImport.update({
+  id: '/indicacao/$code',
+  path: '/indicacao/$code',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PedidoIdRoute = PedidoIdRouteImport.update({
   id: '/pedido/$id',
   path: '/pedido/$id',
@@ -175,6 +181,7 @@ export interface FileRoutesByFullPath {
   '/diarista/pedidos': typeof DiaristaPedidosRoute
   '/diarista/perfil': typeof DiaristaPerfilRoute
   '/diarista/servicos': typeof DiaristaServicosRoute
+  '/indicacao/$code': typeof IndicacaoCodeRoute
   '/pedido/$id': typeof PedidoIdRoute
   '/diarista/': typeof DiaristaIndexRoute
   '/diarista/clientes/$id': typeof DiaristaClientesIdRoute
@@ -200,6 +207,7 @@ export interface FileRoutesByTo {
   '/diarista/pedidos': typeof DiaristaPedidosRoute
   '/diarista/perfil': typeof DiaristaPerfilRoute
   '/diarista/servicos': typeof DiaristaServicosRoute
+  '/indicacao/$code': typeof IndicacaoCodeRoute
   '/pedido/$id': typeof PedidoIdRoute
   '/diarista': typeof DiaristaIndexRoute
   '/diarista/clientes/$id': typeof DiaristaClientesIdRoute
@@ -227,6 +235,7 @@ export interface FileRoutesById {
   '/diarista/pedidos': typeof DiaristaPedidosRoute
   '/diarista/perfil': typeof DiaristaPerfilRoute
   '/diarista/servicos': typeof DiaristaServicosRoute
+  '/indicacao/$code': typeof IndicacaoCodeRoute
   '/pedido/$id': typeof PedidoIdRoute
   '/diarista/': typeof DiaristaIndexRoute
   '/diarista/clientes_/$id': typeof DiaristaClientesIdRoute
@@ -255,6 +264,7 @@ export interface FileRouteTypes {
     | '/diarista/pedidos'
     | '/diarista/perfil'
     | '/diarista/servicos'
+    | '/indicacao/$code'
     | '/pedido/$id'
     | '/diarista/'
     | '/diarista/clientes/$id'
@@ -280,6 +290,7 @@ export interface FileRouteTypes {
     | '/diarista/pedidos'
     | '/diarista/perfil'
     | '/diarista/servicos'
+    | '/indicacao/$code'
     | '/pedido/$id'
     | '/diarista'
     | '/diarista/clientes/$id'
@@ -306,6 +317,7 @@ export interface FileRouteTypes {
     | '/diarista/pedidos'
     | '/diarista/perfil'
     | '/diarista/servicos'
+    | '/indicacao/$code'
     | '/pedido/$id'
     | '/diarista/'
     | '/diarista/clientes_/$id'
@@ -323,6 +335,7 @@ export interface RootRouteChildren {
   PedirRoute: typeof PedirRoute
   PrivacidadeRoute: typeof PrivacidadeRoute
   TermosRoute: typeof TermosRoute
+  IndicacaoCodeRoute: typeof IndicacaoCodeRoute
   PedidoIdRoute: typeof PedidoIdRoute
 }
 
@@ -468,6 +481,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DiaristaServicosRouteImport
       parentRoute: typeof DiaristaRoute
     }
+    '/indicacao/$code': {
+      id: '/indicacao/$code'
+      path: '/indicacao/$code'
+      fullPath: '/indicacao/$code'
+      preLoaderRoute: typeof IndicacaoCodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/pedido/$id': {
       id: '/pedido/$id'
       path: '/pedido/$id'
@@ -547,6 +567,7 @@ const rootRouteChildren: RootRouteChildren = {
   PedirRoute: PedirRoute,
   PrivacidadeRoute: PrivacidadeRoute,
   TermosRoute: TermosRoute,
+  IndicacaoCodeRoute: IndicacaoCodeRoute,
   PedidoIdRoute: PedidoIdRoute,
 }
 export const routeTree = rootRouteImport

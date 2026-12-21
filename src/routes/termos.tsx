@@ -43,7 +43,7 @@ function Termos() {
       <h2>5. Plano, teste grátis e cancelamento</h2>
       <ul>
         <li>Os primeiros {TRIAL_DAYS} dias são grátis e não exigem cartão.</li>
-        <li>Depois, o plano custa {formatBRL(PLAN_PRICE)} por mês, cobrado de forma recorrente por Pix, boleto ou cartão, através do nosso parceiro de pagamentos (Asaas).</li>
+        <li>Depois, o plano custa {formatBRL(PLAN_PRICE)} por mês, cobrado todo mês no cartão, através do nosso parceiro de pagamentos (Stripe). Se a cobrança falhar, o Stripe tenta de novo nos dias seguintes e a diarista pode pagar a fatura ou trocar o cartão pelo app.</li>
         <li>O plano mensal é a única cobrança do Lustrei para a diarista. A cliente não paga nada ao Lustrei.</li>
         <li>Se a mensalidade atrasar, a diarista não consegue responder solicitações e não aparece para as clientes até o pagamento. Seus dados continuam guardados.</li>
         <li>Você pode cancelar a qualquer momento pelo app, sem multa. O acesso continua até o fim do período já pago. Não há reembolso proporcional de mês iniciado, exceto quando a lei exigir.</li>

@@ -49,6 +49,11 @@ export interface Profile {
   planStatus: PlanStatus;
   trialEndsAt: string | null;
   paidUntil: string | null;
+  /** Problema na última cobrança (cartão recusado etc.). Some quando ela paga. */
+  paymentIssue: string | null;
+  /** Assinatura cancelada que ainda vale até esta data. */
+  cancelAt: string | null;
+  referredBy: string | null;
   createdAt: string;
 }
 
@@ -361,7 +366,7 @@ export function slugify(value: string): string {
 }
 
 export const RESERVED_SLUGS = new Set([
-  "api", "diarista", "entrar", "sair", "demo", "guia", "termos", "privacidade", "precos", "ajuda", "admin", "app", "assets", "static", "login", "cadastro", "conta", "lustrei", "suporte", "contato", "blog",
+  "api", "diarista", "entrar", "sair", "demo", "guia", "termos", "privacidade", "precos", "ajuda", "admin", "app", "assets", "static", "login", "cadastro", "conta", "lustrei", "suporte", "contato", "blog", "indicacao", "pedir", "pedido",
 ]);
 
 export function validSlug(slug: string): boolean {
@@ -503,14 +508,20 @@ export interface PlanInfo {
   label: string;
 }
 
-export function planInfo(profile: Pick<Profile, "planStatus" | "trialEndsAt" | "paidUntil"> | null): PlanInfo {
+export function planInfo(profile: Pick<Profile, "planStatus" | "trialEndsAt" | "paidUntil"> & Partial<Pick<Profile, "paymentIssue" | "cancelAt">> | null): PlanInfo {
   if (!profile) return { status: "trial", active: false, daysLeft: 0, until: null, label: "" };
   const today = todayKey();
   const paidUntil = profile.paidUntil?.slice(0, 10) ?? null;
   const trialUntil = profile.trialEndsAt ? toKey(new Date(profile.trialEndsAt)) : null;
+  const short = (key: string) => dayInfo(key).long.split(", ")[1];
+  if (paidUntil && paidUntil >= today && profile.planStatus === "overdue") {
+    // A renovação falhou, mas ainda está na folga: continua recebendo até pagar ou vencer.
+    return { status: "overdue", active: true, daysLeft: daysBetween(today, paidUntil), until: paidUntil, label: `A renovação não passou. Você continua recebendo solicitações até ${short(paidUntil)}.` };
+  }
   if (paidUntil && paidUntil >= today && profile.planStatus !== "canceled") {
     const daysLeft = daysBetween(today, paidUntil);
-    return { status: "active", active: true, daysLeft, until: paidUntil, label: `Plano em dia até ${dayInfo(paidUntil).long.split(", ")[1]}` };
+    if (profile.cancelAt) return { status: "canceled", active: true, daysLeft, until: paidUntil, label: `Assinatura cancelada. Vale até ${short(paidUntil)}.` };
+    return { status: "active", active: true, daysLeft, until: paidUntil, label: `Plano em dia até ${short(paidUntil)}` };
   }
   if (profile.planStatus === "trial" && trialUntil && trialUntil >= today) {
     const daysLeft = daysBetween(today, trialUntil);
@@ -530,7 +541,7 @@ export function planInfo(profile: Pick<Profile, "planStatus" | "trialEndsAt" | "
     active: false,
     daysLeft: paidUntil ? daysBetween(today, paidUntil) : trialUntil ? daysBetween(today, trialUntil) : 0,
     until: paidUntil ?? trialUntil,
-    label: "Seu link está pausado até o plano ser pago.",
+    label: "Suas solicitações estão pausadas até o plano ser pago.",
   };
 }
 

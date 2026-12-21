@@ -7,6 +7,7 @@ import { ServiceIcon } from "@/components/lar/ServiceIcon";
 import { CityField, NeighborhoodPicker, PixFields, SlugField } from "@/components/lar/ProfileFields";
 import { Button, Field, inputClass } from "@/components/lar/ui";
 import { DEFAULT_SLOTS, DEFAULT_WORK_DAYS, normalizeServices, serviceType, PLAN_PRICE, TRIAL_DAYS, formatBRL, maskPhone, slugify, validPhone, validPixKey, type PixKeyType } from "@/lib/model";
+import { claimPendingReferral, pendingReferral, REFERRAL_TRIAL_DAYS } from "@/lib/referral";
 import { useStore } from "@/lib/store";
 import { runTransition } from "@/lib/transitions";
 import { useTitle } from "@/lib/useTitle";
@@ -19,7 +20,8 @@ const ORDER: Step[] = ["inicio", "dados", "preco"];
 
 function Cadastro() {
   useTitle("Boas-vindas · Lustrei");
-  const { data, saveProfile } = useStore();
+  const { data, mode, saveProfile, refresh } = useStore();
+  const invited = Boolean(pendingReferral());
   const profile = data.profile;
   const navigate = useNavigate();
   const [step, setStep] = useState<Step>(profile?.name ? "dados" : "inicio");
@@ -96,7 +98,13 @@ function Cadastro() {
       if (error.includes("link")) goTo("dados");
       return;
     }
-    toast.success("Pronto! Agora é só responder as solicitações da sua cidade.");
+    const inviter = mode === "live" ? await claimPendingReferral(slug) : null;
+    toast.success(
+      inviter
+        ? `Pronto! Com o convite da ${inviter}, você tem ${REFERRAL_TRIAL_DAYS} dias grátis.`
+        : "Pronto! Agora é só responder as solicitações da sua cidade.",
+    );
+    if (inviter) await refresh();
     navigate({ to: "/diarista/pedidos" });
   };
 
@@ -121,7 +129,7 @@ function Cadastro() {
           ))}
         </ul>
         <p className="mt-5 text-[17px] font-bold text-sol">
-          {TRIAL_DAYS} dias grátis. Depois, {formatBRL(PLAN_PRICE)} por mês. Cancele quando quiser.
+          {invited ? REFERRAL_TRIAL_DAYS : TRIAL_DAYS} dias grátis{invited ? " com o convite" : ""}. Depois, {formatBRL(PLAN_PRICE)} por mês. Cancele quando quiser.
         </p>
         <Button variant="manga" className="mt-auto min-h-16 text-[21px]" icon={<ChevronRight className="size-6" aria-hidden="true" />} onClick={() => goTo("dados")}>
           Começar

@@ -3,9 +3,10 @@
 export const env = {
   supabaseUrl: process.env.SUPABASE_URL ?? process.env.VITE_SUPABASE_URL ?? "",
   serviceKey: process.env.SUPABASE_SERVICE_ROLE_KEY ?? process.env.SUPABASE_SECRET_KEY ?? "",
-  asaasKey: process.env.ASAAS_API_KEY ?? "",
-  asaasBase: process.env.ASAAS_ENV === "production" ? "https://api.asaas.com/v3" : "https://api-sandbox.asaas.com/v3",
-  asaasWebhookToken: process.env.ASAAS_WEBHOOK_TOKEN ?? "",
+  stripeKey: process.env.STRIPE_SECRET_KEY ?? "",
+  stripeWebhookSecret: process.env.STRIPE_WEBHOOK_SECRET ?? "",
+  stripePortalConfig: process.env.STRIPE_PORTAL_CONFIG ?? "",
+  siteUrl: process.env.SITE_URL ?? "",
   planPrice: Number(process.env.VITE_PLAN_PRICE ?? 59) || 59,
 };
 
@@ -50,12 +51,19 @@ export interface ProfileRow {
   plan_status: string;
   trial_ends_at: string | null;
   paid_until: string | null;
-  asaas_customer_id: string | null;
-  asaas_subscription_id: string | null;
+  stripe_customer_id: string | null;
+  stripe_subscription_id: string | null;
+  payment_issue: string | null;
+  payment_issue_at: string | null;
+  cancel_at: string | null;
+  referred_by: string | null;
 }
 
+const PROFILE_COLUMNS =
+  "id,name,phone,plan_status,trial_ends_at,paid_until,stripe_customer_id,stripe_subscription_id,payment_issue,payment_issue_at,cancel_at,referred_by";
+
 export async function findProfile(filter: string): Promise<ProfileRow | null> {
-  const response = await fetch(`${env.supabaseUrl}/rest/v1/profiles?${filter}&select=id,name,phone,plan_status,trial_ends_at,paid_until,asaas_customer_id,asaas_subscription_id&limit=1`, {
+  const response = await fetch(`${env.supabaseUrl}/rest/v1/profiles?${filter}&select=${PROFILE_COLUMNS}&limit=1`, {
     headers: adminHeaders(),
   });
   if (!response.ok) throw new Error(`supabase ${response.status}: ${await response.text()}`);
@@ -72,6 +80,14 @@ export async function updateProfile(id: string, patch: Partial<ProfileRow>): Pro
   if (!response.ok) throw new Error(`supabase ${response.status}: ${await response.text()}`);
 }
 
+/** Chamada genérica à API REST do Supabase com a chave de serviço. */
+export async function supabaseRest<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const response = await fetch(`${env.supabaseUrl}/rest/v1/${path}`, { ...init, headers: { ...adminHeaders(), ...init.headers } });
+  if (!response.ok) throw new Error(`supabase ${response.status}: ${await response.text()}`);
+  const text = await response.text();
+  return (text ? JSON.parse(text) : null) as T;
+}
+
 export async function deleteAuthUser(id: string): Promise<void> {
   const response = await fetch(`${env.supabaseUrl}/auth/v1/admin/users/${encodeURIComponent(id)}`, {
     method: "DELETE",
@@ -80,23 +96,80 @@ export async function deleteAuthUser(id: string): Promise<void> {
   if (!response.ok) throw new Error(`supabase ${response.status}: ${await response.text()}`);
 }
 
-export async function asaas<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const response = await fetch(`${env.asaasBase}${path}`, {
-    ...init,
-    headers: { "Content-Type": "application/json", "User-Agent": "lustrei", access_token: env.asaasKey, ...init.headers },
+/** Chama a API do Stripe (corpo em form-urlencoded, como o Stripe pede). */
+export async function stripe<T>(path: string, params?: Record<string, unknown>, method?: "GET" | "POST" | "DELETE"): Promise<T> {
+  const body = params ? encodeForm(params) : "";
+  const verb = method ?? (params ? "POST" : "GET");
+  const url = verb === "GET" && body ? `${STRIPE_API}${path}?${body}` : `${STRIPE_API}${path}`;
+  const response = await fetch(url, {
+    method: verb,
+    headers: {
+      Authorization: `Bearer ${env.stripeKey}`,
+      "Content-Type": "application/x-www-form-urlencoded",
+      "Stripe-Version": "2024-06-20",
+    },
+    body: verb === "GET" ? undefined : body,
   });
-  const body = (await response.json().catch(() => ({}))) as T & { errors?: { description: string }[] };
-  if (!response.ok) {
-    const description = body.errors?.map((item) => item.description).join(" ") || `Asaas ${response.status}`;
-    throw new AsaasError(description, response.status);
-  }
-  return body;
+  const json = (await response.json().catch(() => ({}))) as T & { error?: { message?: string; code?: string } };
+  if (!response.ok) throw new StripeError(json.error?.message ?? `Stripe ${response.status}`, response.status, json.error?.code);
+  return json;
 }
 
-export class AsaasError extends Error {
-  constructor(message: string, readonly status: number) {
+const STRIPE_API = "https://api.stripe.com/v1";
+
+/** {a: {b: [1]}} vira a[b][0]=1, o formato que o Stripe entende. */
+export function encodeForm(params: Record<string, unknown>, prefix = ""): string {
+  const parts: string[] = [];
+  for (const [key, value] of Object.entries(params)) {
+    if (value === undefined || value === null) continue;
+    const name = prefix ? `${prefix}[${key}]` : key;
+    if (Array.isArray(value)) {
+      value.forEach((item, index) => {
+        if (item !== null && typeof item === "object") parts.push(encodeForm(item as Record<string, unknown>, `${name}[${index}]`));
+        else parts.push(`${encodeURIComponent(`${name}[${index}]`)}=${encodeURIComponent(String(item))}`);
+      });
+    } else if (typeof value === "object") {
+      const nested = encodeForm(value as Record<string, unknown>, name);
+      if (nested) parts.push(nested);
+    } else {
+      parts.push(`${encodeURIComponent(name)}=${encodeURIComponent(String(value))}`);
+    }
+  }
+  return parts.filter(Boolean).join("&");
+}
+
+export class StripeError extends Error {
+  constructor(message: string, readonly status: number, readonly code?: string) {
     super(message);
   }
+}
+
+/** Confere a assinatura do webhook (cabeçalho Stripe-Signature, HMAC-SHA256). */
+export async function verifyStripeSignature(payload: string, header: string | null, secret: string, toleranceSeconds = 300): Promise<boolean> {
+  if (!header || !secret) return false;
+  const fields = header.split(",").map((part) => part.split("=") as [string, string]);
+  const timestamp = fields.find(([key]) => key === "t")?.[1];
+  const signatures = fields.filter(([key]) => key === "v1").map(([, value]) => value);
+  if (!timestamp || signatures.length === 0) return false;
+  if (Math.abs(Date.now() / 1000 - Number(timestamp)) > toleranceSeconds) return false;
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const mac = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${timestamp}.${payload}`));
+  const expected = [...new Uint8Array(mac)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+  return signatures.some((signature) => timingSafeEqual(signature, expected));
+}
+
+function timingSafeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i += 1) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+/** Endereço público do site, para os links de volta do Stripe. */
+export function siteUrl(request: Request): string {
+  if (env.siteUrl) return env.siteUrl.replace(/\/$/, "");
+  const url = new URL(request.url);
+  return `${url.protocol}//${url.host}`;
 }
 
 /** Data de hoje em São Paulo, no formato AAAA-MM-DD. */

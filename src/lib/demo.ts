@@ -36,6 +36,9 @@ export function createSeed(): AppData {
     planStatus: "trial",
     trialEndsAt: at(14, 23),
     paidUntil: null,
+    paymentIssue: null,
+    cancelAt: null,
+    referredBy: null,
     createdAt: at(-30, 9),
   };
 

@@ -1,5 +1,5 @@
 // Excluir a conta e todos os dados (direito previsto na LGPD).
-import { asaas, deleteAuthUser, env, fail, findProfile, getUser, json } from "./_lib.js";
+import { deleteAuthUser, env, fail, findProfile, getUser, json, stripe } from "./_lib.js";
 
 export async function DELETE(request: Request): Promise<Response> {
   if (!env.serviceKey) return fail("Exclusão ainda não configurada. Fale com o suporte.", 503);
@@ -7,8 +7,8 @@ export async function DELETE(request: Request): Promise<Response> {
   if (!user) return fail("Entre na sua conta de novo.", 401);
   try {
     const profile = await findProfile(`id=eq.${user.id}`);
-    if (profile?.asaas_subscription_id && env.asaasKey) {
-      await asaas(`/subscriptions/${profile.asaas_subscription_id}`, { method: "DELETE" }).catch((error) => console.warn("[conta] assinatura", error));
+    if (profile?.stripe_subscription_id && env.stripeKey) {
+      await stripe(`/subscriptions/${profile.stripe_subscription_id}`, undefined, "DELETE").catch((error) => console.warn("[conta] assinatura", error));
     }
     // Apagar o usuário apaga em cascata perfil, clientes, agenda, pedidos e avaliações.
     await deleteAuthUser(user.id);

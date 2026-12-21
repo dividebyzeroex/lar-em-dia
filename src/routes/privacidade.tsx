@@ -23,7 +23,7 @@ function Privacidade() {
       <h2>Para que usamos</h2>
       <ul>
         <li>Mostrar as solicitações de faxina às diaristas da mesma cidade (sem telefone nem endereço), receber as respostas e mostrá-las à cliente (execução de contrato).</li>
-        <li>Cobrar o plano mensal, por meio do Asaas, nosso parceiro de pagamentos (execução de contrato e obrigação legal).</li>
+        <li>Cobrar o plano mensal, por meio do Stripe, nosso parceiro de pagamentos (execução de contrato e obrigação legal). Os dados do cartão ficam com o Stripe; o Lustrei não vê nem guarda o número do cartão.</li>
         <li>Prevenir abuso e fraude e manter a segurança (legítimo interesse).</li>
       </ul>
       <p>Não vendemos dados e não usamos os dados dos clientes da diarista para publicidade.</p>
@@ -31,7 +31,7 @@ function Privacidade() {
       <ul>
         <li>Supabase: hospedagem do banco de dados e do login.</li>
         <li>Vercel: hospedagem do site e contagem de visitas.</li>
-        <li>Asaas: emissão e recebimento da mensalidade do plano.</li>
+        <li>Stripe: cobrança e recebimento da mensalidade do plano.</li>
       </ul>
       <p>
         Na página pública da diarista aparecem só o nome, a cidade, os bairros, os serviços, as avaliações e o primeiro nome de quem avaliou. As diaristas veem as solicitações
