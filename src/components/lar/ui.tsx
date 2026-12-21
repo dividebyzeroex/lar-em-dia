@@ -332,12 +332,14 @@ export function Sheet({
 
   if (!open) return null;
   return (
-    <div className="absolute inset-0 z-40 flex flex-col justify-end" role="dialog" aria-modal="true" aria-label={title}>
+    <div className="fixed inset-0 z-50 flex justify-center" role="dialog" aria-modal="true" aria-label={title}>
       <button type="button" aria-label="Fechar" className="sheet-backdrop absolute inset-0 bg-night/45" onClick={onClose} />
-      <div className="sheet-panel relative rounded-t-[28px] bg-card px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 shadow-float">
-        <span className="mx-auto mb-3 block h-1.5 w-12 rounded-full bg-mist" aria-hidden="true" />
-        <h2 className="mb-4 font-display text-[26px] font-extrabold leading-tight">{title}</h2>
-        {children}
+      <div className="pointer-events-none relative flex w-full max-w-[430px] flex-col justify-end">
+        <div className="sheet-panel pointer-events-auto rounded-t-[28px] bg-card px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 shadow-float">
+          <span className="mx-auto mb-3 block h-1.5 w-12 rounded-full bg-mist" aria-hidden="true" />
+          <h2 className="mb-4 font-display text-[26px] font-extrabold leading-tight">{title}</h2>
+          {children}
+        </div>
       </div>
     </div>
   );

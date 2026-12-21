@@ -57,6 +57,17 @@ function RootComponent() {
             border: "2px solid var(--nevoa)",
             fontFamily: "var(--font-text)",
             fontWeight: 800,
+            fontSize: "16px",
+            borderRadius: "20px",
+          },
+          actionButtonStyle: {
+            background: "var(--turquesa)",
+            color: "var(--on-turquesa)",
+            fontWeight: 800,
+            fontSize: "16px",
+            borderRadius: "12px",
+            padding: "0 16px",
+            height: "40px",
           },
         }}
       />

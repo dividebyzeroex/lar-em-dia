@@ -262,7 +262,7 @@ export function formatBRL(value: number): string {
 }
 
 export function formatBRLShort(value: number): string {
-  return `R$ ${value.toFixed(0)}`;
+  return `R$ ${Math.round(value).toLocaleString("pt-BR")}`;
 }
 
 export function getPublicLink(slug = "maria"): string {

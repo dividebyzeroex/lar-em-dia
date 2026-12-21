@@ -111,7 +111,7 @@ function ClientPage() {
 
   return (
     <main className="min-h-screen bg-night sm:p-5">
-      <div className="relative mx-auto flex min-h-screen w-full max-w-[430px] flex-col overflow-hidden bg-foam shadow-float sm:min-h-[900px] sm:rounded-[32px]">
+      <div className="relative mx-auto flex min-h-screen w-full max-w-[430px] flex-col overflow-clip bg-foam shadow-float sm:min-h-[900px] sm:rounded-[32px]">
         <header className="vt-header relative z-10 flex items-center justify-between gap-3 bg-night px-4 py-3 text-primary-foreground">
           <Link to="/" className="flex items-center gap-2" aria-label="Início do Lustrei">
             <BrandMark className="size-9" />

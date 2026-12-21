@@ -25,8 +25,9 @@ function DiaristaLayout() {
   const navigate = useNavigate();
   const slug = state.profile.slug;
   const knownRequests = useRef<Set<string> | null>(null);
+  const openedAt = useRef(Date.now());
 
-  // Quando chega pedido novo pelo link, avisa na hora, em qualquer tela.
+  // Quando chega pedido novo pelo link com o app aberto, avisa na hora, em qualquer tela.
   useEffect(() => {
     const fresh = state.requests.filter((request) => request.status === "novo");
     if (knownRequests.current === null) {
@@ -36,6 +37,8 @@ function DiaristaLayout() {
     for (const request of fresh) {
       if (knownRequests.current.has(request.id)) continue;
       knownRequests.current.add(request.id);
+      const createdAt = Date.parse(request.createdAt);
+      if (Number.isFinite(createdAt) && createdAt < openedAt.current - 5000) continue;
       toast(`Pedido novo da ${request.name}`, {
         description: `${request.dayLabel}, ${request.time} · ${request.neighborhood}`,
         action: { label: "Ver", onClick: () => navigate({ to: "/diarista/pedido/$id", params: { id: request.id } }) },
@@ -63,7 +66,7 @@ function DiaristaLayout() {
 
   return (
     <div className="min-h-screen bg-night sm:p-5">
-      <div className="relative mx-auto flex min-h-screen w-full max-w-[430px] flex-col overflow-hidden bg-foam shadow-float sm:min-h-[900px] sm:rounded-[32px]">
+      <div className="relative mx-auto flex min-h-screen w-full max-w-[430px] flex-col overflow-clip bg-foam shadow-float sm:min-h-[900px] sm:rounded-[32px]">
         <main className="vt-screen flex-1 bg-foam">
           <div key={location.pathname} className="route-enter" data-speech>
             <Outlet />
