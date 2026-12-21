@@ -1,7 +1,7 @@
 // O lado do cliente: página pública da diarista, pedido de faxina, acompanhamento e avaliação.
 import { reviewFromRow } from "./backend";
 import { DEMO_SLUG, readDemo, writeDemo } from "./demo";
-import { addDays, DEFAULT_SLOTS, DEFAULT_WORK_DAYS, newId, ratingSummary, todayKey, weekdayOf, type BookingRequest, type JobStatus, type PixKeyType, type Review, type Slot } from "./model";
+import { addDays, DEFAULT_SLOTS, DEFAULT_WORK_DAYS, enabledServices, newId, normalizeServices, ratingSummary, todayKey, weekdayOf, type BookingRequest, type JobStatus, type PixKeyType, type Review, type Service, type Slot } from "./model";
 import { demoChosen, liveEnabled, supabase } from "./supabase";
 
 export interface PublicProfile {
@@ -11,6 +11,7 @@ export interface PublicProfile {
   dailyRate: number;
   workDays: number[];
   slots: Slot[];
+  services: Service[];
   busy: string[];
   accepting: boolean;
   rating: { average: string; count: number };
@@ -29,6 +30,7 @@ export interface BookingInput {
   address: string;
   neighborhood: string;
   notes: string;
+  serviceId: string | null;
 }
 
 export interface BookingView {
@@ -52,6 +54,7 @@ export interface BookingView {
   pixCity: string;
   jobStatus: JobStatus | null;
   colleague: string | null;
+  service: string | null;
   reviewed: boolean;
 }
 
@@ -133,6 +136,7 @@ export async function getPublicProfile(slug: string): Promise<PublicProfile | nu
       dailyRate: profile.dailyRate,
       workDays: profile.workDays,
       slots: profile.slots,
+      services: enabledServices(normalizeServices(profile.services, profile.dailyRate)),
       busy,
       accepting: true,
       rating: ratingSummary(data.reviews),
@@ -150,6 +154,7 @@ export async function getPublicProfile(slug: string): Promise<PublicProfile | nu
     dailyRate: Number(row.daily_rate ?? 0),
     workDays: (row.work_days as number[]) ?? DEFAULT_WORK_DAYS,
     slots: Array.isArray(row.slots) && row.slots.length ? (row.slots as Slot[]) : DEFAULT_SLOTS,
+    services: enabledServices(normalizeServices(row.services, Number(row.daily_rate ?? 0) || undefined)),
     busy: (row.busy as string[]) ?? [],
     accepting: Boolean(row.accepting),
     rating: { average: row.review_count ? Number(row.rating).toFixed(1).replace(".", ",") : "Novo", count: Number(row.review_count ?? 0) },
@@ -164,7 +169,9 @@ export async function createBooking(slug: string, input: BookingInput): Promise<
     const data = readDemo();
     const profile = data.profile!;
     const id = newId();
-    const request: BookingRequest = { ...input, id, value: profile.dailyRate, status: "novo", createdAt: new Date().toISOString() };
+    const { serviceId, ...fields } = input;
+    const service = enabledServices(normalizeServices(profile.services, profile.dailyRate)).find((item) => item.id === serviceId);
+    const request: BookingRequest = { ...fields, id, value: service?.price ?? profile.dailyRate, service: service?.name ?? null, status: "novo", createdAt: new Date().toISOString() };
     writeDemo({ ...data, requests: [request, ...data.requests] });
     // Avisa a aba do app da diarista na hora.
     window.dispatchEvent(new StorageEvent("storage", { key: "lustrei-demo-v2" }));
@@ -185,11 +192,13 @@ export async function createBooking(slug: string, input: BookingInput): Promise<
     p_address: input.address,
     p_neighborhood: input.neighborhood,
     p_notes: input.notes,
+    p_service: input.serviceId,
   });
   if (error || !data) {
     const message = error?.message ?? "";
     if (message.includes("dia_indisponivel")) return { ok: false, error: "Esse dia acabou de ser ocupado. Escolha outro." };
     if (message.includes("pausado")) return { ok: false, error: "A agenda está fechada no momento. Fale direto com a diarista." };
+    if (message.includes("servico_indisponivel")) return { ok: false, error: "Esse tipo de faxina não está mais disponível. Escolha outro." };
     if (message.includes("limite")) return { ok: false, error: "Você já tem pedidos esperando resposta. Aguarde a diarista responder." };
     return { ok: false, error: "Não conseguimos enviar. Confira a internet e tente de novo." };
   }
@@ -217,6 +226,7 @@ export async function getBooking(slug: string, id: string, token: string): Promi
       pixCity: profile.pixCity,
       jobStatus: job?.status ?? null,
       colleague: job?.colleague ?? null,
+      service: job?.service ?? request.service,
       date: job?.date ?? request.date,
       start: job?.start ?? request.start,
       end: job?.end ?? request.end,
@@ -248,6 +258,7 @@ export async function getBooking(slug: string, id: string, token: string): Promi
     pixCity: String(row.pix_city ?? ""),
     jobStatus: (row.job_status as JobStatus | null) ?? null,
     colleague: (row.colleague as string | null) ?? null,
+    service: (row.service as string | null) ?? null,
     reviewed: Boolean(row.reviewed),
   };
 }

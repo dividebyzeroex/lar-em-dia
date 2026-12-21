@@ -17,6 +17,19 @@ export interface Colleague {
   note?: string;
 }
 
+export type ServiceIconName = "sparkles" | "brush" | "hammer" | "shirt" | "chef";
+
+/** Um tipo de faxina que a diarista oferece, com preço e duração. */
+export interface Service {
+  id: string;
+  name: string;
+  description: string;
+  hours: number;
+  price: number;
+  enabled: boolean;
+  icon: ServiceIconName;
+}
+
 export interface Profile {
   id: string;
   name: string;
@@ -31,6 +44,7 @@ export interface Profile {
   slots: Slot[];
   maxPerDay: number;
   colleagues: Colleague[];
+  services: Service[];
   planStatus: PlanStatus;
   trialEndsAt: string | null;
   paidUntil: string | null;
@@ -66,6 +80,7 @@ export interface Job {
   arrivedAt: string | null;
   paidAt: string | null;
   colleague: string | null;
+  service: string | null;
   notes: string;
 }
 
@@ -83,6 +98,7 @@ export interface BookingRequest {
   frequency: string;
   value: number;
   notes: string;
+  service: string | null;
   status: RequestStatus;
   createdAt: string;
 }
@@ -111,6 +127,53 @@ export const DEFAULT_SLOTS: Slot[] = [
 ];
 
 export const DEFAULT_WORK_DAYS = [1, 2, 3, 4, 5, 6];
+
+export const DEFAULT_SERVICES: Service[] = [
+  { id: "padrao", name: "Faxina padrão", description: "Limpa a casa toda: chão, pó, cozinha e banheiros.", hours: 6, price: 180, enabled: true, icon: "sparkles" },
+  { id: "pesada", name: "Faxina pesada", description: "Janelas, azulejos, dentro do armário e da geladeira.", hours: 8, price: 240, enabled: true, icon: "brush" },
+  { id: "rapida", name: "Faxina rápida", description: "Só cozinha e banheiros, para manter a casa em dia.", hours: 4, price: 120, enabled: false, icon: "chef" },
+  { id: "pos-obra", name: "Pós-obra", description: "Tira pó de obra, tinta e cimento depois de reforma.", hours: 8, price: 320, enabled: false, icon: "hammer" },
+  { id: "roupa", name: "Passar roupa", description: "Passa e dobra as roupas da semana.", hours: 4, price: 100, enabled: false, icon: "shirt" },
+];
+export const BUILT_IN_SERVICES = new Set(DEFAULT_SERVICES.map((service) => service.id));
+
+/** Garante uma lista válida: usa a padrão quando vier vazia e liga ao menos um serviço. */
+export function normalizeServices(list: unknown, dailyRate?: number): Service[] {
+  const icons = new Set<ServiceIconName>(["sparkles", "brush", "hammer", "shirt", "chef"]);
+  const parsed = Array.isArray(list)
+    ? (list as Partial<Service>[])
+        .filter((item) => item && typeof item.id === "string" && typeof item.name === "string")
+        .map((item) => ({
+          id: item.id!,
+          name: item.name!.slice(0, 60),
+          description: typeof item.description === "string" ? item.description.slice(0, 160) : "",
+          hours: Math.max(1, Math.min(12, Number(item.hours) || 6)),
+          price: Math.max(0, Math.min(5000, Number(item.price) || 0)),
+          enabled: item.enabled !== false,
+          icon: icons.has(item.icon as ServiceIconName) ? (item.icon as ServiceIconName) : "sparkles",
+        }))
+    : [];
+  const services = parsed.length > 0 ? parsed : DEFAULT_SERVICES.map((service) => (service.id === "padrao" && dailyRate ? { ...service, price: dailyRate } : { ...service }));
+  if (!services.some((service) => service.enabled)) services[0] = { ...services[0]!, enabled: true };
+  return services;
+}
+
+export function enabledServices(services: Service[]): Service[] {
+  const list = services.filter((service) => service.enabled);
+  return list.length > 0 ? list : services.slice(0, 1);
+}
+
+export function lowestPrice(services: Service[], fallback: number): number {
+  const prices = enabledServices(services).map((service) => service.price);
+  return prices.length > 0 ? Math.min(...prices) : fallback;
+}
+
+/** Hora de término a partir do início e da duração do serviço. */
+export function endAfter(start: string, hours: number): string {
+  const [h = 8, m = 0] = start.split(":").map(Number);
+  const total = Math.min(h + hours, 23);
+  return `${String(total).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+}
 
 export const REVIEW_TAGS = ["Pontual", "Caprichosa", "Simpática", "Organizada"];
 

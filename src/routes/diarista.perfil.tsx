@@ -1,5 +1,5 @@
-import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
-import { ArrowLeft, Plus, Trash2 } from "lucide-react";
+import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
+import { ArrowLeft, ChevronRight, Plus, Tags, Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { ChipToggle, cleanSlots, NeighborhoodPicker, PixFields, SlotsEditor, SlugField, WorkDaysPicker } from "@/components/lar/ProfileFields";
@@ -21,7 +21,6 @@ function Perfil() {
   const [slug, setSlug] = useState(profile.slug);
   const [slugOk, setSlugOk] = useState(true);
   const [neighborhoods, setNeighborhoods] = useState(profile.neighborhoods);
-  const [dailyRate, setDailyRate] = useState(String(profile.dailyRate).replace(".", ","));
   const [pixType, setPixType] = useState(profile.pixKeyType);
   const [pixKey, setPixKey] = useState(profile.pixKey);
   const [pixCity, setPixCity] = useState(profile.pixCity);
@@ -33,12 +32,10 @@ function Perfil() {
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    const price = Number(dailyRate.replace(",", "."));
     const cleaned = cleanSlots(slots);
     if (name.trim().length < 2) return toast.error("Escreva seu nome.");
     if (!validPhone(phone)) return toast.error("Confira seu celular com DDD.");
     if (!slugOk) return toast.error("Escolha um endereço de link disponível.");
-    if (!(price >= 30 && price < 10000)) return toast.error("Confira o valor da diária.");
     if (!validPixKey(pixKey, pixType)) return toast.error("Confira a chave Pix.");
     if (workDays.length === 0) return toast.error("Escolha pelo menos um dia de trabalho.");
     if (cleaned.length === 0) return toast.error("Confira os horários: a saída precisa ser depois da chegada.");
@@ -48,7 +45,6 @@ function Perfil() {
       phone,
       slug,
       neighborhoods,
-      dailyRate: Math.round(price * 100) / 100,
       pixKey: pixKey.trim(),
       pixKeyType: pixType,
       pixCity: pixCity.trim() || "São Paulo",
@@ -81,9 +77,11 @@ function Perfil() {
         <SlugField value={slug} onChange={setSlug} onValidity={setSlugOk} />
         {slug !== profile.slug ? <p className="text-[15px] font-bold text-warning">Atenção: o link antigo para de funcionar. Mande o novo para seus clientes.</p> : null}
         <NeighborhoodPicker value={neighborhoods} onChange={setNeighborhoods} />
-        <Field label="Diária (R$)">
-          <input className={inputClass} value={dailyRate} onChange={(event) => setDailyRate(event.target.value.replace(/[^\d,.]/g, ""))} inputMode="decimal" />
-        </Field>
+        <Link to="/diarista/servicos" className="flex min-h-14 items-center gap-3 rounded-[18px] border-2 border-mist bg-card px-4 text-[17px] font-extrabold text-primary">
+          <Tags className="size-5" aria-hidden="true" />
+          <span className="flex-1">Serviços e preços</span>
+          <ChevronRight className="size-5" aria-hidden="true" />
+        </Link>
       </section>
 
       <section className="card-lar flex flex-col gap-4 p-5">

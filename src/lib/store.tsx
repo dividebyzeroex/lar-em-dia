@@ -20,6 +20,7 @@ export interface NewJob {
   rooms: number;
   frequency: string;
   notes: string;
+  service?: string | null;
 }
 
 interface StoreValue {
@@ -171,7 +172,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const createJob = useCallback(
     async (input: NewJob, requestId: string | null = null) => {
       // Faxina futura espera a diarista confirmar na véspera.
-      const job: Job = { ...input, id: newId(), requestId, status: input.date > todayKey() ? "esperando" : "confirmada", arrivedAt: null, paidAt: null, colleague: null };
+      const job: Job = { ...input, service: input.service ?? null, id: newId(), requestId, status: input.date > todayKey() ? "esperando" : "confirmada", arrivedAt: null, paidAt: null, colleague: null };
       setData((previous) => ({ ...previous, jobs: [...previous.jobs, job] }));
       const ok = await backend.saveJob(job);
       if (!ok) {
@@ -223,6 +224,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           rooms: request.rooms,
           frequency: request.frequency,
           notes: request.notes,
+          service: request.service,
         },
         id,
       );
@@ -259,6 +261,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           createdAt: new Date().toISOString(),
         } satisfies Profile);
       const next = { ...base, ...patch };
+      if (patch.services) {
+        // A diária mostrada no app acompanha o preço da faxina padrão.
+        const padrao = patch.services.find((service) => service.id === "padrao" && service.enabled) ?? patch.services.find((service) => service.enabled);
+        if (padrao && !patch.dailyRate) next.dailyRate = padrao.price;
+      }
       const error = await backend.saveProfile(next);
       if (!error) {
         if (mode === "live" && !current) await refresh();

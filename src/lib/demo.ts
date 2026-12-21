@@ -1,5 +1,5 @@
 // Dados de exemplo da demonstração. As datas acompanham o dia de hoje.
-import { addDays, DEFAULT_SLOTS, todayKey, type BookingRequest, type Client, type Job, type Profile, type Review } from "./model";
+import { addDays, DEFAULT_SERVICES, DEFAULT_SLOTS, normalizeServices, todayKey, type BookingRequest, type Client, type Job, type Profile, type Review } from "./model";
 import type { AppData } from "./backend";
 
 export const DEMO_STORAGE_KEY = "lustrei-demo-v2";
@@ -31,6 +31,7 @@ export function createSeed(): AppData {
       { name: "Joana Lima", phone: "(11) 90000-0001", note: "Atende Vila Nova · chega no horário" },
       { name: "Rita Alves", phone: "(11) 90000-0002", note: "Atende Jardim · capricha nos detalhes" },
     ],
+    services: DEFAULT_SERVICES.map((service) => ({ ...service })),
     planStatus: "trial",
     trialEndsAt: at(14, 23),
     paidUntil: null,
@@ -43,8 +44,8 @@ export function createSeed(): AppData {
   ];
 
   const base = { requestId: null, arrivedAt: null, colleague: null, notes: "" };
-  const ana = { clientId: "c-ana", clientName: "Ana", clientPhone: clients[0]!.phone, address: clients[0]!.address, neighborhood: "Jardim", value: 180, size: "Média", rooms: 3, frequency: "Toda semana", start: "08:00", end: "14:00" };
-  const paulo = { clientId: "c-paulo", clientName: "Paulo", clientPhone: clients[1]!.phone, address: clients[1]!.address, neighborhood: "Vila Nova", value: 160, size: "Pequena", rooms: 2, frequency: "A cada 15 dias", start: "08:00", end: "13:00" };
+  const ana = { clientId: "c-ana", clientName: "Ana", clientPhone: clients[0]!.phone, address: clients[0]!.address, neighborhood: "Jardim", value: 180, size: "Média", rooms: 3, frequency: "Toda semana", start: "08:00", end: "14:00", service: "Faxina padrão" };
+  const paulo = { clientId: "c-paulo", clientName: "Paulo", clientPhone: clients[1]!.phone, address: clients[1]!.address, neighborhood: "Vila Nova", value: 160, size: "Pequena", rooms: 2, frequency: "A cada 15 dias", start: "08:00", end: "13:00", service: "Faxina padrão" };
 
   const jobs: Job[] = [
     { ...base, ...ana, id: "j-ana-7", date: addDays(today, -7), status: "paga", paidAt: at(-7, 14) },
@@ -63,14 +64,15 @@ export function createSeed(): AppData {
       phone: "(11) 97777-0000",
       date: addDays(today, 4),
       start: "09:00",
-      end: "15:00",
+      end: "17:00",
       address: "",
       neighborhood: "Jardim",
       size: "Média",
       rooms: 3,
       frequency: "A cada 15 dias",
-      value: 180,
+      value: 240,
       notes: "",
+      service: "Faxina pesada",
       status: "novo",
       createdAt: at(0, 7),
     },
@@ -90,7 +92,11 @@ export function readDemo(): AppData {
     const raw = window.localStorage.getItem(DEMO_STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as AppData;
-      if (parsed && Array.isArray(parsed.jobs) && parsed.profile) return parsed;
+      if (parsed && Array.isArray(parsed.jobs) && parsed.profile) {
+        // Demonstrações salvas antes dos serviços ganham a lista padrão.
+        parsed.profile.services = normalizeServices(parsed.profile.services, parsed.profile.dailyRate);
+        return parsed;
+      }
     }
   } catch {
     // Dados estranhos: recomeça a demonstração.

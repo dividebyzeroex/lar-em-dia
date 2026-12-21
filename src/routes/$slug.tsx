@@ -6,14 +6,17 @@ import { BrandMark, JobDoneIllustration, SentIllustration } from "@/components/l
 import { PixPaymentCard } from "@/components/lar/PixCode";
 import { Avatar, Badge, BrandName, Button, Field, inputClass, SampleBadge, Stars } from "@/components/lar/ui";
 import { DEMO_SLUG } from "@/lib/demo";
+import { ServiceIcon } from "@/components/lar/ServiceIcon";
 import {
   FREQUENCIES,
   HOUSE_SIZES,
   REVIEW_TAGS,
   dayInfo,
+  endAfter,
   firstName,
   formatBRLShort,
   hour,
+  lowestPrice,
   maskPhone,
   openExternal,
   relativeDay,
@@ -130,9 +133,13 @@ function BookingFlow({ slug, profile, onSent }: { slug: string; profile: PublicP
   const [address, setAddress] = useState(memory?.address ?? "");
   const [neighborhood, setNeighborhood] = useState(memory?.neighborhood ?? profile.neighborhoods[0] ?? "");
   const [notes, setNotes] = useState("");
+  const [serviceId, setServiceId] = useState(() => (profile.services.find((item) => item.id === "padrao") ?? profile.services[0])?.id ?? null);
   const [sending, setSending] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const first = firstName(profile.name);
+  const service = profile.services.find((item) => item.id === serviceId) ?? profile.services[0] ?? null;
+  const price = service?.price ?? profile.dailyRate;
+  const endTime = slot ? (service ? endAfter(slot.start, service.hours) : slot.end) : "";
   const days = bookableDays(profile);
   const anyFree = days.some((day) => day.free);
 
@@ -154,13 +161,14 @@ function BookingFlow({ slug, profile, onSent }: { slug: string; profile: PublicP
       phone,
       date,
       start: slot.start,
-      end: slot.end,
+      end: endTime,
       size: sizeInfo.label,
       rooms: sizeInfo.rooms,
       frequency,
       address: address.trim(),
       neighborhood,
       notes: notes.trim(),
+      serviceId: service?.id ?? null,
     });
     setSending(false);
     if (!result.ok) {
@@ -253,9 +261,7 @@ function BookingFlow({ slug, profile, onSent }: { slug: string; profile: PublicP
                   </span>
                   <span className="flex-1">
                     <span className="block font-display text-[26px] font-extrabold leading-none">{hour(option.start)}</span>
-                    <span className="text-[15px] font-bold text-stone">
-                      {option.label} · até {hour(option.end)}
-                    </span>
+                    <span className="text-[15px] font-bold text-stone">{option.label}</span>
                   </span>
                   <ChevronRight className="size-6 text-stone" aria-hidden="true" />
                 </button>
@@ -273,10 +279,42 @@ function BookingFlow({ slug, profile, onSent }: { slug: string; profile: PublicP
               </p>
               <p className="text-[15px] font-bold text-brand-soft">{first} · Pix no fim da faxina</p>
               <div className="mt-4 flex items-end justify-between border-t border-card/25 pt-3">
-                <span className="text-[15px] font-bold text-brand-soft">Até {hour(slot?.end ?? "")}</span>
-                <span className="font-display text-[34px] font-extrabold leading-none">{formatBRLShort(profile.dailyRate)}</span>
+                <span className="text-[15px] font-bold text-brand-soft">{service ? `${service.name} · ` : ""}até {hour(endTime)}</span>
+                <span key={service?.id} className="confetti-pop font-display text-[34px] font-extrabold leading-none">{formatBRLShort(price)}</span>
               </div>
             </div>
+            {profile.services.length > 1 ? (
+              <fieldset>
+                <legend className="mb-2 flex items-center gap-2 text-[16px] font-extrabold">
+                  <Sparkles className="size-5 text-primary" aria-hidden="true" />
+                  Qual faxina?
+                </legend>
+                <div className="flex flex-col gap-2">
+                  {profile.services.map((item) => {
+                    const active = item.id === service?.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setServiceId(item.id)}
+                        className={cn(
+                          "flex min-h-[64px] items-center gap-3 rounded-[20px] border-2 bg-card px-3 text-left transition active:scale-[0.97]",
+                          active ? "border-primary bg-brand-pale" : "border-mist",
+                        )}
+                      >
+                        <ServiceIcon icon={item.icon} className="size-10" />
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-[16px] font-extrabold">{active ? "✓ " : ""}{item.name}</span>
+                          <span className="block text-[14px] font-bold text-stone">{item.hours} horas</span>
+                        </span>
+                        <span className="font-display text-[22px] font-extrabold text-primary">{formatBRLShort(item.price)}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </fieldset>
+            ) : null}
             <ChoiceRow label="Tamanho da casa" options={HOUSE_SIZES.map((item) => item.label)} value={size} onChange={setSize} />
             <ChoiceRow label="Com que frequência?" options={FREQUENCIES} value={frequency} onChange={setFrequency} />
             <div className="card-lar flex flex-col gap-3 p-4">
@@ -494,7 +532,7 @@ function ProfileHero({ profile }: { profile: PublicProfile }) {
         <div className="min-w-0">
           <h1 className="font-display text-[28px] font-extrabold leading-tight">{profile.name}</h1>
           <p className="text-[15px] font-bold text-brand-soft">
-            {profile.neighborhoods.join(" · ")} · {formatBRLShort(profile.dailyRate)} a diária
+            {profile.neighborhoods.join(" · ")} · {profile.services.length > 1 ? "a partir de " : ""}{formatBRLShort(lowestPrice(profile.services, profile.dailyRate))}
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
             <Badge tone="verified" client>

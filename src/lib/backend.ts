@@ -1,6 +1,6 @@
 // Onde os dados da diarista ficam guardados: no navegador (demonstração) ou no Supabase (de verdade).
 import { readDemo, writeDemo } from "./demo";
-import { addDays, DEFAULT_SLOTS, DEFAULT_WORK_DAYS, todayKey, type BookingRequest, type Client, type Job, type PixKeyType, type PlanStatus, type Profile, type Review, type Slot } from "./model";
+import { addDays, DEFAULT_SLOTS, DEFAULT_WORK_DAYS, todayKey, type BookingRequest, type Client, type Job, type PixKeyType, normalizeServices, type PlanStatus, type Profile, type Review, type Slot } from "./model";
 import { supabase } from "./supabase";
 
 export interface AppData {
@@ -69,6 +69,7 @@ export function profileFromRow(row: Row): Profile {
     slots: Array.isArray(row.slots) && row.slots.length > 0 ? (row.slots as Slot[]) : DEFAULT_SLOTS,
     maxPerDay: num(row.max_per_day, 1),
     colleagues: Array.isArray(row.colleagues) ? (row.colleagues as Profile["colleagues"]) : [],
+    services: normalizeServices(row.services, num(row.daily_rate, 180)),
     planStatus: str(row.plan_status, "trial") as PlanStatus,
     trialEndsAt: (row.trial_ends_at as string | null) ?? null,
     paidUntil: (row.paid_until as string | null) ?? null,
@@ -96,6 +97,7 @@ function jobFromRow(row: Row): Job {
     arrivedAt: (row.arrived_at as string | null) ?? null,
     paidAt: (row.paid_at as string | null) ?? null,
     colleague: (row.colleague as string | null) ?? null,
+    service: (row.service as string | null) ?? null,
     notes: str(row.notes),
   };
 }
@@ -115,6 +117,7 @@ export function requestFromRow(row: Row): BookingRequest {
     frequency: str(row.frequency, "Só uma vez"),
     value: num(row.value),
     notes: str(row.notes),
+    service: (row.service as string | null) ?? null,
     status: str(row.status, "novo") as BookingRequest["status"],
     createdAt: str(row.created_at),
   };
@@ -163,7 +166,7 @@ export const liveBackend: Backend = {
       db.from("profiles").select("*").eq("id", uid).maybeSingle(),
       db.from("clients").select("*").order("name"),
       db.from("jobs").select("*").gte("date", since).order("date").order("start_time"),
-      db.from("booking_requests").select("id,name,phone,date,start_time,end_time,address,neighborhood,size,rooms,frequency,value,notes,status,created_at").gte("created_at", addDays(todayKey(), -90)).order("created_at", { ascending: false }),
+      db.from("booking_requests").select("id,name,phone,date,start_time,end_time,address,neighborhood,size,rooms,frequency,value,notes,service,status,created_at").gte("created_at", addDays(todayKey(), -90)).order("created_at", { ascending: false }),
       db.from("reviews").select("*").order("created_at", { ascending: false }).limit(50),
       db.from("blocked_days").select("date").gte("date", todayKey()),
     ]);
@@ -194,6 +197,7 @@ export const liveBackend: Backend = {
       slots: profile.slots,
       max_per_day: profile.maxPerDay,
       colleagues: profile.colleagues,
+      services: profile.services,
     });
     if (!error) return null;
     console.error("[lustrei]", error.message);
@@ -223,6 +227,7 @@ export const liveBackend: Backend = {
       arrived_at: job.arrivedAt,
       paid_at: job.paidAt,
       colleague: job.colleague,
+      service: job.service,
       notes: job.notes,
     });
     return report(error);

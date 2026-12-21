@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { CalendarDays, Check, Clock3, Home, MapPin, MessageCircle, Repeat2, StickyNote, X } from "lucide-react";
+import { CalendarDays, Check, Clock3, Home, MapPin, MessageCircle, Repeat2, Sparkles, StickyNote, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Avatar, Badge, Button, IconChip } from "@/components/lar/ui";
@@ -71,6 +71,7 @@ function PedidoNovo() {
             </div>
           </div>
           <div className="flex flex-col gap-4">
+            {request.service ? <IconChip icon={Sparkles} label={request.service} tone="green" /> : null}
             <IconChip icon={MapPin} label={[request.address, request.neighborhood].filter(Boolean).join(" · ") || "Endereço a combinar"} tone="manga" />
             <IconChip icon={Home} label={`Casa ${request.size.toLowerCase()} · ${request.rooms} cômodos`} />
             <IconChip icon={Clock3} label={`${hour(request.start)} até ${hour(request.end)}`} tone="sol" />

@@ -1,10 +1,11 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ChevronRight, CreditCard, ExternalLink, FileText, LifeBuoy, LogOut, MessageCircle, RotateCcw, Send, ShieldCheck, Trash2, UserRoundPen } from "lucide-react";
+import { ChevronRight, CreditCard, ExternalLink, FileText, LifeBuoy, LogOut, MessageCircle, RotateCcw, Send, ShieldCheck, Tags, Trash2, UserRoundPen } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { ServiceIcon } from "@/components/lar/ServiceIcon";
 import { Avatar, Badge, Button, CopyButton, Field, inputClass, Sheet, Stars } from "@/components/lar/ui";
 import { SUPPORT_EMAIL, SUPPORT_WHATSAPP } from "@/lib/config";
-import { PLAN_PRICE, dayInfo, firstName, formatBRL, getPublicLink, maskCpf, openExternal, ratingSummary, validCpf, whatsappLink } from "@/lib/model";
+import { PLAN_PRICE, dayInfo, firstName, enabledServices, formatBRL, formatBRLShort, getPublicLink, maskCpf, openExternal, ratingSummary, validCpf, whatsappLink } from "@/lib/model";
 import { useStore } from "@/lib/store";
 import { callApi, liveEnabled } from "@/lib/supabase";
 import { useTitle } from "@/lib/useTitle";
@@ -114,6 +115,28 @@ function Eu() {
           <CopyButton value={publicLink} label="Copiar meu link" client={false} />
           <Link to="/$slug" params={{ slug: profile.slug }} className="flex min-h-12 items-center justify-center gap-2 text-[17px] font-extrabold text-primary">
             Ver como o cliente vê <ExternalLink className="size-5" aria-hidden="true" />
+          </Link>
+        </section>
+
+        <section className="card-lar flex flex-col gap-3 p-5" aria-labelledby="servicos-title">
+          <div className="flex items-center gap-2">
+            <Tags className="size-6 text-primary" aria-hidden="true" />
+            <h2 id="servicos-title" className="font-display text-[26px] font-bold">Meus serviços</h2>
+          </div>
+          <ul className="flex flex-col gap-2">
+            {enabledServices(profile.services).map((service) => (
+              <li key={service.id} className="flex items-center gap-3">
+                <ServiceIcon icon={service.icon} className="size-10" />
+                <span className="min-w-0 flex-1 text-[18px] font-extrabold">{service.name}</span>
+                <span className="font-display text-[22px] font-extrabold text-primary">{formatBRLShort(service.price)}</span>
+              </li>
+            ))}
+          </ul>
+          <Link
+            to="/diarista/servicos"
+            className="flex min-h-14 items-center justify-center gap-2 rounded-[18px] bg-primary px-5 text-[18px] font-extrabold text-primary-foreground shadow-[0_4px_0_var(--turquesa-escura)] transition active:translate-y-[2px] active:scale-[0.97] active:shadow-none"
+          >
+            Mudar serviços e preços <ChevronRight className="size-5" aria-hidden="true" />
           </Link>
         </section>
 
