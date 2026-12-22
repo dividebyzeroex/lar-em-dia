@@ -101,7 +101,7 @@ function Entrar() {
             {step === "email" ? "Entrar ou criar conta" : "Confira seu e-mail"}
           </h1>
           <p className="mt-2 text-[18px] text-brand-soft">
-            {step === "email" ? "Sem senha: mandamos um código para o seu e-mail." : `Mandamos um código de 6 números para ${email}.`}
+            {step === "email" ? "Sem senha: mandamos um código para o seu e-mail." : `Mandamos um e-mail para ${email}. Toque no botão do e-mail ou digite aqui o código, se ele vier com um.`}
           </p>
         </section>
 
@@ -146,8 +146,11 @@ function Entrar() {
               <Button type="submit" sending={sending} disabled={code.length < 6}>
                 Entrar
               </Button>
+              <p className="rounded-2xl bg-mint px-4 py-3 text-[15px] text-brand-soft">
+                Não achou? Veja a caixa de spam ou lixo eletrônico. O remetente é noreply@mail.app.supabase.io.
+              </p>
               <Button variant="ghost" disabled={cooldown > 0 || sending} onClick={() => void sendCode()}>
-                {cooldown > 0 ? `Mandar de novo em ${cooldown}s` : "Mandar o código de novo"}
+                {cooldown > 0 ? `Mandar de novo em ${cooldown}s` : "Mandar o e-mail de novo"}
               </Button>
               <Button variant="ghost" icon={<ArrowLeft className="size-5" aria-hidden="true" />} onClick={() => setStep("email")}>
                 Usar outro e-mail
