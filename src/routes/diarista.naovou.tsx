@@ -51,6 +51,15 @@ function NaoVou() {
         <h1 className="font-display text-[32px] font-extrabold leading-tight">Não vai conseguir ir? Tudo bem.</h1>
         <p className="mt-2 text-[18px] text-stone">Avise o cliente e, se puder, indique alguém de confiança.</p>
       </div>
+      {!notified && job.status !== "cancelada" ? (
+        <Link to="/diarista/faxina/$id" params={{ id: job.id }} className="flex items-center gap-3 rounded-3xl border-2 border-primary bg-brand-pale p-4 text-brand-deep">
+          <HeartHandshake className="size-7 shrink-0" aria-hidden="true" />
+          <span className="flex-1 text-[16px] font-bold">
+            <span className="block text-[17px] font-extrabold">Tem uma amiga da faxina no Lustrei?</span>
+            Passe a faxina para ela pelo app. A cliente não fica sem diarista e é avisada na hora.
+          </span>
+        </Link>
+      ) : null}
       <div className="flex items-center justify-between gap-3 rounded-3xl bg-night p-4 text-primary-foreground">
         <div>
           <h2 className="text-[20px] font-extrabold">Casa de {job.clientName}</h2>

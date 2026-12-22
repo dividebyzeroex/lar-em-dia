@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { Check, Copy, Loader2, Star, Volume2, VolumeX, type LucideIcon } from "lucide-react";
 import { useEffect, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { toast } from "sonner";
@@ -330,18 +331,20 @@ export function Sheet({
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
 
-  if (!open) return null;
-  return (
+  if (!open || typeof document === "undefined") return null;
+  // Abre no fim da página, por cima da barra de abas e de qualquer animação da tela.
+  return createPortal(
     <div className="fixed inset-0 z-50 flex justify-center" role="dialog" aria-modal="true" aria-label={title}>
       <button type="button" aria-label="Fechar" className="sheet-backdrop absolute inset-0 bg-night/45" onClick={onClose} />
       <div className="pointer-events-none relative flex w-full max-w-[430px] flex-col justify-end">
-        <div className="sheet-panel pointer-events-auto rounded-t-[28px] bg-card px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 shadow-float">
+        <div className="sheet-panel pointer-events-auto max-h-[92dvh] overflow-y-auto overscroll-contain rounded-t-[28px] bg-card px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 shadow-float">
           <span className="mx-auto mb-3 block h-1.5 w-12 rounded-full bg-mist" aria-hidden="true" />
           <h2 className="mb-4 font-display text-[26px] font-extrabold leading-tight">{title}</h2>
           {children}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

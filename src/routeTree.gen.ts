@@ -22,6 +22,7 @@ import { Route as PrivacidadeRouteImport } from './routes/privacidade'
 import { Route as TermosRouteImport } from './routes/termos'
 import { Route as DiaristaIndexRouteImport } from './routes/diarista.index'
 import { Route as DiaristaAgendaRouteImport } from './routes/diarista.agenda'
+import { Route as DiaristaAmigasRouteImport } from './routes/diarista.amigas'
 import { Route as DiaristaCadastroRouteImport } from './routes/diarista.cadastro'
 import { Route as DiaristaClientesRouteImport } from './routes/diarista.clientes'
 import { Route as DiaristaCobrarRouteImport } from './routes/diarista.cobrar'
@@ -100,6 +101,11 @@ const DiaristaIndexRoute = DiaristaIndexRouteImport.update({
 const DiaristaAgendaRoute = DiaristaAgendaRouteImport.update({
   id: '/agenda',
   path: '/agenda',
+  getParentRoute: () => DiaristaRoute,
+} as any)
+const DiaristaAmigasRoute = DiaristaAmigasRouteImport.update({
+  id: '/amigas',
+  path: '/amigas',
   getParentRoute: () => DiaristaRoute,
 } as any)
 const DiaristaCadastroRoute = DiaristaCadastroRouteImport.update({
@@ -186,6 +192,7 @@ export interface FileRoutesByFullPath {
   '/privacidade': typeof PrivacidadeRoute
   '/termos': typeof TermosRoute
   '/diarista/agenda': typeof DiaristaAgendaRoute
+  '/diarista/amigas': typeof DiaristaAmigasRoute
   '/diarista/cadastro': typeof DiaristaCadastroRoute
   '/diarista/clientes': typeof DiaristaClientesRoute
   '/diarista/cobrar': typeof DiaristaCobrarRoute
@@ -214,6 +221,7 @@ export interface FileRoutesByTo {
   '/privacidade': typeof PrivacidadeRoute
   '/termos': typeof TermosRoute
   '/diarista/agenda': typeof DiaristaAgendaRoute
+  '/diarista/amigas': typeof DiaristaAmigasRoute
   '/diarista/cadastro': typeof DiaristaCadastroRoute
   '/diarista/clientes': typeof DiaristaClientesRoute
   '/diarista/cobrar': typeof DiaristaCobrarRoute
@@ -244,6 +252,7 @@ export interface FileRoutesById {
   '/privacidade': typeof PrivacidadeRoute
   '/termos': typeof TermosRoute
   '/diarista/agenda': typeof DiaristaAgendaRoute
+  '/diarista/amigas': typeof DiaristaAmigasRoute
   '/diarista/cadastro': typeof DiaristaCadastroRoute
   '/diarista/clientes': typeof DiaristaClientesRoute
   '/diarista/cobrar': typeof DiaristaCobrarRoute
@@ -275,6 +284,7 @@ export interface FileRouteTypes {
     | '/privacidade'
     | '/termos'
     | '/diarista/agenda'
+    | '/diarista/amigas'
     | '/diarista/cadastro'
     | '/diarista/clientes'
     | '/diarista/cobrar'
@@ -303,6 +313,7 @@ export interface FileRouteTypes {
     | '/privacidade'
     | '/termos'
     | '/diarista/agenda'
+    | '/diarista/amigas'
     | '/diarista/cadastro'
     | '/diarista/clientes'
     | '/diarista/cobrar'
@@ -332,6 +343,7 @@ export interface FileRouteTypes {
     | '/privacidade'
     | '/termos'
     | '/diarista/agenda'
+    | '/diarista/amigas'
     | '/diarista/cadastro'
     | '/diarista/clientes'
     | '/diarista/cobrar'
@@ -458,6 +470,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DiaristaAgendaRouteImport
       parentRoute: typeof DiaristaRoute
     }
+    '/diarista/amigas': {
+      id: '/diarista/amigas'
+      path: '/amigas'
+      fullPath: '/diarista/amigas'
+      preLoaderRoute: typeof DiaristaAmigasRouteImport
+      parentRoute: typeof DiaristaRoute
+    }
     '/diarista/cadastro': {
       id: '/diarista/cadastro'
       path: '/cadastro'
@@ -561,6 +580,7 @@ declare module '@tanstack/react-router' {
 
 interface DiaristaRouteChildren {
   DiaristaAgendaRoute: typeof DiaristaAgendaRoute
+  DiaristaAmigasRoute: typeof DiaristaAmigasRoute
   DiaristaCadastroRoute: typeof DiaristaCadastroRoute
   DiaristaClientesRoute: typeof DiaristaClientesRoute
   DiaristaCobrarRoute: typeof DiaristaCobrarRoute
@@ -578,6 +598,7 @@ interface DiaristaRouteChildren {
 
 const DiaristaRouteChildren: DiaristaRouteChildren = {
   DiaristaAgendaRoute: DiaristaAgendaRoute,
+  DiaristaAmigasRoute: DiaristaAmigasRoute,
   DiaristaCadastroRoute: DiaristaCadastroRoute,
   DiaristaClientesRoute: DiaristaClientesRoute,
   DiaristaCobrarRoute: DiaristaCobrarRoute,

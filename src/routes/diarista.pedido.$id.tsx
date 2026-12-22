@@ -1,14 +1,17 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { CalendarDays, ClipboardList, Clock3, Home, Lock, MapPin, Repeat2, Sparkles, StickyNote, ThumbsDown, Undo2 } from "lucide-react";
+import { CalendarDays, ClipboardList, Clock3, HeartHandshake, Home, Lock, MapPin, Repeat2, Sparkles, StickyNote, ThumbsDown, Undo2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { ClientRepCard } from "@/components/lar/ClientRep";
+import { PickFriendSheet } from "@/components/lar/Friends";
 import { HouseSummary } from "@/components/lar/HouseDetails";
 import { PriceStepper } from "@/components/lar/PriceStepper";
 import { Badge, Button, IconChip, inputClass } from "@/components/lar/ui";
 import { dayInfo, formatBRLShort, hour, normalizeServices, relativeDay } from "@/lib/model";
 import { bidLabel, closesIn, setDeclined } from "@/lib/feedLabels";
 import { useDeclined } from "@/lib/useDeclined";
+import { shareRequest, type Friend } from "@/lib/friends";
+import { useFriends } from "@/lib/useFriends";
 import { useStore } from "@/lib/store";
 import { useTitle } from "@/lib/useTitle";
 
@@ -27,6 +30,8 @@ function PedidoLance() {
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState<"lance" | "retirar" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [sharing, setSharing] = useState(false);
+  const { friends } = useFriends();
   const declined = useDeclined();
 
   // O feed chega depois da tela abrir: preenche o preço quando ele aparece.
@@ -70,6 +75,19 @@ function PedidoLance() {
     toast.success(active ? "Preço alterado" : "Resposta enviada", { description: `${item.clientName} vê seu preço e suas avaliações.` });
   };
 
+  const share = async (friend: Friend) => {
+    const result = await shareRequest(item.id, friend);
+    if (!result.ok) {
+      toast.error(result.error);
+      return false;
+    }
+    setSharing(false);
+    setDeclined(item.id, true);
+    toast.success(`Indicada para ${friend.name.split(" ")[0]}`, { description: "Ela vê a solicitação destacada e manda o preço dela." });
+    navigate({ to: "/diarista/pedidos" });
+    return true;
+  };
+
   const refuse = () => {
     setDeclined(item.id, true);
     toast("Você recusou esta faxina", {
@@ -91,6 +109,11 @@ function PedidoLance() {
     <div className="pb-8">
       <section className="relative overflow-hidden bg-linear-to-br from-manga to-manga-tint px-5 pb-16 pt-28">
         <Badge tone={label.tone}>{label.text}</Badge>
+        {item.sharedBy ? (
+          <p className="mt-3 inline-flex items-center gap-2 rounded-full bg-card/80 px-3 py-1 text-[15px] font-extrabold text-brand-deep">
+            <HeartHandshake className="size-4" aria-hidden="true" /> {item.sharedBy} indicou você
+          </p>
+        ) : null}
         <h1 className="mt-3 max-w-[300px] font-display text-[36px] font-extrabold leading-tight">
           {relativeDay(item.date)}, {hour(item.start)}
         </h1>
@@ -195,13 +218,27 @@ function PedidoLance() {
                 Desfazer recusa
               </Button>
             ) : (
-              <Button variant="ghost" className="text-error" icon={<ThumbsDown className="size-5" aria-hidden="true" />} onClick={refuse}>
-                Não quero esta faxina
-              </Button>
+              <div className="grid grid-cols-2 gap-2">
+                <Button variant="secondary" className="px-3 text-[16px] leading-tight" icon={<HeartHandshake className="size-5 shrink-0" aria-hidden="true" />} onClick={() => setSharing(true)}>
+                  Indicar uma amiga
+                </Button>
+                <Button variant="ghost" className="px-3 text-[16px] leading-tight text-error" icon={<ThumbsDown className="size-5 shrink-0" aria-hidden="true" />} onClick={refuse}>
+                  Não quero
+                </Button>
+              </div>
             )}
           </section>
         ) : null}
       </div>
+      <PickFriendSheet
+        open={sharing}
+        title="Indicar para uma amiga"
+        intro={`Não pode ir? Indique a solicitação de ${item.clientName} para uma amiga. Ela vê destacada e manda o preço dela.`}
+        friends={friends}
+        confirmLabel="Indicar para"
+        onClose={() => setSharing(false)}
+        onConfirm={(friend) => share(friend)}
+      />
     </div>
   );
 }

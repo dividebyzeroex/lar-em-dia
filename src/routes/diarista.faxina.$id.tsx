@@ -1,13 +1,17 @@
 import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
-import { ArrowLeft, Check, Clock3, Home, MapPin, MessageCircle, Navigation, Repeat2, Sparkles, StickyNote, UserRound, XCircle } from "lucide-react";
+import { ArrowLeft, Check, Clock3, HeartHandshake, Home, MapPin, MessageCircle, Navigation, Repeat2, Sparkles, StickyNote, UserRound, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { toneFor } from "@/components/lar/clients";
 import { RateClient } from "@/components/lar/ClientRep";
+import { PickFriendSheet } from "@/components/lar/Friends";
 import { HouseSummary } from "@/components/lar/HouseDetails";
 import { arrivedMessage, confirmMessage, statusInfo } from "@/components/lar/jobs";
 import { Avatar, Badge, Button, IconChip } from "@/components/lar/ui";
 import { firstName, formatBRLShort, hour, initialOf, openExternal, relativeDay, todayKey, whatsappLink } from "@/lib/model";
+import { cancelOffer, offerJob } from "@/lib/friends";
 import { useStore } from "@/lib/store";
+import { useFriends } from "@/lib/useFriends";
+import { useState } from "react";
 import { useTitle } from "@/lib/useTitle";
 
 export const Route = createFileRoute("/diarista/faxina/$id")({ component: FaxinaDetalhe });
@@ -19,6 +23,8 @@ function FaxinaDetalhe() {
   const router = useRouter();
   const job = data.jobs.find((item) => item.id === id);
   useTitle(job ? `Faxina de ${job.clientName} · Lustrei` : "Faxina · Lustrei");
+  const { friends, offers, reload } = useFriends();
+  const [passing, setPassing] = useState(false);
 
   if (!job) {
     return (
@@ -37,6 +43,8 @@ function FaxinaDetalhe() {
   const today = todayKey();
   const isToday = job.date === today;
   const isPast = job.date < today;
+  const pending = offers.find((offer) => offer.direction === "enviado" && offer.jobId === job.id) ?? null;
+  const canPass = (job.status === "confirmada" || job.status === "esperando") && !job.arrivedAt && !isPast;
   const fullAddress = [job.address, job.neighborhood].filter(Boolean).join(", ");
   const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(fullAddress)}`;
   const back = () => (window.history.length > 1 ? router.history.back() : navigate({ to: "/diarista/agenda" }));
@@ -157,12 +165,51 @@ function FaxinaDetalhe() {
             Não vou conseguir ir
           </Button>
         )}
+        {canPass ? (
+          pending ? (
+            <div className="flex items-center gap-3 rounded-3xl bg-brand-pale p-4 text-brand-deep">
+              <HeartHandshake className="size-6 shrink-0" aria-hidden="true" />
+              <span className="flex-1 text-[16px] font-bold">Você ofereceu para {pending.otherName}. Até ela aceitar, a faxina continua com você.</span>
+              <button type="button" className="min-h-11 px-1 font-extrabold underline" onClick={async () => {
+                const result = await cancelOffer(pending.id);
+                if (!result.ok) return toast.error(result.error);
+                void reload();
+              }}>
+                Cancelar
+              </button>
+            </div>
+          ) : (
+            <Button variant="secondary" icon={<HeartHandshake className="size-5" aria-hidden="true" />} onClick={() => setPassing(true)}>
+              Passar para uma amiga
+            </Button>
+          )
+        ) : null}
         {open && !isPast ? (
           <Button variant="ghost" icon={<XCircle className="size-5" aria-hidden="true" />} onClick={() => void cancel()}>
             Cancelar esta faxina
           </Button>
         ) : null}
       </div>
+      <PickFriendSheet
+        open={passing}
+        title="Passar para uma amiga"
+        intro={`Ela recebe a faxina de ${firstName(job.clientName)} com o mesmo dia, horário e valor (${formatBRLShort(job.value)}). Só muda de mãos quando ela aceitar, e a cliente é avisada.`}
+        friends={friends}
+        withNote
+        confirmLabel="Oferecer para"
+        onClose={() => setPassing(false)}
+        onConfirm={async (friend, note) => {
+          const result = await offerJob(job, friend, note);
+          if (!result.ok) {
+            toast.error(result.error);
+            return false;
+          }
+          setPassing(false);
+          void reload();
+          toast.success(`Oferecida para ${friend.name.split(" ")[0]}`, { description: "Avisamos quando ela responder." });
+          return true;
+        }}
+      />
     </div>
   );
 }

@@ -26,6 +26,11 @@ function Termos() {
           A mesma diarista pode fazer no máximo {MAX_PER_CLIENT_WEEK} faxinas por semana (de segunda a domingo) para a mesma cliente. Para clientes diferentes não há limite. A regra existe
           porque o trabalho doméstico por mais de dois dias por semana para o mesmo contratante pode caracterizar vínculo de emprego (Lei Complementar 150/2015).
         </li>
+        <li>
+          Diaristas podem se adicionar como amigas da faxina. Uma diarista pode indicar uma solicitação aberta para uma amiga ou passar para ela uma faxina já confirmada. A faxina só muda de
+          diarista quando a amiga aceita, com o mesmo dia, horário e valor, e a cliente vê no pedido quem vai fazer. O limite semanal por cliente vale também para a amiga.
+        </li>
+        <li>Depois da faxina, a diarista pode avaliar a cliente. Essa avaliação só aparece para diaristas que recebem solicitações dela e para a própria cliente, na conta dela.</li>
       </ul>
       <h2>3. O que o Lustrei faz e o que não faz</h2>
       <p>

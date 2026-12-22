@@ -91,6 +91,7 @@ export interface RequestView {
   pixCity: string;
   jobStatus: JobStatus | null;
   colleague: string | null;
+  passedBy: string | null;
   reviewed: boolean;
 }
 
@@ -101,7 +102,7 @@ export interface PublicProfile extends ProCard {
   reviews: Review[];
 }
 
-type Result = { ok: true } | { ok: false; error: string };
+export type Result = { ok: true } | { ok: false; error: string };
 
 // ---------- Mensagens de erro ----------
 
@@ -244,6 +245,7 @@ function feedFromRow(row: Row): FeedItem {
     id: text(row.id),
     clientName: text(row.client_name),
     client: clientRepFromRow(row.client),
+    sharedBy: (row.shared_by as string | null) ?? null,
     date: text(row.date),
     start: time(row.start_time),
     end: time(row.end_time),
@@ -460,6 +462,7 @@ function demoFeed(): FeedItem[] {
         id: request.id,
         clientName: request.name.split(" ")[0] ?? request.name,
         client: demoClientRep(request.name),
+        sharedBy: null,
         date: request.date,
         start: request.start,
         end: request.end,
@@ -683,6 +686,7 @@ export async function getRequest(id: string): Promise<RequestView | null> {
       pixCity: winnerIsMe ? profile.pixCity : "São Paulo",
       jobStatus: winnerIsMe ? (job?.status ?? null) : request.winner ? "confirmada" : null,
       colleague: job?.colleague ?? null,
+      passedBy: null,
       reviewed: winnerIsMe ? data.reviews.some((review) => review.id === `rv-${id}`) : request.reviewed,
     };
   }
@@ -725,6 +729,7 @@ export async function getRequest(id: string): Promise<RequestView | null> {
     pixCity: text(row.pix_city),
     jobStatus: (row.job_status as JobStatus | null) ?? null,
     colleague: (row.colleague as string | null) ?? null,
+    passedBy: (row.passed_by as string | null) ?? null,
     reviewed: Boolean(row.reviewed),
   };
 }

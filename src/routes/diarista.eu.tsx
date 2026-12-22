@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ChevronRight, ExternalLink, FileText, KeyRound, LifeBuoy, LogOut, MessageCircle, RotateCcw, Send, ShieldCheck, Tags, Trash2, UserRoundPen } from "lucide-react";
+import { ChevronRight, ExternalLink, HeartHandshake, FileText, KeyRound, LifeBuoy, LogOut, MessageCircle, RotateCcw, Send, ShieldCheck, Tags, Trash2, UserRoundPen } from "lucide-react";
 import { toast } from "sonner";
 import { ServiceIcon } from "@/components/lar/ServiceIcon";
 import { PlanCard } from "@/components/lar/PlanCard";
@@ -126,6 +126,7 @@ function Eu() {
 
         <section className="card-lar flex flex-col px-4 py-1">
           <MenuRow icon={UserRoundPen} label="Meus dados, preço e horários" onClick={() => navigate({ to: "/diarista/perfil" })} />
+          <MenuRow icon={HeartHandshake} label="Amigas da faxina" onClick={() => navigate({ to: "/diarista/amigas" })} />
           <MenuRow icon={LifeBuoy} label="Ajuda e suporte" onClick={support} />
           <MenuRow icon={FileText} label="Termos e privacidade" onClick={() => navigate({ to: "/termos" })} />
           {demo ? (

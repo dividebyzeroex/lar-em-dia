@@ -340,6 +340,8 @@ export interface FeedItem {
   id: string;
   clientName: string;
   client: ClientRep | null;
+  /** Amigas que indicaram esta solicitação para ela. */
+  sharedBy: string | null;
   date: string;
   start: string;
   end: string;

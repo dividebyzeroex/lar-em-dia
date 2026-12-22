@@ -239,6 +239,11 @@ function PedidoCliente() {
             <Celebration art={<JobDoneIllustration className="w-full max-w-[220px]" />} title={`${pro} vai fazer sua faxina!`} text={`${dayInfo(request.date).long}, das ${hour(request.start)} às ${hour(request.end)}. ${formatBRLShort(request.value ?? 0)} no Pix, depois da faxina.`}>
               <StatusLine tone="ok">Combinado. {pro} manda uma mensagem na véspera.</StatusLine>
             </Celebration>
+            {request.passedBy ? (
+              <p className="rounded-3xl bg-brand-pale p-4 text-[16px] font-bold text-brand-deep">
+                {request.passedBy} não ia conseguir ir e passou sua faxina para {pro}, uma amiga de confiança. O dia, o horário e o valor continuam os mesmos.
+              </p>
+            ) : null}
             {request.pro ? (
               <div className="card-lar p-4">
                 <ProSummary pro={request.pro} />

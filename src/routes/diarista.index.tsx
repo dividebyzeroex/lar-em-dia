@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { CalendarDays, Check, ChevronRight, ClipboardList, MapPin } from "lucide-react";
+import { CalendarDays, Check, ChevronRight, ClipboardList, HeartHandshake, MapPin } from "lucide-react";
 import { toast } from "sonner";
 import { arrivedMessage, confirmMessage, isActive } from "@/components/lar/jobs";
 import { Avatar, Badge, Button } from "@/components/lar/ui";
@@ -7,6 +7,7 @@ import { addDays, dayInfo, firstName, formatBRLShort, getEarnings, greeting, hou
 import { awaitingAnswer } from "@/lib/feedLabels";
 import { useStore } from "@/lib/store";
 import { useDeclined } from "@/lib/useDeclined";
+import { useFriends } from "@/lib/useFriends";
 import { useTitle } from "@/lib/useTitle";
 
 export const Route = createFileRoute("/diarista/")({ component: Hoje });
@@ -15,6 +16,7 @@ function Hoje() {
   useTitle("Hoje · Lustrei");
   const { data, feed, markArrived, confirmJob } = useStore();
   const declined = useDeclined();
+  const friendsData = useFriends();
   const navigate = useNavigate();
   const profile = data.profile!;
   const name = firstName(profile.name);
@@ -23,6 +25,8 @@ function Hoje() {
   const todayJobs = data.jobs.filter((job) => job.date === today && isActive(job));
   const tomorrowJobs = data.jobs.filter((job) => job.date === tomorrow && isActive(job));
   const openFeed = feed.filter((item) => awaitingAnswer(item, declined));
+  const offersIn = friendsData.offers.filter((offer) => offer.direction === "recebido");
+  const friendNews = offersIn.length + friendsData.friends.filter((friend) => friend.status === "pendente" && friend.direction === "recebido").length;
   const nearby = openFeed.filter((item) => item.inMyArea).length;
   const upcoming = data.jobs.filter((job) => job.date > tomorrow && isActive(job)).slice(0, 3);
   const earnings = getEarnings(data.jobs);
@@ -61,6 +65,18 @@ function Hoje() {
       </section>
 
       <div className="relative -mt-14 flex flex-col gap-4 px-5">
+        {friendNews > 0 ? (
+          <Link to="/diarista/amigas" className="flex items-center gap-3 rounded-3xl border-2 border-primary bg-card p-4 shadow-float">
+            <HeartHandshake className="size-8 shrink-0 text-primary" aria-hidden="true" />
+            <span className="flex-1">
+              <span className="block text-[18px] font-extrabold">
+                {offersIn.length > 0 ? `${offersIn[0]!.otherName} passou uma faxina para você` : "Uma diarista quer ser sua amiga"}
+              </span>
+              <span className="block text-[15px] font-bold text-stone">Toque para responder</span>
+            </span>
+            <ChevronRight className="size-6 text-stone" aria-hidden="true" />
+          </Link>
+        ) : null}
         <section className="card-lar p-5" aria-labelledby="ganhos-title">
           <div className="flex items-end justify-between gap-3">
             <div>
