@@ -25,8 +25,13 @@ export function setDemoChosen(on: boolean): void {
   else window.localStorage.removeItem(DEMO_FLAG);
 }
 
+/**
+ * Com o banco ligado, todo cadastro vai para a produção: a demonstração só existe
+ * quando o app roda sem banco. Uma escolha antiga de "demonstração" no aparelho é apagada.
+ */
 export function isDemoMode(): boolean {
-  return !liveEnabled || demoChosen();
+  if (liveEnabled && typeof window !== "undefined" && demoChosen()) setDemoChosen(false);
+  return !liveEnabled;
 }
 
 /** Chama uma função do servidor (/api) com a sessão de quem está logada. */

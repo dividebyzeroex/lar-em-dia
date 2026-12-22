@@ -33,9 +33,9 @@ import {
 } from "./model";
 import { tagRequest } from "./origin";
 import { pushNotify, watchRequestIfSubscribed } from "./push";
-import { demoChosen, liveEnabled, supabase } from "./supabase";
+import { liveEnabled, supabase } from "./supabase";
 
-export const isDemoMarket = (): boolean => !liveEnabled || demoChosen();
+export const isDemoMarket = (): boolean => !liveEnabled;
 
 // ---------- Tipos ----------
 

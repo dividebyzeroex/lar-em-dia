@@ -1,8 +1,10 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
+import { Go } from "@/components/lar/Go";
 import { enterDemo, useStore } from "@/lib/store";
+import { liveEnabled } from "@/lib/supabase";
 
-export const Route = createFileRoute("/demo")({ component: Demo });
+export const Route = createFileRoute("/demo")({ component: () => (liveEnabled ? <Go to="/comecar" /> : <Demo />) });
 
 /** Abre o app com dados de exemplo neste aparelho. Nada é salvo no servidor. */
 function Demo() {
