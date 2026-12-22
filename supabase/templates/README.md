@@ -1,16 +1,15 @@
 # Modelos de e-mail do Supabase Auth
 
-`codigo.html` é o e-mail de login. O app entra com código de 6 dígitos
-(`signInWithOtp` + `verifyOtp`), então o modelo mostra `{{ .Token }}` e não tem link.
+`modelos.mjs` tem todos os e-mails de acesso, em português simples e com as cores do Lustrei:
 
-Usado em dois modelos do projeto (Authentication → Email Templates):
-
-| Modelo         | Assunto                         |
-| -------------- | ------------------------------- |
-| Magic Link     | `{{ .Token }} é seu código do Lustrei` |
-| Confirm signup | `{{ .Token }} é seu código do Lustrei` |
-
-"Confirm signup" é o que chega na primeira vez que alguém entra (conta nova).
+| Modelo (Supabase)  | Quando chega                                        |
+| ------------------ | --------------------------------------------------- |
+| Confirm signup     | Conta nova: botão "Confirmar meu e-mail"            |
+| Magic Link         | "Esqueci meu PIN": botão para entrar + código de 6 dígitos |
+| Reset password     | Troca de PIN pelo link                              |
+| Change email       | Troca de e-mail                                     |
+| Invite user        | Convite feito pelo painel do Supabase               |
+| Reauthentication   | Código para confirmar que é a pessoa                |
 
 Aplicar pela Management API:
 
