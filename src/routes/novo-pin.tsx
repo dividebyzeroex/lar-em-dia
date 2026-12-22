@@ -1,4 +1,5 @@
-import { createFileRoute, Navigate, useNavigate } from "@tanstack/react-router";
+import { Go } from "@/components/lar/Go";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, KeyRound, Loader2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
@@ -25,8 +26,8 @@ function NovoPin() {
   const [error, setError] = useState<string | undefined>();
   const [sending, setSending] = useState(false);
 
-  if (!liveEnabled || mode === "demo") return <Navigate to={after} />;
-  if (status === "signed-out") return <Navigate to="/entrar" />;
+  if (!liveEnabled || mode === "demo") return <Go to={after} />;
+  if (status === "signed-out") return <Go to="/entrar" />;
   if (status === "loading") {
     return (
       <main className="flex min-h-screen items-center justify-center bg-foam text-primary">

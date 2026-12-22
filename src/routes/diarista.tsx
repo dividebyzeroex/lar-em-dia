@@ -1,4 +1,5 @@
-import { createFileRoute, Link, Navigate, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
+import { Go } from "@/components/lar/Go";
+import { createFileRoute, Link, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
 import { CalendarDays, ClipboardList, Home, Loader2, UserRound, Users } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
@@ -81,7 +82,7 @@ function DiaristaLayout() {
       </Frame>
     );
   }
-  if (status === "signed-out") return <Navigate to="/entrar" />;
+  if (status === "signed-out") return <Go to="/entrar" />;
   if (status === "error") {
     return (
       <Frame>
@@ -95,7 +96,7 @@ function DiaristaLayout() {
   }
 
   const registered = Boolean(data.profile?.name && data.profile.slug && data.profile.pixKey);
-  if (!registered && !isCadastro) return <Navigate to="/diarista/cadastro" />;
+  if (!registered && !isCadastro) return <Go to="/diarista/cadastro" />;
 
   return (
     <Frame>

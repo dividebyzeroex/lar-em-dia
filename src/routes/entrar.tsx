@@ -1,4 +1,5 @@
-import { createFileRoute, Navigate } from "@tanstack/react-router";
+import { Go } from "@/components/lar/Go";
+import { createFileRoute } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { PinAuth } from "@/components/lar/PinAuth";
 import { leaveDemo, useStore } from "@/lib/store";
@@ -15,7 +16,7 @@ function Entrar() {
     if (demoChosen()) leaveDemo();
   }, []);
 
-  if (!liveEnabled) return <Navigate to="/demo" />;
-  if (mode === "live" && status === "ready" && data.profile) return <Navigate to="/diarista" />;
+  if (!liveEnabled) return <Go to="/demo" />;
+  if (mode === "live" && status === "ready" && data.profile) return <Go to="/diarista" />;
   return <PinAuth audience="diarista" />;
 }

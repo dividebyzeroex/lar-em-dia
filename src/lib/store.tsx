@@ -64,6 +64,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [feed, setFeed] = useState<FeedItem[]>([]);
   const dataRef = useRef(data);
   dataRef.current = data;
+  const modeRef = useRef(mode);
+  modeRef.current = mode;
 
   const refresh = useCallback(async () => {
     try {
@@ -85,9 +87,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   // Troca de modo quando a pessoa entra ou sai da demonstração em outra tela.
   useEffect(() => {
-    const sync = () => setMode(isDemoMode() ? "demo" : "live");
+    const sync = () => {
+      const next = isDemoMode() ? "demo" : "live";
+      // Ao trocar de modo, mostra "carregando" na hora: senão as telas veem o estado do modo
+      // anterior (ex.: "sem login") e ficam mandando de uma página para outra sem parar.
+      if (next !== modeRef.current) setStatus("loading");
+      setMode(next);
+    };
     window.addEventListener("lustrei-mode", sync);
     window.addEventListener("storage", sync);
+    // Uma tela filha pode ter trocado o modo antes deste efeito existir (os efeitos dos filhos rodam primeiro).
+    sync();
     return () => {
       window.removeEventListener("lustrei-mode", sync);
       window.removeEventListener("storage", sync);
