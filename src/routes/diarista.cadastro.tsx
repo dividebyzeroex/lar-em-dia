@@ -1,12 +1,26 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { ChevronRight, ClipboardList, QrCode, Users } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { ArrowLeft, Bell, CalendarDays, Check, ChevronRight, ClipboardList, PartyPopper, QrCode, Users } from "lucide-react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import { WelcomeIllustration } from "@/components/lar/illustrations";
 import { ServiceIcon } from "@/components/lar/ServiceIcon";
-import { CityField, NeighborhoodPicker, PixFields, SlugField } from "@/components/lar/ProfileFields";
-import { Button, Field, inputClass } from "@/components/lar/ui";
-import { DEFAULT_SLOTS, DEFAULT_WORK_DAYS, normalizeServices, serviceType, PLAN_PRICE, TRIAL_DAYS, formatBRL, maskPhone, slugify, validPhone, validPixKey, type PixKeyType } from "@/lib/model";
+import { ChipToggle, CityField, NeighborhoodPicker, SlugField } from "@/components/lar/ProfileFields";
+import { Button, inputClass } from "@/components/lar/ui";
+import {
+  DEFAULT_SLOTS,
+  DEFAULT_WORK_DAYS,
+  firstName,
+  formatBRL,
+  maskPhone,
+  normalizeServices,
+  PLAN_PRICE,
+  serviceType,
+  slugify,
+  TRIAL_DAYS,
+  validPhone,
+  validPixKey,
+  type PixKeyType,
+} from "@/lib/model";
 import { tagMyProfile } from "@/lib/origin";
 import { claimPendingReferral, pendingReferral, REFERRAL_TRIAL_DAYS } from "@/lib/referral";
 import { useStore } from "@/lib/store";
@@ -16,70 +30,129 @@ import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/diarista/cadastro")({ component: Cadastro });
 
-type Step = "inicio" | "dados" | "preco";
-const ORDER: Step[] = ["inicio", "dados", "preco"];
+// Uma pergunta por tela. "inicio" e "pronto" não contam como passo.
+type Step = "inicio" | "nome" | "whatsapp" | "cidade" | "bairros" | "preco" | "extras" | "pix" | "conferir" | "pronto";
+const STEPS: Step[] = ["nome", "whatsapp", "cidade", "bairros", "preco", "extras", "pix", "conferir"];
+const ORDER: Step[] = ["inicio", ...STEPS, "pronto"];
+const DRAFT_KEY = "lustrei-cadastro-rascunho";
+const QUICK_PRICES = [150, 180, 200, 250];
+
+const PIX_TYPES: { value: PixKeyType; label: string; placeholder: string; numeric: boolean }[] = [
+  { value: "celular", label: "Meu celular", placeholder: "(11) 91234-5678", numeric: true },
+  { value: "cpf", label: "Meu CPF", placeholder: "000.000.000-00", numeric: true },
+  { value: "email", label: "Meu e-mail", placeholder: "voce@email.com", numeric: false },
+  { value: "aleatoria", label: "Chave aleatória", placeholder: "Cole a chave aqui", numeric: false },
+];
+
+interface Draft {
+  step?: Step;
+  name?: string;
+  phone?: string;
+  city?: string;
+  neighborhoods?: string[];
+  dailyRate?: string;
+  extras?: string[];
+  pixType?: PixKeyType;
+  pixKey?: string;
+  slug?: string;
+}
+
+function readDraft(): Draft {
+  try {
+    return JSON.parse(window.localStorage.getItem(DRAFT_KEY) ?? "{}") as Draft;
+  } catch {
+    return {};
+  }
+}
 
 function Cadastro() {
-  useTitle("Boas-vindas · Lustrei");
+  useTitle("Cadastro · Lustrei");
   const { data, mode, saveProfile, refresh } = useStore();
   const invited = Boolean(pendingReferral());
   const profile = data.profile;
   const navigate = useNavigate();
-  const [step, setStep] = useState<Step>(profile?.name ? "dados" : "inicio");
-  const [name, setName] = useState(profile?.name ?? "");
-  const [phone, setPhone] = useState(profile?.phone ?? "");
-  const [city, setCity] = useState(profile?.city ?? "");
-  const [neighborhoods, setNeighborhoods] = useState<string[]>(profile?.neighborhoods ?? []);
-  const [slug, setSlug] = useState(profile?.slug ?? "");
-  const [slugTouched, setSlugTouched] = useState(Boolean(profile?.slug));
-  const [slugOk, setSlugOk] = useState(false);
-  const [dailyRate, setDailyRate] = useState(profile?.dailyRate ? String(profile.dailyRate) : "");
-  const [pixType, setPixType] = useState<PixKeyType>(profile?.pixKeyType ?? "celular");
-  const [pixKey, setPixKey] = useState(profile?.pixKey ?? "");
-  const [pixCity, setPixCity] = useState(profile?.pixCity ?? "");
+  const draft = useRef<Draft>(typeof window === "undefined" ? {} : readDraft()).current;
   const baseServices = normalizeServices(profile?.services, profile?.dailyRate);
-  const [extras, setExtras] = useState<string[]>(() => baseServices.filter((service) => service.enabled && service.id !== "padrao").map((service) => service.id));
-  const [errors, setErrors] = useState<Record<string, string>>({});
+
+  const [step, setStep] = useState<Step>(() => (draft.step && draft.step !== "pronto" ? draft.step : profile?.name ? "nome" : "inicio"));
+  const [name, setName] = useState(draft.name ?? profile?.name ?? "");
+  const [phone, setPhone] = useState(draft.phone ?? profile?.phone ?? "");
+  const [city, setCity] = useState(draft.city ?? profile?.city ?? "");
+  const [neighborhoods, setNeighborhoods] = useState<string[]>(draft.neighborhoods ?? profile?.neighborhoods ?? []);
+  const [dailyRate, setDailyRate] = useState(draft.dailyRate ?? (profile?.dailyRate ? String(profile.dailyRate) : ""));
+  const [extras, setExtras] = useState<string[]>(
+    () => draft.extras ?? baseServices.filter((service) => service.enabled && service.id !== "padrao").map((service) => service.id),
+  );
+  const [pixType, setPixType] = useState<PixKeyType>(draft.pixType ?? profile?.pixKeyType ?? "celular");
+  const [pixKey, setPixKey] = useState(draft.pixKey ?? profile?.pixKey ?? "");
+  const [slug, setSlug] = useState(draft.slug ?? profile?.slug ?? "");
+  const [slugTouched, setSlugTouched] = useState(Boolean(draft.slug ?? profile?.slug));
+  const [slugOk, setSlugOk] = useState(false);
+  const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [inviter, setInviter] = useState<string | null>(null);
+
   const price = Number(dailyRate.replace(",", "."));
   const floor = serviceType("padrao")?.minPrice ?? 150;
-  const stepNumber = ORDER.indexOf(step);
+  const stepIndex = STEPS.indexOf(step);
+  const pixInfo = PIX_TYPES.find((item) => item.value === pixType) ?? PIX_TYPES[0]!;
+
+  // Guarda o que já foi preenchido: se fechar o app no meio, continua de onde parou.
+  useEffect(() => {
+    if (step === "pronto") return;
+    const value: Draft = { step, name, phone, city, neighborhoods, dailyRate, extras, pixType, pixKey, slug: slugTouched ? slug : undefined };
+    window.localStorage.setItem(DRAFT_KEY, JSON.stringify(value));
+  }, [step, name, phone, city, neighborhoods, dailyRate, extras, pixType, pixKey, slug, slugTouched]);
+
+  // O link da página nasce do nome; só muda sozinho enquanto ela não mexer nele.
+  useEffect(() => {
+    if (!slugTouched) setSlug(slugify(name));
+  }, [name, slugTouched]);
+
+  // Chave Pix "celular": já sugere o WhatsApp que ela digitou.
+  useEffect(() => {
+    if (step === "pix" && pixType === "celular" && !pixKey && phone) setPixKey(phone);
+  }, [step, pixType, pixKey, phone]);
 
   const goTo = (next: Step) => {
     const back = ORDER.indexOf(next) < ORDER.indexOf(step);
+    setError("");
     runTransition(() => setStep(next), back ? "back" : "forward");
     window.scrollTo({ top: 0 });
   };
-
-  const onName = (value: string) => {
-    setName(value);
-    if (!slugTouched) setSlug(slugify(value));
+  const goBack = () => {
+    const index = ORDER.indexOf(step);
+    if (index > 0) goTo(ORDER[index - 1]!);
   };
 
-  const submit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (step === "dados") {
-      const next: Record<string, string> = {};
-      if (name.trim().length < 2) next.name = "Escreva seu nome.";
-      if (!validPhone(phone)) next.phone = "Confira o celular com DDD.";
-      if (!slugOk) next.slug = "Escolha um endereço disponível.";
-      if (city.trim().length < 2) next.city = "Escreva a cidade onde você trabalha.";
-      if (neighborhoods.length === 0) next.neighborhoods = "Adicione pelo menos um bairro.";
-      setErrors(next);
-      if (Object.keys(next).length === 0) goTo("preco");
-      return;
+  const check = (): string => {
+    switch (step) {
+      case "nome":
+        return name.trim().length < 2 ? "Escreva seu nome." : "";
+      case "whatsapp":
+        return validPhone(phone) ? "" : "Confira o número. Coloque o DDD, por exemplo (11) 91234-5678.";
+      case "cidade":
+        return city.trim().length < 2 ? "Escreva o nome da cidade." : "";
+      case "bairros":
+        return neighborhoods.length === 0 ? "Escreva pelo menos um bairro e toque em +." : "";
+      case "preco":
+        return price >= floor && price < 10000 ? "" : `Coloque um valor a partir de R$ ${floor}.`;
+      case "pix":
+        return validPixKey(pixKey, pixType) ? "" : "Confira a chave Pix.";
+      case "conferir":
+        return slugOk ? "" : "Escolha outro endereço para a sua página.";
+      default:
+        return "";
     }
-    const next: Record<string, string> = {};
-    if (!(price >= floor && price < 10000)) next.price = `Coloque quanto você cobra pela faxina padrão. O mínimo do Lustrei é R$ ${floor}.`;
-    if (!validPixKey(pixKey, pixType)) next.pix = "Confira a chave Pix.";
-    setErrors(next);
-    if (Object.keys(next).length > 0) return;
+  };
+
+  const save = async () => {
     setSaving(true);
     const padraoPrice = Math.round(price * 100) / 100;
     const services = baseServices.map((service) =>
       service.id === "padrao" ? { ...service, price: padraoPrice, enabled: true } : { ...service, enabled: extras.includes(service.id) },
     );
-    const error = await saveProfile({
+    const problem = await saveProfile({
       name: name.trim(),
       phone,
       slug,
@@ -89,38 +162,49 @@ function Cadastro() {
       services,
       pixKey: pixKey.trim(),
       pixKeyType: pixType,
-      pixCity: pixCity.trim() || city.trim() || "São Paulo",
+      pixCity: profile?.pixCity || city.trim() || "São Paulo",
       workDays: profile?.workDays ?? DEFAULT_WORK_DAYS,
       slots: profile?.slots ?? DEFAULT_SLOTS,
     });
-    setSaving(false);
-    if (error) {
-      toast.error(error);
-      if (error.includes("link")) goTo("dados");
+    if (problem) {
+      setSaving(false);
+      setError(problem);
       return;
     }
-    const inviter = mode === "live" ? await claimPendingReferral(slug) : null;
+    const who = mode === "live" ? await claimPendingReferral(slug) : null;
     if (mode === "live") void tagMyProfile();
-    toast.success(
-      inviter
-        ? `Pronto! Com o convite da ${inviter}, você tem ${REFERRAL_TRIAL_DAYS} dias grátis.`
-        : "Pronto! Agora é só responder as solicitações da sua cidade.",
-    );
-    if (inviter) await refresh();
-    navigate({ to: "/diarista/pedidos" });
+    if (who) await refresh();
+    setInviter(who);
+    window.localStorage.removeItem(DRAFT_KEY);
+    setSaving(false);
+    goTo("pronto");
+  };
+
+  const next = async (event?: FormEvent<HTMLFormElement>) => {
+    event?.preventDefault();
+    const problem = check();
+    if (problem) {
+      setError(problem);
+      return;
+    }
+    if (step === "conferir") {
+      await save();
+      return;
+    }
+    goTo(ORDER[ORDER.indexOf(step) + 1]!);
   };
 
   if (step === "inicio") {
     return (
-      <div className="relative flex min-h-screen flex-col overflow-hidden bg-linear-to-b from-night via-brand-deep to-primary px-5 pb-8 pt-28 text-primary-foreground sm:min-h-[900px]">
-        <WelcomeIllustration className="mx-auto w-full max-w-[260px]" />
-        <h1 className="mt-4 font-display text-[36px] font-extrabold leading-tight">Seu trabalho, do seu jeito</h1>
-        <p className="mt-2 text-[19px] text-brand-soft">Clientes, agenda e Pix num lugar só.</p>
+      <div className="relative flex min-h-screen flex-col overflow-hidden bg-linear-to-b from-night via-brand-deep to-primary px-5 pb-8 pt-28 text-primary-foreground sm:min-h-[900px]" data-speech>
+        <WelcomeIllustration className="mx-auto w-full max-w-[240px]" />
+        <h1 className="mt-4 font-display text-[36px] font-extrabold leading-tight">Vamos criar seu cadastro</h1>
+        <p className="mt-2 text-[19px] text-brand-soft">São 8 perguntas rápidas. Leva uns 3 minutos.</p>
         <ul className="mt-6 flex flex-col gap-3">
           {[
-            { icon: ClipboardList, text: "Solicitações de faxina da sua cidade" },
-            { icon: Users, text: "Clientes, agenda e avaliações num lugar só" },
-            { icon: QrCode, text: "Pix direto na sua conta, sem comissão" },
+            { icon: ClipboardList, text: "Pedidos de faxina da sua cidade" },
+            { icon: Users, text: "Suas clientes e sua agenda" },
+            { icon: QrCode, text: "Pix direto na sua conta" },
           ].map(({ icon: Icon, text }) => (
             <li key={text} className="flex items-center gap-3 rounded-2xl bg-card/12 p-3">
               <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sol text-night">
@@ -131,93 +215,269 @@ function Cadastro() {
           ))}
         </ul>
         <p className="mt-5 text-[17px] font-bold text-sol">
-          {invited ? REFERRAL_TRIAL_DAYS : TRIAL_DAYS} dias grátis{invited ? " com o convite" : ""}. Depois, {formatBRL(PLAN_PRICE)} por mês. Cancele quando quiser.
+          {invited ? REFERRAL_TRIAL_DAYS : TRIAL_DAYS} dias grátis{invited ? " com o convite" : ""}. Depois, {formatBRL(PLAN_PRICE)} por mês. Sem taxa por faxina.
         </p>
-        <Button variant="manga" className="mt-auto min-h-16 text-[21px]" icon={<ChevronRight className="size-6" aria-hidden="true" />} onClick={() => goTo("dados")}>
+        <Button variant="manga" className="mt-auto min-h-16 text-[21px]" icon={<ChevronRight className="size-6" aria-hidden="true" />} onClick={() => goTo("nome")}>
           Começar
         </Button>
       </div>
     );
   }
 
+  if (step === "pronto") {
+    const trial = inviter ? REFERRAL_TRIAL_DAYS : TRIAL_DAYS;
+    return (
+      <div className="relative flex min-h-screen flex-col overflow-hidden bg-linear-to-b from-night via-brand-deep to-primary px-5 pb-8 pt-28 text-primary-foreground sm:min-h-[900px]" data-speech>
+        <span className="mx-auto flex size-24 items-center justify-center rounded-full bg-sol text-night">
+          <PartyPopper className="size-12" aria-hidden="true" />
+        </span>
+        <h1 className="mt-5 text-center font-display text-[36px] font-extrabold leading-tight">Tudo pronto, {firstName(name)}!</h1>
+        <p className="mt-2 text-center text-[19px] text-brand-soft">
+          {inviter ? `Com o convite da ${inviter}, você tem ${trial} dias grátis.` : `Você tem ${trial} dias grátis para experimentar.`}
+        </p>
+        <ol className="mb-6 mt-6 flex flex-col gap-3">
+          {[
+            { icon: ClipboardList, text: "Quando chegar um pedido de faxina, ele aparece em Solicitações." },
+            { icon: Check, text: "Toque em “Quero fazer” e mande seu preço." },
+            { icon: CalendarDays, text: "Se a cliente escolher você, a faxina entra na sua agenda." },
+            { icon: Bell, text: "Ligue os avisos para o celular tocar quando chegar pedido." },
+          ].map(({ icon: Icon, text }, index) => (
+            <li key={text} className="flex items-center gap-3 rounded-2xl bg-card/12 p-3">
+              <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-sol text-[19px] font-extrabold text-night" aria-hidden="true">
+                {index + 1}
+              </span>
+              <span className="flex-1 text-[18px] font-bold">{text}</span>
+              <Icon className="size-6 shrink-0 text-sol" aria-hidden="true" />
+            </li>
+          ))}
+        </ol>
+        <Button
+          variant="manga"
+          className="mt-auto min-h-16 text-[21px]"
+          icon={<ChevronRight className="size-6" aria-hidden="true" />}
+          onClick={() => {
+            toast.success("Bem-vinda ao Lustrei!");
+            navigate({ to: "/diarista" });
+          }}
+        >
+          Ir para a minha tela inicial
+        </Button>
+      </div>
+    );
+  }
+
+  const screens: Record<Exclude<Step, "inicio" | "pronto">, { title: string; help: string; body: ReactNode; skip?: boolean; cta?: string }> = {
+    nome: {
+      title: "Como você se chama?",
+      help: "As clientes vão ver esse nome.",
+      body: (
+        <input className={inputClass} value={name} onChange={(event) => setName(event.target.value)} autoComplete="name" maxLength={80} placeholder="Ex.: Maria da Silva" aria-label="Seu nome" autoFocus />
+      ),
+    },
+    whatsapp: {
+      title: "Qual é o seu WhatsApp?",
+      help: "É por ele que as clientes falam com você.",
+      body: (
+        <input
+          className={inputClass}
+          value={phone}
+          onChange={(event) => setPhone(maskPhone(event.target.value))}
+          autoComplete="tel"
+          inputMode="tel"
+          placeholder="(11) 91234-5678"
+          aria-label="Seu WhatsApp com DDD"
+          autoFocus
+        />
+      ),
+    },
+    cidade: {
+      title: "Em qual cidade você trabalha?",
+      help: "Você vai receber pedidos de faxina dessa cidade.",
+      body: <CityField value={city} onChange={setCity} />,
+    },
+    bairros: {
+      title: "Em quais bairros?",
+      help: "Escreva um bairro e toque em +. Pode colocar vários.",
+      body: <NeighborhoodPicker value={neighborhoods} onChange={setNeighborhoods} />,
+    },
+    preco: {
+      title: "Quanto você cobra por uma faxina?",
+      help: "Faxina da casa toda. Você pode mudar o preço em cada pedido.",
+      body: (
+        <div className="flex flex-col gap-3">
+          <div className="grid grid-cols-2 gap-2">
+            {QUICK_PRICES.filter((value) => value >= floor).map((value) => (
+              <ChipToggle key={value} selected={price === value} onClick={() => setDailyRate(String(value))}>
+                R$ {value}
+              </ChipToggle>
+            ))}
+          </div>
+          <label className="flex flex-col gap-2 text-[17px] font-bold">
+            Outro valor
+            <div className="flex items-center overflow-hidden rounded-2xl border-2 border-mist bg-card focus-within:border-primary">
+              <span className="shrink-0 pl-4 text-[18px] font-extrabold text-stone">R$</span>
+              <input
+                className="min-h-14 w-full bg-transparent px-2 text-[20px] font-extrabold focus:outline-none"
+                value={dailyRate}
+                onChange={(event) => setDailyRate(event.target.value.replace(/[^\d,.]/g, ""))}
+                inputMode="decimal"
+                placeholder={String(floor)}
+              />
+            </div>
+          </label>
+          <p className="text-[16px] font-bold text-stone">O mínimo no Lustrei é R$ {floor}.</p>
+        </div>
+      ),
+    },
+    extras: {
+      title: "Você também faz estes serviços?",
+      help: "Toque nos que você faz. Se não fizer nenhum, toque em Continuar.",
+      skip: true,
+      body: (
+        <div className="flex flex-col gap-2">
+          {baseServices
+            .filter((service) => service.id !== "padrao")
+            .map((service) => {
+              const on = extras.includes(service.id);
+              return (
+                <button
+                  key={service.id}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => setExtras((current) => (on ? current.filter((id) => id !== service.id) : [...current, service.id]))}
+                  className={cn(
+                    "flex min-h-16 items-center gap-3 rounded-[20px] border-2 bg-card px-3 text-left transition active:scale-[0.97]",
+                    on ? "border-primary bg-brand-pale" : "border-mist",
+                  )}
+                >
+                  <ServiceIcon icon={service.icon} muted={!on} className="size-10" />
+                  <span className="flex-1 text-[18px] font-extrabold">{service.name}</span>
+                  <span className={cn("flex size-9 items-center justify-center rounded-full border-2", on ? "border-primary bg-primary text-primary-foreground" : "border-mist")}>
+                    {on ? <Check className="size-5" aria-hidden="true" /> : null}
+                  </span>
+                </button>
+              );
+            })}
+          <p className="text-[16px] font-bold text-stone">Os preços destes serviços você ajusta depois, em Eu.</p>
+        </div>
+      ),
+    },
+    pix: {
+      title: "Onde você quer receber o Pix?",
+      help: "O dinheiro das faxinas cai direto na sua conta. O Lustrei não fica com nada.",
+      body: (
+        <div className="flex flex-col gap-3">
+          <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Tipo da chave Pix">
+            {PIX_TYPES.map((item) => (
+              <ChipToggle
+                key={item.value}
+                selected={item.value === pixType}
+                onClick={() => {
+                  setPixType(item.value);
+                  setPixKey(item.value === "celular" ? phone : "");
+                }}
+              >
+                {item.label}
+              </ChipToggle>
+            ))}
+          </div>
+          <label className="flex flex-col gap-2 text-[17px] font-bold">
+            Sua chave Pix
+            <input
+              className={inputClass}
+              value={pixKey}
+              onChange={(event) => setPixKey(event.target.value)}
+              placeholder={pixInfo.placeholder}
+              inputMode={pixInfo.numeric ? "numeric" : pixType === "email" ? "email" : "text"}
+              autoCapitalize="none"
+            />
+          </label>
+        </div>
+      ),
+    },
+    conferir: {
+      title: "Confira se está tudo certo",
+      help: "Toque em Mudar se quiser corrigir alguma coisa.",
+      cta: "Está tudo certo",
+      body: (
+        <div className="flex flex-col gap-3">
+          <ul className="card-lar flex flex-col divide-y-2 divide-mist px-4">
+            {(
+              [
+                ["Nome", name.trim(), "nome"],
+                ["WhatsApp", phone, "whatsapp"],
+                ["Cidade", city.trim(), "cidade"],
+                ["Bairros", neighborhoods.join(", "), "bairros"],
+                ["Faxina", price ? formatBRL(price) : "", "preco"],
+                [
+                  "Também faz",
+                  baseServices
+                    .filter((service) => extras.includes(service.id))
+                    .map((service) => service.name)
+                    .join(", ") || "Só faxina",
+                  "extras",
+                ],
+                ["Pix", pixKey, "pix"],
+              ] as [string, string, Step][]
+            ).map(([label, value, target]) => (
+              <li key={label} className="flex items-center gap-3 py-3">
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[15px] font-bold text-stone">{label}</span>
+                  <span className="block break-words text-[18px] font-extrabold">{value}</span>
+                </span>
+                <button type="button" onClick={() => goTo(target)} className="min-h-12 shrink-0 rounded-xl px-3 text-[17px] font-extrabold text-primary">
+                  Mudar
+                </button>
+              </li>
+            ))}
+          </ul>
+          <SlugField
+            value={slug}
+            onChange={(value) => {
+              setSlugTouched(true);
+              setSlug(value);
+            }}
+            onValidity={setSlugOk}
+          />
+          <p className="text-[16px] font-bold text-stone">É o link da sua página com suas avaliações. Já criamos pelo seu nome.</p>
+        </div>
+      ),
+    },
+  };
+  const screen = screens[step];
+
   return (
-    <div className="pb-8">
-      <section className="relative overflow-hidden bg-linear-to-br from-primary to-brand-bright px-5 pb-6 pt-28 text-primary-foreground">
-        <p className="text-[17px] font-bold text-brand-soft">Passo {stepNumber} de 2</p>
-        <h1 className="mt-2 max-w-[290px] font-display text-[34px] font-extrabold leading-tight">{step === "dados" ? "Quem é você?" : "Quanto você cobra?"}</h1>
-        <p className="mt-2 max-w-[280px] text-[18px] text-brand-soft">{step === "dados" ? "As clientes vão ver isso." : "É o preço que já vem preenchido quando você responde. Muda quando quiser."}</p>
-        <div className="mt-5 flex gap-2" aria-hidden="true">
-          {[1, 2].map((item) => (
-            <span key={item} className={cn("h-2 w-20 rounded-full transition-colors duration-300", item <= stepNumber ? "bg-sol" : "bg-card/35")} />
+    <div className="flex min-h-[calc(100vh-1px)] flex-col pb-6">
+      <section className="bg-linear-to-br from-primary to-brand-bright px-5 pb-6 pt-28 text-primary-foreground" data-speech>
+        <div className="flex items-center justify-between gap-3">
+          <button type="button" onClick={goBack} className="-ml-2 flex min-h-12 items-center gap-1 rounded-xl px-2 text-[17px] font-extrabold text-brand-soft">
+            <ArrowLeft className="size-6" aria-hidden="true" /> Voltar
+          </button>
+          <p className="text-[17px] font-bold text-brand-soft">
+            Passo {stepIndex + 1} de {STEPS.length}
+          </p>
+        </div>
+        <div className="mt-3 flex gap-1.5" aria-hidden="true">
+          {STEPS.map((item, index) => (
+            <span key={item} className={cn("h-2 flex-1 rounded-full transition-colors duration-300", index <= stepIndex ? "bg-sol" : "bg-card/35")} />
           ))}
         </div>
-        <WelcomeIllustration className="pointer-events-none absolute -right-12 top-28 w-44 opacity-90" />
+        <h1 className="mt-5 font-display text-[32px] font-extrabold leading-tight">{screen.title}</h1>
+        <p className="mt-2 text-[18px] text-brand-soft">{screen.help}</p>
       </section>
 
-      <form onSubmit={submit} className="flex flex-col gap-4 px-5 pt-5" noValidate>
-        {step === "dados" ? (
-          <>
-            <Field label="Seu nome" error={errors.name}>
-              <input className={inputClass} value={name} onChange={(event) => onName(event.target.value)} autoComplete="name" maxLength={80} />
-            </Field>
-            <Field label="Seu celular (WhatsApp)" error={errors.phone}>
-              <input className={inputClass} value={phone} onChange={(event) => setPhone(maskPhone(event.target.value))} autoComplete="tel" inputMode="tel" placeholder="(11) 91234-5678" />
-            </Field>
-            <SlugField
-              value={slug}
-              onChange={(value) => {
-                setSlugTouched(true);
-                setSlug(value);
-              }}
-              onValidity={setSlugOk}
-            />
-            <CityField value={city} onChange={setCity} error={errors.city} />
-            <NeighborhoodPicker value={neighborhoods} onChange={setNeighborhoods} />
-            {errors.neighborhoods ? <p className="text-[17px] font-bold text-error">{errors.neighborhoods}</p> : null}
-            <Button type="submit">Continuar</Button>
-          </>
-        ) : (
-          <>
-            <Field label="Faxina padrão, a casa toda (R$)" error={errors.price}>
-              <input className={inputClass} value={dailyRate} onChange={(event) => setDailyRate(event.target.value.replace(/[^\d,.]/g, ""))} inputMode="decimal" placeholder="180" />
-              <span className="text-[15px] font-bold text-stone">Mínimo do Lustrei: R$ {floor}.</span>
-            </Field>
-            <fieldset>
-              <legend className="mb-2 text-[17px] font-bold">Você também faz?</legend>
-              <div className="flex flex-col gap-2">
-                {baseServices
-                  .filter((service) => service.id !== "padrao")
-                  .map((service) => {
-                    const on = extras.includes(service.id);
-                    return (
-                      <button
-                        key={service.id}
-                        type="button"
-                        aria-pressed={on}
-                        onClick={() => setExtras((current) => (on ? current.filter((id) => id !== service.id) : [...current, service.id]))}
-                        className={cn(
-                          "flex min-h-16 items-center gap-3 rounded-[20px] border-2 bg-card px-3 text-left transition active:scale-[0.97]",
-                          on ? "border-primary bg-brand-pale" : "border-mist",
-                        )}
-                      >
-                        <ServiceIcon icon={service.icon} muted={!on} className="size-10" />
-                        <span className="flex-1 text-[18px] font-extrabold">{service.name}</span>
-                        <span className={cn("text-[17px] font-extrabold", on ? "text-primary" : "text-stone")}>{on ? `✓ R$ ${service.price}` : "Não"}</span>
-                      </button>
-                    );
-                  })}
-              </div>
-              <p className="mt-2 text-[16px] font-bold text-stone">Depois você muda os preços em Eu, Meus serviços.</p>
-            </fieldset>
-            <PixFields type={pixType} value={pixKey} city={pixCity} error={errors.pix} onType={setPixType} onValue={setPixKey} onCity={setPixCity} />
-            <Button type="submit" variant="success" sending={saving}>
-              Pronto, começar
-            </Button>
-            <Button variant="ghost" onClick={() => goTo("dados")}>
-              Voltar ao passo 1
-            </Button>
-          </>
-        )}
+      <form onSubmit={next} className="flex flex-1 flex-col gap-4 px-5 pt-5" noValidate>
+        {screen.body}
+        {error ? (
+          <p role="alert" className="text-[17px] font-bold text-error">
+            {error}
+          </p>
+        ) : null}
+        <div className="mt-auto flex flex-col gap-2 pt-4">
+          <Button type="submit" variant={step === "conferir" ? "success" : "primary"} sending={saving} icon={step === "conferir" ? undefined : <ChevronRight className="size-6" aria-hidden="true" />}>
+            {screen.cta ?? (screen.skip && extras.length === 0 ? "Não faço, continuar" : "Continuar")}
+          </Button>
+        </div>
       </form>
     </div>
   );
