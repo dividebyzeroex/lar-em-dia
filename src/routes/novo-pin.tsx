@@ -1,7 +1,7 @@
 import { Go } from "@/components/lar/Go";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, KeyRound, Loader2 } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { BrandMark } from "@/components/lar/illustrations";
 import { PIN_LENGTH, PinInput, weakPin } from "@/components/lar/PinInput";
@@ -25,6 +25,11 @@ function NovoPin() {
   const [pin2, setPin2] = useState("");
   const [error, setError] = useState<string | undefined>();
   const [sending, setSending] = useState(false);
+  // PIN provisório dado pelo suporte: precisa trocar antes de seguir.
+  const [provisional, setProvisional] = useState(false);
+  useEffect(() => {
+    void supabase?.auth.getUser().then(({ data }) => setProvisional(Boolean(data.user?.user_metadata?.pin_provisorio)));
+  }, []);
 
   if (!liveEnabled || mode === "demo") return <Go to={after} />;
   if (status === "signed-out") return <Go to="/entrar" />;
@@ -43,10 +48,10 @@ function NovoPin() {
     if (weakPin(pin)) return setError("Esse PIN é fácil de adivinhar. Evite números repetidos ou em sequência.");
     if (pin !== pin2) return setError("Os dois PINs estão diferentes.");
     setSending(true);
-    const { error: updateError } = await supabase!.auth.updateUser({ password: pin });
+    const { error: updateError } = await supabase!.auth.updateUser({ password: pin, data: { pin_provisorio: null } });
     setSending(false);
     if (updateError) {
-      if (updateError.code === "same_password") {
+      if (updateError.code === "same_password" && !provisional) {
         toast.success("Esse já é o seu PIN.");
         return navigate({ to: after });
       }
@@ -69,7 +74,8 @@ function NovoPin() {
           </div>
           <h1 className="mt-4 font-display text-[34px] font-extrabold leading-tight">Crie seu PIN</h1>
           <p className="mt-2 text-[18px] text-brand-soft">
-            Da próxima vez, entre com {email ? <strong>{email}</strong> : "seu e-mail"} e esses 6 números. Sem esperar e-mail.
+            {provisional ? "O PIN que o suporte mandou era só para entrar agora. Escolha 6 números seus. " : ""}
+            Da próxima vez, entre com {email ? <strong>{email}</strong> : "seu e-mail"} e esses 6 números.
           </p>
         </section>
         <form onSubmit={save} className="flex flex-col gap-4 px-5 pb-8 pt-6" noValidate>
@@ -85,9 +91,11 @@ function NovoPin() {
           <Button type="submit" sending={sending} icon={<KeyRound className="size-5" aria-hidden="true" />}>
             Salvar PIN
           </Button>
-          <Button variant="ghost" icon={<ArrowLeft className="size-5" aria-hidden="true" />} onClick={() => navigate({ to: after })}>
-            Agora não
-          </Button>
+          {provisional ? null : (
+            <Button variant="ghost" icon={<ArrowLeft className="size-5" aria-hidden="true" />} onClick={() => navigate({ to: after })}>
+              Agora não
+            </Button>
+          )}
         </form>
       </div>
     </main>

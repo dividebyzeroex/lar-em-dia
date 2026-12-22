@@ -1,27 +1,27 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ArrowLeft, KeyRound, LogIn, Mail, UserPlus } from "lucide-react";
-import { useEffect, useState, type FormEvent } from "react";
+import { ArrowLeft, KeyRound, LogIn, MessageCircle, UserPlus } from "lucide-react";
+import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { HelpButton } from "@/components/lar/Easy";
 import { BrandMark, WelcomeIllustration } from "@/components/lar/illustrations";
 import { PIN_LENGTH, PinInput, onlyPin, weakPin } from "@/components/lar/PinInput";
 import { BrandName, Button, Field, inputClass } from "@/components/lar/ui";
+import { SUPPORT_WHATSAPP } from "@/lib/config";
+import { whatsappLink } from "@/lib/model";
 import { supabase } from "@/lib/supabase";
 
-type Step = "entrar" | "criar" | "esqueci" | "enviado";
+type Step = "entrar" | "criar" | "esqueci";
 
 const TITLES_PRO: Record<Step, [string, string]> = {
   entrar: ["Entrar", "Use seu e-mail e o PIN de 6 números."],
   criar: ["Criar minha conta", "Escolha um PIN de 6 números. Ele é a sua senha para entrar."],
-  esqueci: ["Esqueci meu PIN", "Mandamos um e-mail para você entrar e criar um PIN novo."],
-  enviado: ["Confira seu e-mail", ""],
+  esqueci: ["Esqueci meu PIN", "Sem problema! O suporte cria um PIN provisório para você entrar."],
 };
 
 const TITLES_CLIENT: Record<Step, [string, string]> = {
   entrar: ["Minha conta", "Entre com seu e-mail e PIN para ver seus pedidos de faxina."],
   criar: ["Guardar meus pedidos", "Crie um PIN de 6 números. Com ele você vê seus pedidos em qualquer celular."],
-  esqueci: ["Esqueci meu PIN", "Mandamos um e-mail para você entrar e criar um PIN novo."],
-  enviado: ["Confira seu e-mail", ""],
+  esqueci: ["Esqueci meu PIN", "Sem problema! O suporte cria um PIN provisório para você entrar."],
 };
 
 export type Audience = "diarista" | "cliente";
@@ -37,25 +37,15 @@ export function PinAuth({ audience, initialStep, afterLogin }: { audience: Audie
   const [email, setEmail] = useState("");
   const [pin, setPin] = useState("");
   const [pin2, setPin2] = useState("");
-  const [code, setCode] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | undefined>();
   const [pinError, setPinError] = useState<string | undefined>();
-  const [cooldown, setCooldown] = useState(0);
-
-  useEffect(() => {
-    if (cooldown <= 0) return;
-    const timer = window.setTimeout(() => setCooldown((value) => value - 1), 1000);
-    return () => window.clearTimeout(timer);
-  }, [cooldown]);
-
   const go = (next: Step) => {
     setStep(next);
     setError(undefined);
     setPinError(undefined);
     setPin("");
     setPin2("");
-    setCode("");
   };
 
   const cleanEmail = () => {
@@ -72,11 +62,17 @@ export function PinAuth({ audience, initialStep, afterLogin }: { audience: Audie
     if (!value) return;
     if (pin.length !== PIN_LENGTH) return setPinError("O PIN tem 6 números.");
     setSending(true);
-    const { error: authError } = await supabase!.auth.signInWithPassword({ email: value, password: pin });
+    const { data: signed, error: authError } = await supabase!.auth.signInWithPassword({ email: value, password: pin });
     setSending(false);
-    if (!authError) return navigate({ to: after });
+    if (!authError) {
+      // PIN provisório criado pelo suporte: a pessoa escolhe o PIN dela antes de seguir.
+      if (signed.user?.user_metadata?.pin_provisorio) {
+        return navigate({ to: "/novo-pin", search: audience === "cliente" ? { para: "cliente" } : {} });
+      }
+      return navigate({ to: after });
+    }
     if (authError.status === 429) return setPinError("Muitas tentativas. Espere alguns minutos e tente de novo.");
-    if (authError.code === "email_not_confirmed") return setPinError("Falta confirmar seu e-mail. Toque em “Esqueci meu PIN” para receber um link.");
+    if (authError.code === "email_not_confirmed") return setPinError("Sua conta ainda não está liberada. Toque em “Esqueci meu PIN” e fale com o suporte.");
     setPinError("E-mail ou PIN errado. Se não lembra o PIN, toque em “Esqueci meu PIN”.");
   };
 
@@ -108,41 +104,9 @@ export function PinAuth({ audience, initialStep, afterLogin }: { audience: Audie
       toast.success("Conta criada! Guarde seu PIN.");
       return navigate({ to: after });
     }
-    // Projeto ainda pede confirmação por e-mail.
-    setEmail(value);
-    setCooldown(60);
-    setStep("enviado");
-  };
-
-  const sendLink = async () => {
-    const value = cleanEmail();
-    if (!value) return;
-    setSending(true);
-    const { error: otpError } = await supabase!.auth.signInWithOtp({
-      email: value,
-      options: { shouldCreateUser: false, emailRedirectTo: `${window.location.origin}/novo-pin${audience === "cliente" ? "?para=cliente" : ""}` },
-    });
-    setSending(false);
-    if (otpError) {
-      if (otpError.status === 429) return setError("Já mandamos um e-mail há pouco. Espere alguns minutos.");
-      if (/signups not allowed|not found/i.test(otpError.message)) return setError("Não achamos conta com esse e-mail. Toque em “Criar minha conta”.");
-      return setError("Não conseguimos mandar o e-mail. Tente de novo.");
-    }
-    setEmail(value);
-    setCode("");
-    setCooldown(60);
-    setStep("enviado");
-  };
-
-  const verifyCode = async (token: string) => {
-    setSending(true);
-    setError(undefined);
-    const { error: verifyError } = await supabase!.auth.verifyOtp({ email, token, type: "email" });
-    setSending(false);
-    if (verifyError) {
-      return setError("Código errado ou vencido. Confira o e-mail mais recente.");
-    }
-    navigate({ to: "/novo-pin", search: audience === "cliente" ? { para: "cliente" } : {} });
+    // Sem sessão (o projeto voltou a pedir confirmação por e-mail): entra com o PIN.
+    toast.success("Conta criada! Agora entre com seu e-mail e PIN.");
+    go("entrar");
   };
 
   const submit = (event: FormEvent) => {
@@ -151,8 +115,6 @@ export function PinAuth({ audience, initialStep, afterLogin }: { audience: Audie
     setPinError(undefined);
     if (step === "entrar") void signIn();
     else if (step === "criar") void signUp();
-    else if (step === "esqueci") void sendLink();
-    else if (code.length === PIN_LENGTH) void verifyCode(code);
   };
 
   const [title, subtitle] = TITLES[step];
@@ -168,12 +130,12 @@ export function PinAuth({ audience, initialStep, afterLogin }: { audience: Audie
           <WelcomeIllustration className="mx-auto mt-4 w-full max-w-[200px]" />
           <h1 className="mt-4 font-display text-[34px] font-extrabold leading-tight">{title}</h1>
           <p className="mt-2 text-[18px] text-brand-soft">
-            {step === "enviado" ? `Mandamos um e-mail para ${email}. Toque no botão do e-mail para entrar e criar seu PIN.` : subtitle}
+            {subtitle}
           </p>
         </section>
 
         <form onSubmit={submit} className="flex flex-col gap-4 px-5 pb-8 pt-6" noValidate>
-          {step !== "enviado" ? (
+          {step !== "esqueci" ? (
             <Field label="Seu e-mail" error={error}>
               <input
                 className={inputClass}
@@ -235,46 +197,37 @@ export function PinAuth({ audience, initialStep, afterLogin }: { audience: Audie
 
           {step === "esqueci" ? (
             <>
-              <Button type="submit" sending={sending} icon={<Mail className="size-5" aria-hidden="true" />}>
-                Mandar e-mail
-              </Button>
-              <Button variant="ghost" icon={<ArrowLeft className="size-5" aria-hidden="true" />} onClick={() => go("entrar")}>
-                Voltar
-              </Button>
-            </>
-          ) : null}
-
-          {step === "enviado" ? (
-            <>
-              <p className="rounded-2xl bg-mint px-4 py-3 text-[16px] text-brand-soft">
-                Não achou? Veja a caixa de spam ou lixo eletrônico. O remetente é noreply@mail.app.supabase.io.
-              </p>
-              <Field label="Veio um código no e-mail? Digite aqui" error={error}>
-                <input
-                  className={`${inputClass} text-center font-display text-[30px] tracking-[0.4em]`}
-                  value={code}
-                  onChange={(event) => {
-                    const digits = onlyPin(event.target.value);
-                    setCode(digits);
-                    setError(undefined);
-                    if (digits.length === PIN_LENGTH) void verifyCode(digits);
-                  }}
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  maxLength={PIN_LENGTH}
-                  placeholder="••••••"
-                />
-              </Field>
-              <Button variant="ghost" disabled={cooldown > 0 || sending} onClick={() => void sendLink()}>
-                {cooldown > 0 ? `Mandar de novo em ${cooldown}s` : "Mandar o e-mail de novo"}
-              </Button>
+              <ol className="flex flex-col gap-3">
+                {[
+                  "Toque no botão verde e mande a mensagem no WhatsApp.",
+                  "O suporte manda para você um PIN provisório.",
+                  "Entre com seu e-mail e esse PIN. Na hora, você escolhe um PIN novo.",
+                ].map((text, index) => (
+                  <li key={text} className="flex items-start gap-3 rounded-[18px] bg-card p-4 text-[17px] shadow-card">
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary font-display text-[19px] font-extrabold text-primary-foreground">{index + 1}</span>
+                    <span className="pt-1">{text}</span>
+                  </li>
+                ))}
+              </ol>
+              {SUPPORT_WHATSAPP ? (
+                <a
+                  href={whatsappLink(SUPPORT_WHATSAPP, `Oi! Esqueci meu PIN do Lustrei.${email.trim() ? ` Meu e-mail é ${email.trim().toLowerCase()}.` : ""}`)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex min-h-16 items-center justify-center gap-2 rounded-full bg-success px-5 text-[20px] font-extrabold text-white"
+                >
+                  <MessageCircle className="size-6" aria-hidden="true" /> Chamar o suporte no WhatsApp
+                </a>
+              ) : (
+                <p className="rounded-2xl bg-sol-tint px-4 py-3 text-[17px]">O suporte pelo WhatsApp ainda está sendo ligado. Tente de novo mais tarde.</p>
+              )}
               <Button variant="ghost" icon={<ArrowLeft className="size-5" aria-hidden="true" />} onClick={() => go("entrar")}>
                 Voltar para entrar
               </Button>
             </>
           ) : null}
         </form>
-        <div className="px-5 pb-8">
+        <div className={step === "esqueci" ? "hidden" : "px-5 pb-8"}>
           <HelpButton text="Oi! Não estou conseguindo entrar no Lustrei." label="Não consegue entrar? Chame no WhatsApp" />
         </div>
       </div>
