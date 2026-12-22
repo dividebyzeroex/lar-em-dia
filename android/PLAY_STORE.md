@@ -1,11 +1,12 @@
 # Lustrei na Google Play
 
-O app Android é o próprio site (https://lustrei.com.br) aberto em tela cheia, no formato
+O app Android é o próprio site (https://lar-em-dia-three.vercel.app) aberto em tela cheia, no formato
 "Trusted Web Activity" do Google. Toda melhoria no site já vale para o app; só é preciso
 gerar uma versão nova do app quando mudar o ícone, o nome ou o endereço.
 
 - Pacote: `br.com.lustrei.app`
-- Endereço: `lustrei.com.br` (precisa estar no ar com HTTPS)
+- Endereço: `lar-em-dia-three.vercel.app` (endereço da Vercel; para trocar por lustrei.com.br
+  no futuro, gere uma versão nova do app com o host novo e mantenha o assetlinks.json nos dois endereços)
 - Ligação de segurança site ↔ app: `public/.well-known/assetlinks.json`
 
 ## Chave de assinatura (upload key)
@@ -27,7 +28,7 @@ trocar a chave de envio pelo suporte do Play Console (com a assinatura gerenciad
    Sem isso, o app instalado pela loja mostra uma barra de endereço no topo.
 5. Preencha a ficha da loja com os textos abaixo, o ícone `store_icon.png`, a imagem de
    destaque e as capturas de tela.
-6. Política de privacidade: https://lustrei.com.br/privacidade
+6. Política de privacidade: https://lar-em-dia-three.vercel.app/privacidade
 7. Segurança dos dados (resumo do que o app coleta): nome, telefone, e-mail, endereço da faxina,
    cidade; usados para o serviço funcionar; criptografados em trânsito; a pessoa pode pedir
    exclusão (Eu > Excluir minha conta). Pagamentos da assinatura da diarista são feitos pelo Stripe.

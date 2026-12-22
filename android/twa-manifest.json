@@ -1,6 +1,6 @@
 {
   "packageId": "br.com.lustrei.app",
-  "host": "lustrei.com.br",
+  "host": "lar-em-dia-three.vercel.app",
   "name": "Lustrei",
   "launcherName": "Lustrei",
   "display": "standalone",
@@ -24,7 +24,7 @@
   "appVersionCode": 1,
   "shortcuts": [],
   "generatorApp": "unknown",
-  "webManifestUrl": "https://lustrei.com.br/manifest.webmanifest",
+  "webManifestUrl": "https://lar-em-dia-three.vercel.app/manifest.webmanifest",
   "fallbackType": "customtabs",
   "features": {},
   "alphaDependencies": {
@@ -33,7 +33,7 @@
   "enableSiteSettingsShortcut": false,
   "isChromeOSOnly": false,
   "isMetaQuest": false,
-  "fullScopeUrl": "https://lustrei.com.br/",
+  "fullScopeUrl": "https://lar-em-dia-three.vercel.app/",
   "minSdkVersion": 24,
   "orientation": "portrait",
   "fingerprints": [],
