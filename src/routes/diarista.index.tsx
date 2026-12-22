@@ -4,7 +4,9 @@ import { toast } from "sonner";
 import { arrivedMessage, confirmMessage, isActive } from "@/components/lar/jobs";
 import { Avatar, Badge, Button } from "@/components/lar/ui";
 import { addDays, dayInfo, firstName, formatBRLShort, getEarnings, greeting, hour, openExternal, relativeDay, todayKey, whatsappLink, type Job } from "@/lib/model";
+import { awaitingAnswer } from "@/lib/feedLabels";
 import { useStore } from "@/lib/store";
+import { useDeclined } from "@/lib/useDeclined";
 import { useTitle } from "@/lib/useTitle";
 
 export const Route = createFileRoute("/diarista/")({ component: Hoje });
@@ -12,6 +14,7 @@ export const Route = createFileRoute("/diarista/")({ component: Hoje });
 function Hoje() {
   useTitle("Hoje · Lustrei");
   const { data, feed, markArrived, confirmJob } = useStore();
+  const declined = useDeclined();
   const navigate = useNavigate();
   const profile = data.profile!;
   const name = firstName(profile.name);
@@ -19,7 +22,7 @@ function Hoje() {
   const tomorrow = addDays(today, 1);
   const todayJobs = data.jobs.filter((job) => job.date === today && isActive(job));
   const tomorrowJobs = data.jobs.filter((job) => job.date === tomorrow && isActive(job));
-  const openFeed = feed.filter((item) => item.status === "aberto" && !item.mine);
+  const openFeed = feed.filter((item) => awaitingAnswer(item, declined));
   const nearby = openFeed.filter((item) => item.inMyArea).length;
   const upcoming = data.jobs.filter((job) => job.date > tomorrow && isActive(job)).slice(0, 3);
   const earnings = getEarnings(data.jobs);

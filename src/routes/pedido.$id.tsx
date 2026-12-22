@@ -7,7 +7,7 @@ import { JobDoneIllustration, SentIllustration } from "@/components/lar/illustra
 import { PixPaymentCard } from "@/components/lar/PixCode";
 import { Button, inputClass, Sheet, Stars } from "@/components/lar/ui";
 import { acceptBid, cancelRequest, getRequest, isDemoMarket, submitReview, type BidView, type RequestView } from "@/lib/market";
-import { dayInfo, firstName, formatBRLShort, hour, openExternal, relativeDay, REVIEW_TAGS, todayKey, whatsappLink } from "@/lib/model";
+import { dayInfo, extraLabels, firstName, formatBRLShort, hour, houseSummary, openExternal, relativeDay, REVIEW_TAGS, todayKey, whatsappLink } from "@/lib/model";
 import { useTitle } from "@/lib/useTitle";
 import { cn } from "@/lib/utils";
 
@@ -120,8 +120,11 @@ function PedidoCliente() {
           <p className="text-[15px] font-extrabold text-sol">{request.service}</p>
           <p className="font-display text-[26px] font-extrabold leading-tight">{dayInfo(request.date).short}, {hour(request.start)}</p>
           <p className="text-[15px] font-bold text-brand-soft">
-            {request.neighborhood} · casa {request.size.toLowerCase()} · {request.frequency.toLowerCase()}
+            {request.neighborhood} · {request.house ? houseSummary(request.house) : `casa ${request.size.toLowerCase()}`} · {request.frequency.toLowerCase()}
           </p>
+          {request.house && request.house.extras.length > 0 ? (
+            <p className="mt-1 text-[15px] font-bold text-brand-soft">Também: {extraLabels(request.house).join(", ").toLowerCase()}</p>
+          ) : null}
         </div>
 
         {request.status === "aberto" ? (

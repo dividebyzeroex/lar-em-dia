@@ -2,9 +2,11 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ChevronRight, ClipboardList, Clock3, MapPin } from "lucide-react";
 import { ServiceIcon } from "@/components/lar/ServiceIcon";
 import { Badge } from "@/components/lar/ui";
-import { bidLabel, closesIn } from "@/lib/feedLabels";
+import { HouseSummary } from "@/components/lar/HouseDetails";
+import { awaitingAnswer, bidLabel, closesIn } from "@/lib/feedLabels";
 import { MAX_PER_CLIENT_WEEK, formatBRLShort, hour, relativeDay, serviceType, type FeedItem } from "@/lib/model";
 import { useStore } from "@/lib/store";
+import { useDeclined } from "@/lib/useDeclined";
 import { useTitle } from "@/lib/useTitle";
 import { cn } from "@/lib/utils";
 
@@ -26,6 +28,9 @@ function FeedCard({ item }: { item: FeedItem }) {
         </span>
         <span className="block text-[16px] font-bold text-stone">
           {item.service} · {item.clientName}
+        </span>
+        <span className="mt-1 block">
+          <HouseSummary house={item.house} size={item.size} rooms={item.rooms} compact />
         </span>
         <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px] font-bold text-stone">
           <span className={cn("flex items-center gap-1", item.inMyArea && "text-success")}>
@@ -51,8 +56,10 @@ function Pedidos() {
   useTitle("Solicitações · Lustrei");
   const { data, feed, plan } = useStore();
   const profile = data.profile!;
-  const waiting = feed.filter((item) => item.status === "aberto" && !item.mine).sort((a, b) => Number(b.inMyArea) - Number(a.inMyArea) || a.date.localeCompare(b.date));
+  const declined = useDeclined();
+  const waiting = feed.filter((item) => awaitingAnswer(item, declined)).sort((a, b) => Number(b.inMyArea) - Number(a.inMyArea) || a.date.localeCompare(b.date));
   const mine = feed.filter((item) => item.mine);
+  const refused = feed.filter((item) => item.status === "aberto" && !item.mine && declined.has(item.id));
 
   return (
     <div className="flex flex-col gap-5 px-5 pb-8 pt-28">
@@ -101,6 +108,17 @@ function Pedidos() {
             <FeedCard key={item.id} item={item} />
           ))}
         </section>
+      ) : null}
+
+      {refused.length > 0 ? (
+        <details className="rounded-2xl">
+          <summary className="cursor-pointer px-1 text-[17px] font-extrabold text-stone">Recusei ({refused.length})</summary>
+          <div className="mt-3 flex flex-col gap-3 opacity-75">
+            {refused.map((item) => (
+              <FeedCard key={item.id} item={item} />
+            ))}
+          </div>
+        </details>
       ) : null}
 
       <p className="rounded-2xl bg-foam px-1 text-[15px] text-stone">

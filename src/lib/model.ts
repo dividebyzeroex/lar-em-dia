@@ -88,6 +88,7 @@ export interface Job {
   colleague: string | null;
   service: string | null;
   notes: string;
+  house?: HouseDetails | null;
 }
 
 export interface BookingRequest {
@@ -125,6 +126,80 @@ export const HOUSE_SIZES = [
 ];
 
 export const FREQUENCIES = ["Só uma vez", "Toda semana", "A cada 15 dias"];
+
+// ---------- Detalhes da casa e do que limpar ----------
+
+export interface HouseDetails {
+  bedrooms: number;
+  livingRooms: number;
+  bathrooms: number;
+  extras: string[];
+}
+
+export const HOUSE_COUNTS = [
+  { key: "bedrooms", label: "Quartos", one: "quarto", many: "quartos", min: 0, max: 10 },
+  { key: "livingRooms", label: "Salas", one: "sala", many: "salas", min: 0, max: 6 },
+  { key: "bathrooms", label: "Banheiros", one: "banheiro", many: "banheiros", min: 1, max: 8 },
+] as const;
+
+export const CLEANING_EXTRAS = [
+  { id: "louca", label: "Lavar a louça" },
+  { id: "geladeira", label: "Dentro da geladeira" },
+  { id: "forno", label: "Dentro do forno" },
+  { id: "fogao", label: "Fogão completo" },
+  { id: "janelas", label: "Janelas e vidros" },
+  { id: "varanda", label: "Varanda" },
+  { id: "area_externa", label: "Quintal ou área externa" },
+] as const;
+
+export const DEFAULT_HOUSE: HouseDetails = { bedrooms: 2, livingRooms: 1, bathrooms: 1, extras: [] };
+
+const clampInt = (value: unknown, min: number, max: number, fallback: number) => {
+  const n = Math.round(Number(value));
+  return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
+};
+
+/** Lê os detalhes vindos do banco; pedidos antigos não têm e voltam null. */
+export function houseFromRow(raw: unknown): HouseDetails | null {
+  if (!raw || typeof raw !== "object") return null;
+  const row = raw as Record<string, unknown>;
+  if (row.bedrooms === undefined && row.bathrooms === undefined) return null;
+  const allowed = new Set<string>(CLEANING_EXTRAS.map((item) => item.id));
+  return {
+    bedrooms: clampInt(row.bedrooms, 0, 10, 0),
+    livingRooms: clampInt(row.living_rooms ?? row.livingRooms, 0, 6, 0),
+    bathrooms: clampInt(row.bathrooms, 0, 8, 1),
+    extras: Array.isArray(row.extras) ? (row.extras as unknown[]).filter((item): item is string => typeof item === "string" && allowed.has(item)) : [],
+  };
+}
+
+export function houseToRow(house: HouseDetails) {
+  return { bedrooms: house.bedrooms, living_rooms: house.livingRooms, bathrooms: house.bathrooms, extras: house.extras };
+}
+
+export function houseRooms(house: HouseDetails): number {
+  return Math.max(1, house.bedrooms + house.livingRooms + house.bathrooms);
+}
+
+/** Tamanho aproximado, para quem ainda olha "pequena/média/grande". */
+export function houseSize(house: HouseDetails): string {
+  const rooms = house.bedrooms + house.livingRooms;
+  return rooms <= 2 ? "Pequena" : rooms <= 4 ? "Média" : "Grande";
+}
+
+export function houseSummary(house: HouseDetails): string {
+  return HOUSE_COUNTS.map((item) => {
+    const n = house[item.key];
+    return n === 0 ? null : `${n} ${n === 1 ? item.one : item.many}`;
+  })
+    .filter(Boolean)
+    .join(" · ");
+}
+
+export function extraLabels(house: HouseDetails): string[] {
+  return CLEANING_EXTRAS.filter((item) => house.extras.includes(item.id)).map((item) => item.label);
+}
+
 
 export const DEFAULT_SLOTS: Slot[] = [
   { start: "08:00", end: "14:00", label: "Manhã cedo" },
@@ -233,6 +308,7 @@ export interface FeedItem {
   rooms: number;
   frequency: string;
   notes: string;
+  house: HouseDetails | null;
   serviceId: string;
   service: string;
   minPrice: number;

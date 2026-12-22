@@ -1,11 +1,13 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { CalendarDays, ClipboardList, Clock3, Home, Lock, MapPin, Repeat2, Sparkles, StickyNote, Undo2 } from "lucide-react";
+import { CalendarDays, ClipboardList, Clock3, Home, Lock, MapPin, Repeat2, Sparkles, StickyNote, ThumbsDown, Undo2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { HouseSummary } from "@/components/lar/HouseDetails";
 import { PriceStepper } from "@/components/lar/PriceStepper";
 import { Badge, Button, IconChip, inputClass } from "@/components/lar/ui";
 import { dayInfo, formatBRLShort, hour, normalizeServices, relativeDay } from "@/lib/model";
-import { bidLabel, closesIn } from "@/lib/feedLabels";
+import { bidLabel, closesIn, setDeclined } from "@/lib/feedLabels";
+import { useDeclined } from "@/lib/useDeclined";
 import { useStore } from "@/lib/store";
 import { useTitle } from "@/lib/useTitle";
 
@@ -24,6 +26,7 @@ function PedidoLance() {
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState<"lance" | "retirar" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const declined = useDeclined();
 
   // O feed chega depois da tela abrir: preenche o preço quando ele aparece.
   const loadedId = item?.id;
@@ -66,6 +69,15 @@ function PedidoLance() {
     toast.success(active ? "Preço alterado" : "Resposta enviada", { description: `${item.clientName} vê seu preço e suas avaliações.` });
   };
 
+  const refuse = () => {
+    setDeclined(item.id, true);
+    toast("Você recusou esta faxina", {
+      description: "Ela saiu da sua lista.",
+      action: { label: "Desfazer", onClick: () => setDeclined(item.id, false) },
+    });
+    navigate({ to: "/diarista/pedidos" });
+  };
+
   const withdraw = async () => {
     setBusy("retirar");
     await withdrawBid(item.id);
@@ -92,10 +104,18 @@ function PedidoLance() {
           <h2 className="text-[22px] font-extrabold">Solicitação de {item.clientName}</h2>
           <IconChip icon={Sparkles} label={`${item.service} · ${item.hours} horas`} tone="green" />
           <IconChip icon={MapPin} label={[item.neighborhood, item.city].filter(Boolean).join(" · ") + (item.inMyArea ? " (seu bairro)" : "")} tone="manga" />
-          <IconChip icon={Home} label={`Casa ${item.size.toLowerCase()} · ${item.rooms} cômodos`} />
+          {item.house ? null : <IconChip icon={Home} label={`Casa ${item.size.toLowerCase()} · ${item.rooms} cômodos`} />}
           <IconChip icon={Clock3} label={`${hour(item.start)} até ${hour(item.end)}`} tone="sol" />
           <IconChip icon={Repeat2} label={item.frequency} tone="green" />
           {item.notes ? <IconChip icon={StickyNote} label={item.notes} tone="manga" /> : null}
+          {item.house ? (
+            <div className="border-t-2 border-mist pt-4">
+              <h3 className="mb-3 flex items-center gap-2 text-[19px] font-extrabold">
+                <Home className="size-5 text-primary" aria-hidden="true" /> A casa
+              </h3>
+              <HouseSummary house={item.house} />
+            </div>
+          ) : null}
           <p className="flex items-start gap-2 rounded-2xl bg-foam p-3 text-[15px] font-bold text-stone">
             <Lock className="mt-0.5 size-4 shrink-0" aria-hidden="true" /> O telefone e o endereço aparecem quando a cliente escolher você.
           </p>
@@ -143,7 +163,7 @@ function PedidoLance() {
 
         {showForm ? (
           <section className="card-lar flex flex-col gap-4 p-5">
-            <h2 className="text-[22px] font-extrabold">{active ? "Mudar meu preço" : "Quanto você cobra?"}</h2>
+            <h2 className="text-[22px] font-extrabold">{active ? "Mudar meu preço" : "Aceita? Quanto você cobra?"}</h2>
             <PriceStepper value={price} min={item.minPrice} label="Seu preço" onChange={setPrice} />
             <label className="flex flex-col gap-2 text-[17px] font-bold">
               Recado para {item.clientName} (opcional)
@@ -155,7 +175,7 @@ function PedidoLance() {
                 onChange={(event) => setMessage(event.target.value)}
               />
             </label>
-            <p className="text-[15px] text-stone">Ela vê seu preço, suas estrelas e a última avaliação.</p>
+            <p className="text-[15px] text-stone">Ela vê seu preço, suas estrelas e a última avaliação. Considere os cômodos e os extras pedidos.</p>
             {error ? (
               <p role="alert" className="rounded-2xl bg-error-bg p-3 text-[16px] font-bold text-error-deep">
                 {error}
@@ -168,7 +188,15 @@ function PedidoLance() {
               <Button variant="ghost" onClick={() => setEditing(false)}>
                 Deixar como está
               </Button>
-            ) : null}
+            ) : declined.has(item.id) ? (
+              <Button variant="ghost" icon={<Undo2 className="size-5" aria-hidden="true" />} onClick={() => setDeclined(item.id, false)}>
+                Desfazer recusa
+              </Button>
+            ) : (
+              <Button variant="ghost" className="text-error" icon={<ThumbsDown className="size-5" aria-hidden="true" />} onClick={refuse}>
+                Não quero esta faxina
+              </Button>
+            )}
           </section>
         ) : null}
       </div>

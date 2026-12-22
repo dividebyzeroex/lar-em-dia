@@ -5,7 +5,9 @@ import { toast } from "sonner";
 import { BrandMark } from "@/components/lar/illustrations";
 import { Button, SampleBadge, SpeechButton } from "@/components/lar/ui";
 import { formatBRLShort, hour, relativeDay } from "@/lib/model";
+import { awaitingAnswer } from "@/lib/feedLabels";
 import { useStore } from "@/lib/store";
+import { useDeclined } from "@/lib/useDeclined";
 import { useTitle } from "@/lib/useTitle";
 import { cn } from "@/lib/utils";
 
@@ -32,6 +34,7 @@ function DiaristaLayout() {
   const location = useLocation();
   const navigate = useNavigate();
   const { status, mode, data, feed, plan, refresh } = useStore();
+  const declined = useDeclined();
   const known = useRef<Map<string, string> | null>(null);
 
   // Pedido novo no leilão ou resposta da cliente com o app aberto: avisa na hora, em qualquer tela.
@@ -132,7 +135,7 @@ function DiaristaLayout() {
           {tabs.map((tab) => {
             const active = tab.to === "/diarista" ? location.pathname === "/diarista" || location.pathname === "/diarista/" : location.pathname.startsWith(tab.to);
             const Icon = tab.icon;
-            const pending = tab.to === "/diarista/pedidos" ? feed.filter((item) => item.status === "aberto" && !item.mine).length : 0;
+            const pending = tab.to === "/diarista/pedidos" ? feed.filter((item) => awaitingAnswer(item, declined)).length : 0;
             return (
               <Link
                 key={tab.to}

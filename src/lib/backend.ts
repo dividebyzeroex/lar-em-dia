@@ -1,6 +1,6 @@
 // Onde os dados da diarista ficam guardados: no navegador (demonstração) ou no Supabase (de verdade).
 import { readDemo, writeDemo } from "./demo";
-import { addDays, DEFAULT_SLOTS, DEFAULT_WORK_DAYS, todayKey, type BookingRequest, type Client, type Job, type PixKeyType, normalizeServices, type PlanStatus, type Profile, MAX_PER_CLIENT_WEEK, weekKey, type Review, type Slot } from "./model";
+import { addDays, houseFromRow, DEFAULT_SLOTS, DEFAULT_WORK_DAYS, todayKey, type BookingRequest, type Client, type Job, type PixKeyType, normalizeServices, type PlanStatus, type Profile, MAX_PER_CLIENT_WEEK, weekKey, type Review, type Slot } from "./model";
 import { supabase } from "./supabase";
 
 export interface AppData {
@@ -123,6 +123,7 @@ function jobFromRow(row: Row): Job {
     colleague: (row.colleague as string | null) ?? null,
     service: (row.service as string | null) ?? null,
     notes: str(row.notes),
+    house: houseFromRow(row.details),
   };
 }
 

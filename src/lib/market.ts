@@ -3,6 +3,11 @@
 import { reviewFromRow } from "./backend";
 import { readDemo, writeDemo } from "./demo";
 import {
+  houseFromRow,
+  houseRooms,
+  houseSize,
+  houseToRow,
+  type HouseDetails,
   addDays,
   MAX_PER_CLIENT_WEEK,
   normalizeServices,
@@ -43,6 +48,7 @@ export interface OpenRequestInput {
   rooms: number;
   frequency: string;
   notes: string;
+  house: HouseDetails;
 }
 
 export interface BidView {
@@ -70,6 +76,7 @@ export interface RequestView {
   address: string;
   neighborhood: string;
   notes: string;
+  house: HouseDetails | null;
   name: string;
   phone: string;
   expiresAt: string;
@@ -157,6 +164,7 @@ export interface ClientMemory {
   city: string;
   neighborhood: string;
   address: string;
+  house?: HouseDetails;
   requests: SavedRequest[];
 }
 
@@ -177,6 +185,7 @@ function rememberRequest(input: OpenRequestInput, saved: SavedRequest): void {
     city: input.city,
     neighborhood: input.neighborhood,
     address: input.address,
+    house: input.house,
     requests: [saved, ...(previous?.requests ?? []).filter((item) => item.id !== saved.id)].slice(0, 30),
   };
   window.localStorage.setItem(MINE_KEY, JSON.stringify(next));
@@ -220,6 +229,7 @@ function feedFromRow(row: Row): FeedItem {
     rooms: Number(row.rooms ?? 3),
     frequency: text(row.frequency, "Só uma vez"),
     notes: text(row.notes),
+    house: houseFromRow(row.details),
     serviceId: text(row.service_id),
     service: text(row.service),
     minPrice: Number(row.min_price ?? 0),
@@ -289,7 +299,7 @@ function freeDayFrom(days: number, taken: string[]): string {
 
 function seedMarket(): DemoRequest[] {
   const taken: string[] = [];
-  const make = (name: string, phone: string, neighborhood: string, days: number, start: string, serviceId: string, size: string, rooms: number, frequency: string, notes: string, bids: [string, number, string, number][]): DemoRequest => ({
+  const make = (name: string, phone: string, neighborhood: string, days: number, start: string, serviceId: string, house: HouseDetails, frequency: string, notes: string, bids: [string, number, string, number][]): DemoRequest => ({
     id: uid(),
     token: uid(),
     name,
@@ -301,8 +311,9 @@ function seedMarket(): DemoRequest[] {
     start,
     end: endFor(start, serviceId),
     serviceId,
-    size,
-    rooms,
+    size: houseSize(house),
+    rooms: houseRooms(house),
+    house,
     frequency,
     notes,
     status: "aberto",
@@ -315,9 +326,9 @@ function seedMarket(): DemoRequest[] {
     bids: bids.map(([proId, price, message, minutesAgo]) => ({ id: uid(), proId, price, message, status: "ativo", createdAt: iso(-minutesAgo * 60 * 1000) })),
   });
   return [
-    make("Fernanda", "(11) 96666-1000", "Jardim", 2, "08:00", "pesada", "Grande", 5, "Só uma vez", "Mudança: preciso de tudo limpo antes de chegarem os móveis.", [["joana", 260, "Levo meus produtos.", 40]]),
-    make("Lucas", "(11) 96666-2000", "Vila Nova", 3, "09:00", "padrao", "Pequena", 2, "Toda semana", "Apartamento com um gato.", []),
-    make("Beatriz", "(11) 96666-3000", "Bela Vista", 5, "13:00", "rapida", "Média", 3, "A cada 15 dias", "", [["rita", 120, "", 90], ["cida", 110, "Moro perto.", 20]]),
+    make("Fernanda", "(11) 96666-1000", "Jardim", 2, "08:00", "pesada", { bedrooms: 3, livingRooms: 2, bathrooms: 2, extras: ["geladeira", "forno", "janelas", "varanda"] }, "Só uma vez", "Mudança: preciso de tudo limpo antes de chegarem os móveis.", [["joana", 260, "Levo meus produtos.", 40]]),
+    make("Lucas", "(11) 96666-2000", "Vila Nova", 3, "09:00", "padrao", { bedrooms: 1, livingRooms: 1, bathrooms: 1, extras: ["louca"] }, "Toda semana", "Apartamento com um gato.", []),
+    make("Beatriz", "(11) 96666-3000", "Bela Vista", 5, "13:00", "rapida", { bedrooms: 2, livingRooms: 1, bathrooms: 2, extras: ["fogao", "louca"] }, "A cada 15 dias", "", [["rita", 120, "", 90], ["cida", 110, "Moro perto.", 20]]),
   ];
 }
 
@@ -408,6 +419,7 @@ function demoFeed(): FeedItem[] {
         rooms: request.rooms,
         frequency: request.frequency,
         notes: request.notes,
+        house: request.house ?? null,
         serviceId: request.serviceId,
         service: type.name,
         minPrice: type.minPrice,
@@ -440,7 +452,7 @@ function demoAccept(request: DemoRequest, bid: DemoBid): void {
       {
         id: uid(), clientId: client.id, requestId: request.id, clientName: request.name, clientPhone: request.phone, date: request.date, start: request.start, end: request.end,
         address: request.address, neighborhood: request.neighborhood, value: bid.price, status: "confirmada", size: request.size, rooms: request.rooms,
-        frequency: request.frequency, arrivedAt: null, paidAt: null, colleague: null, service: type.name, notes: request.notes,
+        frequency: request.frequency, arrivedAt: null, paidAt: null, colleague: null, service: type.name, notes: request.notes, house: request.house ?? null,
       },
     ];
     data.requests = [
@@ -564,6 +576,7 @@ export async function createOpenRequest(input: OpenRequestInput): Promise<{ ok: 
     p_rooms: input.rooms,
     p_frequency: input.frequency,
     p_notes: input.notes,
+    p_details: houseToRow(input.house),
   });
   if (error || !data) return { ok: false, error: errorMessage(error?.message, "Não conseguimos enviar. Confira a internet e tente de novo.") };
   const row = data as { id: string; token: string };
@@ -601,6 +614,7 @@ export async function getRequest(id: string): Promise<RequestView | null> {
       address: request.address,
       neighborhood: request.neighborhood,
       notes: request.notes,
+      house: request.house ?? null,
       name: request.name,
       phone: request.phone,
       expiresAt: request.expiresAt,
@@ -642,6 +656,7 @@ export async function getRequest(id: string): Promise<RequestView | null> {
     address: text(row.address),
     neighborhood: text(row.neighborhood),
     notes: text(row.notes),
+    house: houseFromRow(row.details),
     name: text(row.name),
     phone: text(row.phone),
     expiresAt: text(row.expires_at),

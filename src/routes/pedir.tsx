@@ -3,10 +3,11 @@ import { Check, ChevronRight, Clock3, ShieldCheck, Sparkles } from "lucide-react
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { ChoiceRow, Section, Shell, StepTop } from "@/components/lar/ClientShell";
+import { HousePicker } from "@/components/lar/HouseDetails";
 import { ServiceIcon } from "@/components/lar/ServiceIcon";
 import { Button, Field, inputClass } from "@/components/lar/ui";
 import { createOpenRequest, getClientMemory, getServiceTypes, isDemoMarket } from "@/lib/market";
-import { addDays, dayInfo, FREQUENCIES, formatBRLShort, hour, HOUSE_SIZES, MAX_PER_CLIENT_WEEK, SERVICE_TYPES, START_TIMES, todayKey, validPhone, maskPhone, type ServiceType } from "@/lib/model";
+import { addDays, dayInfo, DEFAULT_HOUSE, FREQUENCIES, formatBRLShort, hour, houseRooms, houseSize, MAX_PER_CLIENT_WEEK, SERVICE_TYPES, START_TIMES, todayKey, validPhone, maskPhone, type ServiceType } from "@/lib/model";
 import { runTransition } from "@/lib/transitions";
 import { useTitle } from "@/lib/useTitle";
 import { cn } from "@/lib/utils";
@@ -16,7 +17,7 @@ export const Route = createFileRoute("/pedir")({
   component: Pedir,
 });
 
-type Step = "tipo" | "quando" | "dados";
+type Step = "tipo" | "quando" | "casa" | "dados";
 const DAYS_AHEAD = 21;
 
 function Pedir() {
@@ -29,7 +30,7 @@ function Pedir() {
   const [serviceId, setServiceId] = useState(tipo ?? "padrao");
   const [date, setDate] = useState("");
   const [start, setStart] = useState("");
-  const [size, setSize] = useState("Média");
+  const [house, setHouse] = useState(memory?.house ?? DEFAULT_HOUSE);
   const [frequency, setFrequency] = useState(FREQUENCIES[0]!);
   const [city, setCity] = useState(memory?.city ?? "");
   const [neighborhood, setNeighborhood] = useState(memory?.neighborhood ?? "");
@@ -62,7 +63,6 @@ function Pedir() {
     setErrors(next);
     if (Object.keys(next).length > 0) return;
     setSending(true);
-    const sizeInfo = HOUSE_SIZES.find((item) => item.label === size) ?? HOUSE_SIZES[1]!;
     const result = await createOpenRequest({
       name: name.trim(),
       phone,
@@ -72,8 +72,9 @@ function Pedir() {
       date,
       start,
       serviceId: type.id,
-      size: sizeInfo.label,
-      rooms: sizeInfo.rooms,
+      size: houseSize(house),
+      rooms: houseRooms(house),
+      house,
       frequency,
       notes: notes.trim(),
     });
@@ -172,7 +173,7 @@ function Pedir() {
                       type="button"
                       onClick={() => {
                         setStart(time);
-                        moveTo("dados");
+                        moveTo("casa");
                       }}
                       className={cn("min-h-14 rounded-2xl border-2 text-[20px] font-extrabold transition active:scale-[0.95]", time === start ? "border-primary bg-brand-pale" : "border-mist bg-card")}
                     >
@@ -184,11 +185,20 @@ function Pedir() {
               </section>
             ) : null}
           </>
+        ) : step === "casa" ? (
+          <>
+            <StepTop title="Sua casa" subtitle={`${type.name} · ${dayInfo(date).short}, ${hour(start)}`} onBack={() => moveTo("quando", true)} />
+            <div className="flex flex-col gap-5 px-5 pb-8 pt-5">
+              <HousePicker value={house} onChange={setHouse} />
+              <Button client className="min-h-14 text-[18px]" icon={<ChevronRight className="size-5" aria-hidden="true" />} onClick={() => moveTo("dados")}>
+                Continuar
+              </Button>
+            </div>
+          </>
         ) : (
           <>
-            <StepTop title="Seus dados" subtitle={`${type.name} · ${dayInfo(date).short}, ${hour(start)}`} onBack={() => moveTo("quando", true)} />
+            <StepTop title="Seus dados" subtitle={`${type.name} · ${dayInfo(date).short}, ${hour(start)}`} onBack={() => moveTo("casa", true)} />
             <div className="flex flex-col gap-5 px-5 pb-8 pt-5">
-              <ChoiceRow label="Tamanho da casa" options={HOUSE_SIZES.map((item) => item.label)} value={size} onChange={setSize} />
               <ChoiceRow label="Com que frequência?" options={FREQUENCIES} value={frequency} onChange={setFrequency} />
               {frequency !== "Só uma vez" ? (
                 <p className="rounded-2xl bg-card p-3 text-[15px] font-bold text-stone">
@@ -218,7 +228,7 @@ function Pedir() {
                   <input className={cn(inputClass, "min-h-12 text-[17px]")} value={phone} onChange={(event) => setPhone(maskPhone(event.target.value))} inputMode="tel" autoComplete="tel" placeholder="(11) 91234-5678" />
                 </Field>
                 <Field label="Recado para as diaristas (opcional)">
-                  <input className={cn(inputClass, "min-h-12 text-[17px]")} value={notes} onChange={(event) => setNotes(event.target.value)} maxLength={300} placeholder="Ex.: tenho um gato, preciso limpar janelas" />
+                  <input className={cn(inputClass, "min-h-12 text-[17px]")} value={notes} onChange={(event) => setNotes(event.target.value)} maxLength={300} placeholder="Ex.: tenho um gato, a escada é de madeira" />
                 </Field>
               </div>
               <p className="flex items-start gap-2 text-[15px] font-bold text-stone">
