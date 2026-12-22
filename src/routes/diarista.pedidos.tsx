@@ -28,6 +28,7 @@ function FeedCard({ item }: { item: FeedItem }) {
         </span>
         <span className="block text-[16px] font-bold text-stone">
           {item.service} · {item.clientName}
+          {item.client && item.client.rating !== null ? ` ★ ${item.client.rating.toFixed(1)}` : item.client && item.client.jobsDone === 0 ? " (nova)" : ""}
         </span>
         <span className="mt-1 block">
           <HouseSummary house={item.house} size={item.size} rooms={item.rooms} compact />

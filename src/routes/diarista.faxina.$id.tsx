@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-r
 import { ArrowLeft, Check, Clock3, Home, MapPin, MessageCircle, Navigation, Repeat2, Sparkles, StickyNote, UserRound, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { toneFor } from "@/components/lar/clients";
+import { RateClient } from "@/components/lar/ClientRep";
 import { HouseSummary } from "@/components/lar/HouseDetails";
 import { arrivedMessage, confirmMessage, statusInfo } from "@/components/lar/jobs";
 import { Avatar, Badge, Button, IconChip } from "@/components/lar/ui";
@@ -129,7 +130,10 @@ function FaxinaDetalhe() {
         ) : job.status === "cancelada" ? (
           <div className="rounded-3xl bg-error-bg p-5 text-[18px] font-bold text-error-deep">Faxina cancelada.</div>
         ) : job.status === "paga" ? (
-          <div className="rounded-3xl bg-success-bg p-5 text-[18px] font-bold text-success-deep">Pix recebido. Faxina encerrada.</div>
+          <>
+            <div className="rounded-3xl bg-success-bg p-5 text-[18px] font-bold text-success-deep">Pix recebido. Faxina encerrada.</div>
+            {job.requestId ? <RateClient requestId={job.requestId} clientName={firstName(job.clientName)} /> : null}
+          </>
         ) : isToday || isPast ? (
           job.arrivedAt || isPast ? (
             <Button variant="manga" className="min-h-16 text-[20px]" onClick={() => navigate({ to: "/diarista/cobrar", search: { id: job.id } })}>

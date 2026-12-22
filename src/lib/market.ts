@@ -3,6 +3,8 @@
 import { reviewFromRow } from "./backend";
 import { readDemo, writeDemo } from "./demo";
 import {
+  clientRepFromRow,
+  type ClientRep,
   houseFromRow,
   houseRooms,
   houseSize,
@@ -104,6 +106,8 @@ type Result = { ok: true } | { ok: false; error: string };
 // ---------- Mensagens de erro ----------
 
 const ERRORS: Record<string, string> = {
+  sem_conta: "Complete seus dados para guardar os pedidos.",
+  cedo_demais: "Você poderá avaliar depois do dia da faxina.",
   abaixo_do_piso: "O preço não pode ficar abaixo do valor mínimo desse tipo de faxina.",
   pedido_fechado: "Esse pedido já foi fechado.",
   dia_ocupado: "Sua agenda está cheia nesse dia.",
@@ -191,6 +195,25 @@ function rememberRequest(input: OpenRequestInput, saved: SavedRequest): void {
   window.localStorage.setItem(MINE_KEY, JSON.stringify(next));
 }
 
+/** Junta pedidos vindos da conta (outro aparelho) à memória deste aparelho, para as telas de pedido abrirem. */
+export function mergeSavedRequests(items: SavedRequest[], profile?: Partial<Omit<ClientMemory, "requests">>): void {
+  const previous = getClientMemory();
+  const known = new Map((previous?.requests ?? []).map((item) => [item.id, item]));
+  for (const item of items) if (!known.has(item.id)) known.set(item.id, item);
+  const requests = [...known.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 60);
+  const next: ClientMemory = {
+    name: previous?.name ?? "",
+    phone: previous?.phone ?? "",
+    city: previous?.city ?? "",
+    neighborhood: previous?.neighborhood ?? "",
+    address: previous?.address ?? "",
+    ...(previous?.house ? { house: previous.house } : {}),
+    ...profile,
+    requests,
+  };
+  window.localStorage.setItem(MINE_KEY, JSON.stringify(next));
+}
+
 export function tokenFor(id: string): string | null {
   return getClientMemory()?.requests.find((item) => item.id === id)?.token ?? null;
 }
@@ -220,6 +243,7 @@ function feedFromRow(row: Row): FeedItem {
   return {
     id: text(row.id),
     clientName: text(row.client_name),
+    client: clientRepFromRow(row.client),
     date: text(row.date),
     start: time(row.start_time),
     end: time(row.end_time),
@@ -395,6 +419,31 @@ function demoDoes(serviceId: string): boolean {
   return normalizeServices(profile.services, profile.dailyRate).some((service) => service.id === serviceId && service.enabled);
 }
 
+/** Na demonstração, algumas clientes de exemplo já têm histórico com outras diaristas. */
+const DEMO_CLIENT_REPS: Record<string, ClientRep> = {
+  Fernanda: {
+    rating: 4.8,
+    reviewCount: 6,
+    jobsDone: 7,
+    since: iso(-200 * 24 * 3600 * 1000),
+    quotes: [
+      { rating: 5, tags: ["Pagou certinho", "Casa como descrita"], quote: "Muito educada, deixou tudo separado.", createdAt: iso(-12 * 24 * 3600 * 1000) },
+      { rating: 5, tags: ["Pagou certinho", "Volto com gosto"], quote: "", createdAt: iso(-40 * 24 * 3600 * 1000) },
+    ],
+  },
+  Beatriz: {
+    rating: 3.9,
+    reviewCount: 3,
+    jobsDone: 3,
+    since: iso(-90 * 24 * 3600 * 1000),
+    quotes: [{ rating: 3, tags: ["Pagou certinho"], quote: "A casa era maior do que o pedido dizia.", createdAt: iso(-20 * 24 * 3600 * 1000) }],
+  },
+};
+
+function demoClientRep(name: string): ClientRep {
+  return DEMO_CLIENT_REPS[name.split(" ")[0] ?? ""] ?? { rating: null, reviewCount: 0, jobsDone: 0, since: null, quotes: [] };
+}
+
 function demoFeed(): FeedItem[] {
   const profile = readDemo().profile!;
   const twoWeeks = iso(-14 * 24 * 3600 * 1000);
@@ -410,6 +459,7 @@ function demoFeed(): FeedItem[] {
       return {
         id: request.id,
         clientName: request.name.split(" ")[0] ?? request.name,
+        client: demoClientRep(request.name),
         date: request.date,
         start: request.start,
         end: request.end,

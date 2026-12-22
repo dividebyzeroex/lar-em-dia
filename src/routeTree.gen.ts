@@ -15,6 +15,7 @@ import { Route as DemoRouteImport } from './routes/demo'
 import { Route as DiaristaRouteImport } from './routes/diarista'
 import { Route as EntrarRouteImport } from './routes/entrar'
 import { Route as GuiaRouteImport } from './routes/guia'
+import { Route as MinhaContaRouteImport } from './routes/minha-conta'
 import { Route as NovoPinRouteImport } from './routes/novo-pin'
 import { Route as PedirRouteImport } from './routes/pedir'
 import { Route as PrivacidadeRouteImport } from './routes/privacidade'
@@ -64,6 +65,11 @@ const EntrarRoute = EntrarRouteImport.update({
 const GuiaRoute = GuiaRouteImport.update({
   id: '/guia',
   path: '/guia',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MinhaContaRoute = MinhaContaRouteImport.update({
+  id: '/minha-conta',
+  path: '/minha-conta',
   getParentRoute: () => rootRouteImport,
 } as any)
 const NovoPinRoute = NovoPinRouteImport.update({
@@ -174,6 +180,7 @@ export interface FileRoutesByFullPath {
   '/diarista': typeof DiaristaRouteWithChildren
   '/entrar': typeof EntrarRoute
   '/guia': typeof GuiaRoute
+  '/minha-conta': typeof MinhaContaRoute
   '/novo-pin': typeof NovoPinRoute
   '/pedir': typeof PedirRoute
   '/privacidade': typeof PrivacidadeRoute
@@ -201,6 +208,7 @@ export interface FileRoutesByTo {
   '/demo': typeof DemoRoute
   '/entrar': typeof EntrarRoute
   '/guia': typeof GuiaRoute
+  '/minha-conta': typeof MinhaContaRoute
   '/novo-pin': typeof NovoPinRoute
   '/pedir': typeof PedirRoute
   '/privacidade': typeof PrivacidadeRoute
@@ -230,6 +238,7 @@ export interface FileRoutesById {
   '/diarista': typeof DiaristaRouteWithChildren
   '/entrar': typeof EntrarRoute
   '/guia': typeof GuiaRoute
+  '/minha-conta': typeof MinhaContaRoute
   '/novo-pin': typeof NovoPinRoute
   '/pedir': typeof PedirRoute
   '/privacidade': typeof PrivacidadeRoute
@@ -260,6 +269,7 @@ export interface FileRouteTypes {
     | '/diarista'
     | '/entrar'
     | '/guia'
+    | '/minha-conta'
     | '/novo-pin'
     | '/pedir'
     | '/privacidade'
@@ -287,6 +297,7 @@ export interface FileRouteTypes {
     | '/demo'
     | '/entrar'
     | '/guia'
+    | '/minha-conta'
     | '/novo-pin'
     | '/pedir'
     | '/privacidade'
@@ -315,6 +326,7 @@ export interface FileRouteTypes {
     | '/diarista'
     | '/entrar'
     | '/guia'
+    | '/minha-conta'
     | '/novo-pin'
     | '/pedir'
     | '/privacidade'
@@ -344,6 +356,7 @@ export interface RootRouteChildren {
   DiaristaRoute: typeof DiaristaRouteWithChildren
   EntrarRoute: typeof EntrarRoute
   GuiaRoute: typeof GuiaRoute
+  MinhaContaRoute: typeof MinhaContaRoute
   NovoPinRoute: typeof NovoPinRoute
   PedirRoute: typeof PedirRoute
   PrivacidadeRoute: typeof PrivacidadeRoute
@@ -394,6 +407,13 @@ declare module '@tanstack/react-router' {
       path: '/guia'
       fullPath: '/guia'
       preLoaderRoute: typeof GuiaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/minha-conta': {
+      id: '/minha-conta'
+      path: '/minha-conta'
+      fullPath: '/minha-conta'
+      preLoaderRoute: typeof MinhaContaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/novo-pin': {
@@ -584,6 +604,7 @@ const rootRouteChildren: RootRouteChildren = {
   DiaristaRoute: DiaristaRouteWithChildren,
   EntrarRoute: EntrarRoute,
   GuiaRoute: GuiaRoute,
+  MinhaContaRoute: MinhaContaRoute,
   NovoPinRoute: NovoPinRoute,
   PedirRoute: PedirRoute,
   PrivacidadeRoute: PrivacidadeRoute,

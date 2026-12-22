@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { CalendarDays, ClipboardList, Clock3, Home, Lock, MapPin, Repeat2, Sparkles, StickyNote, ThumbsDown, Undo2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { ClientRepCard } from "@/components/lar/ClientRep";
 import { HouseSummary } from "@/components/lar/HouseDetails";
 import { PriceStepper } from "@/components/lar/PriceStepper";
 import { Badge, Button, IconChip, inputClass } from "@/components/lar/ui";
@@ -120,6 +121,7 @@ function PedidoLance() {
             <Lock className="mt-0.5 size-4 shrink-0" aria-hidden="true" /> O telefone e o endereço aparecem quando a cliente escolher você.
           </p>
         </section>
+        <ClientRepCard name={item.clientName} rep={item.client} />
 
         {won ? (
           <>

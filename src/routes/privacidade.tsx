@@ -16,7 +16,7 @@ function Privacidade() {
       <h2>Quais dados usamos</h2>
       <ul>
         <li><strong>Da diarista:</strong> e-mail, nome, celular, bairros de atendimento, preço, chave Pix, agenda e, para emitir a cobrança do plano, CPF.</li>
-        <li><strong>Da cliente:</strong> nome, celular, cidade, bairro, endereço e recados informados no pedido ou cadastrados pela diarista, e a avaliação, se a cliente enviar.</li>
+        <li><strong>Da cliente:</strong> nome, celular, cidade, bairro, endereço e recados informados no pedido ou cadastrados pela diarista, e a avaliação, se a cliente enviar. Se a cliente criar uma conta, também o e-mail e a descrição da casa, para guardar o histórico de pedidos. Depois de cada faxina, a diarista pode dar uma nota à cliente, com marcações e um comentário curto.</li>
         <li><strong>Das respostas:</strong> preço e recado que cada diarista manda para uma solicitação.</li>
         <li><strong>De uso:</strong> contagem de visitas sem cookies e registros técnicos de erro, para manter o serviço funcionando.</li>
       </ul>
@@ -35,7 +35,8 @@ function Privacidade() {
       </ul>
       <p>
         Na página pública da diarista aparecem só o nome, a cidade, os bairros, os serviços, as avaliações e o primeiro nome de quem avaliou. As diaristas veem as solicitações
-        sem o telefone e o endereço da cliente, que só aparecem para a diarista escolhida. A chave Pix e o celular da diarista só aparecem para a cliente depois que ela escolhe a diarista.
+        sem o telefone e o endereço da cliente, que só aparecem para a diarista escolhida. A nota que as diaristas dão à cliente não é pública: só as diaristas veem, ao receber uma solicitação dela, sem saber quem escreveu
+        cada avaliação, e a própria cliente vê a sua na conta. A chave Pix e o celular da diarista só aparecem para a cliente depois que ela escolhe a diarista.
       </p>
       <h2>Por quanto tempo guardamos</h2>
       <p>

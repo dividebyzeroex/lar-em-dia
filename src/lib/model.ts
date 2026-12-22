@@ -296,9 +296,50 @@ export interface ProCard {
 export type BidStatus = "ativo" | "aceito" | "perdeu" | "retirado";
 
 /** Pedido aberto visto pela diarista (sem telefone nem endereço da cliente). */
+export interface ClientReviewItem {
+  rating: number;
+  tags: string[];
+  quote: string;
+  createdAt: string;
+}
+
+/** Reputação da cliente como as diaristas veem (sem dizer quem escreveu). */
+export interface ClientRep {
+  rating: number | null;
+  reviewCount: number;
+  jobsDone: number;
+  since: string | null;
+  quotes: ClientReviewItem[];
+}
+
+export function clientReviewFromRow(row: Record<string, unknown>): ClientReviewItem {
+  return {
+    rating: Number(row.rating ?? 0),
+    tags: Array.isArray(row.tags) ? (row.tags as string[]) : [],
+    quote: typeof row.quote === "string" ? row.quote : "",
+    createdAt: typeof row.created_at === "string" ? row.created_at : "",
+  };
+}
+
+export function clientRepFromRow(raw: unknown): ClientRep | null {
+  if (!raw || typeof raw !== "object") return null;
+  const row = raw as Record<string, unknown>;
+  return {
+    rating: row.rating === null || row.rating === undefined ? null : Number(row.rating),
+    reviewCount: Number(row.review_count ?? 0),
+    jobsDone: Number(row.jobs_done ?? 0),
+    since: (row.since as string | null) ?? null,
+    quotes: Array.isArray(row.quotes) ? (row.quotes as Record<string, unknown>[]).map(clientReviewFromRow) : [],
+  };
+}
+
+/** O que a diarista pode marcar ao avaliar a cliente. */
+export const CLIENT_REVIEW_TAGS = ["Pagou certinho", "Casa como descrita", "Educada", "Pontual", "Deixou material", "Volto com gosto"];
+
 export interface FeedItem {
   id: string;
   clientName: string;
+  client: ClientRep | null;
   date: string;
   start: string;
   end: string;
@@ -442,7 +483,7 @@ export function slugify(value: string): string {
 }
 
 export const RESERVED_SLUGS = new Set([
-  "api", "diarista", "entrar", "sair", "demo", "guia", "termos", "privacidade", "precos", "ajuda", "admin", "app", "assets", "static", "login", "cadastro", "conta", "lustrei", "suporte", "contato", "blog", "indicacao", "pedir", "pedido", "novo-pin", "pin",
+  "api", "diarista", "entrar", "sair", "demo", "guia", "termos", "privacidade", "precos", "ajuda", "admin", "app", "assets", "static", "login", "cadastro", "conta", "lustrei", "suporte", "contato", "blog", "indicacao", "pedir", "pedido", "novo-pin", "pin", "minha-conta", "amigas",
 ]);
 
 export function validSlug(slug: string): boolean {

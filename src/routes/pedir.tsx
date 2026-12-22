@@ -6,6 +6,7 @@ import { ChoiceRow, Section, Shell, StepTop } from "@/components/lar/ClientShell
 import { HousePicker } from "@/components/lar/HouseDetails";
 import { ServiceIcon } from "@/components/lar/ServiceIcon";
 import { Button, Field, inputClass } from "@/components/lar/ui";
+import { getClientAccount } from "@/lib/clientAccount";
 import { createOpenRequest, getClientMemory, getServiceTypes, isDemoMarket } from "@/lib/market";
 import { addDays, dayInfo, DEFAULT_HOUSE, FREQUENCIES, formatBRLShort, hour, houseRooms, houseSize, MAX_PER_CLIENT_WEEK, SERVICE_TYPES, START_TIMES, todayKey, validPhone, maskPhone, type ServiceType } from "@/lib/model";
 import { runTransition } from "@/lib/transitions";
@@ -44,6 +45,17 @@ function Pedir() {
 
   useEffect(() => {
     void getServiceTypes().then(setTypes);
+    // Cliente com conta: o pedido já sai preenchido com os dados dela.
+    void getClientAccount().then((account) => {
+      if (!account) return;
+      setName((value) => value || account.name);
+      setPhone((value) => value || account.phone);
+      setCity((value) => value || account.city);
+      setNeighborhood((value) => value || account.neighborhood);
+      setAddress((value) => value || account.address);
+      if (account.house && !memory?.house) setHouse(account.house);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const type = types.find((item) => item.id === serviceId) ?? types[0]!;
@@ -97,11 +109,9 @@ function Pedir() {
               </p>
               <h1 className="mt-2 font-display text-[32px] font-extrabold leading-tight">Solicite sua faxina. Escolha quem vai.</h1>
               <p className="mt-2 text-[17px] font-semibold text-brand-soft">Você vê as diaristas disponíveis no dia, com o preço e a nota de cada uma, e escolhe.</p>
-              {memory && memory.requests.length > 0 ? (
-                <Link to="/pedido/$id" params={{ id: memory.requests[0]!.id }} className="mt-4 flex min-h-12 items-center gap-2 rounded-2xl bg-card/15 px-4 text-[16px] font-extrabold">
-                  Ver meu último pedido <ChevronRight className="ml-auto size-5" aria-hidden="true" />
-                </Link>
-              ) : null}
+              <Link to="/minha-conta" className="mt-4 flex min-h-12 items-center gap-2 rounded-2xl bg-card/15 px-4 text-[16px] font-extrabold">
+                {memory && memory.requests.length > 0 ? "Meus pedidos e minha conta" : "Já pediu antes? Entrar na minha conta"} <ChevronRight className="ml-auto size-5" aria-hidden="true" />
+              </Link>
             </div>
             <Section title="Qual faxina?">
               <div className="flex flex-col gap-2">

@@ -1,11 +1,12 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ClipboardList, Heart, Loader2, MessageCircle, Quote, X } from "lucide-react";
+import { ChevronRight, ClipboardList, Heart, Loader2, MessageCircle, Quote, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Celebration, ProSummary, Shell, StatusLine } from "@/components/lar/ClientShell";
 import { JobDoneIllustration, SentIllustration } from "@/components/lar/illustrations";
 import { PixPaymentCard } from "@/components/lar/PixCode";
 import { Button, inputClass, Sheet, Stars } from "@/components/lar/ui";
+import { getClientAccount } from "@/lib/clientAccount";
 import { acceptBid, cancelRequest, getRequest, isDemoMarket, submitReview, type BidView, type RequestView } from "@/lib/market";
 import { dayInfo, extraLabels, firstName, formatBRLShort, hour, houseSummary, openExternal, relativeDay, REVIEW_TAGS, todayKey, whatsappLink } from "@/lib/model";
 import { useTitle } from "@/lib/useTitle";
@@ -31,6 +32,11 @@ function PedidoCliente() {
   const [rating, setRating] = useState(0);
   const [tags, setTags] = useState<string[]>([]);
   const [quote, setQuote] = useState("");
+  const [hasAccount, setHasAccount] = useState(true);
+
+  useEffect(() => {
+    if (!demo) void getClientAccount().then((account) => setHasAccount(Boolean(account)));
+  }, [demo]);
 
   const load = useCallback(async () => setRequest(await getRequest(id)), [id]);
 
@@ -127,11 +133,21 @@ function PedidoCliente() {
           ) : null}
         </div>
 
+        {!hasAccount ? (
+          <Link to="/minha-conta" className="flex items-center gap-3 rounded-3xl border-2 border-primary bg-brand-pale p-4 text-brand-deep">
+            <span className="flex-1">
+              <span className="block text-[17px] font-extrabold">Guarde seus pedidos</span>
+              <span className="block text-[15px] font-bold">Crie sua conta com e-mail e PIN e acompanhe tudo de qualquer celular.</span>
+            </span>
+            <ChevronRight className="size-6 shrink-0" aria-hidden="true" />
+          </Link>
+        ) : null}
+
         {request.status === "aberto" ? (
           <>
             {request.bids.length === 0 ? (
               <Celebration art={<SentIllustration className="w-full max-w-[220px]" />} title="Solicitação enviada!" text="Estamos avisando as diaristas disponíveis na sua região. Quem puder ir aparece aqui com o preço.">
-                <StatusLine tone="wait">Esperando as diaristas. Pode fechar a página: a solicitação fica salva neste celular.</StatusLine>
+                <StatusLine tone="wait">Esperando as diaristas. Pode fechar a página: a solicitação fica salva neste celular e na sua conta.</StatusLine>
               </Celebration>
             ) : (
               <section className="flex flex-col gap-3" aria-labelledby="diaristas-title">

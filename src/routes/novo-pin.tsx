@@ -9,18 +9,23 @@ import { useStore } from "@/lib/store";
 import { liveEnabled, supabase } from "@/lib/supabase";
 import { useTitle } from "@/lib/useTitle";
 
-export const Route = createFileRoute("/novo-pin")({ component: NovoPin });
+export const Route = createFileRoute("/novo-pin")({
+  validateSearch: (search: Record<string, unknown>): { para?: "cliente" } => (search.para === "cliente" ? { para: "cliente" } : {}),
+  component: NovoPin,
+});
 
 function NovoPin() {
   useTitle("Criar PIN · Lustrei");
   const { mode, status, email } = useStore();
   const navigate = useNavigate();
+  const { para } = Route.useSearch();
+  const after = para === "cliente" ? "/minha-conta" : "/diarista";
   const [pin, setPin] = useState("");
   const [pin2, setPin2] = useState("");
   const [error, setError] = useState<string | undefined>();
   const [sending, setSending] = useState(false);
 
-  if (!liveEnabled || mode === "demo") return <Navigate to="/diarista" />;
+  if (!liveEnabled || mode === "demo") return <Navigate to={after} />;
   if (status === "signed-out") return <Navigate to="/entrar" />;
   if (status === "loading") {
     return (
@@ -42,12 +47,12 @@ function NovoPin() {
     if (updateError) {
       if (updateError.code === "same_password") {
         toast.success("Esse já é o seu PIN.");
-        return navigate({ to: "/diarista" });
+        return navigate({ to: after });
       }
       return setError(updateError.status === 429 ? "Muitas tentativas. Espere alguns minutos." : "Não conseguimos salvar o PIN. Tente de novo.");
     }
     toast.success("PIN salvo! Use seu e-mail e esse PIN para entrar.");
-    navigate({ to: "/diarista" });
+    navigate({ to: after });
   };
 
   return (
@@ -79,7 +84,7 @@ function NovoPin() {
           <Button type="submit" sending={sending} icon={<KeyRound className="size-5" aria-hidden="true" />}>
             Salvar PIN
           </Button>
-          <Button variant="ghost" icon={<ArrowLeft className="size-5" aria-hidden="true" />} onClick={() => navigate({ to: "/diarista" })}>
+          <Button variant="ghost" icon={<ArrowLeft className="size-5" aria-hidden="true" />} onClick={() => navigate({ to: after })}>
             Agora não
           </Button>
         </form>
