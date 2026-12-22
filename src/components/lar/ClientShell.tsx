@@ -1,6 +1,6 @@
 // Pedaços das telas da cliente: moldura, seções, escolhas e o cartão de reputação da diarista.
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, BadgeCheck, CalendarCheck2, Check, Home, MessageCircle, Star } from "lucide-react";
+import { ArrowLeft, Award, BadgeCheck, CalendarCheck2, Check, Home, MessageCircle, Star } from "lucide-react";
 import type { ReactNode } from "react";
 import { BrandMark } from "@/components/lar/illustrations";
 import { Avatar, BrandName, SampleBadge } from "@/components/lar/ui";
@@ -132,8 +132,21 @@ export function ProSummary({ pro, light = false }: { pro: ProCard; light?: boole
             </span>
           )}
           <span>· {pro.jobsDone} {pro.jobsDone === 1 ? "faxina" : "faxinas"}</span>
+          {pro.founder ? <FounderSeal light={light} /> : null}
         </p>
       </div>
     </div>
+  );
+}
+
+/** Selo de Diarista Fundadora: chegou antes de o Lustrei abrir na cidade. */
+export function FounderSeal({ light = false }: { light?: boolean }) {
+  return (
+    <span
+      className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[13px] font-extrabold", light ? "bg-sol text-night" : "bg-sol-tint text-night")}
+      title="Chegou antes de o Lustrei abrir na cidade"
+    >
+      <Award className="size-3.5" aria-hidden="true" /> Fundadora
+    </span>
   );
 }

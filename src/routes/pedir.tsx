@@ -4,9 +4,11 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { ChoiceRow, Section, Shell, StepTop } from "@/components/lar/ClientShell";
 import { HousePicker } from "@/components/lar/HouseDetails";
+import { Waitlist } from "@/components/lar/Waitlist";
 import { ServiceIcon } from "@/components/lar/ServiceIcon";
 import { Button, Field, inputClass } from "@/components/lar/ui";
 import { getClientAccount } from "@/lib/clientAccount";
+import { findPrelaunch, prelaunchCities, type PrelaunchCity } from "@/lib/launch";
 import { createOpenRequest, getClientMemory, getServiceTypes, isDemoMarket } from "@/lib/market";
 import { addDays, dayInfo, DEFAULT_HOUSE, FREQUENCIES, formatBRLShort, hour, houseRooms, houseSize, MAX_PER_CLIENT_WEEK, SERVICE_TYPES, START_TIMES, todayKey, validPhone, maskPhone, type ServiceType } from "@/lib/model";
 import { runTransition } from "@/lib/transitions";
@@ -42,6 +44,13 @@ function Pedir() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [sending, setSending] = useState(false);
   const demo = isDemoMarket();
+  // Cidades em pré-lançamento: a cliente entra na lista de espera.
+  const [prelaunch, setPrelaunch] = useState<PrelaunchCity[]>([]);
+  const [otherCity, setOtherCity] = useState(false);
+
+  useEffect(() => {
+    void prelaunchCities().then(setPrelaunch);
+  }, []);
 
   useEffect(() => {
     void getServiceTypes().then(setTypes);
@@ -74,6 +83,11 @@ function Pedir() {
     if (!validPhone(phone)) next.phone = "Confira o celular com DDD.";
     setErrors(next);
     if (Object.keys(next).length > 0) return;
+    if (findPrelaunch(prelaunch, city)) {
+      setOtherCity(false);
+      window.scrollTo({ top: 0 });
+      return;
+    }
     setSending(true);
     const result = await createOpenRequest({
       name: name.trim(),
@@ -101,7 +115,17 @@ function Pedir() {
   return (
     <Shell demo={demo}>
       <div key={step} className="vt-screen route-enter flex flex-1 flex-col bg-foam" data-speech>
-        {step === "tipo" ? (
+        {prelaunch.length > 0 && !otherCity ? (
+          <Waitlist
+            cities={prelaunch}
+            initial={{ name, phone, city, neighborhood }}
+            serviceId={tipo}
+            onOpenCity={(chosen) => {
+              if (chosen) setCity(chosen);
+              setOtherCity(true);
+            }}
+          />
+        ) : step === "tipo" ? (
           <>
             <div className="bg-linear-to-br from-primary to-brand-bright px-5 pb-6 pt-6 text-primary-foreground">
               <p className="flex items-center gap-2 text-[15px] font-extrabold text-sol">

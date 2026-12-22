@@ -55,6 +55,19 @@ export interface Profile {
   cancelAt: string | null;
   referredBy: string | null;
   createdAt: string;
+  /** Diarista Fundadora (cadastrou-se antes de a cidade abrir). */
+  founder?: boolean;
+  /** Cidade ainda em pré-lançamento: sem pedidos e sem cobrança. */
+  launch?: LaunchInfo | null;
+}
+
+export interface LaunchInfo {
+  city: string;
+  goal: number;
+  count: number;
+  /** Número dela na lista (null se o cadastro não está completo). */
+  position: number | null;
+  founderDays: number;
 }
 
 export interface Client {
@@ -291,6 +304,8 @@ export interface ProCard {
   jobsDone: number;
   since: string;
   lastReview: string | null;
+  /** Cadastrou-se antes de a cidade abrir. */
+  founder?: boolean;
 }
 
 export type BidStatus = "ativo" | "aceito" | "perdeu" | "retirado";
@@ -625,10 +640,15 @@ export interface PlanInfo {
   daysLeft: number;
   until: string | null;
   label: string;
+  /** Cidade em pré-lançamento: nada é cobrado e o grátis ainda não começou. */
+  prelaunch?: boolean;
 }
 
-export function planInfo(profile: Pick<Profile, "planStatus" | "trialEndsAt" | "paidUntil"> & Partial<Pick<Profile, "paymentIssue" | "cancelAt">> | null): PlanInfo {
+export function planInfo(profile: Pick<Profile, "planStatus" | "trialEndsAt" | "paidUntil"> & Partial<Pick<Profile, "paymentIssue" | "cancelAt" | "launch">> | null): PlanInfo {
   if (!profile) return { status: "trial", active: false, daysLeft: 0, until: null, label: "" };
+  if (profile.launch) {
+    return { status: "trial", active: true, daysLeft: 999, until: null, prelaunch: true, label: "Fundadora: grátis até a abertura" };
+  }
   const today = todayKey();
   const paidUntil = profile.paidUntil?.slice(0, 10) ?? null;
   const trialUntil = profile.trialEndsAt ? toKey(new Date(profile.trialEndsAt)) : null;

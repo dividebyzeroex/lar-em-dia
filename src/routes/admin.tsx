@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Link2, LogOut, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { PinAuth } from "@/components/lar/PinAuth";
+import { LaunchPanel } from "@/components/lar/AdminLaunch";
 import { ClientsList, PinHelp, PlacesList, ProsList } from "@/components/lar/AdminLists";
 import { Button, CopyButton, Field, inputClass } from "@/components/lar/ui";
 import { formatBRL } from "@/lib/model";
@@ -229,6 +230,7 @@ function Dashboard({ data, days, onDays, onRefresh }: { data: Metrics; days: num
         </div>
       </section>
 
+      <LaunchPanel />
       <ProsList />
 
       <PlacesList />

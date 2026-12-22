@@ -1,0 +1,56 @@
+// Diarista numa cidade em pré-lançamento: contagem até a abertura e convite às colegas.
+import { Link } from "@tanstack/react-router";
+import { Award, MessageCircle, Rocket } from "lucide-react";
+import { Button } from "@/components/lar/ui";
+import { openExternal, whatsappLink, type LaunchInfo } from "@/lib/model";
+import { referralLink } from "@/lib/referral";
+
+export function PreLaunchCard({ launch, slug }: { launch: LaunchInfo; slug: string }) {
+  const missing = Math.max(0, launch.goal - launch.count);
+  const percent = Math.min(100, Math.round((launch.count / Math.max(1, launch.goal)) * 100));
+  const link = slug ? referralLink(slug) : `${window.location.origin}/sou-diarista?origem=convite-fundadora`;
+  const message =
+    `Oi! O Lustrei vai abrir em ${launch.city} e está chamando diaristas. Quem se cadastra agora vira Fundadora: ` +
+    `${launch.founderDays} dias grátis depois da abertura e selo de Fundadora no perfil. Você escolhe o preço e não tem comissão. ${link}`;
+
+  return (
+    <section className="card-lar flex flex-col gap-4 border-2 border-primary p-5" aria-labelledby="abertura-titulo">
+      <div className="flex items-center gap-3">
+        <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-brand-pale text-primary">
+          <Rocket className="size-7" aria-hidden="true" />
+        </span>
+        <h2 id="abertura-titulo" className="font-display text-[23px] font-extrabold leading-tight">
+          O Lustrei abre em {launch.city} em breve
+        </h2>
+      </div>
+
+      {launch.position ? (
+        <p className="text-[19px] font-extrabold">Você é a diarista nº {launch.position} da lista.</p>
+      ) : (
+        <Link to="/diarista/cadastro" className="rounded-2xl bg-sol-tint p-3 text-[17px] font-extrabold text-night underline">
+          Termine seu cadastro para entrar na lista.
+        </Link>
+      )}
+
+      <div>
+        <div className="h-4 overflow-hidden rounded-full bg-mist" role="progressbar" aria-valuemin={0} aria-valuemax={launch.goal} aria-valuenow={launch.count} aria-label="Diaristas cadastradas">
+          <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${percent}%` }} />
+        </div>
+        <p className="mt-2 text-[17px] font-bold">
+          {launch.count} de {launch.goal} diaristas.{" "}
+          {missing > 0 ? `Faltam ${missing} para abrirmos os pedidos.` : "Meta batida! Vamos abrir em breve."}
+        </p>
+      </div>
+
+      <p className="flex items-start gap-2 rounded-2xl bg-brand-pale p-3 text-[16px] font-bold text-brand-deep">
+        <Award className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+        Você é Fundadora: nada é cobrado agora. Quando abrirmos, são {launch.founderDays} dias grátis e o selo de Fundadora no seu perfil.
+      </p>
+
+      <p className="text-[16px] text-stone">Quanto mais colegas entrarem, mais cedo os pedidos começam. Avisamos no seu celular no dia da abertura.</p>
+      <Button icon={<MessageCircle className="size-5" aria-hidden="true" />} onClick={() => openExternal(whatsappLink(null, message))}>
+        Chamar colegas pelo WhatsApp
+      </Button>
+    </section>
+  );
+}

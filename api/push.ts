@@ -249,6 +249,29 @@ async function notify(request: Request, body: Record<string, unknown>): Promise<
   }
 
   // Amiga quer passar uma faxina confirmada.
+  // Admin abriu uma cidade: avisa todas as diaristas dela, uma vez só.
+  if (kind === "abertura") {
+    const user = await getUser(request);
+    const email = user?.email?.toLowerCase();
+    if (!email) return fail("Entre na sua conta de novo.", 401);
+    const admins = await supabaseRest<unknown[]>(`admins?email=eq.${encodeURIComponent(email)}&select=email`);
+    if (!admins.length) return fail("Sem acesso.", 403);
+    const cityKey = typeof body.city === "string" ? body.city : "";
+    const launch = (await supabaseRest<{ city: string; status: string; opened_at: string | null }[]>(
+      `launches?city_key=eq.${encodeURIComponent(cityKey)}&select=city,status,opened_at`,
+    ))[0];
+    if (!launch || launch.status !== "aberto" || !launch.opened_at || minutesSince(launch.opened_at) > 24 * 60) return json({ ok: true, sent: 0 });
+    if (!(await firstTime("abertura", cityKey))) return json({ ok: true, sent: 0 });
+    const targets = await supabaseRest<string[]>("rpc/push_targets_for_city", { method: "POST", body: JSON.stringify({ p_city_key: cityKey }) });
+    const sent = await send(await subsOfProfiles(targets ?? []), {
+      title: `O Lustrei abriu em ${launch.city}!`,
+      body: "Os pedidos de faxina começam hoje. Seus dias grátis de Fundadora já estão valendo.",
+      url: "/diarista/pedidos",
+      tag: `abertura-${cityKey}`,
+    });
+    return json({ ok: true, sent });
+  }
+
   if (kind === "passar_faxina") {
     const offerId = body.offerId;
     if (typeof offerId !== "string" || !uuid.test(offerId)) return fail("Dados inválidos.");

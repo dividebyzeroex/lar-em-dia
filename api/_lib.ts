@@ -62,10 +62,12 @@ export interface ProfileRow {
   guarantee_end: string | null;
   guarantee_status: string | null;
   guarantee_done_at: string | null;
+  /** Calculado pelo banco: cidade em pré-lançamento (só leitura). */
+  launch_info?: { city: string } | null;
 }
 
 const PROFILE_COLUMNS =
-  "id,name,phone,plan_status,trial_ends_at,paid_until,stripe_customer_id,stripe_subscription_id,payment_issue,payment_issue_at,cancel_at,referred_by,guarantee_invoice,guarantee_start,guarantee_end,guarantee_status,guarantee_done_at";
+  "id,name,phone,plan_status,trial_ends_at,paid_until,stripe_customer_id,stripe_subscription_id,payment_issue,payment_issue_at,cancel_at,referred_by,guarantee_invoice,guarantee_start,guarantee_end,guarantee_status,guarantee_done_at,launch_info";
 
 export async function findProfile(filter: string): Promise<ProfileRow | null> {
   const response = await fetch(`${env.supabaseUrl}/rest/v1/profiles?${filter}&select=${PROFILE_COLUMNS}&limit=1`, {

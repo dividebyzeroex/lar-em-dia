@@ -1,4 +1,5 @@
 import { InstallCard, NotifyCard } from "@/components/lar/Easy";
+import { PreLaunchCard } from "@/components/lar/PreLaunch";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { CalendarClock, CalendarDays, Check, ChevronRight, ClipboardList, HandCoins, HeartHandshake, MapPin } from "lucide-react";
 import { toast } from "sonner";
@@ -67,6 +68,7 @@ function Hoje() {
       </section>
 
       <div className="relative -mt-14 flex flex-col gap-4 px-5">
+        {profile.launch ? <PreLaunchCard launch={profile.launch} slug={profile.slug} /> : null}
         {friendNews > 0 ? (
           <Link to="/diarista/amigas" className="flex items-center gap-3 rounded-3xl border-2 border-primary bg-card p-4 shadow-float">
             <HeartHandshake className="size-8 shrink-0 text-primary" aria-hidden="true" />

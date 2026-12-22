@@ -12,6 +12,7 @@ import { ACCOUNT_STEPS, markJourney } from "@/lib/signupJourney";
 import { leaveDemo, useStore } from "@/lib/store";
 import { demoChosen, liveEnabled, supabase } from "@/lib/supabase";
 import { runTransition } from "@/lib/transitions";
+import { useFounderCampaign } from "@/lib/launch";
 import { useTitle } from "@/lib/useTitle";
 import { cn } from "@/lib/utils";
 
@@ -39,6 +40,7 @@ function Comecar() {
 }
 
 function Jornada() {
+  const campaign = useFounderCampaign();
   const navigate = useNavigate();
   const invited = Boolean(pendingReferral());
   const [step, setStep] = useState<Step>("inicio");
@@ -120,9 +122,15 @@ function Jornada() {
               </li>
             ))}
           </ul>
-          <p className="mt-5 text-[17px] font-bold text-sol">
-            {invited ? REFERRAL_TRIAL_DAYS : TRIAL_DAYS} dias grátis{invited ? " com o convite" : ""}, sem cartão. Depois, {formatBRL(PLAN_PRICE)} por mês, no Pix ou no cartão. Se no primeiro mês pago não chegar nenhum pedido, devolvemos o dinheiro.
-          </p>
+          {campaign ? (
+            <p className="mt-5 rounded-2xl bg-sol p-3 text-[17px] font-extrabold text-night">
+              Lançamento em {campaign.city}: quem se cadastra agora é Fundadora. Nada é cobrado até abrirmos. Na abertura, {campaign.founderDays} dias grátis e selo no perfil.
+            </p>
+          ) : (
+            <p className="mt-5 text-[17px] font-bold text-sol">
+              {invited ? REFERRAL_TRIAL_DAYS : TRIAL_DAYS} dias grátis{invited ? " com o convite" : ""}, sem cartão. Depois, {formatBRL(PLAN_PRICE)} por mês, no Pix ou no cartão. Se no primeiro mês pago não chegar nenhum pedido, devolvemos o dinheiro.
+            </p>
+          )}
           <div className="mt-auto flex flex-col gap-3 pt-6">
             <Button variant="manga" className="min-h-16 text-[21px]" icon={<ChevronRight className="size-6" aria-hidden="true" />} onClick={() => goTo("email")}>
               Começar

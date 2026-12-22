@@ -1,6 +1,6 @@
 // Onde os dados da diarista ficam guardados: no navegador (demonstração) ou no Supabase (de verdade).
 import { readDemo, writeDemo } from "./demo";
-import { addDays, houseFromRow, DEFAULT_SLOTS, DEFAULT_WORK_DAYS, todayKey, type BookingRequest, type Client, type Job, type PixKeyType, normalizeServices, type PlanStatus, type Profile, MAX_PER_CLIENT_WEEK, weekKey, type Review, type Slot } from "./model";
+import { addDays, houseFromRow, DEFAULT_SLOTS, DEFAULT_WORK_DAYS, todayKey, type BookingRequest, type Client, type Job, type LaunchInfo, type PixKeyType, normalizeServices, type PlanStatus, type Profile, MAX_PER_CLIENT_WEEK, weekKey, type Review, type Slot } from "./model";
 import { supabase } from "./supabase";
 
 export interface AppData {
@@ -74,6 +74,18 @@ const str = (value: unknown, fallback = ""): string => (typeof value === "string
 const num = (value: unknown, fallback = 0): number => (value === null || value === undefined || value === "" ? fallback : Number(value));
 const time = (value: unknown): string => str(value).slice(0, 5);
 
+function launchFromRow(value: unknown): LaunchInfo | null {
+  if (!value || typeof value !== "object") return null;
+  const row = value as Row;
+  return {
+    city: str(row.city),
+    goal: num(row.goal, 50),
+    count: num(row.count),
+    position: row.position === null || row.position === undefined ? null : num(row.position),
+    founderDays: num(row.founder_days, 30),
+  };
+}
+
 export function profileFromRow(row: Row): Profile {
   return {
     id: str(row.id),
@@ -98,6 +110,8 @@ export function profileFromRow(row: Row): Profile {
     cancelAt: (row.cancel_at as string | null) ?? null,
     referredBy: (row.referred_by as string | null) ?? null,
     createdAt: str(row.created_at),
+    founder: row.founder === true,
+    launch: launchFromRow(row.launch_info),
   };
 }
 
@@ -188,7 +202,7 @@ export const liveBackend: Backend = {
     if (!uid) return EMPTY_DATA;
     const since = addDays(todayKey(), -120);
     const [profile, clients, jobs, requests, reviews, blocked] = await Promise.all([
-      db.from("profiles").select("*").eq("id", uid).maybeSingle(),
+      db.from("profiles").select("*,launch_info").eq("id", uid).maybeSingle(),
       db.from("clients").select("*").order("name"),
       db.from("jobs").select("*").gte("date", since).order("date").order("start_time"),
       db.from("booking_requests").select("id,name,phone,date,start_time,end_time,address,neighborhood,size,rooms,frequency,value,notes,service,status,created_at").eq("status", "aceito").gte("created_at", addDays(todayKey(), -90)).order("created_at", { ascending: false }),

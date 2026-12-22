@@ -47,6 +47,11 @@ function Termos() {
       </p>
       <h2>5. Plano, teste grátis e cancelamento</h2>
       <ul>
+        <li>
+          Pré-lançamento: em cidades onde o Lustrei ainda não abriu, a diarista pode se cadastrar antes da abertura. Nesse período não há pedidos de faxina e
+          nada é cobrado. Quem se cadastra antes da abertura é Diarista Fundadora: recebe o selo de Fundadora no perfil e dias grátis contados a partir do dia
+          da abertura, avisados no app. Clientes dessas cidades podem entrar numa lista de espera e são avisadas pelo WhatsApp quando a cidade abrir.
+        </li>
         <li>Os primeiros {TRIAL_DAYS} dias são grátis e não exigem cartão.</li>
         <li>
           Garantia do primeiro mês: se, durante o primeiro mês pago, nenhum pedido de faxina chegar para a diarista (pedidos na cidade dela, de um tipo de

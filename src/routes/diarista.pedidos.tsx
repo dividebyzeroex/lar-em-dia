@@ -90,8 +90,12 @@ function Pedidos() {
         {waiting.length === 0 ? (
           <div className="card-lar flex flex-col items-center gap-2 p-6 text-center">
             <ClipboardList className="size-10 text-primary" aria-hidden="true" />
-            <p className="text-[18px] font-bold">Nenhuma solicitação nova agora.</p>
-            <p className="text-[16px] text-stone">Avisamos aqui quando aparecer. Deixe seus dias livres e seus serviços em dia.</p>
+            <p className="text-[18px] font-bold">{data.profile?.launch ? `Os pedidos começam quando o Lustrei abrir em ${data.profile.launch.city}.` : "Nenhuma solicitação nova agora."}</p>
+            <p className="text-[16px] text-stone">
+              {data.profile?.launch
+                ? "Estamos reunindo as diaristas. Avisamos no seu celular no dia da abertura. Enquanto isso, deixe seus serviços e preços prontos."
+                : "Avisamos aqui quando aparecer. Deixe seus dias livres e seus serviços em dia."}
+            </p>
             <Link to="/diarista/servicos" className="mt-1 font-extrabold text-primary underline">
               Ver meus serviços
             </Link>

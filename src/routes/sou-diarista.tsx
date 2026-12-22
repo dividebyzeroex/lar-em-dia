@@ -1,10 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, CalendarCheck2, Check, ChevronRight, ClipboardList, HandCoins, HeartHandshake, Scale, Star } from "lucide-react";
+import { ArrowRight, CalendarCheck2, Check, ChevronRight, ClipboardList, HandCoins, HeartHandshake, Scale, Star, Award } from "lucide-react";
 import { HelpButton } from "@/components/lar/Easy";
 import { PhoneShot, SiteTop } from "@/components/lar/SiteTop";
 import { SiteFooter } from "@/components/lar/SiteFooter";
 import { MAX_PER_CLIENT_WEEK, PLAN_PRICE, TRIAL_DAYS, formatBRL } from "@/lib/model";
 import { liveEnabled } from "@/lib/supabase";
+import { useFounderCampaign } from "@/lib/launch";
 import { useTitle } from "@/lib/useTitle";
 
 export const Route = createFileRoute("/sou-diarista")({ component: SouDiarista });
@@ -32,6 +33,7 @@ function SouDiarista() {
   useTitle("Sou diarista · Lustrei");
   const startTo = liveEnabled ? "/comecar" : "/demo";
   const enterTo = liveEnabled ? "/entrar" : "/demo";
+  const campaign = useFounderCampaign();
   return (
     <div className="min-h-screen bg-background">
       <div data-speech>
@@ -45,6 +47,15 @@ function SouDiarista() {
                 {TRIAL_DAYS} dias grátis. Depois, {formatBRL(PLAN_PRICE)} por mês.
               </p>
             </div>
+            {campaign ? (
+              <p className="flex items-start gap-3 rounded-[22px] bg-sol p-4 text-[18px] font-extrabold leading-7 text-night">
+                <Award className="mt-1 size-6 shrink-0" aria-hidden="true" />
+                <span>
+                  Lançamento em {campaign.city}: cadastre-se agora e seja Diarista Fundadora. Nada é cobrado até abrirmos. Na abertura, {campaign.founderDays} dias grátis
+                  e o selo de Fundadora no seu perfil.
+                </span>
+              </p>
+            ) : null}
             <Link
               to={startTo}
               className="flex min-h-[72px] items-center justify-center gap-2 rounded-[22px] bg-manga px-6 text-[22px] font-extrabold text-night shadow-[0_4px_0_var(--manga-escura)] transition active:translate-y-[2px]"
