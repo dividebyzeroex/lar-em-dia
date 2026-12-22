@@ -1,0 +1,134 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { ArrowRight, CalendarCheck2, Check, ChevronRight, ClipboardList, HandCoins, HeartHandshake, Scale, Star } from "lucide-react";
+import { HelpButton } from "@/components/lar/Easy";
+import { PhoneShot, SiteTop } from "@/components/lar/SiteTop";
+import { SiteFooter } from "@/components/lar/SiteFooter";
+import { MAX_PER_CLIENT_WEEK, PLAN_PRICE, TRIAL_DAYS, formatBRL } from "@/lib/model";
+import { liveEnabled } from "@/lib/supabase";
+import { useTitle } from "@/lib/useTitle";
+
+export const Route = createFileRoute("/sou-diarista")({ component: SouDiarista });
+
+const good = [
+  { icon: ClipboardList, title: "Pedidos de faxina da sua cidade", text: "Chegam só nos dias em que você está livre." },
+  { icon: HandCoins, title: "O dinheiro é todo seu", text: "A cliente paga no Pix, direto para você. O Lustrei não fica com nada da faxina." },
+  { icon: Scale, title: "Ninguém cobra barato demais", text: "Cada faxina tem um preço mínimo. Ninguém derruba o seu preço." },
+  { icon: Star, title: "Suas estrelas ajudam", text: "Cliente feliz dá estrelas. Com mais estrelas, você é mais escolhida." },
+  { icon: CalendarCheck2, title: "Agenda pronta", text: "Faxina marcada já entra na agenda, com endereço e telefone." },
+  { icon: HeartHandshake, title: "Teve um imprevisto?", text: "Você pode passar a faxina para uma amiga de confiança." },
+];
+
+const faqs = [
+  { q: "Preciso pagar para testar?", a: `Não. São ${TRIAL_DAYS} dias grátis e não precisa de cartão.` },
+  { q: "Vocês ficam com parte do meu dinheiro?", a: "Não. A cliente paga a faxina direto na sua chave Pix." },
+  { q: "Posso parar quando quiser?", a: "Sim. Você cancela pelo app, sem multa." },
+  { q: "Quantas faxinas posso fazer na mesma casa?", a: `Até ${MAX_PER_CLIENT_WEEK} por semana na mesma casa. Em casas diferentes, quantas você quiser.` },
+  { q: "Ganho algo se indicar uma amiga?", a: "Sim. Ela ganha 30 dias grátis. Quando ela pagar o primeiro mês, você ganha um mês grátis." },
+];
+
+function SouDiarista() {
+  useTitle("Sou diarista · Lustrei");
+  const startTo = liveEnabled ? "/entrar" : "/demo";
+  return (
+    <div className="min-h-screen bg-background">
+      <div data-speech>
+        <header className="bg-linear-to-br from-primary to-brand-bright px-5 pb-10 pt-5 text-primary-foreground sm:px-10">
+          <div className="mx-auto flex max-w-3xl flex-col gap-6">
+            <SiteTop enterTo={startTo} />
+            <div>
+              <p className="text-[19px] font-extrabold text-sol">Para diaristas</p>
+              <h1 className="mt-1 font-display text-[40px] font-extrabold leading-[1.05] sm:text-[54px]">Mais faxinas, com preço justo.</h1>
+              <p className="mt-3 text-[21px] font-bold leading-8 text-white">
+                {TRIAL_DAYS} dias grátis. Depois, {formatBRL(PLAN_PRICE)} por mês.
+              </p>
+            </div>
+            <Link
+              to={startTo}
+              className="flex min-h-[72px] items-center justify-center gap-2 rounded-[22px] bg-manga px-6 text-[22px] font-extrabold text-night shadow-[0_4px_0_var(--manga-escura)] transition active:translate-y-[2px]"
+            >
+              Começar grátis <ArrowRight className="size-6" aria-hidden="true" />
+            </Link>
+            <Link to={startTo} className="text-center text-[18px] font-extrabold text-white underline underline-offset-4">
+              Já tenho conta: entrar
+            </Link>
+          </div>
+        </header>
+
+        <main>
+          <section className="mx-auto max-w-3xl px-5 pt-10 sm:px-8" aria-labelledby="bom-title">
+            <h2 id="bom-title" className="font-display text-[32px] font-extrabold leading-tight">O que você ganha</h2>
+            <ul className="mt-5 flex flex-col gap-3">
+              {good.map(({ icon: Icon, title, text }) => (
+                <li key={title} className="card-lar flex items-center gap-4 p-4">
+                  <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-brand-pale text-primary">
+                    <Icon className="size-7" aria-hidden="true" />
+                  </span>
+                  <span>
+                    <span className="block text-[20px] font-extrabold leading-tight">{title}</span>
+                    <span className="mt-1 block text-[18px] font-semibold text-foreground/80">{text}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section className="mx-auto grid max-w-3xl items-center gap-6 px-5 pt-10 sm:grid-cols-[1fr_auto] sm:px-8" aria-labelledby="tela-title">
+            <div>
+              <h2 id="tela-title" className="font-display text-[32px] font-extrabold leading-tight">Os pedidos chegam assim</h2>
+              <p className="mt-3 text-[19px] font-bold">Você vê o dia, o bairro e o tamanho da casa. Toque no pedido e mande seu preço. A cliente escolhe.</p>
+            </div>
+            <PhoneShot src="/telas/solicitacoes-diarista.webp" height={788} alt="Tela do Lustrei com pedidos de faxina: dia, tipo de faxina, bairro e preço mínimo." />
+          </section>
+
+          <section className="mx-auto max-w-3xl px-5 pt-10 sm:px-8" aria-labelledby="plano-title">
+            <div className="card-lar flex flex-col gap-4 border-2 border-primary p-6 text-center">
+              <h2 id="plano-title" className="text-[20px] font-extrabold">Quanto custa</h2>
+              <p className="font-display text-[52px] font-extrabold leading-none text-primary">
+                {formatBRL(PLAN_PRICE)}
+                <span className="text-[22px] text-foreground/70"> por mês</span>
+              </p>
+              <p className="text-[19px] font-bold">Uma faxina já paga o mês inteiro.</p>
+              <ul className="flex flex-col gap-2 text-left text-[19px] font-bold">
+                {[`${TRIAL_DAYS} dias grátis, sem cartão`, "Quantos pedidos quiser", "O dinheiro da faxina é todo seu", "Pare quando quiser, sem multa"].map((item) => (
+                  <li key={item} className="flex items-center gap-3">
+                    <Check className="size-6 shrink-0 text-success" aria-hidden="true" /> {item}
+                  </li>
+                ))}
+              </ul>
+              <Link
+                to={startTo}
+                className="flex min-h-16 items-center justify-center gap-2 rounded-[18px] bg-primary px-6 text-[21px] font-extrabold text-primary-foreground shadow-[0_4px_0_var(--turquesa-escura)]"
+              >
+                Começar grátis <ArrowRight className="size-6" aria-hidden="true" />
+              </Link>
+            </div>
+          </section>
+
+          <section className="mx-auto max-w-3xl px-5 py-10 sm:px-8" aria-labelledby="duvidas-title">
+            <h2 id="duvidas-title" className="font-display text-[32px] font-extrabold">Dúvidas</h2>
+            <div className="mt-4 flex flex-col gap-3">
+              {faqs.map(({ q, a }) => (
+                <details key={q} className="group rounded-2xl border-2 border-mist bg-card p-5">
+                  <summary className="cursor-pointer list-none text-[20px] font-extrabold marker:hidden">
+                    <span className="flex items-center justify-between gap-3">
+                      {q}
+                      <ChevronRight className="size-6 shrink-0 text-primary transition group-open:rotate-90" aria-hidden="true" />
+                    </span>
+                  </summary>
+                  <p className="mt-3 text-[19px] font-semibold text-foreground/85">{a}</p>
+                </details>
+              ))}
+            </div>
+            <div className="mt-6">
+              <HelpButton text="Oi! Sou diarista e tenho uma dúvida sobre o Lustrei." />
+            </div>
+            <Link to="/" className="mt-6 flex min-h-14 items-center justify-between gap-3 rounded-2xl bg-brand-pale px-5 text-[19px] font-extrabold text-brand-deep">
+              Quer pedir uma faxina? Toque aqui <ChevronRight className="size-6 shrink-0" aria-hidden="true" />
+            </Link>
+          </section>
+        </main>
+      </div>
+      <SiteFooter />
+    </div>
+  );
+}

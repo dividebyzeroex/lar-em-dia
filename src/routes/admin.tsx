@@ -71,6 +71,7 @@ function minutesText(value: number | null): string {
 const DESTINOS = [
   { path: "/", label: "Página inicial" },
   { path: "/pedir", label: "Pedir faxina (clientes)" },
+  { path: "/sou-diarista", label: "Página para diaristas" },
   { path: "/entrar", label: "Criar conta (diaristas)" },
 ] as const;
 

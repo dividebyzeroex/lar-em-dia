@@ -1,0 +1,42 @@
+import { Link } from "@tanstack/react-router";
+import { BrandMark } from "@/components/lar/illustrations";
+import { BrandName, SpeechButton } from "@/components/lar/ui";
+
+const enterClass = "flex min-h-12 items-center rounded-full bg-card px-5 text-[17px] font-extrabold text-primary shadow-[0_3px_0_rgba(0,0,0,0.15)]";
+
+/** Topo das páginas públicas: marca, botão Ouvir e Entrar grande. */
+export function SiteTop({ enterTo, onEnter }: { enterTo: "/entrar" | "/demo"; onEnter?: () => void }) {
+  return (
+    <nav className="flex items-center justify-between gap-2" aria-label="Principal">
+      <Link to="/" className="flex min-w-0 items-center gap-2" aria-label="Lustrei, página inicial">
+        <BrandMark />
+        <span className="hidden min-[400px]:block">
+          <BrandName />
+        </span>
+      </Link>
+      <div className="flex items-center gap-2">
+        <SpeechButton />
+        {onEnter ? (
+          <button type="button" onClick={onEnter} className={enterClass}>
+            Entrar
+          </button>
+        ) : (
+          <Link to={enterTo} className={enterClass}>
+            Entrar
+          </Link>
+        )}
+      </div>
+    </nav>
+  );
+}
+
+/** Foto de uma tela do app, dentro de uma moldura de celular. */
+export function PhoneShot({ src, alt, height, className }: { src: string; alt: string; height: number; className?: string }) {
+  return (
+    <figure className={className}>
+      <div className="mx-auto w-full max-w-[260px] overflow-hidden rounded-[28px] border-[6px] border-night bg-background shadow-float">
+        <img src={src} alt={alt} width={600} height={height} loading="lazy" decoding="async" className="block h-auto w-full" />
+      </div>
+    </figure>
+  );
+}

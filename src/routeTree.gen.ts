@@ -20,6 +20,7 @@ import { Route as MinhaContaRouteImport } from './routes/minha-conta'
 import { Route as NovoPinRouteImport } from './routes/novo-pin'
 import { Route as PedirRouteImport } from './routes/pedir'
 import { Route as PrivacidadeRouteImport } from './routes/privacidade'
+import { Route as SouDiaristaRouteImport } from './routes/sou-diarista'
 import { Route as TermosRouteImport } from './routes/termos'
 import { Route as DiaristaIndexRouteImport } from './routes/diarista.index'
 import { Route as DiaristaAgendaRouteImport } from './routes/diarista.agenda'
@@ -92,6 +93,11 @@ const PedirRoute = PedirRouteImport.update({
 const PrivacidadeRoute = PrivacidadeRouteImport.update({
   id: '/privacidade',
   path: '/privacidade',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SouDiaristaRoute = SouDiaristaRouteImport.update({
+  id: '/sou-diarista',
+  path: '/sou-diarista',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TermosRoute = TermosRouteImport.update({
@@ -197,6 +203,7 @@ export interface FileRoutesByFullPath {
   '/novo-pin': typeof NovoPinRoute
   '/pedir': typeof PedirRoute
   '/privacidade': typeof PrivacidadeRoute
+  '/sou-diarista': typeof SouDiaristaRoute
   '/termos': typeof TermosRoute
   '/diarista/agenda': typeof DiaristaAgendaRoute
   '/diarista/amigas': typeof DiaristaAmigasRoute
@@ -227,6 +234,7 @@ export interface FileRoutesByTo {
   '/novo-pin': typeof NovoPinRoute
   '/pedir': typeof PedirRoute
   '/privacidade': typeof PrivacidadeRoute
+  '/sou-diarista': typeof SouDiaristaRoute
   '/termos': typeof TermosRoute
   '/diarista/agenda': typeof DiaristaAgendaRoute
   '/diarista/amigas': typeof DiaristaAmigasRoute
@@ -259,6 +267,7 @@ export interface FileRoutesById {
   '/novo-pin': typeof NovoPinRoute
   '/pedir': typeof PedirRoute
   '/privacidade': typeof PrivacidadeRoute
+  '/sou-diarista': typeof SouDiaristaRoute
   '/termos': typeof TermosRoute
   '/diarista/agenda': typeof DiaristaAgendaRoute
   '/diarista/amigas': typeof DiaristaAmigasRoute
@@ -292,6 +301,7 @@ export interface FileRouteTypes {
     | '/novo-pin'
     | '/pedir'
     | '/privacidade'
+    | '/sou-diarista'
     | '/termos'
     | '/diarista/agenda'
     | '/diarista/amigas'
@@ -322,6 +332,7 @@ export interface FileRouteTypes {
     | '/novo-pin'
     | '/pedir'
     | '/privacidade'
+    | '/sou-diarista'
     | '/termos'
     | '/diarista/agenda'
     | '/diarista/amigas'
@@ -353,6 +364,7 @@ export interface FileRouteTypes {
     | '/novo-pin'
     | '/pedir'
     | '/privacidade'
+    | '/sou-diarista'
     | '/termos'
     | '/diarista/agenda'
     | '/diarista/amigas'
@@ -385,6 +397,7 @@ export interface RootRouteChildren {
   NovoPinRoute: typeof NovoPinRoute
   PedirRoute: typeof PedirRoute
   PrivacidadeRoute: typeof PrivacidadeRoute
+  SouDiaristaRoute: typeof SouDiaristaRoute
   TermosRoute: typeof TermosRoute
   IndicacaoCodeRoute: typeof IndicacaoCodeRoute
   PedidoIdRoute: typeof PedidoIdRoute
@@ -467,6 +480,13 @@ declare module '@tanstack/react-router' {
       path: '/privacidade'
       fullPath: '/privacidade'
       preLoaderRoute: typeof PrivacidadeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sou-diarista': {
+      id: '/sou-diarista'
+      path: '/sou-diarista'
+      fullPath: '/sou-diarista'
+      preLoaderRoute: typeof SouDiaristaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/termos': {
@@ -650,6 +670,7 @@ const rootRouteChildren: RootRouteChildren = {
   NovoPinRoute: NovoPinRoute,
   PedirRoute: PedirRoute,
   PrivacidadeRoute: PrivacidadeRoute,
+  SouDiaristaRoute: SouDiaristaRoute,
   TermosRoute: TermosRoute,
   IndicacaoCodeRoute: IndicacaoCodeRoute,
   PedidoIdRoute: PedidoIdRoute,
