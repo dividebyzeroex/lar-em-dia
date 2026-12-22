@@ -7,6 +7,7 @@ import { ServiceIcon } from "@/components/lar/ServiceIcon";
 import { CityField, NeighborhoodPicker, PixFields, SlugField } from "@/components/lar/ProfileFields";
 import { Button, Field, inputClass } from "@/components/lar/ui";
 import { DEFAULT_SLOTS, DEFAULT_WORK_DAYS, normalizeServices, serviceType, PLAN_PRICE, TRIAL_DAYS, formatBRL, maskPhone, slugify, validPhone, validPixKey, type PixKeyType } from "@/lib/model";
+import { tagMyProfile } from "@/lib/origin";
 import { claimPendingReferral, pendingReferral, REFERRAL_TRIAL_DAYS } from "@/lib/referral";
 import { useStore } from "@/lib/store";
 import { runTransition } from "@/lib/transitions";
@@ -99,6 +100,7 @@ function Cadastro() {
       return;
     }
     const inviter = mode === "live" ? await claimPendingReferral(slug) : null;
+    if (mode === "live") void tagMyProfile();
     toast.success(
       inviter
         ? `Pronto! Com o convite da ${inviter}, você tem ${REFERRAL_TRIAL_DAYS} dias grátis.`

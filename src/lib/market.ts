@@ -31,6 +31,7 @@ import {
   type ServiceIconName,
   type ServiceType,
 } from "./model";
+import { tagRequest } from "./origin";
 import { demoChosen, liveEnabled, supabase } from "./supabase";
 
 export const isDemoMarket = (): boolean => !liveEnabled || demoChosen();
@@ -634,6 +635,7 @@ export async function createOpenRequest(input: OpenRequestInput): Promise<{ ok: 
   if (error || !data) return { ok: false, error: errorMessage(error?.message, "Não conseguimos enviar. Confira a internet e tente de novo.") };
   const row = data as { id: string; token: string };
   rememberRequest(input, { id: row.id, token: row.token, createdAt: new Date().toISOString() });
+  void tagRequest(row.id, row.token);
   return { ok: true, id: row.id };
 }
 

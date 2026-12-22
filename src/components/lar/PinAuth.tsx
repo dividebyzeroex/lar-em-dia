@@ -29,9 +29,9 @@ export type Audience = "diarista" | "cliente";
 const validEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 
 /** Entrar, criar conta e recuperar o PIN. Serve para a diarista e para quem pede faxina. */
-export function PinAuth({ audience, initialStep }: { audience: Audience; initialStep?: Step }) {
+export function PinAuth({ audience, initialStep, afterLogin }: { audience: Audience; initialStep?: Step; afterLogin?: "/admin" }) {
   const navigate = useNavigate();
-  const after = audience === "diarista" ? "/diarista" : "/minha-conta";
+  const after = afterLogin ?? (audience === "diarista" ? "/diarista" : "/minha-conta");
   const TITLES = audience === "diarista" ? TITLES_PRO : TITLES_CLIENT;
   const [step, setStep] = useState<Step>(() => initialStep ?? (audience === "diarista" && pendingReferral() ? "criar" : "entrar"));
   const [email, setEmail] = useState("");

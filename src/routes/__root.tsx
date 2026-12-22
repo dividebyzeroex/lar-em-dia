@@ -1,6 +1,9 @@
 import { createRootRoute, Link, Outlet } from "@tanstack/react-router";
 import { Toaster } from "sonner";
+import { captureOrigin } from "@/lib/origin";
 import { StoreProvider } from "@/lib/store";
+
+captureOrigin();
 
 function NotFoundComponent() {
   return (
