@@ -1,5 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, Bell, CalendarDays, Check, ChevronRight, ClipboardList, PartyPopper, QrCode, Users } from "lucide-react";
+import { HIGH_PRICE, MAX_PRICE } from "@/components/lar/PriceStepper";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import { WelcomeIllustration } from "@/components/lar/illustrations";
@@ -139,7 +140,8 @@ function Cadastro() {
       case "bairros":
         return neighborhoods.length === 0 ? "Escreva pelo menos um bairro e toque em +." : "";
       case "preco":
-        return price >= floor && price < 10000 ? "" : `Coloque um valor a partir de R$ ${floor}.`;
+        if (!(price >= floor)) return `Coloque um valor a partir de R$ ${floor}.`;
+        return price <= MAX_PRICE ? "" : `R$ ${price} é muito alto para uma faxina. Confira se não sobrou um zero.`;
       case "pix":
         return validPixKey(pixKey, pixType) ? "" : "Confira a chave Pix.";
       case "conferir":
@@ -329,6 +331,9 @@ function Cadastro() {
               />
             </div>
           </label>
+          {price > HIGH_PRICE && price <= MAX_PRICE ? (
+            <p className="rounded-xl bg-sol-tint px-3 py-2 text-[16px] font-bold text-warning">R$ {price} por faxina é um valor alto. Confira se não sobrou um zero.</p>
+          ) : null}
           <p className="text-[16px] font-bold text-stone">O mínimo no Lustrei é R$ {floor}.</p>
         </div>
       ),

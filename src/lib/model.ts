@@ -257,7 +257,7 @@ export function normalizeServices(list: unknown, dailyRate?: number): Service[] 
     const saved = stored.get(base.id);
     const fallbackPrice = base.id === "padrao" && dailyRate ? dailyRate : base.price;
     const price = Number(saved?.price) || fallbackPrice;
-    return { ...base, price: Math.max(type.minPrice, Math.min(5000, price)), enabled: saved ? saved.enabled !== false : stored.size === 0 ? base.enabled : false };
+    return { ...base, price: Math.max(type.minPrice, Math.min(2000, price)), enabled: saved ? saved.enabled !== false : stored.size === 0 ? base.enabled : false };
   });
   if (!services.some((service) => service.enabled)) services[0] = { ...services[0]!, enabled: true };
   return services;

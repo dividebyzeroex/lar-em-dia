@@ -4,10 +4,11 @@ import { CalendarDays, ClipboardList, Home, Loader2, UserRound, Users } from "lu
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { BrandMark } from "@/components/lar/illustrations";
-import { Button, SampleBadge, SpeechButton } from "@/components/lar/ui";
+import { Button, SpeechButton } from "@/components/lar/ui";
 import { formatBRLShort, hour, relativeDay } from "@/lib/model";
 import { awaitingAnswer } from "@/lib/feedLabels";
-import { useStore } from "@/lib/store";
+import { leaveDemo, useStore } from "@/lib/store";
+import { liveEnabled } from "@/lib/supabase";
 import { useDeclined } from "@/lib/useDeclined";
 import { useTitle } from "@/lib/useTitle";
 import { cn } from "@/lib/utils";
@@ -115,9 +116,20 @@ function DiaristaLayout() {
         </div>
       </header>
       {mode === "demo" ? (
-        <div className="vt-badge absolute left-4 top-[76px] z-20">
-          <SampleBadge />
-        </div>
+        <button
+          type="button"
+          onClick={() => {
+            // /comecar já sai da demonstração; sair aqui antes mandaria para /entrar.
+            if (liveEnabled) void navigate({ to: "/comecar" });
+            else {
+              leaveDemo();
+              void navigate({ to: "/" });
+            }
+          }}
+          className="vt-badge absolute inset-x-4 top-[76px] z-20 rounded-2xl bg-sol px-4 py-2 text-left text-[15px] font-extrabold text-night shadow-float"
+        >
+          Isto é só uma demonstração: nada fica salvo. <span className="underline">Toque para criar sua conta de verdade.</span>
+        </button>
       ) : registered && !plan.active && !isCadastro ? (
         <Link to="/diarista/eu" hash="plano" className="vt-badge absolute inset-x-4 top-[76px] z-20 rounded-2xl bg-error px-4 py-2 text-[15px] font-extrabold text-primary-foreground shadow-float">
           Suas solicitações estão pausadas. Toque para pagar o plano.

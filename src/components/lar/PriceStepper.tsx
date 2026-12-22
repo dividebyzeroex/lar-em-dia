@@ -2,13 +2,16 @@ import { Minus, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 
 const STEP = 10;
+/** Mais que isso por uma faxina é quase sempre um zero a mais. */
+export const MAX_PRICE = 2000;
+export const HIGH_PRICE = 800;
 
 /** Preço em reais com botões de 10 em 10. Nunca deixa ficar abaixo do mínimo. */
 export function PriceStepper({ value, min, label, onChange }: { value: number; min: number; label: string; onChange: (price: number) => void }) {
   const [draft, setDraft] = useState(String(value));
   useEffect(() => setDraft(String(value)), [value]);
   const commit = (next: number) => {
-    const clean = Math.max(min, Math.min(5000, Math.round(next)));
+    const clean = Math.max(min, Math.min(MAX_PRICE, Math.round(next)));
     setDraft(String(clean));
     onChange(clean);
   };
@@ -42,12 +45,16 @@ export function PriceStepper({ value, min, label, onChange }: { value: number; m
         <button
           type="button"
           aria-label={`Aumentar ${STEP} reais em ${label}`}
+          disabled={value >= MAX_PRICE}
           onClick={() => commit(value + STEP)}
           className="flex size-14 shrink-0 items-center justify-center rounded-2xl border-2 border-mist bg-card text-primary transition active:scale-[0.92]"
         >
           <Plus className="size-6" aria-hidden="true" />
         </button>
       </div>
+      {value > HIGH_PRICE ? (
+        <p className="rounded-xl bg-sol-tint px-3 py-2 text-[15px] font-bold text-warning">R$ {value} é um valor alto para uma faxina. Confira se não sobrou um zero.</p>
+      ) : null}
       <p className="text-[15px] font-bold text-stone">Mínimo do Lustrei: R$ {min}. Ninguém pode cobrar menos que isso.</p>
     </div>
   );
