@@ -128,6 +128,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         setStatus("signed-out");
         return;
       }
+      // Quem acabou de entrar (ou criar a conta) ainda não tem os dados carregados:
+      // sem isso a tela da diarista via "signed-out" e voltava para /entrar.
+      setStatus((current) => (current === "signed-out" ? "loading" : current));
       setEmail(session.user.email ?? null);
       setUserId(session.user.id);
       void refresh();
