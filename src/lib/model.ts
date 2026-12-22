@@ -690,6 +690,29 @@ export function getEarnings(jobs: Job[], days = 7): Earnings {
   return { total: inRange.reduce((sum, job) => sum + job.value, 0), count: inRange.length, bars };
 }
 
+export interface ToReceive {
+  /** Faxinas de hoje em diante, ainda não pagas. */
+  scheduled: { total: number; count: number };
+  /** Parte das marcadas que cai nos próximos 7 dias (hoje incluso). */
+  nextWeek: { total: number; count: number };
+  /** Faxinas de dias que já passaram e ainda não foram pagas. */
+  overdue: { total: number; count: number; first: Job | null };
+}
+
+export function getToReceive(jobs: Job[]): ToReceive {
+  const today = todayKey();
+  const weekEnd = addDays(today, 6);
+  const open = jobs.filter((job) => job.status === "esperando" || job.status === "confirmada");
+  const sum = (list: Job[]) => ({ total: list.reduce((total, job) => total + (job.value || 0), 0), count: list.length });
+  const scheduled = open.filter((job) => job.date >= today);
+  const overdue = open.filter((job) => job.date < today).sort((a, b) => a.date.localeCompare(b.date));
+  return {
+    scheduled: sum(scheduled),
+    nextWeek: sum(scheduled.filter((job) => job.date <= weekEnd)),
+    overdue: { ...sum(overdue), first: overdue[0] ?? null },
+  };
+}
+
 export function ratingSummary(reviews: Review[]): { average: string; count: number } {
   if (reviews.length === 0) return { average: "Novo", count: 0 };
   const avg = reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length;

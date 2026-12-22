@@ -89,7 +89,7 @@ export function Badge({ tone, children, client = false }: { tone: BadgeTone; chi
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-xl px-3 py-1 font-extrabold leading-5",
+        "inline-flex shrink-0 items-center whitespace-nowrap rounded-xl px-3 py-1 font-extrabold leading-5",
         client ? "text-[15px]" : "text-[17px]",
         tones[tone],
       )}

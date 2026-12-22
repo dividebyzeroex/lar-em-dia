@@ -1,10 +1,10 @@
 import { InstallCard, NotifyCard } from "@/components/lar/Easy";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { CalendarDays, Check, ChevronRight, ClipboardList, HeartHandshake, MapPin } from "lucide-react";
+import { CalendarClock, CalendarDays, Check, ChevronRight, ClipboardList, HandCoins, HeartHandshake, MapPin } from "lucide-react";
 import { toast } from "sonner";
 import { arrivedMessage, confirmMessage, isActive } from "@/components/lar/jobs";
 import { Avatar, Badge, Button } from "@/components/lar/ui";
-import { addDays, dayInfo, firstName, formatBRLShort, getEarnings, greeting, hour, openExternal, relativeDay, todayKey, whatsappLink, type Job } from "@/lib/model";
+import { addDays, dayInfo, firstName, formatBRLShort, getEarnings, getToReceive, greeting, hour, openExternal, relativeDay, todayKey, whatsappLink, type Job } from "@/lib/model";
 import { awaitingAnswer } from "@/lib/feedLabels";
 import { useStore } from "@/lib/store";
 import { useDeclined } from "@/lib/useDeclined";
@@ -31,6 +31,7 @@ function Hoje() {
   const nearby = openFeed.filter((item) => item.inMyArea).length;
   const upcoming = data.jobs.filter((job) => job.date > tomorrow && isActive(job)).slice(0, 3);
   const earnings = getEarnings(data.jobs);
+  const toReceive = getToReceive(data.jobs);
   const maxBar = Math.max(1, ...earnings.bars.map((bar) => bar.value));
 
   const arrive = async (job: Job) => {
@@ -103,6 +104,48 @@ function Hoje() {
                 </div>
               );
             })}
+          </div>
+
+          <div className="mt-5 border-t-2 border-mist pt-4" aria-labelledby="receber-title">
+            <div className="flex items-center gap-3">
+              <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-mint text-primary">
+                <CalendarClock className="size-7" aria-hidden="true" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p id="receber-title" className="text-[17px] font-semibold text-stone">Para receber nas faxinas marcadas</p>
+                <p className="font-display text-[32px] font-extrabold leading-none text-foreground">{formatBRLShort(toReceive.scheduled.total)}</p>
+              </div>
+              <Badge tone="confirmed">
+                {toReceive.scheduled.count} {toReceive.scheduled.count === 1 ? "faxina" : "faxinas"}
+              </Badge>
+            </div>
+            {toReceive.scheduled.count > 0 ? (
+              <p className="mt-2 text-[17px] font-bold text-stone">
+                {toReceive.nextWeek.count === toReceive.scheduled.count
+                  ? "Todas nos próximos 7 dias"
+                  : toReceive.nextWeek.count > 0
+                  ? `${formatBRLShort(toReceive.nextWeek.total)} nos próximos 7 dias (${toReceive.nextWeek.count} ${toReceive.nextWeek.count === 1 ? "faxina" : "faxinas"})`
+                  : "Nada nos próximos 7 dias"}
+              </p>
+            ) : (
+              <p className="mt-2 text-[17px] font-bold text-stone">Nenhuma faxina marcada ainda. Responda às solicitações para encher a agenda.</p>
+            )}
+            {toReceive.overdue.count > 0 && toReceive.overdue.first ? (
+              <Link
+                to="/diarista/cobrar"
+                search={{ id: toReceive.overdue.first.id }}
+                className="mt-3 flex items-center gap-3 rounded-2xl bg-sol-tint p-3 text-brand-deep transition active:scale-[0.98]"
+              >
+                <HandCoins className="size-7 shrink-0" aria-hidden="true" />
+                <span className="flex-1">
+                  <span className="block text-[18px] font-extrabold">Falta cobrar {formatBRLShort(toReceive.overdue.total)}</span>
+                  <span className="block text-[15px] font-bold">
+                    {toReceive.overdue.count === 1 ? "1 faxina já feita e ainda não paga" : `${toReceive.overdue.count} faxinas já feitas e ainda não pagas`}. Toque para cobrar.
+                  </span>
+                </span>
+                <ChevronRight className="size-6 shrink-0" aria-hidden="true" />
+              </Link>
+            ) : null}
           </div>
         </section>
 
