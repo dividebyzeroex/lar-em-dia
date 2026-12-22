@@ -300,3 +300,183 @@ export function PlacesList() {
     </section>
   );
 }
+
+interface ClientRequest {
+  date: string;
+  created_at: string;
+  service: string;
+  status: "fechado" | "aberto" | "cancelado" | "sem_escolha";
+  price: number | null;
+  pro: string | null;
+  neighborhood: string;
+}
+interface ClientRow {
+  key: string;
+  name: string;
+  phone: string;
+  city: string;
+  neighborhood: string;
+  has_account: boolean;
+  email: string | null;
+  total: number;
+  fechados: number;
+  abertos: number;
+  perdidos: number;
+  spent: number;
+  pros: number;
+  first_at: string;
+  last_at: string;
+  requests: ClientRequest[];
+}
+
+const REQUEST_STATUS: Record<ClientRequest["status"], { label: string; tone: string }> = {
+  fechado: { label: "Fechado", tone: "bg-success-bg text-success-deep" },
+  aberto: { label: "Aberto", tone: "bg-brand-pale text-brand-deep" },
+  cancelado: { label: "Cancelado", tone: "bg-error-bg text-error-deep" },
+  sem_escolha: { label: "Sem diarista", tone: "bg-warning-bg text-warning" },
+};
+
+export function ClientsList() {
+  const [allTime, setAllTime] = useState(true);
+  const [rows, setRows] = useState<ClientRow[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [query, setQuery] = useState("");
+  const [onlyRepeat, setOnlyRepeat] = useState(false);
+  const [open, setOpen] = useState<string | null>(null);
+  const [limit, setLimit] = useState(30);
+
+  useEffect(() => {
+    setRows(null);
+    void supabase?.rpc("admin_clients", { p_days: allTime ? null : 30 }).then(({ data, error }) => {
+      if (error) setFailed(true);
+      else setRows((data as ClientRow[]) ?? []);
+    });
+  }, [allTime]);
+
+  const shown = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return (rows ?? []).filter(
+      (row) => (!onlyRepeat || row.fechados > 1) && (!q || `${row.name} ${row.phone} ${row.city} ${row.neighborhood} ${row.email ?? ""}`.toLowerCase().includes(q)),
+    );
+  }, [rows, query, onlyRepeat]);
+
+  const repeat = (rows ?? []).filter((row) => row.fechados > 1).length;
+  const totalRequests = (rows ?? []).reduce((sum, row) => sum + row.total, 0);
+
+  return (
+    <section className="flex flex-col gap-3" aria-labelledby="pedidos-cliente">
+      <h2 id="pedidos-cliente" className="font-display text-[24px] font-extrabold">Pedidos de faxina por cliente</h2>
+      <div className="flex flex-wrap gap-2">
+        {[
+          { label: "Desde o início", all: true },
+          { label: "30 dias", all: false },
+        ].map((option) => (
+          <button
+            key={option.label}
+            type="button"
+            aria-pressed={allTime === option.all}
+            onClick={() => setAllTime(option.all)}
+            className={cn("min-h-11 rounded-full border-2 px-4 text-[15px] font-extrabold", allTime === option.all ? "border-primary bg-primary text-primary-foreground" : "border-mist bg-card")}
+          >
+            {option.label}
+          </button>
+        ))}
+        <button
+          type="button"
+          aria-pressed={onlyRepeat}
+          onClick={() => setOnlyRepeat((value) => !value)}
+          className={cn("min-h-11 rounded-full border-2 px-4 text-[15px] font-extrabold", onlyRepeat ? "border-primary bg-primary text-primary-foreground" : "border-mist bg-card")}
+        >
+          Voltaram ({repeat})
+        </button>
+      </div>
+      {failed ? <p className="text-[17px]">Não conseguimos carregar as clientes.</p> : null}
+      {rows === null && !failed ? <p className="text-[17px] text-stone">Carregando…</p> : null}
+      {rows ? (
+        <>
+          <p className="text-[17px] text-stone">
+            {rows.length} {rows.length === 1 ? "cliente" : "clientes"} · {totalRequests} {totalRequests === 1 ? "pedido" : "pedidos"}. "Voltaram" = fecharam mais de uma faxina.
+          </p>
+          <label className="flex min-h-12 items-center gap-2 rounded-2xl border-2 border-mist bg-card px-3 focus-within:border-primary">
+            <Search className="size-5 text-stone" aria-hidden="true" />
+            <input
+              className="min-h-12 w-full bg-transparent text-[17px] focus:outline-none"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Buscar por nome, celular, bairro ou cidade"
+              aria-label="Buscar cliente"
+            />
+          </label>
+          {shown.length === 0 ? <p className="text-[17px] text-stone">Nenhuma cliente aqui.</p> : null}
+          <ul className="flex flex-col gap-2">
+            {shown.slice(0, limit).map((row) => {
+              const expanded = open === row.key;
+              return (
+                <li key={row.key} className="card-lar p-4">
+                  <button type="button" onClick={() => setOpen(expanded ? null : row.key)} aria-expanded={expanded} className="flex w-full items-start gap-3 text-left">
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[19px] font-extrabold">{row.name}</span>
+                      <span className="block text-[15px] font-bold text-stone">
+                        {[row.neighborhood, row.city].filter(Boolean).join(", ") || "sem local"} · último em {dateBR(row.last_at)}
+                      </span>
+                      <span className="mt-2 block text-[14px] font-bold text-stone">
+                        {row.fechados} fechados · {row.abertos} abertos · {row.perdidos} sem diarista ou cancelados
+                        {row.has_account ? " · tem conta" : ""}
+                      </span>
+                    </span>
+                    <span className="shrink-0 text-right">
+                      <span className="block font-display text-[28px] font-extrabold leading-none text-primary">{row.total}</span>
+                      <span className="block text-[13px] font-bold text-stone">{row.total === 1 ? "pedido" : "pedidos"}</span>
+                    </span>
+                    <ChevronDown className={cn("mt-1 size-5 shrink-0 text-stone transition", expanded && "rotate-180")} aria-hidden="true" />
+                  </button>
+                  {expanded ? (
+                    <div className="mt-3 flex flex-col gap-3 border-t border-mist pt-3">
+                      <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-[15px] sm:grid-cols-4">
+                        <Info label="Gastou em faxinas" value={formatBRL(Number(row.spent))} />
+                        <Info label="Diaristas diferentes" value={String(row.pros)} />
+                        <Info label="Primeiro pedido" value={dateBR(row.first_at)} />
+                        <Info label="Celular" value={row.phone} />
+                        {row.email ? <Info label="E-mail" value={row.email} wide /> : null}
+                      </div>
+                      <ul className="flex flex-col divide-y divide-mist rounded-2xl bg-foam px-3">
+                        {row.requests.map((request) => (
+                          <li key={request.created_at} className="flex items-center gap-3 py-2 text-[15px]">
+                            <span className="min-w-0 flex-1">
+                              <span className="block font-extrabold">
+                                {dateBR(request.date)} · {request.service}
+                              </span>
+                              <span className="block text-[14px] text-stone">
+                                {request.pro ? `com ${request.pro}` : request.neighborhood || ""}
+                                {request.price ? ` · ${formatBRL(Number(request.price))}` : ""}
+                              </span>
+                            </span>
+                            <span className={cn("shrink-0 rounded-xl px-2.5 py-1 text-[13px] font-extrabold", REQUEST_STATUS[request.status].tone)}>{REQUEST_STATUS[request.status].label}</span>
+                          </li>
+                        ))}
+                      </ul>
+                      {row.total > row.requests.length ? <p className="text-[14px] text-stone">Mostrando os {row.requests.length} pedidos mais recentes.</p> : null}
+                      <a
+                        href={whatsappLink(row.phone, `Oi ${row.name.split(" ")[0] ?? ""}! Aqui é do Lustrei.`)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex min-h-12 items-center justify-center gap-2 rounded-2xl border-2 border-mist bg-card text-[16px] font-extrabold text-success"
+                      >
+                        <MessageCircle className="size-5" aria-hidden="true" /> Chamar no WhatsApp
+                      </a>
+                    </div>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+          {shown.length > limit ? (
+            <button type="button" onClick={() => setLimit((value) => value + 30)} className="min-h-12 rounded-2xl border-2 border-mist bg-card text-[16px] font-extrabold text-primary">
+              Mostrar mais ({shown.length - limit})
+            </button>
+          ) : null}
+        </>
+      ) : null}
+    </section>
+  );
+}
