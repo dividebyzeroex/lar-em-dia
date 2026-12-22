@@ -1,0 +1,302 @@
+import { ChevronDown, MapPin, MessageCircle, Search } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { formatBRL, whatsappLink } from "@/lib/model";
+import { supabase } from "@/lib/supabase";
+import { cn } from "@/lib/utils";
+
+type Situation = "pagante" | "teste" | "teste_acabou" | "atrasada" | "cancelou" | "incompleto";
+
+interface ProRow {
+  id: string;
+  name: string;
+  phone: string;
+  email: string | null;
+  city: string;
+  slug: string | null;
+  created_at: string;
+  trial_ends_at: string;
+  paid_until: string | null;
+  channel: string;
+  situation: Situation;
+  jobs_done: number;
+  jobs_done_lustrei: number;
+  jobs_upcoming: number;
+  received: number;
+  answers_30d: number;
+  last_answer: string | null;
+}
+
+interface Hood {
+  name: string;
+  total: number;
+  abertos: number;
+  fechados: number;
+  perdidos: number;
+}
+interface Place extends Hood {
+  city: string;
+  pros: number;
+  neighborhoods: Hood[];
+}
+
+const SITUATION: Record<Situation, { label: string; tone: string }> = {
+  pagante: { label: "Pagante", tone: "bg-success-bg text-success-deep" },
+  teste: { label: "Em teste", tone: "bg-brand-pale text-brand-deep" },
+  teste_acabou: { label: "Teste acabou", tone: "bg-mist text-foreground" },
+  atrasada: { label: "Pagamento atrasado", tone: "bg-warning-bg text-warning" },
+  cancelou: { label: "Cancelou", tone: "bg-error-bg text-error-deep" },
+  incompleto: { label: "Cadastro incompleto", tone: "bg-mist text-stone" },
+};
+const FILTERS: (Situation | "todas")[] = ["todas", "pagante", "teste", "atrasada", "teste_acabou", "cancelou", "incompleto"];
+
+const dateBR = (value: string) => new Date(value.length === 10 ? `${value}T12:00:00` : value).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "2-digit" });
+const daysLeft = (value: string) => Math.max(0, Math.ceil((new Date(value).getTime() - Date.now()) / 86_400_000));
+
+function planText(row: ProRow): string {
+  if (row.situation === "teste") {
+    const left = daysLeft(row.trial_ends_at);
+    return left <= 1 ? "Teste acaba hoje" : `Teste acaba em ${left} dias`;
+  }
+  if (row.situation === "pagante" && row.paid_until) return `Pago até ${dateBR(row.paid_until)}`;
+  if (row.situation === "teste_acabou") return `Teste acabou em ${dateBR(row.trial_ends_at)}`;
+  return "";
+}
+
+export function ProsList() {
+  const [rows, setRows] = useState<ProRow[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [filter, setFilter] = useState<Situation | "todas">("todas");
+  const [query, setQuery] = useState("");
+  const [open, setOpen] = useState<string | null>(null);
+
+  useEffect(() => {
+    void supabase?.rpc("admin_pros").then(({ data, error }) => {
+      if (error) setFailed(true);
+      else setRows((data as ProRow[]) ?? []);
+    });
+  }, []);
+
+  const counts = useMemo(() => {
+    const result: Record<string, number> = { todas: rows?.length ?? 0 };
+    for (const row of rows ?? []) result[row.situation] = (result[row.situation] ?? 0) + 1;
+    return result;
+  }, [rows]);
+
+  const shown = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return (rows ?? []).filter(
+      (row) =>
+        (filter === "todas" || row.situation === filter) &&
+        (!q || `${row.name} ${row.city} ${row.phone} ${row.email ?? ""}`.toLowerCase().includes(q)),
+    );
+  }, [rows, filter, query]);
+
+  const totalDone = (rows ?? []).reduce((sum, row) => sum + row.jobs_done, 0);
+
+  return (
+    <section className="flex flex-col gap-3" aria-labelledby="lista-diaristas">
+      <h2 id="lista-diaristas" className="font-display text-[24px] font-extrabold">Suas diaristas</h2>
+      {failed ? <p className="text-[17px]">Não conseguimos carregar a lista.</p> : null}
+      {rows === null && !failed ? <p className="text-[17px] text-stone">Carregando…</p> : null}
+      {rows ? (
+        <>
+          <p className="text-[17px] text-stone">
+            {rows.length} {rows.length === 1 ? "cadastro" : "cadastros"} · {totalDone} {totalDone === 1 ? "faxina feita" : "faxinas feitas"} no total
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {FILTERS.filter((key) => key === "todas" || counts[key]).map((key) => (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={filter === key}
+                onClick={() => setFilter(key)}
+                className={cn(
+                  "min-h-11 rounded-full border-2 px-4 text-[15px] font-extrabold",
+                  filter === key ? "border-primary bg-primary text-primary-foreground" : "border-mist bg-card",
+                )}
+              >
+                {key === "todas" ? "Todas" : SITUATION[key].label} ({counts[key] ?? 0})
+              </button>
+            ))}
+          </div>
+          <label className="flex min-h-12 items-center gap-2 rounded-2xl border-2 border-mist bg-card px-3 focus-within:border-primary">
+            <Search className="size-5 text-stone" aria-hidden="true" />
+            <input
+              className="min-h-12 w-full bg-transparent text-[17px] focus:outline-none"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Buscar por nome, cidade, telefone ou e-mail"
+              aria-label="Buscar diarista"
+            />
+          </label>
+          {shown.length === 0 ? <p className="text-[17px] text-stone">Nenhuma diarista nesse filtro.</p> : null}
+          <ul className="flex flex-col gap-2">
+            {shown.map((row) => {
+              const expanded = open === row.id;
+              const info = SITUATION[row.situation];
+              return (
+                <li key={row.id} className="card-lar p-4">
+                  <button type="button" onClick={() => setOpen(expanded ? null : row.id)} aria-expanded={expanded} className="flex w-full items-start gap-3 text-left">
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[19px] font-extrabold">{row.name || "(sem nome ainda)"}</span>
+                      <span className="block text-[15px] font-bold text-stone">
+                        {row.city || "sem cidade"} · desde {dateBR(row.created_at)}
+                      </span>
+                      <span className="mt-2 flex flex-wrap items-center gap-2">
+                        <span className={cn("rounded-xl px-3 py-1 text-[14px] font-extrabold", info.tone)}>{info.label}</span>
+                        {planText(row) ? <span className="text-[14px] font-bold text-stone">{planText(row)}</span> : null}
+                      </span>
+                    </span>
+                    <span className="shrink-0 text-right">
+                      <span className="block font-display text-[28px] font-extrabold leading-none text-primary">{row.jobs_done}</span>
+                      <span className="block text-[13px] font-bold text-stone">{row.jobs_done === 1 ? "faxina feita" : "faxinas feitas"}</span>
+                    </span>
+                    <ChevronDown className={cn("mt-1 size-5 shrink-0 text-stone transition", expanded && "rotate-180")} aria-hidden="true" />
+                  </button>
+                  {expanded ? (
+                    <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-mist pt-3 text-[15px] sm:grid-cols-4">
+                      <Info label="Pelo Lustrei" value={String(row.jobs_done_lustrei)} />
+                      <Info label="Marcadas" value={String(row.jobs_upcoming)} />
+                      <Info label="Recebido (pago)" value={formatBRL(Number(row.received))} />
+                      <Info label="Respostas (30 dias)" value={String(row.answers_30d)} />
+                      <Info label="Última resposta" value={row.last_answer ? dateBR(row.last_answer) : "nunca"} />
+                      <Info label="Veio por" value={row.channel} />
+                      <Info label="E-mail" value={row.email ?? "—"} wide />
+                      <Info label="Celular" value={row.phone || "—"} />
+                      {row.slug ? <Info label="Página" value={`/${row.slug}`} /> : null}
+                      {row.phone ? (
+                        <a
+                          href={whatsappLink(row.phone, `Oi ${row.name.split(" ")[0] ?? ""}! Aqui é do Lustrei.`)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="col-span-2 mt-1 flex min-h-12 items-center justify-center gap-2 rounded-2xl border-2 border-mist bg-card text-[16px] font-extrabold text-success sm:col-span-4"
+                        >
+                          <MessageCircle className="size-5" aria-hidden="true" /> Chamar no WhatsApp
+                        </a>
+                      ) : null}
+                    </div>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      ) : null}
+    </section>
+  );
+}
+
+function Info({ label, value, wide = false }: { label: string; value: string; wide?: boolean }) {
+  return (
+    <span className={cn("min-w-0", wide && "col-span-2")}>
+      <span className="block text-[13px] font-bold text-stone">{label}</span>
+      <span className="block break-words font-extrabold">{value}</span>
+    </span>
+  );
+}
+
+export function PlacesList() {
+  const [allTime, setAllTime] = useState(true);
+  const [days, setDays] = useState(30);
+  const [rows, setRows] = useState<Place[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [open, setOpen] = useState<string | null>(null);
+
+  useEffect(() => {
+    setRows(null);
+    void supabase?.rpc("admin_places", { p_days: allTime ? null : days }).then(({ data, error }) => {
+      if (error) setFailed(true);
+      else setRows((data as Place[]) ?? []);
+    });
+  }, [allTime, days]);
+
+  const total = (rows ?? []).reduce((sum, row) => sum + row.total, 0);
+  const max = Math.max(1, ...(rows ?? []).map((row) => row.total));
+
+  return (
+    <section className="flex flex-col gap-3" aria-labelledby="pedidos-local">
+      <h2 id="pedidos-local" className="font-display text-[24px] font-extrabold">Pedidos de faxina por local</h2>
+      <div className="flex flex-wrap gap-2">
+        {[
+          { label: "Desde o início", all: true, d: days },
+          { label: "30 dias", all: false, d: 30 },
+          { label: "7 dias", all: false, d: 7 },
+        ].map((option) => {
+          const active = allTime ? option.all : !option.all && days === option.d;
+          return (
+            <button
+              key={option.label}
+              type="button"
+              aria-pressed={active}
+              onClick={() => {
+                setAllTime(option.all);
+                setDays(option.d);
+              }}
+              className={cn("min-h-11 rounded-full border-2 px-4 text-[15px] font-extrabold", active ? "border-primary bg-primary text-primary-foreground" : "border-mist bg-card")}
+            >
+              {option.label}
+            </button>
+          );
+        })}
+      </div>
+      {failed ? <p className="text-[17px]">Não conseguimos carregar os pedidos.</p> : null}
+      {rows === null && !failed ? <p className="text-[17px] text-stone">Carregando…</p> : null}
+      {rows ? (
+        rows.length === 0 ? (
+          <p className="text-[17px] text-stone">Nenhum pedido nesse período.</p>
+        ) : (
+          <>
+            <p className="text-[17px] text-stone">
+              {total} {total === 1 ? "pedido" : "pedidos"} em {rows.length} {rows.length === 1 ? "cidade" : "cidades"}. Toque na cidade para ver os bairros.
+            </p>
+            <ul className="flex flex-col gap-2">
+              {rows.map((row) => {
+                const expanded = open === row.city;
+                return (
+                  <li key={row.city} className="card-lar p-4">
+                    <button type="button" onClick={() => setOpen(expanded ? null : row.city)} aria-expanded={expanded} className="flex w-full items-center gap-3 text-left">
+                      <MapPin className="size-6 shrink-0 text-primary" aria-hidden="true" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-[19px] font-extrabold">{row.city}</span>
+                        <span className="mt-1 block h-2.5 rounded-full bg-primary" style={{ width: `${Math.max(4, (row.total / max) * 100)}%` }} aria-hidden="true" />
+                        <span className="mt-1 block text-[14px] font-bold text-stone">
+                          {row.fechados} fechados · {row.abertos} abertos · {row.perdidos} sem diarista ou cancelados · {row.pros} {row.pros === 1 ? "diarista ativa" : "diaristas ativas"}
+                        </span>
+                      </span>
+                      <span className="shrink-0 font-display text-[28px] font-extrabold text-primary">{row.total}</span>
+                      <ChevronDown className={cn("size-5 shrink-0 text-stone transition", expanded && "rotate-180")} aria-hidden="true" />
+                    </button>
+                    {expanded ? (
+                      <table className="mt-3 w-full border-t border-mist text-left text-[15px]">
+                        <thead className="text-[13px] text-stone">
+                          <tr>
+                            <th className="pb-1 pt-2 font-bold">Bairro</th>
+                            <th className="pb-1 pt-2 text-right font-bold">Pedidos</th>
+                            <th className="pb-1 pt-2 text-right font-bold">Fechados</th>
+                            <th className="pb-1 pt-2 text-right font-bold">Abertos</th>
+                            <th className="pb-1 pt-2 text-right font-bold">Perdidos</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {row.neighborhoods.map((hood) => (
+                            <tr key={hood.name} className="border-t border-mist">
+                              <td className="py-1.5 font-bold">{hood.name}</td>
+                              <td className="py-1.5 text-right font-extrabold">{hood.total}</td>
+                              <td className="py-1.5 text-right">{hood.fechados}</td>
+                              <td className="py-1.5 text-right">{hood.abertos}</td>
+                              <td className="py-1.5 text-right">{hood.perdidos}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        )
+      ) : null}
+    </section>
+  );
+}

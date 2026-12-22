@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Link2, LogOut, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { PinAuth } from "@/components/lar/PinAuth";
+import { PlacesList, ProsList } from "@/components/lar/AdminLists";
 import { Button, CopyButton, Field, inputClass } from "@/components/lar/ui";
 import { formatBRL } from "@/lib/model";
 import { cleanOrigin, originLink } from "@/lib/origin";
@@ -228,6 +229,10 @@ function Dashboard({ data, days, onDays, onRefresh }: { data: Metrics; days: num
         </div>
       </section>
 
+      <ProsList />
+
+      <PlacesList />
+
       <section className="flex flex-col gap-3">
         <h2 className="font-display text-[24px] font-extrabold">Últimas 8 semanas</h2>
         <div className="card-lar overflow-x-auto p-4">
@@ -292,35 +297,6 @@ function Dashboard({ data, days, onDays, onRefresh }: { data: Metrics; days: num
         </div>
       </section>
 
-      <section className="flex flex-col gap-3">
-        <h2 className="font-display text-[24px] font-extrabold">Por cidade</h2>
-        <div className="card-lar overflow-x-auto p-4">
-          {data.cities.length === 0 ? (
-            <p className="text-[17px] text-stone">Nenhum pedido no período.</p>
-          ) : (
-            <table className="w-full min-w-[460px] text-left text-[16px]">
-              <thead className="text-[14px] text-stone">
-                <tr>
-                  <th className="pb-2 font-bold">Cidade</th>
-                  <th className="pb-2 font-bold">Pedidos</th>
-                  <th className="pb-2 font-bold">Resp. em 4 h</th>
-                  <th className="pb-2 font-bold">Diaristas com plano</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.cities.map((row) => (
-                  <tr key={row.city} className="border-t border-mist">
-                    <td className="py-2 font-bold">{row.city}</td>
-                    <td className="py-2">{row.requests}</td>
-                    <td className="py-2">{pctText(pct(row.responded_4h, row.requests))}</td>
-                    <td className="py-2">{row.pros}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </div>
-      </section>
     </>
   );
 }
