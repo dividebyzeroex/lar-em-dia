@@ -1,3 +1,4 @@
+import { InstallCard } from "@/components/lar/Easy";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ChevronRight, ClipboardList, Heart, Loader2, MessageCircle, Quote, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
@@ -132,6 +133,8 @@ function PedidoCliente() {
             <p className="mt-1 text-[15px] font-bold text-brand-soft">Também: {extraLabels(request.house).join(", ").toLowerCase()}</p>
           ) : null}
         </div>
+
+        <InstallCard who="cliente" />
 
         {!hasAccount ? (
           <Link to="/minha-conta" className="flex items-center gap-3 rounded-3xl border-2 border-primary bg-brand-pale p-4 text-brand-deep">

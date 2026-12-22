@@ -1,9 +1,14 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { ArrowRight, BadgeCheck, CalendarCheck2, Check, ClipboardList, HandCoins, HeartHandshake, QrCode, Scale, ShieldCheck, Sparkles, Users } from "lucide-react";
 import { BrandMark, ClientHomeIllustration, WindowIllustration } from "@/components/lar/illustrations";
 import { BrandName } from "@/components/lar/ui";
 import { SiteFooter } from "@/components/lar/SiteFooter";
 import { MAX_PER_CLIENT_WEEK, PLAN_PRICE, SERVICE_TYPES, TRIAL_DAYS, formatBRL } from "@/lib/model";
+import { isStandalone } from "@/lib/install";
+import { getClientMemory, type SavedRequest } from "@/lib/market";
+import { firstName } from "@/lib/model";
+import { useStore } from "@/lib/store";
 import { liveEnabled } from "@/lib/supabase";
 import { useTitle } from "@/lib/useTitle";
 
@@ -57,6 +62,7 @@ function Landing() {
               </Link>
             </div>
           </nav>
+          <WelcomeBack />
           <div className="grid items-center gap-8 lg:grid-cols-[1fr_0.9fr]">
             <div className="max-w-2xl">
               <p className="mb-3 flex items-center gap-2 text-[18px] font-extrabold text-sol">
@@ -174,4 +180,45 @@ function Landing() {
       <SiteFooter />
     </div>
   );
+}
+
+/** Quem já usou o Lustrei neste celular vê logo onde continuar, sem procurar. */
+function WelcomeBack() {
+  const navigate = useNavigate();
+  const { status, data } = useStore();
+  const [lastRequest, setLastRequest] = useState<SavedRequest | null>(null);
+  const proName = status === "ready" && data.profile?.name ? firstName(data.profile.name) : null;
+
+  useEffect(() => {
+    setLastRequest(getClientMemory()?.requests[0] ?? null);
+  }, []);
+
+  // Aberto pelo atalho na tela do celular: a diarista vai direto para a agenda.
+  useEffect(() => {
+    if (proName && isStandalone()) void navigate({ to: "/diarista", replace: true });
+  }, [proName, navigate]);
+
+  if (proName) {
+    return (
+      <Link to="/diarista" className="flex min-h-16 items-center gap-3 rounded-3xl bg-card p-4 text-foreground shadow-float">
+        <span className="flex-1">
+          <span className="block text-[19px] font-extrabold">Olá, {proName}!</span>
+          <span className="block text-[16px] font-bold text-stone">Toque aqui para abrir sua agenda</span>
+        </span>
+        <ArrowRight className="size-6 shrink-0 text-primary" aria-hidden="true" />
+      </Link>
+    );
+  }
+  if (lastRequest) {
+    return (
+      <Link to="/pedido/$id" params={{ id: lastRequest.id }} className="flex min-h-16 items-center gap-3 rounded-3xl bg-card p-4 text-foreground shadow-float">
+        <span className="flex-1">
+          <span className="block text-[19px] font-extrabold">Você já pediu faxina por aqui</span>
+          <span className="block text-[16px] font-bold text-stone">Toque aqui para ver seu último pedido</span>
+        </span>
+        <ArrowRight className="size-6 shrink-0 text-primary" aria-hidden="true" />
+      </Link>
+    );
+  }
+  return null;
 }

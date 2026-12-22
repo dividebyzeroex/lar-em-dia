@@ -1,3 +1,4 @@
+import { InstallCard } from "@/components/lar/Easy";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { CalendarDays, Check, ChevronRight, ClipboardList, HeartHandshake, MapPin } from "lucide-react";
 import { toast } from "sonner";
@@ -77,6 +78,7 @@ function Hoje() {
             <ChevronRight className="size-6 text-stone" aria-hidden="true" />
           </Link>
         ) : null}
+        <InstallCard who="diarista" />
         <section className="card-lar p-5" aria-labelledby="ganhos-title">
           <div className="flex items-end justify-between gap-3">
             <div>

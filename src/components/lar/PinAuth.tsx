@@ -2,6 +2,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, KeyRound, LogIn, Mail, UserPlus } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
+import { HelpButton } from "@/components/lar/Easy";
 import { BrandMark, WelcomeIllustration } from "@/components/lar/illustrations";
 import { PIN_LENGTH, PinInput, onlyPin, weakPin } from "@/components/lar/PinInput";
 import { BrandName, Button, Field, inputClass } from "@/components/lar/ui";
@@ -274,6 +275,9 @@ export function PinAuth({ audience, initialStep, afterLogin }: { audience: Audie
             </>
           ) : null}
         </form>
+        <div className="px-5 pb-8">
+          <HelpButton text="Oi! Não estou conseguindo entrar no Lustrei." label="Não consegue entrar? Chame no WhatsApp" />
+        </div>
       </div>
     </main>
   );

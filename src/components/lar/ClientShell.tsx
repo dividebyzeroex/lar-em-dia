@@ -1,10 +1,11 @@
 // Pedaços das telas da cliente: moldura, seções, escolhas e o cartão de reputação da diarista.
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, BadgeCheck, CalendarCheck2, Check, Home, Star } from "lucide-react";
+import { ArrowLeft, BadgeCheck, CalendarCheck2, Check, Home, MessageCircle, Star } from "lucide-react";
 import type { ReactNode } from "react";
 import { BrandMark } from "@/components/lar/illustrations";
 import { Avatar, BrandName, SampleBadge } from "@/components/lar/ui";
-import type { ProCard } from "@/lib/model";
+import { SUPPORT_WHATSAPP } from "@/lib/config";
+import { whatsappLink, type ProCard } from "@/lib/model";
 import { cn } from "@/lib/utils";
 
 export function Shell({ children, demo }: { children: ReactNode; demo: boolean }) {
@@ -16,7 +17,19 @@ export function Shell({ children, demo }: { children: ReactNode; demo: boolean }
             <BrandMark className="size-9" />
             <BrandName compact />
           </Link>
-          {demo ? <SampleBadge dark /> : null}
+          <div className="flex items-center gap-2">
+            {demo ? <SampleBadge dark /> : null}
+            {SUPPORT_WHATSAPP ? (
+              <a
+                href={whatsappLink(SUPPORT_WHATSAPP, "Oi! Preciso de ajuda para pedir faxina no Lustrei.")}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex min-h-11 items-center gap-1.5 rounded-full bg-card/15 px-3 text-[16px] font-extrabold"
+              >
+                <MessageCircle className="size-5" aria-hidden="true" /> Ajuda
+              </a>
+            ) : null}
+          </div>
         </header>
         {children}
       </div>

@@ -1,5 +1,6 @@
 import { createRootRoute, Link, Outlet } from "@tanstack/react-router";
 import { Toaster } from "sonner";
+import "@/lib/install";
 import { captureOrigin } from "@/lib/origin";
 import { StoreProvider } from "@/lib/store";
 
