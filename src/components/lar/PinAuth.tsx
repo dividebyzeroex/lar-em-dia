@@ -6,7 +6,6 @@ import { HelpButton } from "@/components/lar/Easy";
 import { BrandMark, WelcomeIllustration } from "@/components/lar/illustrations";
 import { PIN_LENGTH, PinInput, onlyPin, weakPin } from "@/components/lar/PinInput";
 import { BrandName, Button, Field, inputClass } from "@/components/lar/ui";
-import { pendingReferral } from "@/lib/referral";
 import { supabase } from "@/lib/supabase";
 
 type Step = "entrar" | "criar" | "esqueci" | "enviado";
@@ -34,7 +33,7 @@ export function PinAuth({ audience, initialStep, afterLogin }: { audience: Audie
   const navigate = useNavigate();
   const after = afterLogin ?? (audience === "diarista" ? "/diarista" : "/minha-conta");
   const TITLES = audience === "diarista" ? TITLES_PRO : TITLES_CLIENT;
-  const [step, setStep] = useState<Step>(() => initialStep ?? (audience === "diarista" && pendingReferral() ? "criar" : "entrar"));
+  const [step, setStep] = useState<Step>(() => initialStep ?? "entrar");
   const [email, setEmail] = useState("");
   const [pin, setPin] = useState("");
   const [pin2, setPin2] = useState("");
@@ -204,7 +203,7 @@ export function PinAuth({ audience, initialStep, afterLogin }: { audience: Audie
               </Button>
               <div className="mt-2 rounded-[20px] bg-mint p-4 text-center">
                 <p className="text-[17px] font-bold">Primeira vez no Lustrei?</p>
-                <Button variant="secondary" className="mt-3" icon={<UserPlus className="size-5" aria-hidden="true" />} onClick={() => go("criar")}>
+                <Button variant="secondary" className="mt-3" icon={<UserPlus className="size-5" aria-hidden="true" />} onClick={() => (audience === "diarista" && !afterLogin ? void navigate({ to: "/comecar" }) : go("criar"))}>
                   Criar minha conta
                 </Button>
               </div>

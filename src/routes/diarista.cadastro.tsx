@@ -25,6 +25,7 @@ import { tagMyProfile } from "@/lib/origin";
 import { claimPendingReferral, pendingReferral, REFERRAL_TRIAL_DAYS } from "@/lib/referral";
 import { useStore } from "@/lib/store";
 import { runTransition } from "@/lib/transitions";
+import { ACCOUNT_STEPS, endJourney, inJourney } from "@/lib/signupJourney";
 import { useTitle } from "@/lib/useTitle";
 import { cn } from "@/lib/utils";
 
@@ -74,7 +75,9 @@ function Cadastro() {
   const draft = useRef<Draft>(typeof window === "undefined" ? {} : readDraft()).current;
   const baseServices = normalizeServices(profile?.services, profile?.dailyRate);
 
-  const [step, setStep] = useState<Step>(() => (draft.step && draft.step !== "pronto" ? draft.step : profile?.name ? "nome" : "inicio"));
+  const journey = useRef(typeof window !== "undefined" && inJourney()).current;
+  const offset = journey ? ACCOUNT_STEPS : 0;
+  const [step, setStep] = useState<Step>(() => (draft.step && draft.step !== "pronto" ? draft.step : profile?.name || journey ? "nome" : "inicio"));
   const [name, setName] = useState(draft.name ?? profile?.name ?? "");
   const [phone, setPhone] = useState(draft.phone ?? profile?.phone ?? "");
   const [city, setCity] = useState(draft.city ?? profile?.city ?? "");
@@ -176,6 +179,7 @@ function Cadastro() {
     if (who) await refresh();
     setInviter(who);
     window.localStorage.removeItem(DRAFT_KEY);
+    endJourney();
     setSaving(false);
     goTo("pronto");
   };
@@ -199,7 +203,7 @@ function Cadastro() {
       <div className="relative flex min-h-screen flex-col overflow-hidden bg-linear-to-b from-night via-brand-deep to-primary px-5 pb-8 pt-28 text-primary-foreground sm:min-h-[900px]" data-speech>
         <WelcomeIllustration className="mx-auto w-full max-w-[240px]" />
         <h1 className="mt-4 font-display text-[36px] font-extrabold leading-tight">Vamos criar seu cadastro</h1>
-        <p className="mt-2 text-[19px] text-brand-soft">São 8 perguntas rápidas. Leva uns 3 minutos.</p>
+        <p className="mt-2 text-[19px] text-brand-soft">Uma pergunta por tela. Leva uns 3 minutos.</p>
         <ul className="mt-6 flex flex-col gap-3">
           {[
             { icon: ClipboardList, text: "Pedidos de faxina da sua cidade" },
@@ -454,12 +458,12 @@ function Cadastro() {
             <ArrowLeft className="size-6" aria-hidden="true" /> Voltar
           </button>
           <p className="text-[17px] font-bold text-brand-soft">
-            Passo {stepIndex + 1} de {STEPS.length}
+            Passo {stepIndex + 1 + offset} de {STEPS.length + offset}
           </p>
         </div>
-        <div className="mt-3 flex gap-1.5" aria-hidden="true">
-          {STEPS.map((item, index) => (
-            <span key={item} className={cn("h-2 flex-1 rounded-full transition-colors duration-300", index <= stepIndex ? "bg-sol" : "bg-card/35")} />
+        <div className={cn("mt-3 flex", offset ? "gap-1" : "gap-1.5")} aria-hidden="true">
+          {Array.from({ length: STEPS.length + offset }, (_, index) => (
+            <span key={index} className={cn("h-2 flex-1 rounded-full transition-colors duration-300", index <= stepIndex + offset ? "bg-sol" : "bg-card/35")} />
           ))}
         </div>
         <h1 className="mt-5 font-display text-[32px] font-extrabold leading-tight">{screen.title}</h1>

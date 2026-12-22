@@ -72,7 +72,8 @@ const DESTINOS = [
   { path: "/", label: "Página inicial" },
   { path: "/pedir", label: "Pedir faxina (clientes)" },
   { path: "/sou-diarista", label: "Página para diaristas" },
-  { path: "/entrar", label: "Criar conta (diaristas)" },
+  { path: "/comecar", label: "Criar conta (diaristas)" },
+  { path: "/entrar", label: "Entrar (diaristas)" },
 ] as const;
 
 const SUGESTOES = ["grupo-diaristas", "encontro-igreja", "instagram", "tiktok", "google", "meta-anuncio", "condominio", "imobiliaria", "grupo-bairro"];

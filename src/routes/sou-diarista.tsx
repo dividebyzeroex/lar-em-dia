@@ -28,13 +28,14 @@ const faqs = [
 
 function SouDiarista() {
   useTitle("Sou diarista · Lustrei");
-  const startTo = liveEnabled ? "/entrar" : "/demo";
+  const startTo = liveEnabled ? "/comecar" : "/demo";
+  const enterTo = liveEnabled ? "/entrar" : "/demo";
   return (
     <div className="min-h-screen bg-background">
       <div data-speech>
         <header className="bg-linear-to-br from-primary to-brand-bright px-5 pb-10 pt-5 text-primary-foreground sm:px-10">
           <div className="mx-auto flex max-w-3xl flex-col gap-6">
-            <SiteTop enterTo={startTo} />
+            <SiteTop enterTo={enterTo} />
             <div>
               <p className="text-[19px] font-extrabold text-sol">Para diaristas</p>
               <h1 className="mt-1 font-display text-[40px] font-extrabold leading-[1.05] sm:text-[54px]">Mais faxinas, com preço justo.</h1>
@@ -48,7 +49,7 @@ function SouDiarista() {
             >
               Começar grátis <ArrowRight className="size-6" aria-hidden="true" />
             </Link>
-            <Link to={startTo} className="text-center text-[18px] font-extrabold text-white underline underline-offset-4">
+            <Link to={enterTo} className="text-center text-[18px] font-extrabold text-white underline underline-offset-4">
               Já tenho conta: entrar
             </Link>
           </div>

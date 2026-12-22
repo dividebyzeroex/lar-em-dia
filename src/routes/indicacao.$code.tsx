@@ -57,7 +57,7 @@ function Convite() {
         variant="manga"
         className="mt-8 min-h-16 text-[21px]"
         icon={<ChevronRight className="size-6" aria-hidden="true" />}
-        onClick={() => navigate({ to: liveEnabled ? "/entrar" : "/demo" })}
+        onClick={() => navigate({ to: liveEnabled ? "/comecar" : "/demo" })}
       >
         Criar minha conta
       </Button>

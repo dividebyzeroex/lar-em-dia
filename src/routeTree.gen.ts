@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SlugRouteImport } from './routes/$slug'
 import { Route as AdminRouteImport } from './routes/admin'
+import { Route as ComecarRouteImport } from './routes/comecar'
 import { Route as DemoRouteImport } from './routes/demo'
 import { Route as DiaristaRouteImport } from './routes/diarista'
 import { Route as EntrarRouteImport } from './routes/entrar'
@@ -53,6 +54,11 @@ const SlugRoute = SlugRouteImport.update({
 const AdminRoute = AdminRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ComecarRoute = ComecarRouteImport.update({
+  id: '/comecar',
+  path: '/comecar',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DemoRoute = DemoRouteImport.update({
@@ -195,6 +201,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/$slug': typeof SlugRoute
   '/admin': typeof AdminRoute
+  '/comecar': typeof ComecarRoute
   '/demo': typeof DemoRoute
   '/diarista': typeof DiaristaRouteWithChildren
   '/entrar': typeof EntrarRoute
@@ -227,6 +234,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/$slug': typeof SlugRoute
   '/admin': typeof AdminRoute
+  '/comecar': typeof ComecarRoute
   '/demo': typeof DemoRoute
   '/entrar': typeof EntrarRoute
   '/guia': typeof GuiaRoute
@@ -259,6 +267,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/$slug': typeof SlugRoute
   '/admin': typeof AdminRoute
+  '/comecar': typeof ComecarRoute
   '/demo': typeof DemoRoute
   '/diarista': typeof DiaristaRouteWithChildren
   '/entrar': typeof EntrarRoute
@@ -293,6 +302,7 @@ export interface FileRouteTypes {
     | '/'
     | '/$slug'
     | '/admin'
+    | '/comecar'
     | '/demo'
     | '/diarista'
     | '/entrar'
@@ -325,6 +335,7 @@ export interface FileRouteTypes {
     | '/'
     | '/$slug'
     | '/admin'
+    | '/comecar'
     | '/demo'
     | '/entrar'
     | '/guia'
@@ -356,6 +367,7 @@ export interface FileRouteTypes {
     | '/'
     | '/$slug'
     | '/admin'
+    | '/comecar'
     | '/demo'
     | '/diarista'
     | '/entrar'
@@ -389,6 +401,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   SlugRoute: typeof SlugRoute
   AdminRoute: typeof AdminRoute
+  ComecarRoute: typeof ComecarRoute
   DemoRoute: typeof DemoRoute
   DiaristaRoute: typeof DiaristaRouteWithChildren
   EntrarRoute: typeof EntrarRoute
@@ -424,6 +437,13 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/comecar': {
+      id: '/comecar'
+      path: '/comecar'
+      fullPath: '/comecar'
+      preLoaderRoute: typeof ComecarRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/demo': {
@@ -662,6 +682,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   SlugRoute: SlugRoute,
   AdminRoute: AdminRoute,
+  ComecarRoute: ComecarRoute,
   DemoRoute: DemoRoute,
   DiaristaRoute: DiaristaRouteWithChildren,
   EntrarRoute: EntrarRoute,
