@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ChevronRight, ExternalLink, FileText, LifeBuoy, LogOut, MessageCircle, RotateCcw, Send, ShieldCheck, Tags, Trash2, UserRoundPen } from "lucide-react";
+import { ChevronRight, ExternalLink, FileText, KeyRound, LifeBuoy, LogOut, MessageCircle, RotateCcw, Send, ShieldCheck, Tags, Trash2, UserRoundPen } from "lucide-react";
 import { toast } from "sonner";
 import { ServiceIcon } from "@/components/lar/ServiceIcon";
 import { PlanCard } from "@/components/lar/PlanCard";
@@ -143,6 +143,7 @@ function Eu() {
             </>
           ) : (
             <>
+              <MenuRow icon={KeyRound} label="Trocar meu PIN" onClick={() => navigate({ to: "/novo-pin" })} />
               <MenuRow icon={LogOut} label="Sair" onClick={() => void exit()} />
               <MenuRow icon={Trash2} label="Excluir minha conta" onClick={() => void deleteAccount()} danger />
             </>
