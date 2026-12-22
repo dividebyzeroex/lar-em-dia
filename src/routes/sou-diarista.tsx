@@ -20,6 +20,7 @@ const good = [
 
 const faqs = [
   { q: "Preciso pagar para testar?", a: `Não. São ${TRIAL_DAYS} dias grátis e não precisa de cartão.` },
+  { q: "E se não chegar pedido?", a: `Você não perde nada. Se no seu primeiro mês pago nenhum pedido de faxina chegar para você, devolvemos os ${formatBRL(PLAN_PRICE)}.` },
   { q: "Vocês ficam com parte do meu dinheiro?", a: "Não. A cliente paga a faxina direto na sua chave Pix." },
   { q: "Posso parar quando quiser?", a: "Sim. Você cancela pelo app, sem multa." },
   { q: "Quantas faxinas posso fazer na mesma casa?", a: `Até ${MAX_PER_CLIENT_WEEK} por semana na mesma casa. Em casas diferentes, quantas você quiser.` },
@@ -90,7 +91,7 @@ function SouDiarista() {
               </p>
               <p className="text-[19px] font-bold">Uma faxina já paga o mês inteiro.</p>
               <ul className="flex flex-col gap-2 text-left text-[19px] font-bold">
-                {[`${TRIAL_DAYS} dias grátis, sem cartão`, "Quantos pedidos quiser", "O dinheiro da faxina é todo seu", "Pare quando quiser, sem multa"].map((item) => (
+                {[`${TRIAL_DAYS} dias grátis, sem cartão`, "Não chegou pedido no 1º mês? Devolvemos o dinheiro", "Quantos pedidos quiser", "O dinheiro da faxina é todo seu", "Pare quando quiser, sem multa"].map((item) => (
                   <li key={item} className="flex items-center gap-3">
                     <Check className="size-6 shrink-0 text-success" aria-hidden="true" /> {item}
                   </li>

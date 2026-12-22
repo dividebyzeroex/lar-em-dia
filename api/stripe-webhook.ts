@@ -32,7 +32,7 @@ interface InvoiceObject {
   billing_reason: string | null;
   attempt_count: number;
   next_payment_attempt: number | null;
-  lines: { data: { period: { end: number } }[] };
+  lines: { data: { period: { start: number; end: number } }[] };
   subscription_details?: { metadata?: Record<string, string> };
 }
 
@@ -158,6 +158,16 @@ export async function POST(request: Request): Promise<Response> {
           payment_issue: null,
           payment_issue_at: null,
         });
+        // Garantia do primeiro mês: a primeira mensalidade paga em dinheiro fica em observação.
+        const period = invoice.lines.data[0]?.period;
+        if (invoice.amount_paid > 0 && !profile.guarantee_status && period) {
+          await updateProfile(profile.id, {
+            guarantee_invoice: invoice.id,
+            guarantee_start: new Date(period.start * 1000).toISOString(),
+            guarantee_end: new Date(period.end * 1000).toISOString(),
+            guarantee_status: "aguardando",
+          });
+        }
         // Paga a indicação na primeira mensalidade de verdade (com crédito ou dinheiro).
         if (invoice.total > 0) await rewardReferrer(profile);
         break;

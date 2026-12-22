@@ -1,9 +1,9 @@
-import { AlertTriangle, CreditCard, ExternalLink, Gift, Loader2, Receipt, RotateCcw, Settings2 } from "lucide-react";
+import { AlertTriangle, CreditCard, ExternalLink, Gift, Loader2, Receipt, RotateCcw, Settings2, ShieldCheck } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Badge, Button, type BadgeTone } from "@/components/lar/ui";
 import { PLAN_PRICE, formatBRL, type PlanInfo, type Profile } from "@/lib/model";
-import { callApi } from "@/lib/supabase";
+import { callApi, supabase } from "@/lib/supabase";
 
 export interface InvoiceItem {
   id: string;
@@ -153,6 +153,8 @@ export function PlanCard({ profile, plan, demo, onChanged }: { profile: Profile;
         </div>
       ) : null}
 
+      <GuaranteeNote demo={demo} />
+
       {billing && billing.credit > 0 ? (
         <p className="flex items-start gap-2 rounded-2xl bg-sol-tint p-3 text-[16px] font-extrabold text-night">
           <Gift className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
@@ -222,5 +224,51 @@ export function PlanCard({ profile, plan, demo, onChanged }: { profile: Profile;
         )}
       </div>
     </section>
+  );
+}
+
+interface Guarantee {
+  status: "aguardando" | "recebeu_pedido" | "devolvido" | "erro" | null;
+  end: string | null;
+  requests: number;
+}
+
+/** Garantia do primeiro mês: sem pedido no 1º mês pago, a mensalidade volta. */
+function GuaranteeNote({ demo }: { demo: boolean }) {
+  const [info, setInfo] = useState<Guarantee | null>(demo ? { status: null, end: null, requests: 0 } : null);
+  useEffect(() => {
+    if (demo || !supabase) return;
+    void supabase.rpc("my_guarantee").then(({ data }) => {
+      if (data) setInfo(data as Guarantee);
+    });
+  }, [demo]);
+  if (!info || info.status === "recebeu_pedido" || info.status === "erro") return null;
+  const box = "flex items-start gap-2 rounded-2xl bg-brand-pale p-3 text-[16px] font-bold text-brand-deep";
+  if (info.status === "devolvido") {
+    return (
+      <p className={box}>
+        <ShieldCheck className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+        Garantia usada: devolvemos sua primeira mensalidade no cartão. Pode levar alguns dias para aparecer na fatura.
+      </p>
+    );
+  }
+  if (info.status === "aguardando" && info.end) {
+    return (
+      <p className={box}>
+        <ShieldCheck className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+        <span>
+          Garantia do primeiro mês até {new Date(info.end).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}.{" "}
+          {info.requests > 0
+            ? `Já chegaram ${info.requests} ${info.requests === 1 ? "pedido" : "pedidos"} para você.`
+            : `Se nenhum pedido chegar para você até lá, devolvemos os ${formatBRL(PLAN_PRICE)}.`}
+        </span>
+      </p>
+    );
+  }
+  return (
+    <p className={box}>
+      <ShieldCheck className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+      Garantia: se no seu primeiro mês pago nenhum pedido de faxina chegar para você, devolvemos os {formatBRL(PLAN_PRICE)}.
+    </p>
   );
 }

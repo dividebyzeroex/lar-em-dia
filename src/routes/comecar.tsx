@@ -121,7 +121,7 @@ function Jornada() {
             ))}
           </ul>
           <p className="mt-5 text-[17px] font-bold text-sol">
-            {invited ? REFERRAL_TRIAL_DAYS : TRIAL_DAYS} dias grátis{invited ? " com o convite" : ""}, sem cartão. Depois, {formatBRL(PLAN_PRICE)} por mês.
+            {invited ? REFERRAL_TRIAL_DAYS : TRIAL_DAYS} dias grátis{invited ? " com o convite" : ""}, sem cartão. Depois, {formatBRL(PLAN_PRICE)} por mês. Se no primeiro mês pago não chegar nenhum pedido, devolvemos o dinheiro.
           </p>
           <div className="mt-auto flex flex-col gap-3 pt-6">
             <Button variant="manga" className="min-h-16 text-[21px]" icon={<ChevronRight className="size-6" aria-hidden="true" />} onClick={() => goTo("email")}>

@@ -1,0 +1,49 @@
+// Garantia do primeiro mês: roda todo dia (cron da Vercel).
+// Se no primeiro mês pago nenhum pedido chegou para a diarista, devolve a mensalidade no Stripe.
+// Pode rodar quantas vezes for: cada garantia é resolvida uma vez só.
+import { env, fail, json, stripe, supabaseRest, updateProfile } from "./_lib.js";
+
+interface Due {
+  id: string;
+  invoice: string | null;
+  requests: number;
+}
+
+export async function GET(request: Request): Promise<Response> {
+  const secret = process.env.CRON_SECRET;
+  if (secret && request.headers.get("authorization") !== `Bearer ${secret}`) return fail("sem acesso", 401);
+  if (!env.serviceKey || !env.stripeKey) return fail("não configurado", 503);
+
+  const due = await supabaseRest<Due[]>("rpc/guarantees_due", { method: "POST", body: "{}" });
+  const result = { conferidas: due.length, devolvidas: 0, com_pedido: 0, erros: 0 };
+  for (const item of due) {
+    const done = new Date().toISOString();
+    if (item.requests > 0 || !item.invoice) {
+      await updateProfile(item.id, { guarantee_status: "recebeu_pedido", guarantee_done_at: done });
+      result.com_pedido += 1;
+      continue;
+    }
+    try {
+      const invoice = await stripe<{ charge: string | null; amount_paid: number }>(`/invoices/${item.invoice}`);
+      if (!invoice.charge || invoice.amount_paid <= 0) throw new Error("fatura sem cobrança");
+      await stripe("/refunds", {
+        charge: invoice.charge,
+        reason: "requested_by_customer",
+        metadata: { motivo: "garantia_primeiro_mes", profile_id: item.id },
+      });
+      await updateProfile(item.id, { guarantee_status: "devolvido", guarantee_done_at: done });
+      result.devolvidas += 1;
+    } catch (error) {
+      // Já devolvido antes (ex.: aviso repetido) conta como feito.
+      const message = error instanceof Error ? error.message : String(error);
+      const already = /already been refunded/i.test(message);
+      await updateProfile(item.id, { guarantee_status: already ? "devolvido" : "erro", guarantee_done_at: done });
+      if (already) result.devolvidas += 1;
+      else {
+        result.erros += 1;
+        console.error("[garantia]", item.id, message);
+      }
+    }
+  }
+  return json(result);
+}

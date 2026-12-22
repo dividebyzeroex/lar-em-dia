@@ -57,10 +57,15 @@ export interface ProfileRow {
   payment_issue_at: string | null;
   cancel_at: string | null;
   referred_by: string | null;
+  guarantee_invoice: string | null;
+  guarantee_start: string | null;
+  guarantee_end: string | null;
+  guarantee_status: string | null;
+  guarantee_done_at: string | null;
 }
 
 const PROFILE_COLUMNS =
-  "id,name,phone,plan_status,trial_ends_at,paid_until,stripe_customer_id,stripe_subscription_id,payment_issue,payment_issue_at,cancel_at,referred_by";
+  "id,name,phone,plan_status,trial_ends_at,paid_until,stripe_customer_id,stripe_subscription_id,payment_issue,payment_issue_at,cancel_at,referred_by,guarantee_invoice,guarantee_start,guarantee_end,guarantee_status,guarantee_done_at";
 
 export async function findProfile(filter: string): Promise<ProfileRow | null> {
   const response = await fetch(`${env.supabaseUrl}/rest/v1/profiles?${filter}&select=${PROFILE_COLUMNS}&limit=1`, {

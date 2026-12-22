@@ -48,6 +48,11 @@ function Termos() {
       <h2>5. Plano, teste grátis e cancelamento</h2>
       <ul>
         <li>Os primeiros {TRIAL_DAYS} dias são grátis e não exigem cartão.</li>
+        <li>
+          Garantia do primeiro mês: se, durante o primeiro mês pago, nenhum pedido de faxina chegar para a diarista (pedidos na cidade dela, de um tipo de
+          faxina que ela marcou que faz), devolvemos a primeira mensalidade no mesmo cartão, sem ela precisar pedir. A garantia vale uma vez por pessoa e
+          só para mensalidade paga em dinheiro (não para mês pago com crédito de indicação).
+        </li>
         <li>Depois, o plano custa {formatBRL(PLAN_PRICE)} por mês, cobrado todo mês no cartão, através do nosso parceiro de pagamentos (Stripe). Se a cobrança falhar, o Stripe tenta de novo nos dias seguintes e a diarista pode pagar a fatura ou trocar o cartão pelo app.</li>
         <li>O plano mensal é a única cobrança do Lustrei para a diarista. A cliente não paga nada ao Lustrei.</li>
         <li>Se a mensalidade atrasar, a diarista não consegue responder solicitações e não aparece para as clientes até o pagamento. Seus dados continuam guardados.</li>

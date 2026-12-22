@@ -16,6 +16,8 @@ interface ProRow {
   created_at: string;
   trial_ends_at: string;
   paid_until: string | null;
+  guarantee_status: "aguardando" | "recebeu_pedido" | "devolvido" | "erro" | null;
+  guarantee_end: string | null;
   channel: string;
   situation: Situation;
   jobs_done: number;
@@ -46,6 +48,12 @@ const SITUATION: Record<Situation, { label: string; tone: string }> = {
   atrasada: { label: "Pagamento atrasado", tone: "bg-warning-bg text-warning" },
   cancelou: { label: "Cancelou", tone: "bg-error-bg text-error-deep" },
   incompleto: { label: "Cadastro incompleto", tone: "bg-mist text-stone" },
+};
+const GUARANTEE: Record<NonNullable<ProRow["guarantee_status"]>, (end: string | null) => string> = {
+  aguardando: (end) => (end ? `em curso até ${dateBR(end)}` : "em curso"),
+  recebeu_pedido: () => "recebeu pedido",
+  devolvido: () => "devolvemos a mensalidade",
+  erro: () => "falhou a devolução: ver no Stripe",
 };
 const FILTERS: (Situation | "todas")[] = ["todas", "pagante", "teste", "atrasada", "teste_acabou", "cancelou", "incompleto"];
 
@@ -161,6 +169,7 @@ export function ProsList() {
                       <Info label="Respostas (30 dias)" value={String(row.answers_30d)} />
                       <Info label="Última resposta" value={row.last_answer ? dateBR(row.last_answer) : "nunca"} />
                       <Info label="Veio por" value={row.channel} />
+                      {row.guarantee_status ? <Info label="Garantia 1º mês" value={GUARANTEE[row.guarantee_status](row.guarantee_end)} /> : null}
                       <Info label="E-mail" value={row.email ?? "—"} wide />
                       <Info label="Celular" value={row.phone || "—"} />
                       {row.slug ? <Info label="Página" value={`/${row.slug}`} /> : null}
