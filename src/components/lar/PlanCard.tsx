@@ -71,15 +71,16 @@ export function PlanCard({ profile, plan, demo, onChanged }: { profile: Profile;
   // Volta do Stripe depois de pagar.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    if (params.get("assinatura") !== "ok") return;
-    toast.success("Pronto! Seu plano foi atualizado. Pode levar alguns segundos para aparecer aqui.");
+    const back = params.get("assinatura");
+    if (back !== "ok" && back !== "pix") return;
+    toast.success(back === "pix" ? "Recebemos seu Pix! Seu mês aparece aqui em alguns segundos." : "Pronto! Seu plano foi atualizado. Pode levar alguns segundos para aparecer aqui.");
     params.delete("assinatura");
     window.history.replaceState(null, "", `${window.location.pathname}${params.size ? `?${params}` : ""}${window.location.hash}`);
     const timer = window.setTimeout(() => void onChanged().then(load), 3000);
     return () => window.clearTimeout(timer);
   }, [load, onChanged]);
 
-  const go = async (action: "assinar" | "cartao" | "portal" | "retomar") => {
+  const go = async (action: "assinar" | "cartao" | "portal" | "retomar" | "pix") => {
     if (demo) {
       toast("Na demonstração nada é cobrado. Crie sua conta para assinar de verdade.");
       return;
@@ -164,11 +165,24 @@ export function PlanCard({ profile, plan, demo, onChanged }: { profile: Profile;
 
       {!hasSubscription ? (
         <>
+          {plan.status === "active" && plan.active && plan.until ? (
+            <p className={`rounded-2xl p-3 text-[16px] font-bold ${plan.daysLeft <= 5 ? "bg-sol-tint text-night" : "bg-brand-pale text-brand-deep"}`}>
+              Seu mês pago vale até {dateBR(plan.until)}. Pix não renova sozinho: {plan.daysLeft <= 5 ? "pague o próximo mês agora para não ficar sem pedidos." : "perto dessa data, pague o próximo mês aqui."}
+            </p>
+          ) : null}
           <p className="text-[16px] font-semibold text-stone">
-            {plan.status === "trial" && plan.active ? "Assine agora e só pague quando o teste grátis acabar." : "Assine para voltar a receber solicitações."} Sem comissão sobre suas faxinas. Cancele quando quiser.
+            {plan.status === "trial" && plan.active
+              ? "Pague só quando o teste grátis acabar: no cartão (renova sozinho) ou com Pix (um mês por vez)."
+              : plan.status === "active" && plan.active
+                ? "O próximo mês começa quando o atual acabar. Você não perde nenhum dia."
+                : "Pague para voltar a receber solicitações."}{" "}
+            Sem comissão sobre suas faxinas.
           </p>
-          <Button variant="success" sending={busy === "assinar"} icon={<CreditCard className="size-5" aria-hidden="true" />} onClick={() => void go("assinar")}>
-            {plan.status === "trial" && plan.active ? "Assinar agora" : "Assinar e voltar a receber solicitações"}
+          <Button variant="success" sending={busy === "pix"} icon={<PixIcon />} onClick={() => void go("pix")}>
+            Pagar 1 mês com Pix · {formatBRL(PLAN_PRICE)}
+          </Button>
+          <Button variant="secondary" sending={busy === "assinar"} icon={<CreditCard className="size-5" aria-hidden="true" />} onClick={() => void go("assinar")}>
+            Assinar no cartão (renova sozinho)
           </Button>
         </>
       ) : (
@@ -270,5 +284,15 @@ function GuaranteeNote({ demo }: { demo: boolean }) {
       <ShieldCheck className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
       Garantia: se no seu primeiro mês pago nenhum pedido de faxina chegar para você, devolvemos os {formatBRL(PLAN_PRICE)}.
     </p>
+  );
+}
+
+/** Losango do Pix, sem logo oficial. */
+function PixIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="size-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinejoin="round">
+      <path d="M12 2.5 21.5 12 12 21.5 2.5 12Z" />
+      <path d="M8 12h8" />
+    </svg>
   );
 }

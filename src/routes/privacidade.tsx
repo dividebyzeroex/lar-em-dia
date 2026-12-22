@@ -23,7 +23,7 @@ function Privacidade() {
       <h2>Para que usamos</h2>
       <ul>
         <li>Mostrar as solicitações de faxina às diaristas da mesma cidade (sem telefone nem endereço), receber as respostas e mostrá-las à cliente (execução de contrato).</li>
-        <li>Cobrar o plano mensal, por meio do Stripe, nosso parceiro de pagamentos (execução de contrato e obrigação legal). Os dados do cartão ficam com o Stripe; o Lustrei não vê nem guarda o número do cartão.</li>
+        <li>Cobrar o plano mensal, por meio do Stripe, nosso parceiro de pagamentos (execução de contrato e obrigação legal). Os dados do cartão e do Pix ficam com o Stripe; o Lustrei não vê nem guarda o número do cartão.</li>
         <li>Prevenir abuso e fraude e manter a segurança (legítimo interesse).</li>
       </ul>
       <p>Não vendemos dados e não usamos os dados dos clientes da diarista para publicidade.</p>

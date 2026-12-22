@@ -10,6 +10,7 @@ import {
   maxDate,
   stripe,
   supabaseRest,
+  todaySaoPaulo,
   updateProfile,
   verifyStripeSignature,
   type ProfileRow,
@@ -100,6 +101,50 @@ async function rewardReferrer(referred: ProfileRow): Promise<void> {
   }
 }
 
+interface CheckoutSession {
+  id: string;
+  mode: string;
+  customer: string | null;
+  client_reference_id?: string | null;
+  subscription?: string | null;
+  payment_status: string;
+  payment_intent: string | null;
+  amount_total: number | null;
+  metadata?: Record<string, string>;
+}
+
+/** Pix pago: um mês a mais, contado do fim do que ela já tem (teste grátis ou mês pago). */
+async function creditPix(session: CheckoutSession): Promise<void> {
+  if (session.metadata?.kind !== "pix_mes" || session.payment_status !== "paid") return;
+  const profile = await profileFor({ profileId: session.metadata.profile_id ?? session.client_reference_id, customer: session.customer });
+  if (!profile) return;
+  const trialEnd = profile.plan_status === "trial" && profile.trial_ends_at ? isoDate(Date.parse(profile.trial_ends_at) / 1000) : null;
+  const start = maxDate(todaySaoPaulo(), profile.paid_until, trialEnd);
+  const until = addMonths(start, 1);
+  // Grava o Pix uma vez só: o mesmo aviso repetido não dá outro mês.
+  const rows = await supabaseRest<{ session_id: string }[]>("pix_payments?on_conflict=session_id", {
+    method: "POST",
+    headers: { Prefer: "return=representation,resolution=ignore-duplicates" },
+    body: JSON.stringify({ session_id: session.id, profile_id: profile.id, payment_intent: session.payment_intent, amount: session.amount_total ?? 0, paid_until: until }),
+  });
+  if (!rows?.length) return;
+  try {
+    const patch: Partial<ProfileRow> = { plan_status: "active", paid_until: until, payment_issue: null, payment_issue_at: null };
+    // Garantia do primeiro mês também vale para o primeiro Pix.
+    if (!profile.guarantee_status && session.payment_intent) {
+      patch.guarantee_invoice = session.payment_intent;
+      patch.guarantee_start = new Date(`${start}T00:00:00-03:00`).toISOString();
+      patch.guarantee_end = new Date(`${until}T23:59:59-03:00`).toISOString();
+      patch.guarantee_status = "aguardando";
+    }
+    await updateProfile(profile.id, patch);
+  } catch (error) {
+    await supabaseRest(`pix_payments?session_id=eq.${encodeURIComponent(session.id)}`, { method: "DELETE" });
+    throw error;
+  }
+  await rewardReferrer(profile);
+}
+
 export async function POST(request: Request): Promise<Response> {
   const payload = await request.text();
   const valid = await verifyStripeSignature(payload, request.headers.get("stripe-signature"), env.stripeWebhookSecret);
@@ -111,12 +156,20 @@ export async function POST(request: Request): Promise<Response> {
   try {
     switch (event.type) {
       case "checkout.session.completed": {
-        const session = object as { client_reference_id?: string; customer?: string; subscription?: string; mode?: string };
+        const session = object as unknown as CheckoutSession;
+        if (session.mode === "payment") {
+          await creditPix(session);
+          break;
+        }
         if (session.mode !== "subscription") break;
         const profile = await profileFor({ profileId: session.client_reference_id, customer: session.customer });
         if (profile) await updateProfile(profile.id, { stripe_customer_id: session.customer ?? null, stripe_subscription_id: session.subscription ?? null, cancel_at: null });
         break;
       }
+
+      case "checkout.session.async_payment_succeeded":
+        await creditPix(object as unknown as CheckoutSession);
+        break;
 
       case "customer.subscription.created":
       case "customer.subscription.updated": {

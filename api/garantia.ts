@@ -24,10 +24,16 @@ export async function GET(request: Request): Promise<Response> {
       continue;
     }
     try {
-      const invoice = await stripe<{ charge: string | null; amount_paid: number }>(`/invoices/${item.invoice}`);
-      if (!invoice.charge || invoice.amount_paid <= 0) throw new Error("fatura sem cobrança");
+      // Cartão: guardamos a fatura (in_…). Pix: o pagamento (pi_…).
+      let target: { charge: string } | { payment_intent: string };
+      if (item.invoice.startsWith("pi_")) target = { payment_intent: item.invoice };
+      else {
+        const invoice = await stripe<{ charge: string | null; amount_paid: number }>(`/invoices/${item.invoice}`, undefined, "GET");
+        if (!invoice.charge || invoice.amount_paid <= 0) throw new Error("fatura sem cobrança");
+        target = { charge: invoice.charge };
+      }
       await stripe("/refunds", {
-        charge: invoice.charge,
+        ...target,
         reason: "requested_by_customer",
         metadata: { motivo: "garantia_primeiro_mes", profile_id: item.id },
       });

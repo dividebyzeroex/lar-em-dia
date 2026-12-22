@@ -82,6 +82,7 @@ async function portalUrl(customer: string, base: string, flow?: "payment_method_
  * - "cartao": portal direto na troca do cartão (correção de falha na renovação).
  * - "portal": portal completo (faturas, cartão, cancelar).
  * - "retomar": desfaz um cancelamento marcado para o fim do período.
+ * - "pix": paga um mês avulso por Pix (sem renovação automática).
  */
 export async function POST(request: Request): Promise<Response> {
   const missing = notConfigured();
@@ -104,6 +105,33 @@ export async function POST(request: Request): Promise<Response> {
       await stripe(`/subscriptions/${subscription.id}`, { cancel_at_period_end: false });
       await updateProfile(profile.id, { cancel_at: null });
       return json({ ok: true });
+    }
+
+    if (action === "pix") {
+      if (subscription && LIVE.has(subscription.status) && !subscription.cancel_at_period_end) {
+        return fail("Você já paga no cartão todo mês. Para trocar para Pix, cancele a assinatura do cartão primeiro.");
+      }
+      const metadata = { profile_id: profile.id, kind: "pix_mes" };
+      const session = await stripe<{ url: string }>("/checkout/sessions", {
+        mode: "payment",
+        customer,
+        client_reference_id: profile.id,
+        locale: "pt-BR",
+        payment_method_types: ["pix"],
+        payment_method_options: { pix: { expires_after_seconds: 3600 } },
+        line_items: [
+          {
+            quantity: 1,
+            price_data: { currency: "brl", unit_amount: Math.round(env.planPrice * 100), product_data: { name: "Lustrei: 1 mês do plano (Pix)" } },
+          },
+        ],
+        metadata,
+        payment_intent_data: { metadata, description: "Lustrei: 1 mês do plano" },
+        invoice_creation: { enabled: true, invoice_data: { description: "1 mês do plano Lustrei, pago com Pix", metadata } },
+        success_url: `${base}/diarista/eu?assinatura=pix#plano`,
+        cancel_url: `${base}/diarista/eu#plano`,
+      });
+      return json({ url: session.url });
     }
 
     if (subscription && LIVE.has(subscription.status)) {
