@@ -2,6 +2,7 @@
 import { readDemo, writeDemo } from "./demo";
 import { errorMessage, isDemoMarket, type Result } from "./market";
 import { addDays, houseFromRow, todayKey, type HouseDetails, type Job } from "./model";
+import { pushNotify } from "./push";
 import { supabase } from "./supabase";
 
 export interface Friend {
@@ -229,7 +230,9 @@ export async function shareRequest(requestId: string, friend: Friend): Promise<R
     return { ok: true };
   }
   const { error } = await rpc("share_request", { p_request: requestId, p_friend: friend.proId });
-  return error ? { ok: false, error } : { ok: true };
+  if (error) return { ok: false, error };
+  pushNotify("indicacao", { requestId, friendId: friend.proId });
+  return { ok: true };
 }
 
 /** Oferece uma faxina confirmada para uma amiga. Só muda de mãos quando ela aceitar. */
@@ -258,8 +261,10 @@ export async function offerJob(job: Job, friend: Friend, note: string): Promise<
     writeDemoFriends(data);
     return { ok: true };
   }
-  const { error } = await rpc("offer_job", { p_job: job.id, p_friend: friend.proId, p_note: note.trim() });
-  return error ? { ok: false, error } : { ok: true };
+  const { data, error } = await rpc("offer_job", { p_job: job.id, p_friend: friend.proId, p_note: note.trim() });
+  if (error) return { ok: false, error };
+  if (typeof data === "string") pushNotify("passar_faxina", { offerId: data });
+  return { ok: true };
 }
 
 export async function cancelOffer(id: string): Promise<Result> {

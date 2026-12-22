@@ -1,4 +1,4 @@
-import { InstallCard } from "@/components/lar/Easy";
+import { InstallCard, NotifyCard } from "@/components/lar/Easy";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ChevronRight, ClipboardList, Heart, Loader2, MessageCircle, Quote, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
@@ -8,7 +8,7 @@ import { JobDoneIllustration, SentIllustration } from "@/components/lar/illustra
 import { PixPaymentCard } from "@/components/lar/PixCode";
 import { Button, inputClass, Sheet, Stars } from "@/components/lar/ui";
 import { getClientAccount } from "@/lib/clientAccount";
-import { acceptBid, cancelRequest, getRequest, isDemoMarket, submitReview, type BidView, type RequestView } from "@/lib/market";
+import { acceptBid, cancelRequest, getRequest, isDemoMarket, submitReview, tokenFor, type BidView, type RequestView } from "@/lib/market";
 import { dayInfo, extraLabels, firstName, formatBRLShort, hour, houseSummary, openExternal, relativeDay, REVIEW_TAGS, todayKey, whatsappLink } from "@/lib/model";
 import { useTitle } from "@/lib/useTitle";
 import { cn } from "@/lib/utils";
@@ -25,6 +25,7 @@ function timeLeft(iso: string): string {
 function PedidoCliente() {
   useTitle("Minha solicitação · Lustrei");
   const { id } = Route.useParams();
+  const requestToken = isDemoMarket() ? null : tokenFor(id);
   const navigate = useNavigate();
   const demo = isDemoMarket();
   const [request, setRequest] = useState<RequestView | null | undefined>(undefined);
@@ -135,6 +136,7 @@ function PedidoCliente() {
         </div>
 
         <InstallCard who="cliente" />
+        {request.status === "aberto" && requestToken ? <NotifyCard who="cliente" watch={{ requestId: request.id, token: requestToken }} /> : null}
 
         {!hasAccount ? (
           <Link to="/minha-conta" className="flex items-center gap-3 rounded-3xl border-2 border-primary bg-brand-pale p-4 text-brand-deep">

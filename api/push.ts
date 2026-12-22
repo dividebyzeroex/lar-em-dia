@@ -1,0 +1,304 @@
+// Avisos no celular (Web Push).
+// GET  → chave pública para o navegador se inscrever.
+// POST → { action: "subscribe" | "unsubscribe" | "notify", ... }
+// O app só avisa "aconteceu tal coisa"; o servidor confere no banco se aconteceu mesmo,
+// escolhe quem recebe e o texto, e manda cada aviso uma vez só.
+import webpush from "web-push";
+import { env, fail, getUser, json, supabaseRest } from "./_lib.js";
+
+interface Keys {
+  publicKey: string;
+  privateKey: string;
+}
+
+interface Sub {
+  id: string;
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+}
+
+interface Payload {
+  title: string;
+  body: string;
+  url: string;
+  tag: string;
+}
+
+const SUB_COLUMNS = "id,endpoint,p256dh,auth";
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+let cachedKeys: Keys | null = null;
+
+async function vapidKeys(): Promise<Keys> {
+  if (cachedKeys) return cachedKeys;
+  const read = async () => (await supabaseRest<{ value: Keys }[]>("app_secrets?name=eq.vapid&select=value"))[0]?.value ?? null;
+  let keys = await read();
+  if (!keys) {
+    const fresh = webpush.generateVAPIDKeys();
+    await supabaseRest("app_secrets?on_conflict=name", {
+      method: "POST",
+      headers: { Prefer: "resolution=ignore-duplicates,return=minimal" },
+      body: JSON.stringify({ name: "vapid", value: fresh }),
+    });
+    keys = await read();
+  }
+  if (!keys) throw new Error("vapid indisponível");
+  cachedKeys = keys;
+  return keys;
+}
+
+function siteSubject(): string {
+  return (env.siteUrl || "https://lustrei.com.br").replace(/\/$/, "");
+}
+
+/** Marca que o aviso saiu. Devolve false se ele já tinha saído antes. */
+async function firstTime(kind: string, ref: string): Promise<boolean> {
+  const rows = await supabaseRest<unknown[]>("push_log?on_conflict=kind,ref", {
+    method: "POST",
+    headers: { Prefer: "resolution=ignore-duplicates,return=representation" },
+    body: JSON.stringify({ kind, ref }),
+  });
+  return Array.isArray(rows) && rows.length > 0;
+}
+
+async function send(subs: Sub[], payload: Payload): Promise<number> {
+  if (subs.length === 0) return 0;
+  const keys = await vapidKeys();
+  webpush.setVapidDetails(siteSubject(), keys.publicKey, keys.privateKey);
+  const body = JSON.stringify(payload);
+  let sent = 0;
+  await Promise.all(
+    subs.map(async (sub) => {
+      try {
+        await webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } }, body, {
+          TTL: 6 * 3600,
+          urgency: "high",
+        });
+        sent += 1;
+        await supabaseRest(`push_subscriptions?id=eq.${sub.id}`, {
+          method: "PATCH",
+          headers: { Prefer: "return=minimal" },
+          body: JSON.stringify({ last_used_at: new Date().toISOString() }),
+        });
+      } catch (error) {
+        const status = (error as { statusCode?: number }).statusCode;
+        // Celular desinstalou ou tirou a permissão: esquece a inscrição.
+        if (status === 404 || status === 410) {
+          await supabaseRest(`push_subscriptions?id=eq.${sub.id}`, { method: "DELETE", headers: { Prefer: "return=minimal" } });
+        } else {
+          console.warn("[push] envio", status, (error as Error).message);
+        }
+      }
+    }),
+  );
+  return sent;
+}
+
+async function subsOfProfiles(ids: string[]): Promise<Sub[]> {
+  const clean = ids.filter((id) => uuid.test(id));
+  if (clean.length === 0) return [];
+  return supabaseRest<Sub[]>(`push_subscriptions?profile_id=in.(${clean.join(",")})&select=${SUB_COLUMNS}`);
+}
+
+async function subsWatching(requestId: string): Promise<Sub[]> {
+  const rows = await supabaseRest<{ push_subscriptions: Sub | null }[]>(
+    `push_watch?request_id=eq.${requestId}&select=push_subscriptions(${SUB_COLUMNS})`,
+  );
+  return rows.map((row) => row.push_subscriptions).filter((sub): sub is Sub => Boolean(sub));
+}
+
+interface RequestRow {
+  id: string;
+  client_token: string;
+  status: string;
+  neighborhood: string;
+  city: string;
+  date: string;
+  created_at: string;
+}
+
+async function requestWithToken(id: unknown, token: unknown): Promise<RequestRow | null> {
+  if (typeof id !== "string" || typeof token !== "string" || !uuid.test(id) || !uuid.test(token)) return null;
+  const rows = await supabaseRest<RequestRow[]>(
+    `booking_requests?id=eq.${id}&client_token=eq.${token}&select=id,client_token,status,neighborhood,city,date,created_at`,
+  );
+  return rows[0] ?? null;
+}
+
+function dayLabel(date: string): string {
+  const [y, m, d] = date.split("-").map(Number);
+  const value = new Date(Date.UTC(y!, m! - 1, d!, 12));
+  return new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "numeric", timeZone: "UTC" }).format(value);
+}
+
+function minutesSince(iso: string): number {
+  return (Date.now() - new Date(iso).getTime()) / 60000;
+}
+
+async function subscribe(request: Request, body: Record<string, unknown>): Promise<Response> {
+  const sub = body.subscription as { endpoint?: unknown; keys?: { p256dh?: unknown; auth?: unknown } } | undefined;
+  const endpoint = sub?.endpoint;
+  const p256dh = sub?.keys?.p256dh;
+  const auth = sub?.keys?.auth;
+  if (typeof endpoint !== "string" || !endpoint.startsWith("https://") || endpoint.length > 1000) return fail("Inscrição inválida.");
+  if (typeof p256dh !== "string" || typeof auth !== "string" || p256dh.length > 200 || auth.length > 100) return fail("Inscrição inválida.");
+
+  const user = await getUser(request);
+  let profileId: string | null = null;
+  if (user) {
+    const profile = await supabaseRest<{ id: string }[]>(`profiles?id=eq.${user.id}&select=id`);
+    profileId = profile[0]?.id ?? null;
+  }
+  const watched = body.requestId ? await requestWithToken(body.requestId, body.token) : null;
+  if (body.requestId && !watched) return fail("Pedido não encontrado.", 404);
+  if (!profileId && !watched) return fail("Entre na sua conta para receber avisos.", 401);
+
+  const row: Record<string, unknown> = { endpoint, p256dh, auth };
+  if (profileId) row.profile_id = profileId;
+  const saved = await supabaseRest<{ id: string }[]>("push_subscriptions?on_conflict=endpoint&select=id", {
+    method: "POST",
+    headers: { Prefer: "resolution=merge-duplicates,return=representation" },
+    body: JSON.stringify(row),
+  });
+  const subId = saved[0]?.id;
+  if (subId && watched) {
+    await supabaseRest("push_watch?on_conflict=subscription_id,request_id", {
+      method: "POST",
+      headers: { Prefer: "resolution=ignore-duplicates,return=minimal" },
+      body: JSON.stringify({ subscription_id: subId, request_id: watched.id }),
+    });
+  }
+  return json({ ok: true });
+}
+
+async function notify(request: Request, body: Record<string, unknown>): Promise<Response> {
+  const kind = body.kind;
+
+  // Cliente pediu faxina: avisa as diaristas que veem esse pedido.
+  if (kind === "novo_pedido") {
+    const row = await requestWithToken(body.id, body.token);
+    if (!row || row.status !== "aberto" || minutesSince(row.created_at) > 60) return json({ ok: true, sent: 0 });
+    if (!(await firstTime("novo_pedido", row.id))) return json({ ok: true, sent: 0 });
+    const targets = await supabaseRest<string[]>("rpc/push_targets_for_request", {
+      method: "POST",
+      body: JSON.stringify({ p_request: row.id }),
+    });
+    const sent = await send(await subsOfProfiles(targets ?? []), {
+      title: "Nova solicitação de faxina",
+      body: `${row.neighborhood ? `${row.neighborhood}, ` : ""}${dayLabel(row.date)}. Toque para ver e responder.`,
+      url: "/diarista/pedidos",
+      tag: `pedido-${row.id}`,
+    });
+    return json({ ok: true, sent });
+  }
+
+  // Cliente escolheu uma diarista: avisa a escolhida.
+  if (kind === "escolhida") {
+    const row = await requestWithToken(body.id, body.token);
+    if (!row || row.status !== "aceito") return json({ ok: true, sent: 0 });
+    const jobs = await supabaseRest<{ owner: string; date: string; start_time: string; neighborhood: string }[]>(
+      `jobs?request_id=eq.${row.id}&select=owner,date,start_time,neighborhood&limit=1`,
+    );
+    const job = jobs[0];
+    if (!job || !(await firstTime("escolhida", row.id))) return json({ ok: true, sent: 0 });
+    const sent = await send(await subsOfProfiles([job.owner]), {
+      title: "Você foi escolhida!",
+      body: `Faxina ${dayLabel(job.date)} às ${job.start_time.slice(0, 5)}${job.neighborhood ? `, ${job.neighborhood}` : ""}. Já está na sua agenda.`,
+      url: "/diarista",
+      tag: `escolhida-${row.id}`,
+    });
+    return json({ ok: true, sent });
+  }
+
+  // Daqui para baixo quem avisa é a diarista logada.
+  const user = await getUser(request);
+  if (!user) return fail("Entre na sua conta de novo.", 401);
+
+  // Diarista respondeu: avisa a cliente (só na primeira resposta, para não encher o celular).
+  if (kind === "resposta") {
+    const requestId = body.requestId;
+    if (typeof requestId !== "string" || !uuid.test(requestId)) return fail("Pedido inválido.");
+    const bids = await supabaseRest<{ id: string }[]>(`bids?request_id=eq.${requestId}&owner=eq.${user.id}&status=eq.ativo&select=id`);
+    if (bids.length === 0 || !(await firstTime("resposta", requestId))) return json({ ok: true, sent: 0 });
+    const sent = await send(await subsWatching(requestId), {
+      title: "Uma diarista respondeu ao seu pedido",
+      body: "Toque para ver o preço, as avaliações e escolher.",
+      url: `/pedido/${requestId}`,
+      tag: `resposta-${requestId}`,
+    });
+    return json({ ok: true, sent });
+  }
+
+  // Amiga indicou uma solicitação.
+  if (kind === "indicacao") {
+    const { requestId, friendId } = body;
+    if (typeof requestId !== "string" || typeof friendId !== "string" || !uuid.test(requestId) || !uuid.test(friendId)) return fail("Dados inválidos.");
+    const shares = await supabaseRest<{ id: string; created_at: string }[]>(
+      `request_shares?request_id=eq.${requestId}&from_pro=eq.${user.id}&to_pro=eq.${friendId}&select=id,created_at`,
+    );
+    const share = shares[0];
+    if (!share || minutesSince(share.created_at) > 60 || !(await firstTime("indicacao", share.id))) return json({ ok: true, sent: 0 });
+    const from = await supabaseRest<{ name: string }[]>(`profiles?id=eq.${user.id}&select=name`);
+    const sent = await send(await subsOfProfiles([friendId]), {
+      title: `${(from[0]?.name ?? "Uma amiga").split(" ")[0]} indicou uma faxina para você`,
+      body: "Toque para ver a solicitação e responder.",
+      url: "/diarista/pedidos",
+      tag: `indicacao-${share.id}`,
+    });
+    return json({ ok: true, sent });
+  }
+
+  // Amiga quer passar uma faxina confirmada.
+  if (kind === "passar_faxina") {
+    const offerId = body.offerId;
+    if (typeof offerId !== "string" || !uuid.test(offerId)) return fail("Dados inválidos.");
+    const offers = await supabaseRest<{ id: string; to_pro: string }[]>(
+      `job_transfers?id=eq.${offerId}&from_pro=eq.${user.id}&status=eq.pendente&select=id,to_pro`,
+    );
+    const offer = offers[0];
+    if (!offer || !(await firstTime("passar_faxina", offer.id))) return json({ ok: true, sent: 0 });
+    const from = await supabaseRest<{ name: string }[]>(`profiles?id=eq.${user.id}&select=name`);
+    const sent = await send(await subsOfProfiles([offer.to_pro]), {
+      title: `${(from[0]?.name ?? "Uma amiga").split(" ")[0]} quer passar uma faxina para você`,
+      body: "Toque para ver o dia e o endereço e dizer se aceita.",
+      url: "/diarista/amigas",
+      tag: `passar-${offer.id}`,
+    });
+    return json({ ok: true, sent });
+  }
+
+  return fail("Aviso desconhecido.");
+}
+
+export async function GET(): Promise<Response> {
+  if (!env.serviceKey) return fail("Avisos ainda não configurados.", 503);
+  try {
+    return json({ publicKey: (await vapidKeys()).publicKey });
+  } catch (error) {
+    console.error("[push] chave", error);
+    return fail("Avisos indisponíveis agora.", 502);
+  }
+}
+
+export async function POST(request: Request): Promise<Response> {
+  if (!env.serviceKey) return fail("Avisos ainda não configurados.", 503);
+  const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+  if (!body) return fail("Pedido inválido.");
+  try {
+    if (body.action === "subscribe") return await subscribe(request, body);
+    if (body.action === "unsubscribe") {
+      if (typeof body.endpoint === "string" && body.endpoint.startsWith("https://")) {
+        await supabaseRest(`push_subscriptions?endpoint=eq.${encodeURIComponent(body.endpoint)}`, {
+          method: "DELETE",
+          headers: { Prefer: "return=minimal" },
+        });
+      }
+      return json({ ok: true });
+    }
+    if (body.action === "notify") return await notify(request, body);
+    return fail("Ação desconhecida.");
+  } catch (error) {
+    console.error("[push]", error);
+    return fail("Não conseguimos avisar agora.", 502);
+  }
+}

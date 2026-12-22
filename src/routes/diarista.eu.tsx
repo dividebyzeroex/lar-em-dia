@@ -1,3 +1,4 @@
+import { NotifySetting } from "@/components/lar/Easy";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ChevronRight, ExternalLink, HeartHandshake, FileText, KeyRound, LifeBuoy, LogOut, MessageCircle, RotateCcw, Send, ShieldCheck, Tags, Trash2, UserRoundPen } from "lucide-react";
 import { toast } from "sonner";
@@ -123,6 +124,8 @@ function Eu() {
             ))}
           </section>
         ) : null}
+
+        {!demo ? <NotifySetting /> : null}
 
         <section className="card-lar flex flex-col px-4 py-1">
           <MenuRow icon={UserRoundPen} label="Meus dados, preço e horários" onClick={() => navigate({ to: "/diarista/perfil" })} />

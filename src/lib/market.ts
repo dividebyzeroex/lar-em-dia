@@ -32,6 +32,7 @@ import {
   type ServiceType,
 } from "./model";
 import { tagRequest } from "./origin";
+import { pushNotify, watchRequestIfSubscribed } from "./push";
 import { demoChosen, liveEnabled, supabase } from "./supabase";
 
 export const isDemoMarket = (): boolean => !liveEnabled || demoChosen();
@@ -573,7 +574,9 @@ export async function placeBid(demo: boolean, requestId: string, price: number, 
     return { ok: true };
   }
   const { error } = await supabase!.rpc("place_bid", { p_request: requestId, p_price: price, p_message: message });
-  return error ? { ok: false, error: errorMessage(error.message) } : { ok: true };
+  if (error) return { ok: false, error: errorMessage(error.message) };
+  pushNotify("resposta", { requestId });
+  return { ok: true };
 }
 
 export async function withdrawBid(demo: boolean, requestId: string): Promise<Result> {
@@ -636,6 +639,8 @@ export async function createOpenRequest(input: OpenRequestInput): Promise<{ ok: 
   const row = data as { id: string; token: string };
   rememberRequest(input, { id: row.id, token: row.token, createdAt: new Date().toISOString() });
   void tagRequest(row.id, row.token);
+  pushNotify("novo_pedido", { id: row.id, token: row.token });
+  void watchRequestIfSubscribed(row.id, row.token);
   return { ok: true, id: row.id };
 }
 
@@ -749,7 +754,9 @@ export async function acceptBid(id: string, bidId: string): Promise<Result> {
     return { ok: true };
   }
   const { error } = await supabase!.rpc("accept_bid", { p_id: id, p_token: token, p_bid: bidId });
-  return error ? { ok: false, error: errorMessage(error.message) } : { ok: true };
+  if (error) return { ok: false, error: errorMessage(error.message) };
+  pushNotify("escolhida", { id, token });
+  return { ok: true };
 }
 
 export async function cancelRequest(id: string): Promise<Result> {
