@@ -1,11 +1,11 @@
 // Painel: personalizar (tipos de faxina, aviso no site, administradores).
-import { Megaphone, ShieldCheck, Trash2 } from "lucide-react";
+import { Megaphone, Plus, ShieldCheck, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { ServiceIcon } from "@/components/lar/ServiceIcon";
 import { adminCall, dateBR } from "@/lib/admin";
 import { clearServiceTypesCache } from "@/lib/market";
-import type { ServiceIconName } from "@/lib/model";
+import { SERVICE_ICONS, type ServiceIconName } from "@/lib/model";
 import { supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 
@@ -34,13 +34,14 @@ interface TypeRow {
   icon: ServiceIconName;
   sort: number;
   active: boolean;
+  pros?: number;
 }
 
 export function ServiceTypesAdmin() {
   const [rows, setRows] = useState<TypeRow[] | null>(null);
 
   const load = async () => {
-    const { data } = (await supabase?.from("service_types").select("*").order("sort")) ?? { data: null };
+    const { data } = (await supabase?.rpc("public_service_types")) ?? { data: null };
     setRows(((data ?? []) as TypeRow[]).map((row) => ({ ...row, min_price: Number(row.min_price) })));
   };
   useEffect(() => {
@@ -51,13 +52,102 @@ export function ServiceTypesAdmin() {
     <Section
       id="adm-tipos"
       title="Tipos de faxina e preço mínimo"
-      intro="O que a cliente pode pedir. O preço mínimo vale para todas as diaristas: ninguém responde abaixo dele. Um tipo desligado some do pedido; os pedidos antigos continuam."
+      intro="O que a cliente pode pedir. O preço mínimo vale para todas as diaristas: ninguém responde abaixo dele. Cada diarista liga em Meus serviços o que faz. Um tipo desligado some do pedido; os pedidos antigos continuam."
     >
       {rows === null ? <p className="text-stone">Carregando…</p> : null}
       {(rows ?? []).map((row) => (
-        <TypeEditor key={row.id} row={row} onSaved={() => void load()} />
+        <TypeEditor key={`${row.id}-${row.min_price}-${row.active}`} row={row} onSaved={() => void load()} />
       ))}
+      <NewType onCreated={() => void load()} />
     </Section>
+  );
+}
+
+function NewType({ onCreated }: { onCreated: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  const [hours, setHours] = useState("4");
+  const [price, setPrice] = useState("120");
+  const [icon, setIcon] = useState<ServiceIconName>("sparkles");
+  const [busy, setBusy] = useState(false);
+
+  if (!open) {
+    return (
+      <button type="button" onClick={() => setOpen(true)} className="flex min-h-14 items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-primary text-[17px] font-extrabold text-primary">
+        <Plus className="size-5" aria-hidden="true" /> Criar tipo de serviço
+      </button>
+    );
+  }
+
+  const create = async () => {
+    setBusy(true);
+    const result = await adminCall<string>("admin_create_service_type", {
+      p_name: name,
+      p_description: description,
+      p_hours: Number(hours),
+      p_min_price: Number(price),
+      p_icon: icon,
+    });
+    setBusy(false);
+    if (result.error) return void toast.error(result.error);
+    clearServiceTypesCache();
+    toast.success(`${name.trim()} criado`, { description: "Já aparece em Meus serviços das diaristas. A cliente vê quando alguma diarista ligar." });
+    setOpen(false);
+    setName("");
+    setDescription("");
+    onCreated();
+  };
+
+  return (
+    <div className="card-lar flex flex-col gap-3 border-2 border-primary p-4">
+      <p className="text-[18px] font-extrabold">Novo tipo de serviço</p>
+      <input className={input} value={name} maxLength={40} onChange={(event) => setName(event.target.value)} placeholder="Nome. Ex.: Lavar roupa" aria-label="Nome" />
+      <textarea
+        className={cn(input, "min-h-20 py-2")}
+        value={description}
+        maxLength={160}
+        onChange={(event) => setDescription(event.target.value)}
+        placeholder="O que está incluído, em uma frase"
+        aria-label="Descrição"
+      />
+      <div className="grid grid-cols-2 gap-2">
+        <label className="flex flex-col gap-1 text-[14px] font-bold text-stone">
+          Preço mínimo (R$)
+          <input className={input} inputMode="numeric" value={price} onChange={(event) => setPrice(event.target.value.replace(/\D/g, ""))} />
+        </label>
+        <label className="flex flex-col gap-1 text-[14px] font-bold text-stone">
+          Horas
+          <input className={input} inputMode="numeric" value={hours} onChange={(event) => setHours(event.target.value.replace(/\D/g, ""))} />
+        </label>
+      </div>
+      <fieldset className="flex flex-col gap-2">
+        <legend className="text-[14px] font-bold text-stone">Ícone</legend>
+        <div className="flex flex-wrap gap-2">
+          {SERVICE_ICONS.map((item) => (
+            <button
+              key={item}
+              type="button"
+              aria-pressed={icon === item}
+              aria-label={item}
+              onClick={() => setIcon(item)}
+              className={cn("rounded-full p-0.5", icon === item ? "ring-4 ring-primary" : "")}
+            >
+              <ServiceIcon icon={item} />
+            </button>
+          ))}
+        </div>
+      </fieldset>
+      <p className="text-[14px] text-stone">Fica ligado na hora: as diaristas veem em Meus serviços (desligado para cada uma) e a cliente só vê quando alguma diarista ligar.</p>
+      <div className="flex gap-2">
+        <button type="button" disabled={busy || name.trim().length < 2} onClick={() => void create()} className="min-h-12 rounded-full bg-primary px-5 text-[16px] font-extrabold text-primary-foreground disabled:opacity-50">
+          Criar
+        </button>
+        <button type="button" onClick={() => setOpen(false)} className="min-h-12 px-3 text-[16px] font-extrabold text-stone">
+          Cancelar
+        </button>
+      </div>
+    </div>
   );
 }
 
@@ -91,6 +181,13 @@ function TypeEditor({ row, onSaved }: { row: TypeRow; onSaved: () => void }) {
         <ServiceIcon icon={draft.icon} muted={!draft.active} />
         <input className={cn(input, "font-extrabold")} value={draft.name} maxLength={40} onChange={(event) => set("name", event.target.value)} aria-label="Nome" />
       </div>
+      <p className={cn("text-[14px] font-bold", draft.active && !row.pros ? "text-warning" : "text-stone")}>
+        {!draft.active
+          ? "Desligado: ninguém vê."
+          : row.pros
+            ? `${row.pros} ${row.pros === 1 ? "diarista ativa oferece" : "diaristas ativas oferecem"}. A cliente vê.`
+            : "Nenhuma diarista ativa oferece ainda: a cliente ainda não vê."}
+      </p>
       <textarea
         className={cn(input, "min-h-20 py-2")}
         value={draft.description}

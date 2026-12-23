@@ -17,7 +17,8 @@ export interface Colleague {
   note?: string;
 }
 
-export type ServiceIconName = "sparkles" | "brush" | "hammer" | "shirt" | "chef";
+export type ServiceIconName = "sparkles" | "brush" | "hammer" | "shirt" | "chef" | "truck" | "pot" | "boxes" | "party";
+export const SERVICE_ICONS: ServiceIconName[] = ["sparkles", "brush", "hammer", "shirt", "chef", "truck", "pot", "boxes", "party"];
 
 /** Um tipo de faxina que a diarista oferece, com preço e duração. */
 export interface Service {
@@ -244,6 +245,10 @@ export interface ServiceType {
   hours: number;
   minPrice: number;
   icon: ServiceIconName;
+  /** Desligado no painel: some do pedido e de Meus serviços. */
+  active?: boolean;
+  /** Quantas diaristas ativas oferecem (só a cliente usa). */
+  pros?: number;
 }
 
 export const SERVICE_TYPES: ServiceType[] = [
@@ -254,8 +259,20 @@ export const SERVICE_TYPES: ServiceType[] = [
   { id: "roupa", name: "Passar roupa", description: "Passa e dobra as roupas da semana.", hours: 4, minPrice: 80, icon: "shirt" },
 ];
 
+// Catálogo vindo do banco (o painel cria e muda tipos); começa com a lista fixa.
+let catalog: ServiceType[] = SERVICE_TYPES;
+
+export function setServiceCatalog(list: ServiceType[]): void {
+  if (list.length > 0) catalog = list;
+}
+
+/** Tipos ligados, na ordem do painel. */
+export function activeServiceTypes(): ServiceType[] {
+  return catalog.filter((type) => type.active !== false);
+}
+
 export function serviceType(id: string | null | undefined): ServiceType | undefined {
-  return SERVICE_TYPES.find((type) => type.id === id);
+  return catalog.find((type) => type.id === id) ?? SERVICE_TYPES.find((type) => type.id === id);
 }
 
 /** No máximo 2 faxinas por semana da mesma diarista para a mesma cliente. */
@@ -271,8 +288,18 @@ export const START_TIMES = ["07:00", "08:00", "09:00", "10:00", "13:00", "14:00"
 export function normalizeServices(list: unknown, dailyRate?: number): Service[] {
   const stored = new Map<string, Partial<Service>>();
   if (Array.isArray(list)) for (const item of list as Partial<Service>[]) if (item && typeof item.id === "string") stored.set(item.id, item);
-  const services = DEFAULT_SERVICES.map((base) => {
-    const type = serviceType(base.id)!;
+  const services = activeServiceTypes().map((type) => {
+    const known = DEFAULT_SERVICES.find((item) => item.id === type.id);
+    // O nome, a descrição, as horas e o ícone vêm do catálogo; o preço e o liga/desliga, da diarista.
+    const base: Service = {
+      id: type.id,
+      name: type.name,
+      description: type.description,
+      hours: type.hours,
+      icon: type.icon,
+      price: known?.price ?? Math.round(type.minPrice * 1.2 / 10) * 10,
+      enabled: known?.enabled ?? false,
+    };
     const saved = stored.get(base.id);
     const fallbackPrice = base.id === "padrao" && dailyRate ? dailyRate : base.price;
     const price = Number(saved?.price) || fallbackPrice;

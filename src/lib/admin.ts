@@ -11,6 +11,7 @@ const ERRORS: Record<string, string> = {
   ultimo_tipo: "Deixe pelo menos um tipo de faxina ligado.",
   telefone_invalido: "Confira o celular com DDD.",
   email_invalido: "Confira o e-mail.",
+  icone_invalido: "Escolha um dos ícones.",
   nao_pode_se_remover: "Você não pode tirar a si mesmo. Peça a outro administrador.",
 };
 

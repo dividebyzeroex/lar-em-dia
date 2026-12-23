@@ -16,6 +16,7 @@ import {
   ratingSummary,
   sameCity,
   SERVICE_TYPES,
+  setServiceCatalog,
   serviceType,
   todayKey,
   weekdayOf,
@@ -158,20 +159,38 @@ export function clearServiceTypesCache(): void {
   typesCache = null;
 }
 
+let typesLoading: Promise<ServiceType[]> | null = null;
+
+/**
+ * Tipos que a cliente pode pedir: ligados no painel e oferecidos por pelo menos uma diarista ativa.
+ * Também atualiza o catálogo usado em Meus serviços.
+ */
 export async function getServiceTypes(): Promise<ServiceType[]> {
   if (typesCache) return typesCache;
   if (isDemoMarket()) return SERVICE_TYPES;
-  const { data, error } = await supabase!.from("service_types").select("*").eq("active", true).order("sort");
-  if (error || !data?.length) return SERVICE_TYPES;
-  typesCache = (data as Record<string, unknown>[]).map((row) => ({
-    id: String(row.id),
-    name: String(row.name),
-    description: String(row.description ?? ""),
-    hours: Number(row.hours),
-    minPrice: Number(row.min_price),
-    icon: (String(row.icon ?? "sparkles") as ServiceIconName),
-  }));
-  return typesCache;
+  typesLoading ??= (async () => {
+    const { data, error } = await supabase!.rpc("public_service_types");
+    const rows = Array.isArray(data) ? (data as Record<string, unknown>[]) : [];
+    if (error || rows.length === 0) return SERVICE_TYPES;
+    const all: ServiceType[] = rows.map((row) => ({
+      id: String(row.id),
+      name: String(row.name),
+      description: String(row.description ?? ""),
+      hours: Number(row.hours),
+      minPrice: Number(row.min_price),
+      icon: String(row.icon ?? "sparkles") as ServiceIconName,
+      active: row.active !== false,
+      pros: Number(row.pros ?? 0),
+    }));
+    setServiceCatalog(all);
+    const active = all.filter((type) => type.active);
+    const offered = active.filter((type) => (type.pros ?? 0) > 0);
+    typesCache = offered.length > 0 ? offered : active;
+    return typesCache;
+  })().finally(() => {
+    typesLoading = null;
+  });
+  return typesLoading;
 }
 
 // ---------- Pedidos lembrados neste celular ----------

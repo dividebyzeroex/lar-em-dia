@@ -1,5 +1,6 @@
 // Onde os dados da diarista ficam guardados: no navegador (demonstração) ou no Supabase (de verdade).
 import { readDemo, writeDemo } from "./demo";
+import { getServiceTypes } from "./market";
 import { addDays, houseFromRow, DEFAULT_SLOTS, DEFAULT_WORK_DAYS, todayKey, type BookingRequest, type Client, type Job, type LaunchInfo, type PixKeyType, normalizeServices, type PlanStatus, type Profile, MAX_PER_CLIENT_WEEK, weekKey, type Review, type Slot } from "./model";
 import { supabase } from "./supabase";
 
@@ -204,6 +205,8 @@ export const liveBackend: Backend = {
     const uid = await ownerId();
     if (!uid) return EMPTY_DATA;
     const since = addDays(todayKey(), -120);
+    // O catálogo de tipos precisa estar carregado para montar Meus serviços.
+    await getServiceTypes();
     const [profile, clients, jobs, requests, reviews, blocked] = await Promise.all([
       db.from("profiles").select("*,launch_info").eq("id", uid).maybeSingle(),
       db.from("clients").select("*").order("name"),
