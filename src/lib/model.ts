@@ -46,6 +46,8 @@ export interface Profile {
   colleagues: Colleague[];
   services: Service[];
   city: string;
+  /** Suspensa pelo Lustrei: não recebe pedidos. */
+  blockedAt?: string | null;
   planStatus: PlanStatus;
   trialEndsAt: string | null;
   paidUntil: string | null;
@@ -650,8 +652,11 @@ export interface PlanInfo {
   prelaunch?: boolean;
 }
 
-export function planInfo(profile: Pick<Profile, "planStatus" | "trialEndsAt" | "paidUntil"> & Partial<Pick<Profile, "paymentIssue" | "cancelAt" | "launch">> | null): PlanInfo {
+export function planInfo(profile: Pick<Profile, "planStatus" | "trialEndsAt" | "paidUntil"> & Partial<Pick<Profile, "paymentIssue" | "cancelAt" | "launch" | "blockedAt">> | null): PlanInfo {
   if (!profile) return { status: "trial", active: false, daysLeft: 0, until: null, label: "" };
+  if (profile.blockedAt) {
+    return { status: profile.planStatus, active: false, daysLeft: 0, until: null, label: "Sua conta está suspensa. Fale com o suporte do Lustrei." };
+  }
   if (profile.launch) {
     return { status: "trial", active: true, daysLeft: 999, until: null, prelaunch: true, label: "Fundadora: grátis até a abertura" };
   }

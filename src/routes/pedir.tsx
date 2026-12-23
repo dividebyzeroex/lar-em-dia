@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { SiteNotice } from "@/components/lar/SiteNotice";
 import { Check, ChevronRight, Clock3, Heart, ShieldCheck, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -136,6 +137,7 @@ function Pedir() {
   return (
     <Shell demo={demo}>
       <div key={step} className="vt-screen route-enter flex flex-1 flex-col bg-foam" data-speech>
+        {step === "tipo" ? <SiteNotice audience="clientes" className="m-4 mb-0" /> : null}
         {prelaunch.length > 0 && !otherCity ? (
           <Waitlist
             cities={prelaunch}

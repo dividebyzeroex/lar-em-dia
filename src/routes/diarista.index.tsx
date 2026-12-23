@@ -1,4 +1,5 @@
 import { InstallCard, NotifyCard } from "@/components/lar/Easy";
+import { SiteNotice } from "@/components/lar/SiteNotice";
 import { PreLaunchCard } from "@/components/lar/PreLaunch";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { CalendarClock, CalendarDays, Check, ChevronRight, ClipboardList, HandCoins, HeartHandshake, MapPin } from "lucide-react";
@@ -51,6 +52,7 @@ function Hoje() {
   return (
     <div className="pb-6">
       <section className="relative overflow-hidden bg-linear-to-br from-primary to-brand-bright px-5 pb-20 pt-28 text-primary-foreground">
+        <SiteNotice audience="diaristas" className="mb-4" />
         <div className="flex items-center gap-3">
           <Avatar initial={name.slice(0, 1)} name={profile.name} size="sm" verified />
           <div>

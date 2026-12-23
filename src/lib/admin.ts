@@ -1,0 +1,33 @@
+// Ajudas do painel de administração.
+import { supabase } from "@/lib/supabase";
+
+const ERRORS: Record<string, string> = {
+  sem_acesso: "Esta conta não é de administrador.",
+  dias_invalidos: "Escolha de 1 a 365 dias.",
+  nao_encontrado: "Não encontrado.",
+  nome_invalido: "O nome precisa ter de 2 a 40 letras.",
+  horas_invalidas: "As horas vão de 1 a 12.",
+  preco_invalido: "O preço mínimo vai de R$ 20 a R$ 5.000.",
+  ultimo_tipo: "Deixe pelo menos um tipo de faxina ligado.",
+  telefone_invalido: "Confira o celular com DDD.",
+  email_invalido: "Confira o e-mail.",
+  nao_pode_se_remover: "Você não pode tirar a si mesmo. Peça a outro administrador.",
+};
+
+export function adminError(message: string): string {
+  const key = Object.keys(ERRORS).find((code) => message.includes(code));
+  return key ? ERRORS[key]! : "Não deu certo. Tente de novo.";
+}
+
+/** Chama uma função do painel e devolve os dados ou a mensagem de erro. */
+export async function adminCall<T>(name: string, args: Record<string, unknown> = {}): Promise<{ data: T | null; error: string | null }> {
+  if (!supabase) return { data: null, error: "Sem banco de dados." };
+  const { data, error } = await supabase.rpc(name, args);
+  return error ? { data: null, error: adminError(error.message) } : { data: data as T, error: null };
+}
+
+export const dateBR = (value: string) =>
+  new Date(value.length === 10 ? `${value}T12:00:00` : value).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "2-digit" });
+
+export const dateTimeBR = (value: string) =>
+  new Date(value).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });

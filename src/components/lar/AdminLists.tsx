@@ -1,10 +1,12 @@
 import { ChevronDown, MapPin, MessageCircle, Search } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
+import { adminError } from "@/lib/admin";
 import { formatBRL, whatsappLink } from "@/lib/model";
 import { supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 
-type Situation = "pagante" | "teste" | "teste_acabou" | "atrasada" | "cancelou" | "incompleto";
+type Situation = "suspensa" | "pagante" | "teste" | "teste_acabou" | "atrasada" | "cancelou" | "incompleto";
 
 interface ProRow {
   id: string;
@@ -26,6 +28,8 @@ interface ProRow {
   received: number;
   answers_30d: number;
   last_answer: string | null;
+  blocked_at: string | null;
+  blocked_reason: string | null;
 }
 
 interface Hood {
@@ -42,6 +46,7 @@ interface Place extends Hood {
 }
 
 const SITUATION: Record<Situation, { label: string; tone: string }> = {
+  suspensa: { label: "Suspensa", tone: "bg-error text-primary-foreground" },
   pagante: { label: "Pagante", tone: "bg-success-bg text-success-deep" },
   teste: { label: "Em teste", tone: "bg-brand-pale text-brand-deep" },
   teste_acabou: { label: "Teste acabou", tone: "bg-mist text-foreground" },
@@ -55,7 +60,7 @@ const GUARANTEE: Record<NonNullable<ProRow["guarantee_status"]>, (end: string | 
   devolvido: () => "devolvemos a mensalidade",
   erro: () => "falhou a devolução: ver no Stripe",
 };
-const FILTERS: (Situation | "todas")[] = ["todas", "pagante", "teste", "atrasada", "teste_acabou", "cancelou", "incompleto"];
+const FILTERS: (Situation | "todas")[] = ["todas", "pagante", "teste", "atrasada", "teste_acabou", "cancelou", "incompleto", "suspensa"];
 
 const dateBR = (value: string) => new Date(value.length === 10 ? `${value}T12:00:00` : value).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "2-digit" });
 const daysLeft = (value: string) => Math.max(0, Math.ceil((new Date(value).getTime() - Date.now()) / 86_400_000));
@@ -77,12 +82,12 @@ export function ProsList() {
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState<string | null>(null);
 
-  useEffect(() => {
+  const load = () =>
     void supabase?.rpc("admin_pros").then(({ data, error }) => {
       if (error) setFailed(true);
       else setRows((data as ProRow[]) ?? []);
     });
-  }, []);
+  useEffect(load, []);
 
   const counts = useMemo(() => {
     const result: Record<string, number> = { todas: rows?.length ?? 0 };
@@ -183,6 +188,7 @@ export function ProsList() {
                           <MessageCircle className="size-5" aria-hidden="true" /> Chamar no WhatsApp
                         </a>
                       ) : null}
+                      <ProActions row={row} onDone={load} />
                     </div>
                   ) : null}
                 </li>
@@ -192,6 +198,83 @@ export function ProsList() {
         </>
       ) : null}
     </section>
+  );
+}
+
+function ProActions({ row, onDone }: { row: ProRow; onDone: () => void }) {
+  const [days, setDays] = useState("30");
+  const [busy, setBusy] = useState(false);
+  const run = async (fn: () => Promise<{ error: { message: string } | null; data?: unknown }>, ok: (data: unknown) => string) => {
+    setBusy(true);
+    const { data, error } = await fn();
+    setBusy(false);
+    if (error) return void toast.error(adminError(error.message));
+    toast.success(ok(data));
+    onDone();
+  };
+  const first = row.name.split(" ")[0] || "a diarista";
+  return (
+    <div className="col-span-2 mt-2 flex flex-col gap-3 rounded-2xl bg-foam p-3 sm:col-span-4">
+      <p className="text-[15px] font-extrabold">Ações</p>
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="flex items-center gap-2 text-[15px] font-bold">
+          Dar
+          <input
+            className="min-h-11 w-20 rounded-xl border-2 border-mist bg-card px-2 text-center text-[16px] font-extrabold"
+            inputMode="numeric"
+            value={days}
+            onChange={(event) => setDays(event.target.value.replace(/\D/g, "").slice(0, 3))}
+            aria-label="Dias grátis"
+          />
+          dias grátis
+        </label>
+        <button
+          type="button"
+          disabled={busy || !Number(days)}
+          onClick={() =>
+            void run(
+              async () => (await supabase!.rpc("admin_give_days", { p_id: row.id, p_days: Number(days) })) as never,
+              (data) => {
+                const result = data as { kind: string; until: string };
+                return `${first}: ${result.kind === "teste" ? "teste" : "plano"} vale até ${dateBR(result.until)}`;
+              },
+            )
+          }
+          className="min-h-11 rounded-full bg-primary px-4 text-[15px] font-extrabold text-primary-foreground disabled:opacity-50"
+        >
+          Dar dias
+        </button>
+      </div>
+      {row.blocked_at ? (
+        <div className="flex flex-col gap-2">
+          <p className="text-[15px] font-bold text-error-deep">
+            Suspensa em {dateBR(row.blocked_at)}
+            {row.blocked_reason ? `: ${row.blocked_reason}` : ""}
+          </p>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void run(async () => (await supabase!.rpc("admin_unblock_pro", { p_id: row.id })) as never, () => `${first} voltou a receber pedidos`)}
+            className="min-h-11 rounded-full border-2 border-success bg-card px-4 text-[15px] font-extrabold text-success"
+          >
+            Reativar {first}
+          </button>
+        </div>
+      ) : (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => {
+            const reason = window.prompt(`Suspender ${first}? Ela para de receber pedidos, as respostas abertas são retiradas e a página dela some para clientes.\n\nMotivo (só você vê):`);
+            if (reason === null) return;
+            void run(async () => (await supabase!.rpc("admin_block_pro", { p_id: row.id, p_reason: reason })) as never, () => `${first} foi suspensa`);
+          }}
+          className="min-h-11 rounded-full border-2 border-error bg-card px-4 text-[15px] font-extrabold text-error"
+        >
+          Suspender {first}
+        </button>
+      )}
+    </div>
   );
 }
 

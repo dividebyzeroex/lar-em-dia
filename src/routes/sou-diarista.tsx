@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { SiteNotice } from "@/components/lar/SiteNotice";
 import { ArrowRight, CalendarCheck2, Check, ChevronRight, ClipboardList, HandCoins, HeartHandshake, Scale, Star, Award } from "lucide-react";
 import { HelpButton } from "@/components/lar/Easy";
 import { PhoneShot, SiteTop } from "@/components/lar/SiteTop";
@@ -43,6 +44,7 @@ function SouDiarista() {
         <header className="bg-linear-to-br from-primary to-brand-bright px-5 pb-10 pt-5 text-primary-foreground sm:px-10">
           <div className="mx-auto flex max-w-3xl flex-col gap-6">
             <SiteTop enterTo={enterTo} />
+            <SiteNotice audience="diaristas" />
             <div>
               <p className="text-[19px] font-extrabold text-sol">Para diaristas</p>
               <h1 className="mt-1 font-display text-[40px] font-extrabold leading-[1.05] sm:text-[54px]">Mais faxinas, com preço justo.</h1>

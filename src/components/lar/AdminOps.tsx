@@ -1,0 +1,297 @@
+// Painel: operar o dia a dia (pedidos, telefones bloqueados, avaliações).
+import { Ban, MessageCircle, RotateCcw, Search, Star, Trash2, XCircle } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { toast } from "sonner";
+import { adminCall, dateBR, dateTimeBR } from "@/lib/admin";
+import { formatBRLShort, whatsappLink } from "@/lib/model";
+import { cn } from "@/lib/utils";
+
+const chip = (active: boolean) =>
+  cn("min-h-11 rounded-full border-2 px-4 text-[15px] font-extrabold", active ? "border-primary bg-primary text-primary-foreground" : "border-mist bg-card");
+const input = "min-h-12 w-full rounded-2xl border-2 border-mist bg-card px-3 text-[17px] focus:border-primary focus:outline-none";
+
+function Section({ id, title, intro, children }: { id: string; title: string; intro?: string; children: React.ReactNode }) {
+  return (
+    <section className="flex flex-col gap-3" aria-labelledby={id}>
+      <h2 id={id} className="font-display text-[24px] font-extrabold">
+        {title}
+      </h2>
+      {intro ? <p className="text-[16px] text-stone">{intro}</p> : null}
+      {children}
+    </section>
+  );
+}
+
+// ---------- Pedidos ----------
+
+interface RequestRow {
+  id: string;
+  created_at: string;
+  name: string;
+  phone: string;
+  city: string;
+  neighborhood: string;
+  date: string;
+  start_time: string;
+  service: string;
+  status: "aberto" | "aceito" | "cancelado";
+  is_open: boolean;
+  source: string;
+  answers: number;
+  direct_pro: string | null;
+  chosen_pro: string | null;
+  value: number | null;
+  job_status: string | null;
+  client_report: string | null;
+}
+
+function requestLabel(row: RequestRow): { text: string; tone: string } {
+  if (row.status === "cancelado") return { text: "Cancelado", tone: "bg-mist text-stone" };
+  if (row.status === "aceito") {
+    if (row.client_report === "nao_veio") return { text: "Cliente diz que não veio", tone: "bg-error-bg text-error-deep" };
+    if (row.job_status === "paga") return { text: "Faxina paga", tone: "bg-success-bg text-success-deep" };
+    if (row.job_status === "cancelada" || row.job_status === "falta") return { text: "Faxina não aconteceu", tone: "bg-error-bg text-error-deep" };
+    return { text: "Diarista escolhida", tone: "bg-success-bg text-success-deep" };
+  }
+  if (!row.is_open) return { text: "Venceu sem escolha", tone: "bg-warning-bg text-warning" };
+  return row.answers > 0 ? { text: `Aberto · ${row.answers} ${row.answers === 1 ? "resposta" : "respostas"}`, tone: "bg-brand-pale text-brand-deep" } : { text: "Aberto · sem resposta", tone: "bg-warning-bg text-warning" };
+}
+
+export function RequestsAdmin() {
+  const [filter, setFilter] = useState<"abertos" | "todos">("abertos");
+  const [query, setQuery] = useState("");
+  const [rows, setRows] = useState<RequestRow[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async (q: string) => {
+    const result = await adminCall<RequestRow[]>("admin_requests", { p_filter: filter, p_query: q });
+    setError(result.error);
+    setRows(result.data ?? []);
+  }, [filter]);
+
+  useEffect(() => {
+    void load(query);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [load]);
+
+  const cancel = async (row: RequestRow) => {
+    if (!window.confirm(`Cancelar o pedido de ${row.name}? As diaristas que responderam deixam de ver.`)) return;
+    const result = await adminCall<boolean>("admin_cancel_request", { p_id: row.id });
+    if (result.error) return void toast.error(result.error);
+    toast.success("Pedido cancelado");
+    void load(query);
+  };
+
+  const block = async (row: RequestRow) => {
+    const reason = window.prompt(`Bloquear o celular ${row.phone}? Os pedidos abertos dele são cancelados e ele não consegue pedir de novo.\n\nMotivo (só você vê):`);
+    if (reason === null) return;
+    const result = await adminCall<boolean>("admin_block_phone", { p_phone: row.phone, p_reason: reason });
+    if (result.error) return void toast.error(result.error);
+    toast.success("Celular bloqueado");
+    void load(query);
+  };
+
+  return (
+    <Section id="adm-pedidos" title="Pedidos de faxina" intro="Veja cada pedido, fale com a cliente e cancele pedido falso ou duplicado.">
+      <div className="flex flex-wrap gap-2">
+        <button type="button" aria-pressed={filter === "abertos"} onClick={() => setFilter("abertos")} className={chip(filter === "abertos")}>
+          Abertos agora
+        </button>
+        <button type="button" aria-pressed={filter === "todos"} onClick={() => setFilter("todos")} className={chip(filter === "todos")}>
+          Todos (últimos 60)
+        </button>
+      </div>
+      <form
+        className="flex gap-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void load(query);
+        }}
+      >
+        <input className={input} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Nome, cidade, bairro ou celular" aria-label="Buscar pedido" />
+        <button type="submit" className="flex min-h-12 items-center gap-1 rounded-2xl bg-primary px-4 font-extrabold text-primary-foreground">
+          <Search className="size-5" aria-hidden="true" /> Buscar
+        </button>
+      </form>
+      {error ? <p className="text-[17px] text-error-deep">{error}</p> : null}
+      {rows === null ? <p className="text-stone">Carregando…</p> : rows.length === 0 ? <p className="card-lar p-4 text-[17px] text-stone">Nenhum pedido aqui.</p> : null}
+      <ul className="flex flex-col gap-2">
+        {(rows ?? []).map((row) => {
+          const label = requestLabel(row);
+          return (
+            <li key={row.id} className="card-lar flex flex-col gap-2 p-4">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-[18px] font-extrabold">
+                    {row.name} · {row.service}
+                  </p>
+                  <p className="text-[15px] font-bold text-stone">
+                    {dateBR(row.date)} às {row.start_time} · {[row.neighborhood, row.city].filter(Boolean).join(", ")}
+                  </p>
+                  <p className="text-[14px] text-stone">
+                    Pedido em {dateTimeBR(row.created_at)}
+                    {row.source ? ` · veio por ${row.source}` : ""}
+                    {row.direct_pro ? ` · direto para ${row.direct_pro}` : ""}
+                  </p>
+                  {row.chosen_pro ? (
+                    <p className="text-[15px] font-bold">
+                      Com {row.chosen_pro}
+                      {row.value ? ` por ${formatBRLShort(Number(row.value))}` : ""}
+                    </p>
+                  ) : null}
+                </div>
+                <span className={cn("shrink-0 rounded-xl px-3 py-1 text-[13px] font-extrabold", label.tone)}>{label.text}</span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <a
+                  href={whatsappLink(row.phone, `Oi ${row.name.split(" ")[0]}! Aqui é do Lustrei, sobre seu pedido de faxina.`)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex min-h-11 items-center gap-1 rounded-full border-2 border-mist bg-card px-3 text-[15px] font-extrabold text-success"
+                >
+                  <MessageCircle className="size-4" aria-hidden="true" /> {row.phone}
+                </a>
+                {row.status === "aberto" && row.is_open ? (
+                  <button type="button" onClick={() => void cancel(row)} className="flex min-h-11 items-center gap-1 rounded-full border-2 border-mist bg-card px-3 text-[15px] font-extrabold text-error">
+                    <XCircle className="size-4" aria-hidden="true" /> Cancelar pedido
+                  </button>
+                ) : null}
+                <button type="button" onClick={() => void block(row)} className="flex min-h-11 items-center gap-1 rounded-full px-3 text-[15px] font-extrabold text-stone">
+                  <Ban className="size-4" aria-hidden="true" /> Bloquear celular
+                </button>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </Section>
+  );
+}
+
+// ---------- Celulares bloqueados ----------
+
+export function PhoneBlocks() {
+  const [rows, setRows] = useState<{ phone_key: string; reason: string; created_at: string }[] | null>(null);
+  const [phone, setPhone] = useState("");
+  const [reason, setReason] = useState("");
+
+  const load = async () => setRows((await adminCall<{ phone_key: string; reason: string; created_at: string }[]>("admin_blocked_phones")).data ?? []);
+  useEffect(() => {
+    void load();
+  }, []);
+
+  const add = async () => {
+    const result = await adminCall<boolean>("admin_block_phone", { p_phone: phone, p_reason: reason });
+    if (result.error) return void toast.error(result.error);
+    toast.success("Celular bloqueado");
+    setPhone("");
+    setReason("");
+    void load();
+  };
+  const remove = async (key: string) => {
+    const result = await adminCall<boolean>("admin_unblock_phone", { p_phone: key });
+    if (result.error) return void toast.error(result.error);
+    toast.success("Celular liberado");
+    void load();
+  };
+
+  return (
+    <Section id="adm-bloqueios" title="Celulares bloqueados" intro="Cliente que deu golpe, faltou com respeito ou faz pedidos falsos. O celular bloqueado não consegue pedir faxina.">
+      <div className="card-lar flex flex-col gap-2 p-4">
+        <input className={input} inputMode="tel" value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="Celular com DDD" aria-label="Celular" />
+        <input className={input} value={reason} maxLength={200} onChange={(event) => setReason(event.target.value)} placeholder="Motivo (só você vê)" aria-label="Motivo" />
+        <button type="button" onClick={() => void add()} className="min-h-12 rounded-2xl bg-error px-4 text-[16px] font-extrabold text-primary-foreground">
+          Bloquear
+        </button>
+      </div>
+      {rows && rows.length > 0 ? (
+        <ul className="flex flex-col gap-2">
+          {rows.map((row) => (
+            <li key={row.phone_key} className="card-lar flex items-center gap-3 p-3">
+              <span className="min-w-0 flex-1">
+                <span className="block font-extrabold">{row.phone_key}</span>
+                <span className="block text-[14px] text-stone">
+                  {dateBR(row.created_at)}
+                  {row.reason ? ` · ${row.reason}` : ""}
+                </span>
+              </span>
+              <button type="button" onClick={() => void remove(row.phone_key)} className="min-h-11 rounded-full border-2 border-mist px-3 text-[14px] font-extrabold text-primary">
+                Liberar
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : rows ? (
+        <p className="text-[16px] text-stone">Nenhum celular bloqueado.</p>
+      ) : null}
+    </Section>
+  );
+}
+
+// ---------- Avaliações ----------
+
+interface ReviewRow {
+  id: string;
+  name: string;
+  rating: number;
+  quote: string;
+  created_at: string;
+  pro_name: string;
+  removed_at?: string;
+}
+
+export function ReviewsAdmin() {
+  const [removed, setRemoved] = useState(false);
+  const [rows, setRows] = useState<ReviewRow[] | null>(null);
+
+  const load = useCallback(async () => setRows((await adminCall<ReviewRow[]>("admin_reviews", { p_removed: removed })).data ?? []), [removed]);
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const act = async (row: ReviewRow) => {
+    if (!removed && !window.confirm(`Tirar a avaliação de ${row.name} para ${row.pro_name}? Ela some da página e das estrelas da diarista. Dá para devolver depois.`)) return;
+    const result = await adminCall<boolean>(removed ? "admin_restore_review" : "admin_remove_review", { p_id: row.id });
+    if (result.error) return void toast.error(result.error);
+    toast.success(removed ? "Avaliação devolvida" : "Avaliação retirada");
+    void load();
+  };
+
+  return (
+    <Section id="adm-avaliacoes" title="Avaliações das clientes" intro="Tire avaliação ofensiva, falsa ou com dados pessoais. A retirada pode ser desfeita.">
+      <div className="flex flex-wrap gap-2">
+        <button type="button" aria-pressed={!removed} onClick={() => setRemoved(false)} className={chip(!removed)}>
+          Publicadas
+        </button>
+        <button type="button" aria-pressed={removed} onClick={() => setRemoved(true)} className={chip(removed)}>
+          Retiradas
+        </button>
+      </div>
+      {rows === null ? <p className="text-stone">Carregando…</p> : rows.length === 0 ? <p className="card-lar p-4 text-[17px] text-stone">Nenhuma avaliação aqui.</p> : null}
+      <ul className="flex flex-col gap-2">
+        {(rows ?? []).map((row) => (
+          <li key={row.id} className="card-lar flex flex-col gap-2 p-4">
+            <p className="flex items-center gap-1 text-[16px] font-extrabold">
+              {Array.from({ length: 5 }, (_, index) => (
+                <Star key={index} className={cn("size-4", index < row.rating ? "fill-sol text-sol" : "text-mist")} aria-hidden="true" />
+              ))}
+              <span className="ml-1">
+                {row.name} para {row.pro_name}
+              </span>
+            </p>
+            {row.quote ? <p className="text-[16px]">“{row.quote}”</p> : null}
+            <p className="text-[14px] text-stone">{dateBR(row.removed_at ?? row.created_at)}{row.removed_at ? " (retirada)" : ""}</p>
+            <button
+              type="button"
+              onClick={() => void act(row)}
+              className={cn("flex min-h-11 items-center justify-center gap-1 self-start rounded-full border-2 px-4 text-[15px] font-extrabold", removed ? "border-primary text-primary" : "border-mist text-error")}
+            >
+              {removed ? <RotateCcw className="size-4" aria-hidden="true" /> : <Trash2 className="size-4" aria-hidden="true" />}
+              {removed ? "Devolver" : "Retirar"}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </Section>
+  );
+}

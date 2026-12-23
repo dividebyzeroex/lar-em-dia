@@ -1,4 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { BarChart3, Rocket, Settings, Users, Wrench } from "lucide-react";
+import { PhoneBlocks, RequestsAdmin, ReviewsAdmin } from "@/components/lar/AdminOps";
+import { AdminsAdmin, NoticeAdmin, ServiceTypesAdmin } from "@/components/lar/AdminSettings";
 import { Link2, LogOut, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { PinAuth } from "@/components/lar/PinAuth";
@@ -81,10 +84,23 @@ const DESTINOS = [
 
 const SUGESTOES = ["grupo-diaristas", "encontro-igreja", "instagram", "tiktok", "google", "meta-anuncio", "condominio", "imobiliaria", "grupo-bairro"];
 
+const TABS = [
+  { id: "resumo", label: "Resumo", icon: BarChart3 },
+  { id: "operar", label: "Operar", icon: Wrench },
+  { id: "pessoas", label: "Pessoas", icon: Users },
+  { id: "crescer", label: "Crescer", icon: Rocket },
+  { id: "ajustes", label: "Ajustes", icon: Settings },
+] as const;
+type TabId = (typeof TABS)[number]["id"];
+
 function Admin() {
   useTitle("Painel do Lustrei");
   const [state, setState] = useState<State>({ kind: "carregando" });
   const [days, setDays] = useState(7);
+  const [tab, setTab] = useState<TabId>(() => {
+    const hash = typeof window === "undefined" ? "" : window.location.hash.slice(1);
+    return TABS.some((item) => item.id === hash) ? (hash as TabId) : "resumo";
+  });
 
   const load = useCallback(async () => {
     if (!supabase) return;
@@ -146,8 +162,56 @@ function Admin() {
           </Button>
         </div>
       ) : null}
-      {state.kind === "ok" ? <Dashboard data={state.data} days={days} onDays={setDays} onRefresh={() => void load()} /> : null}
-      {state.kind === "ok" ? <LinkBuilder /> : null}
+      {state.kind === "ok" ? (
+        <>
+          <nav aria-label="Partes do painel" className="sticky top-0 z-10 -mx-5 flex gap-2 overflow-x-auto bg-background/95 px-5 py-3 backdrop-blur">
+            {TABS.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                aria-pressed={tab === item.id}
+                onClick={() => {
+                  setTab(item.id);
+                  window.history.replaceState(null, "", `#${item.id}`);
+                }}
+                className={`flex min-h-12 shrink-0 items-center gap-2 rounded-full border-2 px-4 text-[16px] font-extrabold ${tab === item.id ? "border-primary bg-primary text-primary-foreground" : "border-mist bg-card"}`}
+              >
+                <item.icon className="size-5" aria-hidden="true" /> {item.label}
+              </button>
+            ))}
+          </nav>
+          {tab === "resumo" ? <Dashboard data={state.data} days={days} onDays={setDays} onRefresh={() => void load()} /> : null}
+          {tab === "operar" ? (
+            <>
+              <RequestsAdmin />
+              <PinHelp />
+              <PhoneBlocks />
+            </>
+          ) : null}
+          {tab === "pessoas" ? (
+            <>
+              <ProsList />
+              <ClientsList />
+              <ReviewsAdmin />
+            </>
+          ) : null}
+          {tab === "crescer" ? (
+            <>
+              <LaunchPanel />
+              <PlacesList />
+              <ClientInvites />
+              <LinkBuilder />
+            </>
+          ) : null}
+          {tab === "ajustes" ? (
+            <>
+              <ServiceTypesAdmin />
+              <NoticeAdmin />
+              <AdminsAdmin />
+            </>
+          ) : null}
+        </>
+      ) : null}
     </Page>
   );
 }
@@ -231,16 +295,7 @@ function Dashboard({ data, days, onDays, onRefresh }: { data: Metrics; days: num
         </div>
       </section>
 
-      <LaunchPanel />
       <JobStats />
-      <ClientInvites />
-      <ProsList />
-
-      <PlacesList />
-
-      <ClientsList />
-
-      <PinHelp />
 
       <section className="flex flex-col gap-3">
         <h2 className="font-display text-[24px] font-extrabold">Últimas 8 semanas</h2>

@@ -136,6 +136,7 @@ const ERRORS: Record<string, string> = {
   servico_indisponivel: "Esse tipo de faxina não está disponível.",
   limite: "Você já tem solicitações abertas. Escolha uma diarista ou espere fechar.",
   nao_encontrado: "Pedido não encontrado.",
+  telefone_bloqueado: "Não conseguimos registrar o pedido com este celular. Fale com o suporte do Lustrei.",
   diarista_indisponivel: "Essa diarista não está recebendo pedidos agora. Peça para todas as diaristas da região.",
   diarista_outra_cidade: "Essa diarista atende em outra cidade. Confira a cidade ou peça para todas as diaristas da região.",
   diarista_ocupada: "A agenda dela está cheia nesse dia. Escolha outro dia.",
@@ -152,10 +153,15 @@ export function errorMessage(raw: string | undefined | null, fallback = "Não co
 
 let typesCache: ServiceType[] | null = null;
 
+/** O painel mudou os tipos de faxina: busca de novo. */
+export function clearServiceTypesCache(): void {
+  typesCache = null;
+}
+
 export async function getServiceTypes(): Promise<ServiceType[]> {
   if (typesCache) return typesCache;
   if (isDemoMarket()) return SERVICE_TYPES;
-  const { data, error } = await supabase!.from("service_types").select("*").order("sort");
+  const { data, error } = await supabase!.from("service_types").select("*").eq("active", true).order("sort");
   if (error || !data?.length) return SERVICE_TYPES;
   typesCache = (data as Record<string, unknown>[]).map((row) => ({
     id: String(row.id),

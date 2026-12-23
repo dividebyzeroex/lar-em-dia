@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { SiteNotice } from "@/components/lar/SiteNotice";
 import { useEffect, useState } from "react";
 import { ArrowRight, CalendarDays, ChevronRight, HandCoins, LogIn, QrCode, Sparkles, Star, UserRound, Users } from "lucide-react";
 import { DemandBoard } from "@/components/lar/DemandBoard";
@@ -8,7 +9,7 @@ import { PhoneShot, SiteTop } from "@/components/lar/SiteTop";
 import { SiteFooter } from "@/components/lar/SiteFooter";
 import { SERVICE_TYPES, firstName } from "@/lib/model";
 import { isStandalone } from "@/lib/install";
-import { getClientMemory, type SavedRequest } from "@/lib/market";
+import { getClientMemory, getServiceTypes, type SavedRequest } from "@/lib/market";
 import { useStore } from "@/lib/store";
 import { liveEnabled } from "@/lib/supabase";
 import { useTitle } from "@/lib/useTitle";
@@ -30,6 +31,10 @@ const faqs = [
 
 function Landing() {
   useTitle("Lustrei · faxina com diarista avaliada");
+  const [types, setTypes] = useState(SERVICE_TYPES);
+  useEffect(() => {
+    void getServiceTypes().then(setTypes);
+  }, []);
   const enterTo = liveEnabled ? "/entrar" : "/demo";
   const [entering, setEntering] = useState(false);
   const openEnter = () => {
@@ -42,6 +47,7 @@ function Landing() {
         <header className="bg-linear-to-br from-primary to-brand-bright px-5 pb-10 pt-5 text-primary-foreground sm:px-10">
           <div className="mx-auto flex max-w-3xl flex-col gap-6">
             <SiteTop enterTo={enterTo} onEnter={openEnter} />
+            <SiteNotice audience="clientes" />
             <WelcomeBack />
             <div>
               <h1 className="font-display text-[40px] font-extrabold leading-[1.05] sm:text-[54px]">Peça sua faxina. Escolha quem vai.</h1>
@@ -127,7 +133,7 @@ function Landing() {
             <h2 id="precos-title" className="font-display text-[32px] font-extrabold leading-tight">Quanto custa</h2>
             <p className="mt-2 text-[18px] font-semibold text-foreground/80">Cada diarista diz o preço dela. Nenhuma cobra menos que:</p>
             <ul className="mt-4 flex flex-col gap-2">
-              {SERVICE_TYPES.map((type) => (
+              {types.map((type) => (
                 <li key={type.id} className="flex min-h-16 items-center gap-3 rounded-[20px] border-2 border-mist bg-card px-3">
                   <ServiceIcon icon={type.icon} className="size-11" />
                   <span className="flex-1 text-[19px] font-extrabold">{type.name}</span>

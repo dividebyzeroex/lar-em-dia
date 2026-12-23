@@ -104,6 +104,7 @@ export function profileFromRow(row: Row): Profile {
     services: normalizeServices(row.services, num(row.daily_rate, 180)),
     city: str(row.city),
     planStatus: str(row.plan_status, "trial") as PlanStatus,
+    blockedAt: (row.blocked_at as string | null) ?? null,
     trialEndsAt: (row.trial_ends_at as string | null) ?? null,
     paidUntil: (row.paid_until as string | null) ?? null,
     paymentIssue: (row.payment_issue as string | null) ?? null,
