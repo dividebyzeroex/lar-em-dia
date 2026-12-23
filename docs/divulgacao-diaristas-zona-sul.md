@@ -4,7 +4,45 @@ Material para a primeira região. Os textos usam palavras simples, frases curtas
 emojis só onde ajudam. Nunca falar de "lance" nem "leilão": a cliente **pede uma
 faxina** e a diarista **responde com o preço dela**.
 
-## O que dizer (sempre igual em todo canal)
+## Fase atual: pré-lançamento (Diarista Fundadora)
+
+Os pedidos de São Paulo só abrem quando a meta de diaristas for atingida (painel →
+"Lançamento por cidade"). Até lá, a mensagem principal é:
+
+- **Seja Diarista Fundadora do Lustrei em São Paulo.**
+- Nada é cobrado até abrirmos.
+- Na abertura: **30 dias grátis** e o **selo de Fundadora** no seu perfil.
+- Você escolhe o preço e não tem comissão.
+- Quanto mais colegas entrarem, mais cedo os pedidos começam.
+
+Não prometa uma data de abertura: ela depende da meta.
+
+### Post para grupo de WhatsApp (pré-lançamento)
+
+> 🚀 **O Lustrei vai abrir em São Paulo e está chamando diaristas!**
+>
+> Quem se cadastra agora vira **Diarista Fundadora**:
+> ✅ Nada é cobrado até abrirmos
+> ✅ 30 dias grátis no dia da abertura
+> ✅ Selo de Fundadora no seu perfil
+> ✅ Você escolhe o preço e não tem comissão
+>
+> Os pedidos de faxina começam quando chegarmos a 50 diaristas. Chame suas colegas!
+>
+> Cadastro em 5 minutos 👇
+> https://lar-em-dia-three.vercel.app/sou-diarista?origem=zs-whatsapp
+>
+> Dúvidas? WhatsApp (11) 92677-4981
+
+### Resposta pronta: "E quando começam os pedidos?"
+> Assim que juntarmos 50 diaristas em São Paulo. Você acompanha no app quantas faltam,
+> e no dia da abertura o celular avisa. Até lá não se paga nada.
+
+### Clientes durante o pré-lançamento
+Quem abre "Solicitar faxina" em São Paulo entra na lista de espera. No dia da abertura,
+o painel mostra um botão "Avisar" (WhatsApp) para cada cliente da lista.
+
+## O que dizer depois da abertura (sempre igual em todo canal)
 
 - Pedidos de faxina chegam no seu celular.
 - **Você escolhe o preço.** Sem comissão: tudo que a cliente paga é seu.
