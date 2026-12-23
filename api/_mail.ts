@@ -46,7 +46,14 @@ export class Mailer {
     });
   }
 
-  private async keepCopy(raw: Buffer): Promise<void> {
+  /** Só guarda em Enviados um e-mail que já tinha saído antes da cópia existir (não envia de novo). */
+  async copyOnly(mail: OutgoingMail, date: Date): Promise<void> {
+    const built = await this.builder.sendMail({ from: { name: "Lustrei", address: SMTP_USER }, date, ...mail });
+    await this.keepCopy(built.message as Buffer, true);
+  }
+
+  private async keepCopy(raw: Buffer, strict = false): Promise<void> {
+    if (this.copyBroken && !strict) return;
     if (this.copyBroken) return;
     if (!this.imap) {
       this.imap = new ImapFlow({ host: "imap.hostinger.com", port: 993, secure: true, auth: { user: SMTP_USER, pass: SMTP_PASSWORD }, logger: false });

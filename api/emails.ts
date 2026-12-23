@@ -419,6 +419,13 @@ export async function POST(request: Request): Promise<Response> {
           continue;
         }
         try {
+          // Só cópia em Enviados de um e-mail que já saiu (data.copia_de = quando saiu).
+          if (typeof row.data?.copia_de === "string") {
+            await mailer.copyOnly({ to: row.to_email, subject: mail.subject, text: mail.text, html: mail.html }, new Date(row.data.copia_de));
+            await done(row.id, true);
+            sent += 1;
+            continue;
+          }
           await mailer.send({
             to: row.to_email,
             subject: mail.subject,
