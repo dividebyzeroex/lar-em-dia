@@ -40,9 +40,8 @@ function render(subject: string, body: string, unsubscribe: string): { html: str
   return { html: mail.html, text: `${mail.text}\n\nNão quer mais receber? ${unsubscribe}` };
 }
 
-async function isAdmin(email: string | undefined): Promise<boolean> {
-  if (!email) return false;
-  const rows = await supabaseRest<{ email: string }[]>(`admins?select=email&email=eq.${encodeURIComponent(email.toLowerCase())}`);
+async function isAdmin(userId: string): Promise<boolean> {
+  const rows = await supabaseRest<{ email: string }[]>(`admins?select=email&user_id=eq.${userId}`);
   return rows.length > 0;
 }
 
@@ -97,7 +96,7 @@ export async function POST(request: Request): Promise<Response> {
   if (!env.serviceKey) return fail("Envio ainda não configurado.", 503);
   const user = await getUser(request);
   if (!user) return fail("Entre na sua conta de novo.", 401);
-  if (!(await isAdmin(user.email))) return fail("Só administradores.", 403);
+  if (!(await isAdmin(user.id))) return fail("Só administradores.", 403);
 
   let input: SendBody;
   try {

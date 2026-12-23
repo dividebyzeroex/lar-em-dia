@@ -23,6 +23,7 @@ const ERRORS: Record<string, string> = {
   ultimo_tipo: "Deixe pelo menos um tipo de faxina ligado.",
   telefone_invalido: "Confira o celular com DDD.",
   email_invalido: "Confira o e-mail.",
+  sem_conta: "Essa pessoa ainda não tem conta. Peça para ela criar a conta em /admin primeiro.",
   icone_invalido: "Escolha um dos ícones.",
   dias_teste_invalidos: "O teste grátis vai de 1 a 90 dias.",
   dias_convite_invalidos: "O teste com convite vai de 1 a 120 dias.",

@@ -20,6 +20,7 @@ function Privacidade() {
         <li><strong>Da empresa parceira:</strong> nome da empresa, CNPJ (quando informado), nome e telefone do responsável, e-mail, cidade, bairro e rua do prédio (quando liga a página dos moradores) e chave Pix para receber os valores.</li>
         <li><strong>Das indicações:</strong> quem indicou quem, o prêmio escolhido e a situação de cada prêmio. Para pagar o prêmio em Pix usamos a chave Pix do perfil da diarista.</li>
         <li><strong>Das respostas:</strong> preço e recado que cada diarista manda para uma solicitação.</li>
+        <li><strong>Do aceite dos termos:</strong> data e hora, versão dos termos, endereço de internet (IP) e navegador usado, para comprovar o aceite (exercício de direitos e obrigação legal).</li>
         <li><strong>De uso:</strong> contagem de visitas sem cookies e registros técnicos de erro, para manter o serviço funcionando.</li>
       </ul>
       <h2>Para que usamos</h2>

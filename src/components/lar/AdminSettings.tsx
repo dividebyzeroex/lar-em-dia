@@ -662,7 +662,7 @@ export function AdminsAdmin() {
           Adicionar
         </button>
       </div>
-      <p className="text-[14px] text-stone">A pessoa cria a conta em /admin com esse e-mail, como uma diarista faz, e escolhe o PIN dela.</p>
+      <p className="text-[14px] text-stone">Primeiro a pessoa cria a conta dela em /admin e escolhe o PIN. Depois você adiciona o e-mail aqui.</p>
     </Section>
   );
 }

@@ -275,6 +275,17 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
     button: { label: "Abrir o painel", url: `${SITE}/admin#pessoas` },
   }),
 
+  admin_garantia_erro: (d) => ({
+    subject: "Uma devolução da garantia não passou",
+    title: "A devolução da primeira mensalidade falhou",
+    paragraphs: ["O sistema tenta de novo todo dia, por 30 dias. Se continuar falhando, faça a devolução direto no Stripe."],
+    details: [
+      ["Conta", s(d.id)],
+      ["Motivo", s(d.motivo)],
+    ],
+    button: { label: "Abrir o painel", url: `${SITE}/admin#pessoas` },
+  }),
+
   admin_novo_cliente: (d) => ({
     subject: `Cliente nova pediu faxina: ${s(d.cliente) || "sem nome"}${s(d.bairro) ? ` em ${s(d.bairro)}` : ""}`,
     title: "Primeiro pedido de uma cliente nova",

@@ -234,7 +234,7 @@ async function notify(request: Request, body: Record<string, unknown>): Promise<
     const from = new Date(Date.now() - 90 * 60_000).toISOString();
     const to = new Date(Date.now() - 10 * 60_000).toISOString();
     const rows = await supabaseRest<RequestRow[]>(
-      `booking_requests?status=eq.aberto&direct_to=is.null&created_at=gte.${from}&created_at=lte.${to}&select=id,client_token,status,neighborhood,city,date,created_at,name,direct_to,direct_opened_at&limit=50`,
+      `booking_requests?status=eq.aberto&direct_to=is.null&created_at=gte.${from}&created_at=lte.${to}&select=id,client_token,status,neighborhood,city,date,created_at,name,direct_to,direct_opened_at,partner_id&limit=50`,
     );
     let sent = 0;
     for (const row of rows) {
@@ -341,13 +341,9 @@ async function notify(request: Request, body: Record<string, unknown>): Promise<
     return json({ ok: true, sent });
   }
 
-  // Amiga quer passar uma faxina confirmada.
   // Admin abriu uma cidade: avisa todas as diaristas dela, uma vez só.
   if (kind === "abertura") {
-    const user = await getUser(request);
-    const email = user?.email?.toLowerCase();
-    if (!email) return fail("Entre na sua conta de novo.", 401);
-    const admins = await supabaseRest<unknown[]>(`admins?email=eq.${encodeURIComponent(email)}&select=email`);
+    const admins = await supabaseRest<unknown[]>(`admins?user_id=eq.${user.id}&select=email`);
     if (!admins.length) return fail("Sem acesso.", 403);
     const cityKey = typeof body.city === "string" ? body.city : "";
     const launch = (await supabaseRest<{ city: string; status: string; opened_at: string | null }[]>(
@@ -365,6 +361,7 @@ async function notify(request: Request, body: Record<string, unknown>): Promise<
     return json({ ok: true, sent });
   }
 
+  // Amiga quer passar uma faxina confirmada.
   if (kind === "passar_faxina") {
     const offerId = body.offerId;
     if (typeof offerId !== "string" || !uuid.test(offerId)) return fail("Dados inválidos.");

@@ -48,6 +48,11 @@ export async function GET(request: Request): Promise<Response> {
       else {
         result.erros += 1;
         console.error("[garantia]", item.id, message);
+        // Tenta de novo amanhã; avisa a equipe uma vez para resolver no Stripe se precisar.
+        await supabaseRest("rpc/enqueue_email", {
+          method: "POST",
+          body: JSON.stringify({ p_kind: "admin_garantia_erro", p_ref: item.id, p_email: "contato@lustrei.com.br", p_data: { id: item.id, motivo: message.slice(0, 200) } }),
+        }).catch((failure) => console.error("[garantia] aviso", failure));
       }
     }
   }
