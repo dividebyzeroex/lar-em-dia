@@ -414,6 +414,8 @@ export interface FeedItem {
   status: RequestStatus | "expirado";
   bidCount: number;
   inMyArea: boolean;
+  /** Pedido de morador de um prédio em que ela está no grupo. */
+  building?: string | null;
   mine: { price: number; message: string; status: BidStatus } | null;
   createdAt: string;
 }

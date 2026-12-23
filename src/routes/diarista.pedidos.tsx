@@ -32,6 +32,7 @@ function FeedCard({ item }: { item: FeedItem }) {
         </span>
         {item.direct ? <span className="block text-[15px] font-extrabold text-goiaba">Pediu direto para você</span> : null}
         {item.sharedBy ? <span className="block text-[15px] font-extrabold text-primary">{item.sharedBy} indicou você</span> : null}
+        {item.building ? <span className="block text-[15px] font-extrabold text-success">Morador do {item.building}</span> : null}
         <span className="mt-1 block">
           <HouseSummary house={item.house} size={item.size} rooms={item.rooms} compact />
         </span>

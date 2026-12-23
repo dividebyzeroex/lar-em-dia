@@ -308,6 +308,7 @@ function feedFromRow(row: Row): FeedItem {
     status: text(row.status, "aberto") as FeedItem["status"],
     bidCount: Number(row.bid_count ?? 0),
     inMyArea: Boolean(row.in_my_area),
+    building: (row.building as string | null) ?? null,
     mine: row.mine_status ? { price: Number(row.mine_price), message: text(row.mine_message), status: row.mine_status as BidStatus } : null,
     createdAt: text(row.created_at),
   };
@@ -691,7 +692,8 @@ export async function createOpenRequest(input: OpenRequestInput): Promise<{ ok: 
   const row = data as { id: string; token: string };
   rememberRequest(input, { id: row.id, token: row.token, createdAt: new Date().toISOString() });
   void tagRequest(row.id, row.token);
-  void tagResidentRequest(row.id, row.token, input.neighborhood);
+  // Antes do aviso às diaristas: o pedido do prédio vai primeiro para o grupo do prédio.
+  await tagResidentRequest(row.id, row.token, input.neighborhood).catch(() => undefined);
   pushNotify("novo_pedido", { id: row.id, token: row.token });
   void watchRequestIfSubscribed(row.id, row.token);
   return { ok: true, id: row.id };

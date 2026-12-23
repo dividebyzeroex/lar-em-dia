@@ -248,7 +248,8 @@ function Moradores() {
             ) : null}
             {page.slots > page.group.length ? (
               <Link
-                to="/diarista/predios"
+                to="/sou-diarista"
+                hash="predios"
                 className="mt-3 block text-[16px] font-extrabold text-primary underline underline-offset-4"
               >
                 É diarista? Este prédio tem {page.slots - page.group.length}{" "}

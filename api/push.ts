@@ -118,19 +118,30 @@ interface RequestRow {
   name: string;
   direct_to: string | null;
   direct_opened_at: string | null;
+  partner_id?: string | null;
 }
 
 async function requestWithToken(id: unknown, token: unknown): Promise<RequestRow | null> {
   if (typeof id !== "string" || typeof token !== "string" || !uuid.test(id) || !uuid.test(token)) return null;
   const rows = await supabaseRest<RequestRow[]>(
-    `booking_requests?id=eq.${id}&client_token=eq.${token}&select=id,client_token,status,neighborhood,city,date,created_at,name,direct_to,direct_opened_at`,
+    `booking_requests?id=eq.${id}&client_token=eq.${token}&select=id,client_token,status,neighborhood,city,date,created_at,name,direct_to,direct_opened_at,partner_id`,
   );
   return rows[0] ?? null;
 }
 
-async function waveTargets(id: string, wave: 0 | 1 | 2): Promise<string[]> {
+async function waveTargets(id: string, wave: 0 | 1 | 2 | 3 | 4): Promise<string[]> {
   const rows = await supabaseRest<string[]>("rpc/push_targets_for_request", { method: "POST", body: JSON.stringify({ p_request: id, p_wave: wave }) });
   return rows ?? [];
+}
+
+async function groupOnly(id: string): Promise<boolean> {
+  const value = await supabaseRest<boolean>("rpc/request_group_only_by_id", { method: "POST", body: JSON.stringify({ p_request: id }) });
+  return value === true;
+}
+
+async function pushed(kind: string, ref: string): Promise<boolean> {
+  const rows = await supabaseRest<{ kind: string }[]>(`push_log?kind=eq.${kind}&ref=eq.${encodeURIComponent(ref)}&select=kind&limit=1`);
+  return rows.length > 0;
 }
 
 function dayLabel(date: string): string {
@@ -188,6 +199,17 @@ async function notify(request: Request, body: Record<string, unknown>): Promise<
     if (!row || row.status !== "aberto" || minutesSince(row.created_at) > 60) return json({ ok: true, sent: 0 });
     if (!(await firstTime("novo_pedido", row.id))) return json({ ok: true, sent: 0 });
     const direct = Boolean(row.direct_to);
+    // Pedido de morador: nos primeiros 30 minutos, só as diaristas do grupo do prédio.
+    if (!direct && row.partner_id && (await groupOnly(row.id))) {
+      await firstTime("onda_predio", row.id);
+      const sent = await send(await subsOfProfiles(await waveTargets(row.id, 3)), {
+        title: "Pedido de faxina no seu prédio",
+        body: `${row.neighborhood ? `${row.neighborhood}, ` : ""}${dayLabel(row.date)}. Só as diaristas do prédio veem por 30 minutos. Toque para responder.`,
+        url: "/diarista/pedidos",
+        tag: `pedido-${row.id}`,
+      });
+      return json({ ok: true, sent });
+    }
     // Primeiro quem atende o bairro; as outras da cidade recebem uns minutos depois (segunda_onda).
     // Se ninguém atende o bairro, avisa todas já.
     let targets = await waveTargets(row.id, direct ? 0 : 1);
@@ -209,15 +231,19 @@ async function notify(request: Request, body: Record<string, unknown>): Promise<
   // dos pedidos abertos há mais de 10 minutos.
   if (kind === "segunda_onda") {
     if (!(await validHook(request))) return fail("Sem acesso.", 403);
-    const from = new Date(Date.now() - 70 * 60_000).toISOString();
+    const from = new Date(Date.now() - 90 * 60_000).toISOString();
     const to = new Date(Date.now() - 10 * 60_000).toISOString();
     const rows = await supabaseRest<RequestRow[]>(
       `booking_requests?status=eq.aberto&direct_to=is.null&created_at=gte.${from}&created_at=lte.${to}&select=id,client_token,status,neighborhood,city,date,created_at,name,direct_to,direct_opened_at&limit=50`,
     );
     let sent = 0;
     for (const row of rows) {
+      // Pedido do prédio: espera os 30 minutos do grupo e depois avisa toda a região.
+      const building = Boolean(row.partner_id) && (await pushed("onda_predio", row.id));
+      if (building && (await groupOnly(row.id))) continue;
+      if (!building && minutesSince(row.created_at) > 70) continue;
       if (!(await firstTime("segunda_onda", row.id))) continue;
-      sent += await send(await subsOfProfiles(await waveTargets(row.id, 2)), {
+      sent += await send(await subsOfProfiles(await waveTargets(row.id, building ? 4 : 2)), {
         title: "Nova solicitação de faxina",
         body: `${row.neighborhood ? `${row.neighborhood}, ` : ""}${dayLabel(row.date)}. Toque para ver e responder.`,
         url: "/diarista/pedidos",
