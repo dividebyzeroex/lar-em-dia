@@ -2,6 +2,7 @@ import { InstallCard, NotifyCard } from "@/components/lar/Easy";
 import { SiteNotice } from "@/components/lar/SiteNotice";
 import { PreLaunchCard } from "@/components/lar/PreLaunch";
 import { BuildingsNudge } from "@/components/lar/BuildingsNudge";
+import { MonthSummary } from "@/components/lar/MonthSummary";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { CalendarClock, CalendarDays, Check, ChevronRight, ClipboardList, HandCoins, HeartHandshake, MapPin } from "lucide-react";
 import { toast } from "sonner";
@@ -287,6 +288,8 @@ function Hoje() {
             ))}
           </section>
         ) : null}
+
+        <MonthSummary jobs={data.jobs} />
       </div>
     </div>
   );
