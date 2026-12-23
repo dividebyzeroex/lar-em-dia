@@ -21,7 +21,7 @@ import {
   type MyRequest,
 } from "@/lib/clientAccount";
 import { getClientMemory, isDemoMarket } from "@/lib/market";
-import { DEFAULT_HOUSE, dayInfo, formatBRLShort, hour, houseSummary, maskPhone, validPhone, type HouseDetails } from "@/lib/model";
+import { DEFAULT_HOUSE, dayInfo, formatBRLShort, hour, houseSummary, maskPhone, mobileProblem, type HouseDetails } from "@/lib/model";
 import { useStore } from "@/lib/store";
 import { callApi, supabase } from "@/lib/supabase";
 import { useTitle } from "@/lib/useTitle";
@@ -269,7 +269,7 @@ function DadosForm({ initial, onSaved }: { initial: ClientAccount | null; onSave
   const save = async () => {
     const next: Record<string, string> = {};
     if (name.trim().length < 2) next.name = "Escreva seu nome.";
-    if (!validPhone(phone)) next.phone = "Confira o celular com DDD.";
+    if (mobileProblem(phone)) next.phone = mobileProblem(phone);
     setErrors(next);
     if (Object.keys(next).length > 0) return;
     if (!isServedCity(city) && city !== initial?.city) return void toast.error("Por enquanto, atendemos só a cidade de São Paulo.");

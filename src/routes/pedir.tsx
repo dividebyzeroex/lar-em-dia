@@ -10,13 +10,13 @@ import { IncludedList, QuestionField, RequestNotes } from "@/components/lar/Requ
 import { CepField, CityPicker, NeighborhoodSelect } from "@/components/lar/PlaceFields";
 import { Waitlist } from "@/components/lar/Waitlist";
 import { ServiceIcon } from "@/components/lar/ServiceIcon";
-import { Button, Field, inputClass } from "@/components/lar/ui";
+import { Button, Field, inputClass, Sheet } from "@/components/lar/ui";
 import { getClientAccount } from "@/lib/clientAccount";
 import { isServedCity, ONLY_HERE } from "@/lib/coverage";
 import { isWholeCity } from "@/lib/places";
 import { findPrelaunch, notOpenYet, prelaunchCities, type PrelaunchCity } from "@/lib/launch";
 import { createOpenRequest, getClientMemory, getPublicProfile, getServiceTypes, isDemoMarket, type PublicProfile } from "@/lib/market";
-import { addDays, dayInfo, extraLabels, FREQUENCIES, formatBRLShort, hour, houseRooms, houseSize, houseSummary, MAX_PER_CLIENT_WEEK, SERVICE_TYPES, START_TIMES, todayKey, validPhone, maskPhone, type HouseDetails, type ServiceType } from "@/lib/model";
+import { addDays, dayInfo, extraLabels, FREQUENCIES, formatBRLShort, hour, houseRooms, houseSize, houseSummary, MAX_PER_CLIENT_WEEK, SERVICE_TYPES, START_TIMES, todayKey, mobileProblem, onlyDigits, maskPhone, type HouseDetails, type ServiceType } from "@/lib/model";
 import { findHood, neighborhoodsOf } from "@/lib/places";
 import { answered, buildNotes, houseFor, MESSAGE_MAX, serviceGuide, type Answers } from "@/lib/serviceDetails";
 import { useTitle } from "@/lib/useTitle";
@@ -94,6 +94,7 @@ function Pedir() {
   const [message, setMessage] = useState(draft.message ?? "");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [sending, setSending] = useState(false);
+  const [checking, setChecking] = useState(false);
   const demo = isDemoMarket();
   // Pedido de menos de um dia: atalho para a espera, para ninguém pedir duas vezes sem querer.
   const recent = memory?.requests.find((item) => Date.now() - new Date(item.createdAt).getTime() < 864e5);
@@ -195,14 +196,33 @@ function Pedir() {
   if (!isServedCity(city)) contactErrors.city = "Ainda não atendemos essa cidade.";
   if (neighborhood.trim().length < 2) contactErrors.neighborhood = "Escreva seu bairro.";
   if (name.trim().length < 2) contactErrors.name = "Escreva seu nome.";
-  if (!validPhone(phone)) contactErrors.phone = "Confira o celular com DDD.";
+  if (mobileProblem(phone)) contactErrors.phone = mobileProblem(phone);
 
   // O aviso some assim que a resposta fica certa.
   const shownError = (key: string) => (errors[key] ? (detailErrors[key] ?? contactErrors[key]) : undefined);
   const requestHouse = houseFor(guide, house);
   const requestNotes = buildNotes(guide, answers, message);
 
+  // Número já usado num pedido deste aparelho: não pergunta de novo.
+  const phoneKnown = Boolean(memory?.requests.length) && onlyDigits(memory?.phone ?? "") === onlyDigits(phone);
+
+  const review = () => {
+    if (Object.keys(contactErrors).length > 0) return showErrors(contactErrors);
+    if (phoneKnown) return void submit();
+    setChecking(true);
+  };
+
+  const fixPhone = () => {
+    setChecking(false);
+    window.setTimeout(() => {
+      const field = document.querySelector<HTMLInputElement>("#campo-phone input");
+      field?.scrollIntoView({ block: "center" });
+      field?.focus();
+    }, 50);
+  };
+
   const submit = async () => {
+    setChecking(false);
     if (Object.keys(contactErrors).length > 0) return showErrors(contactErrors);
     setErrors({});
     if (notOpenYet(prelaunch, city, neighborhood) && neighborhood.trim() !== clearedArea) {
@@ -508,7 +528,7 @@ function Pedir() {
                   ? `${directFirst} vê seu primeiro nome, o bairro e a casa. Telefone e endereço vão para ela quando você confirmar.`
                   : "As diaristas veem só seu primeiro nome, o bairro e a casa. Telefone e endereço vão só para quem você escolher."}
               </p>
-              <Button variant="success" client className="min-h-14 text-[18px]" sending={sending} icon={<Check className="size-5" aria-hidden="true" />} onClick={() => void submit()}>
+              <Button variant="success" client className="min-h-14 text-[18px]" sending={sending} icon={<Check className="size-5" aria-hidden="true" />} onClick={review}>
                 {directPro ? `Pedir para ${directFirst}` : "Pedir orçamentos"}
               </Button>
               <p className="-mt-2 text-center text-[16px] font-bold">
@@ -521,6 +541,18 @@ function Pedir() {
           </>
         )}
       </div>
+      <Sheet open={checking} title="Este é o seu WhatsApp?" onClose={() => setChecking(false)}>
+        <div className="flex flex-col gap-4">
+          <p className="whitespace-nowrap rounded-3xl bg-brand-pale px-3 py-5 text-center font-display text-[28px] font-extrabold text-brand-deep">{maskPhone(phone)}</p>
+          <p className="text-[17px]">Confira número por número. A diarista fala com você por ele. Se estiver errado, ela não consegue combinar a faxina.</p>
+          <Button client variant="success" className="min-h-14 text-[18px]" sending={sending} icon={<Check className="size-5" aria-hidden="true" />} onClick={() => void submit()}>
+            Está certo, enviar pedido
+          </Button>
+          <Button client variant="secondary" onClick={fixPhone}>
+            Corrigir o número
+          </Button>
+        </div>
+      </Sheet>
     </Shell>
   );
 }

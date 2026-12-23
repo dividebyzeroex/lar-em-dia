@@ -21,7 +21,7 @@ import {
   PLAN_PRICE,
   serviceType,
   slugify,
-  validPhone,
+  mobileProblem,
   validPixKey,
   type PixKeyType,
 } from "@/lib/model";
@@ -150,7 +150,7 @@ function Cadastro() {
       case "nome":
         return name.trim().length < 2 ? "Escreva seu nome." : "";
       case "whatsapp":
-        return validPhone(phone) ? "" : "Confira o número. Coloque o DDD, por exemplo (11) 91234-5678.";
+        return mobileProblem(phone);
       case "cidade":
         return isServedCity(city) ? "" : "Por enquanto, o cadastro está aberto só para quem trabalha na cidade de São Paulo.";
       case "bairros":

@@ -8,7 +8,7 @@ import { ChipToggle } from "@/components/lar/ProfileFields";
 import { adminError } from "@/lib/admin";
 import { isPhoneLogin, loginLabel, loginLink } from "@/lib/loginId";
 import { getServiceTypes } from "@/lib/market";
-import { firstName, maskPhone, normalizeServices, serviceType, slugify, validPhone, validPixKey, validSlug, whatsappLink, type PixKeyType } from "@/lib/model";
+import { firstName, maskPhone, normalizeServices, serviceType, slugify, mobileProblem, validPixKey, validSlug, whatsappLink, type PixKeyType } from "@/lib/model";
 import { isServedCity } from "@/lib/coverage";
 import { placeKey } from "@/lib/places";
 import { callApi } from "@/lib/supabase";
@@ -109,7 +109,7 @@ function NewProForm({ onCancel, onCreated }: { onCancel: () => void; onCreated: 
 
   const problem = (): string => {
     if (name.trim().length < 2) return "Escreva o nome dela.";
-    if (!validPhone(phone)) return "Confira o WhatsApp, com DDD.";
+    if (mobileProblem(phone)) return mobileProblem(phone);
     if (email.trim() && !EMAIL_RE.test(email.trim())) return "Confira o e-mail, ou deixe em branco.";
     if (!isServedCity(city)) return "O cadastro está aberto só para a cidade de São Paulo.";
     if (hoods.length === 0) return "Escolha pelo menos um bairro, uma região ou a cidade toda.";

@@ -563,8 +563,33 @@ export function onlyDigits(value: string): string {
 }
 
 /** Formata (11) 91234-5678 enquanto a pessoa digita. */
+/** DDDs que existem no Brasil. */
+const AREA_CODES = new Set(
+  "11 12 13 14 15 16 17 18 19 21 22 24 27 28 31 32 33 34 35 37 38 41 42 43 44 45 46 47 48 49 51 53 54 55 61 62 63 64 65 66 67 68 69 71 73 74 75 77 79 81 82 83 84 85 86 87 88 89 91 92 93 94 95 96 97 98 99".split(" "),
+);
+
+/** Número brasileiro sem o +55 nem o zero na frente (o celular costuma preencher sozinho com +55). */
+export function nationalDigits(value: string): string {
+  let d = onlyDigits(value);
+  if (d.startsWith("55") && (value.includes("+") || d.length >= 13)) d = d.slice(2);
+  return d.replace(/^0+/, "");
+}
+
+/** O que está errado no celular, em palavras simples. Vazio quando pode ser um celular de verdade. */
+export function mobileProblem(value: string): string {
+  const d = nationalDigits(value);
+  if (d.length === 0) return "Escreva o celular com DDD.";
+  if (d.length === 8 || (d.length === 9 && d[0] === "9")) return "Faltou o DDD. Em São Paulo é 11.";
+  if (d.length >= 2 && !AREA_CODES.has(d.slice(0, 2))) return `O DDD ${d.slice(0, 2)} não existe. Em São Paulo é 11.`;
+  if (d.length >= 3 && d[2] !== "9") return "Celular começa com 9 depois do DDD. Confira o número.";
+  if (d.length < 11) return "Está faltando número. São 11 com o DDD, por exemplo (11) 91234-5678.";
+  if (d.length > 11) return "Tem número a mais. São 11 com o DDD.";
+  if (/^(\d)\1{7}$/.test(d.slice(3)) || d.slice(3) === "12345678") return "Esse número parece de exemplo. Escreva o seu.";
+  return "";
+}
+
 export function maskPhone(value: string): string {
-  const d = onlyDigits(value).slice(0, 11);
+  const d = nationalDigits(value).slice(0, 11);
   if (d.length <= 2) return d.length ? `(${d}` : "";
   if (d.length <= 6) return `(${d.slice(0, 2)}) ${d.slice(2)}`;
   if (d.length <= 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;

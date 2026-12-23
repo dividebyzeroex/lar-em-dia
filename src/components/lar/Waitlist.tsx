@@ -6,7 +6,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Button, Field, inputClass } from "@/components/lar/ui";
 import { findPrelaunch, joinWaitlist, notOpenYet, type PrelaunchCity } from "@/lib/launch";
-import { maskPhone, validPhone } from "@/lib/model";
+import { maskPhone, mobileProblem } from "@/lib/model";
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -34,7 +34,7 @@ export function Waitlist({ cities, initial, serviceId, onOpenCity }: Props) {
   const submit = async () => {
     const next: Record<string, string> = {};
     if (name.trim().length < 2) next.name = "Escreva seu nome.";
-    if (!validPhone(phone)) next.phone = "Confira o celular com DDD.";
+    if (mobileProblem(phone)) next.phone = mobileProblem(phone);
     if (city.trim().length < 2) next.city = "Escreva e toque na sua cidade na lista.";
     setErrors(next);
     if (Object.keys(next).length > 0) return;
