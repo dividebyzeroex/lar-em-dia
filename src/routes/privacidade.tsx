@@ -11,7 +11,7 @@ function Privacidade() {
     <LegalPage title="Política de privacidade">
       <p>
         Esta política explica como o Lustrei, de {COMPANY_NAME}
-        {COMPANY_DOC ? ` (CNPJ ${COMPANY_DOC})` : ""}, trata dados pessoais, de acordo com a Lei Geral de Proteção de Dados (Lei 13.709/2018).
+        {COMPANY_DOC ? ` (${COMPANY_DOC})` : ""}, trata dados pessoais, de acordo com a Lei Geral de Proteção de Dados (Lei 13.709/2018).
       </p>
       <h2>Quais dados usamos</h2>
       <ul>

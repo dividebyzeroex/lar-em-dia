@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useAppSettings } from "@/lib/settings";
 import { LegalPage } from "@/components/lar/LegalPage";
-import { COMPANY_DOC, COMPANY_NAME, SUPPORT_EMAIL } from "@/lib/config";
+import { COMPANY_ADDRESS, COMPANY_DOC, COMPANY_NAME, SUPPORT_EMAIL } from "@/lib/config";
 import { MAX_PER_CLIENT_WEEK, PLAN_PRICE, formatBRL } from "@/lib/model";
 import { useTitle } from "@/lib/useTitle";
 
@@ -28,7 +28,8 @@ function Termos() {
       <h2 id="quem-somos">1. Quem somos e quem usa</h2>
       <p>
         O Lustrei (lustrei.com.br e aplicativo) é oferecido por {COMPANY_NAME}
-        {COMPANY_DOC ? `, CNPJ ${COMPANY_DOC}` : ""}. Contato: {SUPPORT_EMAIL}. Nestes termos:
+        {COMPANY_DOC ? `, ${COMPANY_DOC}` : ""}
+        {COMPANY_ADDRESS ? `, com endereço em ${COMPANY_ADDRESS}` : ""}. Contato: {SUPPORT_EMAIL}. Nestes termos:
       </p>
       <ul>
         <li><strong>Diarista</strong> é a profissional autônoma que se cadastra para receber pedidos de faxina e organizar o próprio trabalho.</li>

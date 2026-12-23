@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { COMPANY_DOC, COMPANY_NAME, SUPPORT_EMAIL, SUPPORT_WHATSAPP } from "@/lib/config";
+import { COMPANY_ADDRESS, COMPANY_DOC, COMPANY_NAME, SUPPORT_EMAIL, SUPPORT_WHATSAPP } from "@/lib/config";
 import { whatsappLink } from "@/lib/model";
 import { BrandMark } from "./illustrations";
 
@@ -13,8 +13,9 @@ export function SiteFooter() {
             <p className="font-display text-[22px] font-extrabold">Lustrei</p>
             <p className="text-[14px] text-brand-soft">
               {COMPANY_NAME}
-              {COMPANY_DOC ? ` · CNPJ ${COMPANY_DOC}` : ""}
+              {COMPANY_DOC ? ` · ${COMPANY_DOC}` : ""}
             </p>
+            {COMPANY_ADDRESS ? <p className="max-w-xs text-[14px] text-brand-soft">{COMPANY_ADDRESS}</p> : null}
           </div>
         </div>
         <nav className="flex flex-wrap gap-x-6 gap-y-3 text-[16px] font-bold" aria-label="Rodapé">

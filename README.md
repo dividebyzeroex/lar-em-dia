@@ -65,7 +65,7 @@ npm run dev
 5. Troque para as chaves reais e rode o `stripe-setup.mjs` de novo com a chave real.
 
 ### 5. Jurídico
-- Preencha `VITE_COMPANY_NAME`, `VITE_COMPANY_CNPJ` e `VITE_SUPPORT_EMAIL`: aparecem no rodapé, nos termos e na política de privacidade.
+- Preencha `VITE_COMPANY_NAME`, `VITE_COMPANY_CNPJ` (CNPJ ou CPF), `VITE_COMPANY_ADDRESS` e `VITE_SUPPORT_EMAIL`: aparecem no rodapé, nos termos e na política de privacidade.
 - Os textos de `/termos` e `/privacidade` são um ponto de partida sólido, mas peça a um advogado para revisar antes do lançamento.
 
 ## Segurança
