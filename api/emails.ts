@@ -255,7 +255,7 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
       paragraphs: [
         "Seu cadastro no Lustrei está feito.",
         pre
-          ? `O Lustrei ainda está chegando${city ? ` em ${city}` : ""}. Você já garantiu seu lugar, e nada é cobrado antes da abertura. Os pedidos começam por alguns bairros: quando chegar um para você, avisamos na hora.`
+          ? `Os pedidos já começaram${city ? ` em ${city}` : ""}. Você vê os da cidade toda e responde os que puder fazer. Nada é cobrado antes da abertura oficial.`
           : until
             ? `Seu teste grátis vai até ${until}. Nesse tempo você recebe pedidos sem pagar nada.`
             : "Agora você já pode receber pedidos de faxina.",
