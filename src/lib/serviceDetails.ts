@@ -47,7 +47,7 @@ const GUIDES: Record<string, ServiceGuide> = {
     questions: [PLACE, STATE, SUPPLIES, PETS],
   },
   pesada: {
-    includes: ["Tudo da faxina padrão", "Janelas e vidros", "Azulejos", "Dentro dos armários e da geladeira"],
+    includes: ["Varrer, passar pano e tirar o pó da casa toda", "Lavar os banheiros", "Limpar a cozinha", "Janelas e vidros", "Azulejos", "Dentro dos armários e da geladeira"],
     excludes: ["Lavar ou passar roupa", "Tirar entulho"],
     rooms: "all",
     extras: ["louca", "forno", "fogao", "varanda", "area_externa"],
