@@ -1,9 +1,9 @@
 // Painel: operar o dia a dia (pedidos, telefones bloqueados, avaliações).
-import { Ban, MessageCircle, RotateCcw, Search, Star, Trash2, XCircle } from "lucide-react";
+import { Ban, BellRing, Check, ChevronDown, MessageCircle, RotateCcw, Search, Star, Trash2, XCircle } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { adminCall, dateBR, dateTimeBR } from "@/lib/admin";
-import { formatBRLShort, whatsappLink } from "@/lib/model";
+import { dayInfo, formatBRLShort, hour, whatsappLink } from "@/lib/model";
 import { cn } from "@/lib/utils";
 
 const chip = (active: boolean) =>
@@ -43,6 +43,106 @@ interface RequestRow {
   value: number | null;
   job_status: string | null;
   client_report: string | null;
+}
+
+interface RequestPro {
+  id: string;
+  name: string;
+  phone: string;
+  /** Escolheu este bairro. Falso: atende a cidade, mas não marcou o bairro. */
+  near: boolean;
+  push: boolean;
+  emailed: boolean;
+  answered: boolean;
+  nudged_at: string | null;
+}
+
+function nudgeMessage(row: RequestRow, pro: RequestPro): string {
+  const first = pro.name.split(" ")[0];
+  const link = `${window.location.origin}/diarista/pedido/${row.id}`;
+  const day = dayInfo(row.date).long.toLowerCase();
+  // "na segunda, 28 de dezembro, às 8h" · "no sábado, …, às 8h30"
+  const when = `${/^(s[áa]b|dom)/.test(day) ? "no" : "na"} ${day}, às ${hour(row.start_time).replace(":00", "h").replace(":", "h")}`;
+  const place = row.neighborhood || row.city;
+  return row.direct_pro
+    ? `Oi, ${first}! Aqui é do Lustrei. Uma cliente pediu ${row.service} direto para você em ${place}, ${when}. Toque aqui para responder com o seu preço: ${link}`
+    : `Oi, ${first}! Aqui é do Lustrei. Tem uma faxina em ${place} ${when} (${row.service}). Toque aqui para responder com o seu preço: ${link}`;
+}
+
+/** Diaristas que podem atender o pedido, com o WhatsApp pronto para cada uma. */
+function NotifyPros({ row }: { row: RequestRow }) {
+  const [open, setOpen] = useState(row.answers === 0);
+  const [pros, setPros] = useState<RequestPro[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open || pros) return;
+    void adminCall<RequestPro[]>("admin_request_pros", { p_id: row.id }).then((result) => {
+      setError(result.error);
+      setPros(result.data ?? []);
+    });
+  }, [open, pros, row.id]);
+
+  const nudge = async (pro: RequestPro) => {
+    window.open(whatsappLink(pro.phone, nudgeMessage(row, pro)), "_blank", "noopener,noreferrer");
+    setPros((list) => (list ?? []).map((item) => (item.id === pro.id ? { ...item, nudged_at: new Date().toISOString() } : item)));
+    await adminCall<boolean>("admin_mark_nudged", { p_request: row.id, p_profile: pro.id });
+  };
+
+  const status = (pro: RequestPro) =>
+    [
+      pro.near ? "Atende este bairro" : "Não marcou este bairro",
+      pro.push ? "avisos no celular ligados" : pro.emailed ? "recebeu por e-mail" : "sem avisos no celular",
+      pro.nudged_at ? `WhatsApp em ${dateTimeBR(pro.nudged_at)}` : null,
+    ]
+      .filter(Boolean)
+      .join(" · ");
+
+  return (
+    <div className="flex flex-col gap-2 rounded-2xl bg-brand-pale p-3">
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-11 items-center gap-2 text-left text-[16px] font-extrabold text-brand-deep">
+        <BellRing className="size-5 shrink-0" aria-hidden="true" />
+        <span className="flex-1">Avisar diaristas{pros ? ` (${pros.length})` : ""}</span>
+        <ChevronDown className={cn("size-5 shrink-0 transition", open && "rotate-180")} aria-hidden="true" />
+      </button>
+      {open ? (
+        error ? (
+          <p className="text-[15px] font-bold text-error-deep">{error}</p>
+        ) : pros === null ? (
+          <p className="text-[15px] text-stone">Carregando…</p>
+        ) : pros.length === 0 ? (
+          <p className="text-[15px] font-bold">Nenhuma diarista está livre para este pedido. Fale com a cliente para combinar outro dia.</p>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {pros.map((pro) => (
+              <li key={pro.id} className="flex flex-col gap-2 rounded-2xl bg-card p-3">
+                <div className="min-w-0">
+                  <p className="text-[16px] font-extrabold">{pro.name}</p>
+                  <p className="text-[14px] font-semibold text-stone">{status(pro)}</p>
+                </div>
+                {pro.answered ? (
+                  <span className="flex items-center gap-1 text-[15px] font-extrabold text-success-deep">
+                    <Check className="size-4" aria-hidden="true" /> Já respondeu
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => void nudge(pro)}
+                    className={cn(
+                      "flex min-h-11 items-center justify-center gap-2 rounded-full px-4 text-[15px] font-extrabold",
+                      pro.nudged_at ? "border-2 border-mist bg-card text-success-deep" : "bg-success text-primary-foreground",
+                    )}
+                  >
+                    <MessageCircle className="size-4" aria-hidden="true" /> {pro.nudged_at ? "Avisar de novo" : "Avisar no WhatsApp"}
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        )
+      ) : null}
+    </div>
+  );
 }
 
 function requestLabel(row: RequestRow): { text: string; tone: string } {
@@ -92,7 +192,7 @@ export function RequestsAdmin() {
   };
 
   return (
-    <Section id="adm-pedidos" title="Pedidos de faxina" intro="Veja cada pedido, fale com a cliente e cancele pedido falso ou duplicado.">
+    <Section id="adm-pedidos" title="Pedidos de faxina" intro="Veja cada pedido, avise as diaristas no WhatsApp, fale com a cliente e cancele pedido falso ou duplicado.">
       <div className="flex flex-wrap gap-2">
         <button type="button" aria-pressed={filter === "abertos"} onClick={() => setFilter("abertos")} className={chip(filter === "abertos")}>
           Abertos agora
@@ -120,7 +220,7 @@ export function RequestsAdmin() {
           const label = requestLabel(row);
           return (
             <li key={row.id} className="card-lar flex flex-col gap-2 p-4">
-              <div className="flex items-start justify-between gap-2">
+              <div className="flex flex-col-reverse items-start gap-2 sm:flex-row sm:justify-between">
                 <div className="min-w-0">
                   <p className="text-[18px] font-extrabold">
                     {row.name} · {row.service}
@@ -142,6 +242,7 @@ export function RequestsAdmin() {
                 </div>
                 <span className={cn("shrink-0 rounded-xl px-3 py-1 text-[13px] font-extrabold", label.tone)}>{label.text}</span>
               </div>
+              {row.status === "aberto" && row.is_open ? <NotifyPros row={row} /> : null}
               <div className="flex flex-wrap gap-2">
                 <a
                   href={whatsappLink(row.phone, `Oi ${row.name.split(" ")[0]}! Aqui é do Lustrei, sobre seu pedido de faxina.`)}

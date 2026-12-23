@@ -15,7 +15,7 @@ import {
 import { useEffect, useState } from "react";
 import { SiteFooter } from "@/components/lar/SiteFooter";
 import { BrandMark } from "@/components/lar/illustrations";
-import { findPrelaunch, prelaunchCities } from "@/lib/launch";
+import { notOpenYet, prelaunchCities } from "@/lib/launch";
 import {
   kindLabel,
   rememberResident,
@@ -61,7 +61,7 @@ function Moradores() {
       rememberResident(found);
       void prelaunchCities().then(
         (cities) =>
-          alive && setSoon(Boolean(findPrelaunch(cities, found.city))),
+          alive && setSoon(notOpenYet(cities, found.city, found.neighborhood)),
       );
     });
     return () => {

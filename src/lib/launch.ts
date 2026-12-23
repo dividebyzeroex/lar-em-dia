@@ -8,6 +8,8 @@ export interface PrelaunchCity {
   goal: number;
   count: number;
   founderDays: number;
+  /** Bairros que já aceitam pedidos antes da abertura (modo piloto). */
+  pilot: string[];
 }
 
 const norm = (value: string) =>
@@ -32,6 +34,7 @@ export function prelaunchCities(): Promise<PrelaunchCity[]> {
       goal: Number(row.goal ?? 0),
       count: Number(row.count ?? 0),
       founderDays: Number(row.founder_days ?? 30),
+      pilot: Array.isArray(row.pilot) ? row.pilot.map(String) : [],
     }));
   });
   return cache;
@@ -40,6 +43,17 @@ export function prelaunchCities(): Promise<PrelaunchCity[]> {
 export function findPrelaunch(cities: PrelaunchCity[], city: string): PrelaunchCity | null {
   const key = norm(city);
   return key ? (cities.find((item) => norm(item.city) === key) ?? null) : null;
+}
+
+/** A cidade está em pré-lançamento e este bairro ainda não aceita pedidos? */
+export function notOpenYet(cities: PrelaunchCity[], city: string, neighborhood: string): boolean {
+  const found = findPrelaunch(cities, city);
+  return Boolean(found && !inPilot(found, neighborhood));
+}
+
+export function inPilot(city: PrelaunchCity, neighborhood: string): boolean {
+  const key = norm(neighborhood);
+  return key !== "" && city.pilot.some((name) => norm(name) === key);
 }
 
 export type WaitlistResult = { ok: true; open: boolean } | { ok: false; error: string };

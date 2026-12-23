@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { PinAuth } from "@/components/lar/PinAuth";
 import { leaveDemo, useStore } from "@/lib/store";
+import { returnPath } from "@/lib/returnTo";
 import { demoChosen, liveEnabled } from "@/lib/supabase";
 import { useTitle } from "@/lib/useTitle";
 
@@ -17,6 +18,6 @@ function Entrar() {
   }, []);
 
   if (!liveEnabled) return <Go to="/demo" />;
-  if (mode === "live" && status === "ready" && data.profile) return <Go to="/diarista" />;
+  if (mode === "live" && status === "ready" && data.profile) return <Go to={returnPath("/diarista")} />;
   return <PinAuth audience="diarista" />;
 }

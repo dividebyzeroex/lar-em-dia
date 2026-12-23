@@ -72,6 +72,30 @@ function jobDetails(d: Data, who: "cliente" | "diarista"): [string, string][] {
   ];
 }
 
+/** Pedido novo, para a equipe: leva ao painel, onde dá para avisar as diaristas no WhatsApp. */
+function adminRequest(d: Data, subject: string, title: string): MailContent {
+  const pros = Number(d.diaristas);
+  const known = d.diaristas !== undefined && Number.isFinite(pros);
+  return {
+    subject,
+    title,
+    paragraphs: !known
+      ? []
+      : pros > 0
+        ? [`${pros === 1 ? "1 diarista pode" : `${pros} diaristas podem`} atender. Abra o painel e toque em "Avisar diaristas" para mandar o WhatsApp.`]
+        : ["Nenhuma diarista está livre para este pedido. Fale com a cliente para combinar outro dia."],
+    details: [
+      ["Cliente", s(d.cliente)],
+      ["Telefone", s(d.telefone)],
+      ["Serviço", s(d.servico)],
+      ["Dia", `${day(d.data)}${s(d.hora) ? ` às ${s(d.hora)}` : ""}`],
+      ["Local", place(d)],
+      ["Tipo", d.direto === true ? `Pedido direto${s(d.diarista) ? ` para ${s(d.diarista)}` : " para uma diarista"}` : "Aberto para as diaristas da região"],
+    ],
+    button: { label: "Abrir o painel", url: `${SITE}/admin#operar` },
+  };
+}
+
 /** O texto de cada tipo de e-mail. */
 const TEMPLATES: Record<string, (d: Data) => MailContent> = {
   // E-mail avulso escrito pela equipe (o texto vem pronto na fila).
@@ -231,7 +255,7 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
       paragraphs: [
         "Seu cadastro no Lustrei está feito.",
         pre
-          ? `O Lustrei ainda está chegando${city ? ` em ${city}` : ""}. Você já garantiu seu lugar: assim que abrirmos, avisamos você e os pedidos começam a chegar.`
+          ? `O Lustrei ainda está chegando${city ? ` em ${city}` : ""}. Você já garantiu seu lugar, e nada é cobrado antes da abertura. Os pedidos começam por alguns bairros: quando chegar um para você, avisamos na hora.`
           : until
             ? `Seu teste grátis vai até ${until}. Nesse tempo você recebe pedidos sem pagar nada.`
             : "Agora você já pode receber pedidos de faxina.",
@@ -275,6 +299,8 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
     button: { label: "Abrir o painel", url: `${SITE}/admin#pessoas` },
   }),
 
+  admin_novo_pedido: (d) => adminRequest(d, `Novo pedido de faxina: ${s(d.cliente) || "sem nome"}${s(d.bairro) ? ` em ${s(d.bairro)}` : ""}`, "Chegou um pedido de faxina"),
+
   admin_garantia_erro: (d) => ({
     subject: "Uma devolução da garantia não passou",
     title: "A devolução da primeira mensalidade falhou",
@@ -286,20 +312,7 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
     button: { label: "Abrir o painel", url: `${SITE}/admin#pessoas` },
   }),
 
-  admin_novo_cliente: (d) => ({
-    subject: `Cliente nova pediu faxina: ${s(d.cliente) || "sem nome"}${s(d.bairro) ? ` em ${s(d.bairro)}` : ""}`,
-    title: "Primeiro pedido de uma cliente nova",
-    paragraphs: [],
-    details: [
-      ["Cliente", s(d.cliente)],
-      ["Telefone", s(d.telefone)],
-      ["Serviço", s(d.servico)],
-      ["Dia", `${day(d.data)}${s(d.hora) ? ` às ${s(d.hora)}` : ""}`],
-      ["Local", place(d)],
-      ["Tipo", d.direto === true ? "Pedido direto para uma diarista" : "Aberto para as diaristas da região"],
-    ],
-    button: { label: "Ver no painel", url: `${SITE}/admin#operar` },
-  }),
+  admin_novo_cliente: (d) => adminRequest(d, `Cliente nova pediu faxina: ${s(d.cliente) || "sem nome"}${s(d.bairro) ? ` em ${s(d.bairro)}` : ""}`, "Primeiro pedido de uma cliente nova"),
 
   // ---------- Pedido ----------
   pedido_recebido: (d) => ({
@@ -317,6 +330,20 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
       ["Local", place(d)],
     ],
     button: { label: "Ver meu pedido", url: requestLink(d) },
+  }),
+
+  pedido_novo: (d) => ({
+    subject: `Pedido de faxina${s(d.bairro) ? ` em ${s(d.bairro)}` : ""}: ${day(d.data)}`,
+    title: hello(s(d.primeiro)),
+    paragraphs: ["Chegou um pedido de faxina que combina com você. Se quiser fazer, responda com o seu preço. A cliente escolhe quem vai."],
+    details: [
+      ["Serviço", s(d.servico)],
+      ["Dia", day(d.data)],
+      ["Horário", hours(d)],
+      ["Local", place(d)],
+    ],
+    button: { label: "Ver e responder", url: `${SITE}/diarista/pedido/${s(d.request_id)}` },
+    after: ["Para saber na hora, ligue os avisos no celular: abra o Lustrei e toque em \"Quero ser avisada\"."],
   }),
 
   pedido_direto: (d) => ({

@@ -9,6 +9,7 @@ import { PIN_LENGTH, PinInput, onlyPin, weakPin } from "@/components/lar/PinInpu
 import { BrandName, Button, Field, inputClass } from "@/components/lar/ui";
 import { SUPPORT_WHATSAPP } from "@/lib/config";
 import { whatsappLink } from "@/lib/model";
+import { returnPath } from "@/lib/returnTo";
 import { supabase } from "@/lib/supabase";
 
 type Step = "entrar" | "criar" | "esqueci";
@@ -76,7 +77,7 @@ export function PinAuth({ audience, initialStep, afterLogin }: { audience: Audie
       if (signed.user?.user_metadata?.pin_provisorio) {
         return navigate({ to: "/novo-pin", search: audience === "cliente" ? { para: "cliente" } : {} });
       }
-      return navigate({ to: after });
+      return navigate({ to: audience === "diarista" && !afterLogin ? returnPath(after) : after });
     }
     if (authError.status === 429) return setPinError("Muitas tentativas. Espere alguns minutos e tente de novo.");
     if (authError.code === "email_not_confirmed") return setPinError("Sua conta ainda não está liberada. Toque em “Esqueci meu PIN” e fale com o suporte.");

@@ -28,7 +28,7 @@ function Privacidade() {
         <li>Mostrar as solicitações de faxina às diaristas da mesma cidade (sem telefone nem endereço), receber as respostas e mostrá-las à cliente (execução de contrato).</li>
         <li>Cobrar o plano mensal, por meio do Stripe, nosso parceiro de pagamentos (execução de contrato e obrigação legal). Os dados do cartão e do Pix ficam com o Stripe; o Lustrei não vê nem guarda o número do cartão.</li>
         <li>Calcular e pagar prêmios de indicação e valores de empresas parceiras (execução de contrato e obrigação legal).</li>
-        <li>Enviar e-mails e avisos no celular sobre a conta, os pedidos, as cobranças e os prêmios (execução de contrato). A diarista pode desligar os avisos no celular a qualquer momento.</li>
+        <li>Enviar e-mails, avisos no celular e mensagens de WhatsApp sobre a conta, os pedidos, as cobranças e os prêmios (execução de contrato). A diarista pode desligar os avisos no celular a qualquer momento.</li>
         <li>Prevenir abuso e fraude, inclusive conferir telefone e meio de pagamento entre contas para detectar indicações falsas, e manter a segurança (legítimo interesse).</li>
       </ul>
       <p>Não vendemos dados e não usamos os dados dos clientes da diarista para publicidade.</p>

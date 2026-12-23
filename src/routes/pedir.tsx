@@ -11,7 +11,7 @@ import { Waitlist } from "@/components/lar/Waitlist";
 import { ServiceIcon } from "@/components/lar/ServiceIcon";
 import { Button, Field, inputClass } from "@/components/lar/ui";
 import { getClientAccount } from "@/lib/clientAccount";
-import { findPrelaunch, prelaunchCities, type PrelaunchCity } from "@/lib/launch";
+import { findPrelaunch, notOpenYet, prelaunchCities, type PrelaunchCity } from "@/lib/launch";
 import { createOpenRequest, getClientMemory, getPublicProfile, getServiceTypes, isDemoMarket, type PublicProfile } from "@/lib/market";
 import { addDays, dayInfo, DEFAULT_HOUSE, FREQUENCIES, formatBRLShort, hour, houseRooms, houseSize, MAX_PER_CLIENT_WEEK, SERVICE_TYPES, START_TIMES, todayKey, validPhone, maskPhone, type ServiceType } from "@/lib/model";
 import { findHood, neighborhoodsOf } from "@/lib/places";
@@ -57,6 +57,8 @@ function Pedir() {
   // Cidades em pré-lançamento: a cliente entra na lista de espera.
   const [prelaunch, setPrelaunch] = useState<PrelaunchCity[]>([]);
   const [otherCity, setOtherCity] = useState(false);
+  // Bairro que a lista de espera confirmou como atendido (nome escrito de outro jeito).
+  const [clearedArea, setClearedArea] = useState("");
   // Pedido direto para uma diarista (link da página dela).
   const [directPro, setDirectPro] = useState<PublicProfile | null>(null);
 
@@ -75,6 +77,12 @@ function Pedir() {
   useEffect(() => {
     void prelaunchCities().then(setPrelaunch);
   }, []);
+
+  // Já sabemos o bairro (pedido anterior, conta ou página do prédio) e ele é atendido: não pergunta de novo.
+  const knownArea = Boolean(findPrelaunch(prelaunch, city)) && !notOpenYet(prelaunch, city, neighborhood);
+  useEffect(() => {
+    if (knownArea) setOtherCity(true);
+  }, [knownArea]);
 
   useEffect(() => {
     void getServiceTypes().then(setTypes);
@@ -110,7 +118,7 @@ function Pedir() {
     if (!validPhone(phone)) next.phone = "Confira o celular com DDD.";
     setErrors(next);
     if (Object.keys(next).length > 0) return;
-    if (findPrelaunch(prelaunch, city)) {
+    if (notOpenYet(prelaunch, city, neighborhood) && neighborhood.trim() !== clearedArea) {
       setOtherCity(false);
       window.scrollTo({ top: 0 });
       return;
@@ -154,8 +162,12 @@ function Pedir() {
             cities={prelaunch}
             initial={{ name, phone, city, neighborhood }}
             serviceId={tipo}
-            onOpenCity={(chosen) => {
+            onOpenCity={(chosen, area) => {
               if (chosen) setCity(chosen);
+              if (area) {
+                setNeighborhood(area);
+                setClearedArea(area);
+              }
               setOtherCity(true);
             }}
           />

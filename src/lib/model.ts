@@ -68,6 +68,8 @@ export interface Profile {
 
 export interface LaunchInfo {
   city: string;
+  /** Bairros que já aceitam pedidos (modo piloto). */
+  pilot: string[];
   goal: number;
   count: number;
   /** Número dela na lista (null se o cadastro não está completo). */

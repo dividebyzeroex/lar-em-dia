@@ -1,8 +1,11 @@
 // Painel: pré-lançamento por cidade (meta de diaristas, lista de espera das clientes e abertura).
-import { Check, MessageCircle, Rocket } from "lucide-react";
+import { Check, MapPin, MessageCircle, Plus, Rocket, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
+import { NeighborhoodSelect, useHoods } from "@/components/lar/PlaceFields";
+import { adminCall } from "@/lib/admin";
 import { SERVICE_TYPES, whatsappLink } from "@/lib/model";
+import { findHood, placeKey } from "@/lib/places";
 import { callApi, supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 
@@ -15,6 +18,8 @@ interface Person {
   source: string | null;
   created_at: string;
   notified_at: string | null;
+  /** O bairro dela já aceita pedidos (piloto). */
+  ready: boolean;
 }
 
 interface Launch {
@@ -28,6 +33,8 @@ interface Launch {
   founders: number;
   waitlist: number;
   waitlist_notified: number;
+  /** Bairros que já aceitam pedidos antes da abertura, com quantas diaristas atendem cada um. */
+  pilot: { name: string; pros: number }[];
   people: Person[];
 }
 
@@ -40,7 +47,7 @@ export function LaunchPanel() {
   const load = useCallback(async () => {
     const { data, error } = (await supabase?.rpc("admin_launches")) ?? { data: null, error: true };
     if (error || !Array.isArray(data)) return setFailed(true);
-    setRows(data as Launch[]);
+    setRows((data as Launch[]).map((row) => ({ ...row, pilot: row.pilot ?? [] })));
   }, []);
 
   useEffect(() => {
@@ -105,7 +112,7 @@ function LaunchCard({ row, onChanged }: { row: Launch; onChanged: () => Promise<
 
   const notify = async (person: Person) => {
     const first = person.name.split(" ")[0];
-    const message = `Oi, ${first}! Aqui é do Lustrei. Abrimos em ${row.city}! Já dá para pedir sua faxina e escolher a diarista: ${site}/pedir?origem=lista-espera`;
+    const message = `Oi, ${first}! Aqui é do Lustrei. ${open ? `Abrimos em ${row.city}` : `Já atendemos ${person.neighborhood}`}! Já dá para pedir sua faxina e escolher a diarista: ${site}/pedir?origem=lista-espera`;
     window.open(whatsappLink(person.phone, message), "_blank", "noopener,noreferrer");
     await supabase?.rpc("admin_mark_waitlist", { p_id: person.id });
     await onChanged();
@@ -135,10 +142,10 @@ function LaunchCard({ row, onChanged }: { row: Launch; onChanged: () => Promise<
             </p>
           </div>
           <div className="flex items-end gap-2">
-            <label className="flex flex-1 flex-col gap-1 text-[15px] font-bold text-stone">
+            <label className="flex min-w-0 flex-1 flex-col gap-1 text-[15px] font-bold text-stone">
               Meta de diaristas
               <input
-                className="min-h-12 rounded-2xl border-2 border-mist bg-card px-3 text-[17px] focus:border-primary focus:outline-none"
+                className="min-h-12 w-full min-w-0 rounded-2xl border-2 border-mist bg-card px-3 text-[17px] focus:border-primary focus:outline-none"
                 inputMode="numeric"
                 value={goal}
                 onChange={(event) => setGoal(event.target.value.replace(/\D/g, ""))}
@@ -148,6 +155,7 @@ function LaunchCard({ row, onChanged }: { row: Launch; onChanged: () => Promise<
               Salvar
             </button>
           </div>
+          <PilotAreas row={row} onChanged={onChanged} />
           {reached ? <p className="rounded-2xl bg-success-bg p-3 text-[16px] font-extrabold text-success-deep">Meta batida! Quando quiser, abra a cidade.</p> : null}
           <button
             type="button"
@@ -166,7 +174,7 @@ function LaunchCard({ row, onChanged }: { row: Launch; onChanged: () => Promise<
       {row.people.length > 0 ? (
         <div className="border-t-2 border-mist pt-3">
           <p className="text-[16px] font-extrabold">Lista de espera das clientes</p>
-          {!open ? <p className="text-[14px] text-stone">Os botões de aviso aparecem quando a cidade abrir.</p> : null}
+          {!open ? <p className="text-[14px] text-stone">O botão de aviso aparece para quem mora em bairro do piloto. Os outros aparecem quando a cidade abrir.</p> : null}
           <ul className="mt-2 flex flex-col">
             {people.map((person) => (
               <li key={person.id} className="flex items-center gap-2 border-t-2 border-mist py-2 first:border-0">
@@ -176,7 +184,7 @@ function LaunchCard({ row, onChanged }: { row: Launch; onChanged: () => Promise<
                     {[person.neighborhood, SERVICE_TYPES.find((type) => type.id === person.service_id)?.name, person.source, dateBR(person.created_at)].filter(Boolean).join(" · ")}
                   </p>
                 </div>
-                {open ? (
+                {open || person.ready ? (
                   person.notified_at ? (
                     <span className="flex items-center gap-1 text-[14px] font-extrabold text-success">
                       <Check className="size-4" aria-hidden="true" /> Avisada
@@ -197,6 +205,71 @@ function LaunchCard({ row, onChanged }: { row: Launch; onChanged: () => Promise<
           ) : null}
         </div>
       ) : null}
+    </div>
+  );
+}
+
+/** Modo piloto: a cidade segue em pré-lançamento, mas estes bairros já aceitam pedidos. */
+function PilotAreas({ row, onChanged }: { row: Launch; onChanged: () => Promise<void> }) {
+  const hoods = useHoods(row.city);
+  const [area, setArea] = useState("");
+  const [busy, setBusy] = useState(false);
+  const names = row.pilot.map((item) => item.name);
+  const picked = findHood(hoods, area);
+
+  const save = async (next: string[], done: string) => {
+    setBusy(true);
+    const result = await adminCall<string[]>("admin_set_pilot", { p_city_key: row.city_key, p_neighborhoods: next });
+    setBusy(false);
+    if (result.error) return void toast.error(result.error);
+    toast.success(done);
+    setArea("");
+    await onChanged();
+  };
+
+  const add = () => {
+    if (!picked) return void toast.error("Escolha o bairro da lista.");
+    if (names.some((name) => placeKey(name) === placeKey(picked.name))) return void toast("Esse bairro já está no piloto.");
+    void save([...names, picked.name], `${picked.name} já aceita pedidos.`);
+  };
+
+  const remove = (name: string) => {
+    if (!window.confirm(`Parar de aceitar pedidos em ${name}? Os pedidos que já chegaram continuam valendo. Novas clientes vão para a lista de espera.`)) return;
+    void save(names.filter((item) => item !== name), `${name} saiu do piloto.`);
+  };
+
+  return (
+    <div className="flex flex-col gap-3 rounded-2xl bg-brand-pale p-4">
+      <div>
+        <p className="text-[17px] font-extrabold">Piloto: bairros que já aceitam pedidos</p>
+        <p className="text-[15px] font-semibold text-stone">
+          {names.length > 0
+            ? "Os outros bairros vão para a lista de espera. O mês grátis não começa e ninguém é cobrado."
+            : "Nenhum bairro ligado: toda cliente vai para a lista de espera. Escolha bairros para começar pequeno, sem abrir a cidade."}
+        </p>
+      </div>
+      {row.pilot.length > 0 ? (
+        <ul className="flex flex-col gap-2">
+          {row.pilot.map((item) => (
+            <li key={item.name} className="flex items-center gap-2 rounded-2xl bg-card py-1 pl-3 pr-1">
+              <MapPin className="size-5 shrink-0 text-primary" aria-hidden="true" />
+              <span className="min-w-0 flex-1">
+                <span className="block text-[16px] font-extrabold">{item.name}</span>
+                <span className={cn("block text-[14px] font-bold", item.pros === 0 ? "text-error-deep" : "text-stone")}>
+                  {item.pros === 0 ? "Nenhuma diarista atende" : `${item.pros} ${item.pros === 1 ? "diarista atende" : "diaristas atendem"}`}
+                </span>
+              </span>
+              <button type="button" disabled={busy} onClick={() => remove(item.name)} aria-label={`Tirar ${item.name} do piloto`} className="flex size-12 shrink-0 items-center justify-center rounded-full text-stone disabled:opacity-50">
+                <X className="size-5" aria-hidden="true" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <NeighborhoodSelect city={row.city} value={area} onChange={setArea} label="Adicionar bairro" inputClassName="min-h-12 text-[17px]" />
+      <button type="button" disabled={busy || !picked} onClick={add} className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-primary px-4 text-[16px] font-extrabold text-primary-foreground disabled:opacity-50">
+        <Plus className="size-5" aria-hidden="true" /> Adicionar ao piloto
+      </button>
     </div>
   );
 }

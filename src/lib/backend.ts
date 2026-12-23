@@ -80,6 +80,7 @@ function launchFromRow(value: unknown): LaunchInfo | null {
   const row = value as Row;
   return {
     city: str(row.city),
+    pilot: Array.isArray(row.pilot) ? row.pilot.map((name) => str(name)) : [],
     goal: num(row.goal, 50),
     count: num(row.count),
     position: row.position === null || row.position === undefined ? null : num(row.position),

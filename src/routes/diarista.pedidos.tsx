@@ -92,9 +92,11 @@ function Pedidos() {
         {waiting.length === 0 ? (
           <div className="card-lar flex flex-col items-center gap-2 p-6 text-center">
             <ClipboardList className="size-10 text-primary" aria-hidden="true" />
-            <p className="text-[18px] font-bold">{data.profile?.launch ? `Os pedidos começam quando o Lustrei abrir em ${data.profile.launch.city}.` : "Nenhuma solicitação nova agora."}</p>
+            <p className="text-[18px] font-bold">{data.profile?.launch && data.profile.launch.pilot.length === 0 ? `Os pedidos começam quando o Lustrei abrir em ${data.profile.launch.city}.` : "Nenhuma solicitação nova agora."}</p>
             <p className="text-[16px] text-stone">
-              {data.profile?.launch
+              {data.profile?.launch && data.profile.launch.pilot.length > 0
+                ? `Já estamos recebendo pedidos em ${data.profile.launch.pilot.join(", ")}. Avisamos você quando chegar um. Deixe seus dias livres e seus preços em dia.`
+                : data.profile?.launch
                 ? "Estamos reunindo as diaristas. Avisamos no seu celular no dia da abertura. Enquanto isso, deixe seus serviços e preços prontos."
                 : "Avisamos aqui quando aparecer. Deixe seus dias livres e seus serviços em dia."}
             </p>

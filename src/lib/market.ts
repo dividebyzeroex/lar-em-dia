@@ -121,7 +121,7 @@ export type Result = { ok: true } | { ok: false; error: string };
 const ERRORS: Record<string, string> = {
   sem_conta: "Complete seus dados para guardar os pedidos.",
   faxina_fechada: "Esta faxina já foi encerrada.",
-  pre_lancamento: "Ainda estamos chamando as diaristas da sua cidade. Entre na lista de espera e avisamos você no WhatsApp.",
+  pre_lancamento: "Ainda não atendemos o seu bairro. Entre na lista de espera e avisamos você no WhatsApp.",
   cedo_demais: "Você poderá avaliar depois do dia da faxina.",
   abaixo_do_piso: "O preço não pode ficar abaixo do valor mínimo desse tipo de faxina.",
   pedido_fechado: "Esse pedido já foi fechado.",

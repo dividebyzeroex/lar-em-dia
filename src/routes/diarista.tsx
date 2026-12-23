@@ -11,6 +11,7 @@ import { awaitingAnswer } from "@/lib/feedLabels";
 import { leaveDemo, useStore } from "@/lib/store";
 import { liveEnabled } from "@/lib/supabase";
 import { useDeclined } from "@/lib/useDeclined";
+import { clearReturn, rememberReturn } from "@/lib/returnTo";
 import { useTitle } from "@/lib/useTitle";
 import { cn } from "@/lib/utils";
 
@@ -73,6 +74,13 @@ function DiaristaLayout() {
   }, [status, feed, navigate]);
 
   const isCadastro = location.pathname.startsWith("/diarista/cadastro");
+
+  // Chegou pelo link de um pedido sem estar logada: volta para ele depois do PIN.
+  if (status === "signed-out") rememberReturn(location.pathname);
+  const arrived = status === "ready" && location.pathname.startsWith("/diarista");
+  useEffect(() => {
+    if (arrived) clearReturn();
+  }, [arrived]);
 
   if (status === "loading") {
     return (
