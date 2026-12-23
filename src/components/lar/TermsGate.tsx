@@ -38,10 +38,10 @@ export function TermsGate({ kind }: { kind: TermsKind }) {
       <div className="w-full max-w-md rounded-[26px] bg-card p-6 shadow-xl">
         <FileCheck2 className="size-10 text-primary" aria-hidden="true" />
         <h2 id="termos-gate-title" className="mt-2 font-display text-[26px] font-extrabold leading-tight">
-          Atualizamos as regras do Lustrei
+          Leia e aceite as regras do Lustrei
         </h2>
         <p className="mt-2 text-[17px] font-semibold">
-          Os termos de uso foram atualizados em {LEGAL_UPDATED}. Eles explicam como funcionam o plano, a garantia, os prêmios de indicação, os parceiros e os grupos de prédio, e deixam claro que o Lustrei
+          Os termos de uso são de {LEGAL_UPDATED}. Eles explicam como funcionam o plano, a garantia, os prêmios de indicação, os parceiros e os grupos de prédio, e deixam claro que o Lustrei
           não é empregador e não responde por furto ou dano durante a faxina.
         </p>
         <p className="mt-3 flex flex-wrap gap-x-4 text-[17px] font-extrabold">

@@ -9,13 +9,14 @@ import { PIN_LENGTH, PinInput, onlyPin, weakPin } from "@/components/lar/PinInpu
 import { BrandName, Button, Field, inputClass } from "@/components/lar/ui";
 import { SUPPORT_WHATSAPP } from "@/lib/config";
 import { whatsappLink } from "@/lib/model";
+import { loginFromHash, loginToEmail } from "@/lib/loginId";
 import { returnPath } from "@/lib/returnTo";
 import { supabase } from "@/lib/supabase";
 
 type Step = "entrar" | "criar" | "esqueci";
 
 const TITLES_PRO: Record<Step, [string, string]> = {
-  entrar: ["Entrar", "Use seu e-mail e o PIN de 6 números."],
+  entrar: ["Entrar", "Use seu e-mail ou celular e o PIN de 6 números."],
   criar: ["Criar minha conta", "Escolha um PIN de 6 números. Ele é a sua senha para entrar."],
   esqueci: ["Esqueci meu PIN", "Sem problema! O suporte cria um PIN provisório para você entrar."],
 };
@@ -42,7 +43,9 @@ export function PinAuth({ audience, initialStep, afterLogin }: { audience: Audie
   const after = afterLogin ?? (audience === "diarista" ? "/diarista" : audience === "parceiro" ? "/parceiro" : "/minha-conta");
   const TITLES = audience === "diarista" ? TITLES_PRO : audience === "parceiro" ? TITLES_PARTNER : TITLES_CLIENT;
   const [step, setStep] = useState<Step>(() => initialStep ?? "entrar");
-  const [email, setEmail] = useState("");
+  // A diarista cadastrada pelo suporte pode entrar com o celular, sem e-mail.
+  const phoneOk = audience === "diarista" && !afterLogin;
+  const [email, setEmail] = useState(() => (phoneOk ? loginFromHash() : ""));
   const [pin, setPin] = useState("");
   const [pin2, setPin2] = useState("");
   const [sending, setSending] = useState(false);
@@ -57,9 +60,9 @@ export function PinAuth({ audience, initialStep, afterLogin }: { audience: Audie
   };
 
   const cleanEmail = () => {
-    const value = email.trim().toLowerCase();
+    const value = phoneOk && step === "entrar" ? (loginToEmail(email) ?? "") : email.trim().toLowerCase();
     if (!validEmail(value)) {
-      setError("Confira o e-mail.");
+      setError(phoneOk && step === "entrar" ? "Confira o e-mail ou o celular com DDD." : "Confira o e-mail.");
       return null;
     }
     return value;
@@ -81,7 +84,9 @@ export function PinAuth({ audience, initialStep, afterLogin }: { audience: Audie
     }
     if (authError.status === 429) return setPinError("Muitas tentativas. Espere alguns minutos e tente de novo.");
     if (authError.code === "email_not_confirmed") return setPinError("Sua conta ainda não está liberada. Toque em “Esqueci meu PIN” e fale com o suporte.");
-    setPinError("E-mail ou PIN errado. Se não lembra o PIN, toque em “Esqueci meu PIN”.");
+    setPinError(
+      `${value.endsWith("@lustrei.local") ? "Celular ou PIN errado. Se você criou a conta com e-mail, entre com o e-mail." : "E-mail ou PIN errado."} Se não lembra o PIN, toque em “Esqueci meu PIN”.`,
+    );
   };
 
   const signUp = async () => {
@@ -145,18 +150,19 @@ export function PinAuth({ audience, initialStep, afterLogin }: { audience: Audie
 
         <form onSubmit={submit} className="flex flex-col gap-4 px-5 pb-8 pt-6" noValidate>
           {step !== "esqueci" ? (
-            <Field label="Seu e-mail" error={error}>
+            <Field label={phoneOk && step === "entrar" ? "Seu e-mail ou celular" : "Seu e-mail"} error={error}>
               <input
                 className={inputClass}
-                type="email"
+                type={phoneOk && step === "entrar" ? "text" : "email"}
+                autoCapitalize="none"
                 value={email}
                 onChange={(event) => {
                   setEmail(event.target.value);
                   setError(undefined);
                 }}
-                autoComplete="email"
+                autoComplete={phoneOk && step === "entrar" ? "username" : "email"}
                 inputMode="email"
-                placeholder="voce@email.com"
+                placeholder={phoneOk && step === "entrar" ? "voce@email.com ou (11) 91234-5678" : "voce@email.com"}
                 required
                 autoFocus={!email}
               />
@@ -210,7 +216,7 @@ export function PinAuth({ audience, initialStep, afterLogin }: { audience: Audie
                 {[
                   "Toque no botão verde e mande a mensagem no WhatsApp.",
                   "O suporte manda para você um PIN provisório.",
-                  "Entre com seu e-mail e esse PIN. Na hora, você escolhe um PIN novo.",
+                  "Entre com esse PIN. Na hora, você escolhe um PIN novo.",
                 ].map((text, index) => (
                   <li key={text} className="flex items-start gap-3 rounded-[18px] bg-card p-4 text-[17px] shadow-card">
                     <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary font-display text-[19px] font-extrabold text-primary-foreground">{index + 1}</span>
@@ -220,7 +226,7 @@ export function PinAuth({ audience, initialStep, afterLogin }: { audience: Audie
               </ol>
               {SUPPORT_WHATSAPP ? (
                 <a
-                  href={whatsappLink(SUPPORT_WHATSAPP, `Oi! Esqueci meu PIN do Lustrei.${email.trim() ? ` Meu e-mail é ${email.trim().toLowerCase()}.` : ""}`)}
+                  href={whatsappLink(SUPPORT_WHATSAPP, `Oi! Esqueci meu PIN do Lustrei.${email.trim() ? ` Entro com ${email.trim().toLowerCase()}.` : ""}`)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex min-h-16 items-center justify-center gap-2 rounded-full bg-success px-5 text-[20px] font-extrabold text-white"

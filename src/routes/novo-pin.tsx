@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { BrandMark } from "@/components/lar/illustrations";
 import { PIN_LENGTH, PinInput, weakPin } from "@/components/lar/PinInput";
 import { BrandName, Button } from "@/components/lar/ui";
+import { isPhoneLogin, loginLabel } from "@/lib/loginId";
 import { useStore } from "@/lib/store";
 import { liveEnabled, supabase } from "@/lib/supabase";
 import { useTitle } from "@/lib/useTitle";
@@ -57,7 +58,7 @@ function NovoPin() {
       }
       return setError(updateError.status === 429 ? "Muitas tentativas. Espere alguns minutos." : "Não conseguimos salvar o PIN. Tente de novo.");
     }
-    toast.success("PIN salvo! Use seu e-mail e esse PIN para entrar.");
+    toast.success(`PIN salvo! Use seu ${isPhoneLogin(email) ? "celular" : "e-mail"} e esse PIN para entrar.`);
     navigate({ to: after });
   };
 
@@ -75,7 +76,7 @@ function NovoPin() {
           <h1 className="mt-4 font-display text-[34px] font-extrabold leading-tight">Crie seu PIN</h1>
           <p className="mt-2 text-[18px] text-brand-soft">
             {provisional ? "O PIN que o suporte mandou era só para entrar agora. Escolha 6 números seus. " : ""}
-            Da próxima vez, entre com {email ? <strong>{email}</strong> : "seu e-mail"} e esses 6 números.
+            Da próxima vez, entre com {email ? <strong>{loginLabel(email)}</strong> : "seu e-mail"} e esses 6 números.
           </p>
         </section>
         <form onSubmit={save} className="flex flex-col gap-4 px-5 pb-8 pt-6" noValidate>

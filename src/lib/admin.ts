@@ -2,6 +2,16 @@
 import { supabase } from "@/lib/supabase";
 
 const ERRORS: Record<string, string> = {
+  pro_nome_invalido: "Confira o nome dela (de 2 a 80 letras).",
+  pro_sem_cidade: "Escolha a cidade na lista.",
+  pro_sem_bairro: "Escolha de 1 a 150 bairros, ou a cidade toda.",
+  pro_valor_invalido: "Confira o valor da faxina.",
+  pro_sem_servico: "Não carregamos os tipos de faxina. Atualize a página.",
+  pro_pix_invalido: "Confira a chave Pix.",
+  sem_autorizacao: "Marque que ela pediu o cadastro.",
+  celular_ja_cadastrado: "Já existe uma diarista com esse celular. Procure na lista abaixo. Se ela esqueceu o PIN, use “Alguém esqueceu o PIN?” em Operar.",
+  email_ja_cadastrado: "Já existe uma diarista com esse e-mail. Se ela esqueceu o PIN, use “Alguém esqueceu o PIN?” em Operar.",
+  email_de_admin: "Esse e-mail é de um administrador. Use outro.",
   premio_invalido: "O prêmio precisa ficar abaixo da mensalidade.",
   indicacao_sem_pix: "Ela ainda não tem chave Pix no perfil. Peça para ela cadastrar em Eu → Meu perfil.",
   indicacao_nada_a_pagar: "Não há prêmio liberado para pagar.",

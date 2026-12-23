@@ -8,6 +8,7 @@ import { ReferralCard } from "@/components/lar/ReferralCard";
 import { Avatar, Badge, Button, CopyButton, Stars } from "@/components/lar/ui";
 import { SUPPORT_EMAIL, SUPPORT_WHATSAPP } from "@/lib/config";
 import { firstName, enabledServices, formatBRLShort, getPublicLink, openExternal, ratingSummary, whatsappLink } from "@/lib/model";
+import { loginLabel } from "@/lib/loginId";
 import { useStore } from "@/lib/store";
 import { callApi, liveEnabled } from "@/lib/supabase";
 import { useTitle } from "@/lib/useTitle";
@@ -60,7 +61,7 @@ function Eu() {
         <div className="flex flex-wrap justify-center gap-2">
           <Badge tone="waiting">{rating.count > 0 ? `★ ${rating.average} · ${rating.count} avaliações` : "Ainda sem avaliações"}</Badge>
         </div>
-        {email ? <p className="text-[15px] text-brand-soft">{email}</p> : null}
+        {email ? <p className="text-[15px] text-brand-soft">{loginLabel(email)}</p> : null}
       </section>
       <div className="flex flex-col gap-4 px-5 pt-5">
         <section className="card-lar flex flex-col gap-3 p-5">

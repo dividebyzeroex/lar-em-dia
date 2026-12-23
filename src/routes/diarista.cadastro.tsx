@@ -83,7 +83,9 @@ function Cadastro() {
 
   const journey = useRef(typeof window !== "undefined" && inJourney()).current;
   const offset = journey ? ACCOUNT_STEPS : 0;
-  const [step, setStep] = useState<Step>(() => (draft.step && draft.step !== "pronto" ? draft.step : profile?.name || journey ? "nome" : "inicio"));
+  // Cadastrada pelo suporte sem a chave Pix: só falta isso.
+  const onlyPix = Boolean(profile?.name && profile.phone && profile.city && profile.slug && profile.neighborhoods.length > 0 && !profile.pixKey);
+  const [step, setStep] = useState<Step>(() => (draft.step && draft.step !== "pronto" ? draft.step : onlyPix ? "pix" : profile?.name || journey ? "nome" : "inicio"));
   const [name, setName] = useState(draft.name ?? profile?.name ?? "");
   const [phone, setPhone] = useState(draft.phone ?? profile?.phone ?? "");
   const [city, setCity] = useState(draft.city ?? profile?.city ?? "");

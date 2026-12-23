@@ -38,7 +38,8 @@ async function ensureCustomer(profile: ProfileRow, user: AuthUser): Promise<stri
   if (profile.stripe_customer_id) return profile.stripe_customer_id;
   const customer = await stripe<{ id: string }>("/customers", {
     name: profile.name,
-    email: user.email,
+    // Quem entra com o celular tem um e-mail interno que não existe.
+    email: user.email?.endsWith("@lustrei.local") ? undefined : user.email,
     phone: profile.phone || undefined,
     preferred_locales: ["pt-BR"],
     metadata: { profile_id: profile.id },

@@ -1,6 +1,8 @@
 import { ChevronDown, MapPin, MessageCircle, Search } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { NewProPanel } from "@/components/lar/AdminNewPro";
+import { isPhoneLogin, loginLabel, loginLink, loginToEmail } from "@/lib/loginId";
 import { adminCall, adminError, dateTimeBR } from "@/lib/admin";
 import { formatBRL, whatsappLink } from "@/lib/model";
 import { supabase } from "@/lib/supabase";
@@ -109,6 +111,7 @@ export function ProsList() {
   return (
     <section className="flex flex-col gap-3" aria-labelledby="lista-diaristas">
       <h2 id="lista-diaristas" className="font-display text-[24px] font-extrabold">Suas diaristas</h2>
+      <NewProPanel onCreated={load} />
       {failed ? <p className="text-[17px]">Não conseguimos carregar a lista.</p> : null}
       {rows === null && !failed ? <p className="text-[17px] text-stone">Carregando…</p> : null}
       {rows ? (
@@ -175,7 +178,7 @@ export function ProsList() {
                       <Info label="Última resposta" value={row.last_answer ? dateBR(row.last_answer) : "nunca"} />
                       <Info label="Veio por" value={row.channel} />
                       {row.guarantee_status ? <Info label="Garantia 1º mês" value={GUARANTEE[row.guarantee_status](row.guarantee_end)} /> : null}
-                      <Info label="E-mail" value={row.email ?? "—"} wide />
+                      <Info label="Entra com" value={row.email ? loginLabel(row.email) : "—"} wide />
                       <Info label="Celular" value={row.phone || "—"} />
                       {row.slug ? <Info label="Página" value={`/${row.slug}`} /> : null}
                       {row.phone ? (
@@ -590,39 +593,39 @@ export function PinHelp() {
   const [result, setResult] = useState<PinReset | null>(null);
 
   const create = async () => {
-    const value = email.trim().toLowerCase();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) return setError("Confira o e-mail.");
-    if (!window.confirm(`Criar um PIN provisório para ${value}? O PIN antigo deixa de funcionar.`)) return;
+    const value = loginToEmail(email);
+    if (!value) return setError("Confira o e-mail ou o celular com DDD.");
+    if (!window.confirm(`Criar um PIN provisório para ${loginLabel(value)}? O PIN antigo deixa de funcionar.`)) return;
     setSending(true);
     setError("");
-    const { data, error: rpcError } = (await supabase?.rpc("admin_reset_pin", { p_email: value })) ?? { data: null, error: null };
+    const { data, error: rpcError } = (await supabase?.rpc("admin_reset_pin", { p_email: loginLabel(value) })) ?? { data: null, error: null };
     setSending(false);
-    if (rpcError) return setError(rpcError.message.includes("nao_achei") ? "Não existe conta com esse e-mail." : "Não deu certo. Tente de novo.");
+    if (rpcError) return setError(rpcError.message.includes("nao_achei") ? "Não achamos conta com esse e-mail ou celular." : "Não deu certo. Tente de novo.");
     setResult(data as PinReset);
   };
 
   const first = result?.name.split(" ")[0] ?? "";
   const message = result
-    ? `Oi${first ? ` ${first}` : ""}! Aqui é do suporte do Lustrei. Seu PIN provisório é ${result.pin}. Entre com seu e-mail (${result.email}) e esse PIN. Logo depois, o app pede para você escolher um PIN novo.`
+    ? `Oi${first ? ` ${first}` : ""}! Aqui é do suporte do Lustrei. Seu PIN provisório é ${result.pin}. Entre com seu ${isPhoneLogin(result.email) ? "celular" : "e-mail"}, ${loginLabel(result.email)}, e esse PIN${result.who === "diarista" ? `: ${loginLink(result.email)}` : ""}. Logo depois, o app pede para você escolher um PIN novo.`
     : "";
 
   return (
     <section className="flex flex-col gap-3" aria-labelledby="esqueci-pin">
       <h2 id="esqueci-pin" className="font-display text-[24px] font-extrabold">Alguém esqueceu o PIN?</h2>
-      <p className="text-[17px] text-stone">Digite o e-mail da pessoa. Criamos um PIN provisório para você mandar pelo WhatsApp. Ao entrar, ela escolhe um PIN novo.</p>
+      <p className="text-[17px] text-stone">Digite o e-mail ou o celular da pessoa. Criamos um PIN provisório para você mandar pelo WhatsApp. Ao entrar, ela escolhe um PIN novo.</p>
       <div className="card-lar flex flex-col gap-3 p-4">
         <input
           className="min-h-12 rounded-2xl border-2 border-mist bg-card px-3 text-[17px] focus:border-primary focus:outline-none"
-          type="email"
           inputMode="email"
+          autoCapitalize="none"
           value={email}
           onChange={(event) => {
             setEmail(event.target.value);
             setError("");
             setResult(null);
           }}
-          placeholder="e-mail da pessoa"
-          aria-label="E-mail de quem esqueceu o PIN"
+          placeholder="e-mail ou celular com DDD"
+          aria-label="E-mail ou celular de quem esqueceu o PIN"
         />
         {error ? <p className="text-[16px] font-bold text-error-deep">{error}</p> : null}
         <button type="button" disabled={sending} onClick={() => void create()} className="min-h-12 rounded-full bg-primary px-4 text-[17px] font-extrabold text-primary-foreground disabled:opacity-60">
@@ -631,7 +634,7 @@ export function PinHelp() {
         {result ? (
           <div className="flex flex-col gap-3 rounded-2xl bg-brand-pale p-4">
             <p className="text-[15px] font-bold text-stone">
-              {result.name || result.email} · {result.who}
+              {result.name || loginLabel(result.email)} · {result.who}
             </p>
             <p className="text-center font-display text-[36px] font-extrabold tracking-[0.3em] text-brand-deep">{result.pin}</p>
             <p className="text-[15px]">{message}</p>
