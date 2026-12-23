@@ -524,6 +524,7 @@ const EMAIL_KIND_LABEL: Record<string, string> = {
   garantia_devolvida: "Garantia devolvida",
   conta_suspensa: "Conta suspensa",
   conta_reativada: "Conta reativada",
+  personalizado: "E-mail avulso",
 };
 
 interface EmailLogRow {
