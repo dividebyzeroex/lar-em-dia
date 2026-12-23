@@ -361,6 +361,8 @@ export interface FeedItem {
   client: ClientRep | null;
   /** Amigas que indicaram esta solicitação para ela. */
   sharedBy: string | null;
+  /** A cliente pediu direto para esta diarista. */
+  direct?: boolean;
   date: string;
   start: string;
   end: string;

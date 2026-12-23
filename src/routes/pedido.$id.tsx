@@ -9,7 +9,7 @@ import { JobDoneIllustration, SentIllustration } from "@/components/lar/illustra
 import { PixPaymentCard } from "@/components/lar/PixCode";
 import { Button, inputClass, Sheet, Stars } from "@/components/lar/ui";
 import { getClientAccount } from "@/lib/clientAccount";
-import { acceptBid, cancelRequest, confirmAtHome, getRequest, isDemoMarket, reportJob, submitReview, tokenFor, type BidView, type RequestView } from "@/lib/market";
+import { acceptBid, cancelRequest, confirmAtHome, openToAll, getRequest, isDemoMarket, reportJob, submitReview, tokenFor, type BidView, type RequestView } from "@/lib/market";
 import { SUPPORT_WHATSAPP } from "@/lib/config";
 import { addDays, dayInfo, extraLabels, firstName, formatBRLShort, hour, houseSummary, openExternal, relativeDay, REVIEW_TAGS, todayKey, whatsappLink } from "@/lib/model";
 import { useTitle } from "@/lib/useTitle";
@@ -96,6 +96,16 @@ function PedidoCliente() {
   const ended = request.date < today || (request.date === today && nowHM >= request.end);
   const soon = request.date <= addDays(today, 1);
   const upcoming = request.status === "aceito" && !due && !paid && request.jobStatus !== "falta" && request.jobStatus !== "cancelada";
+
+  const directName = request.directPro ? firstName(request.directPro.fullName) : "";
+  const openAll = async () => {
+    setBusy(true);
+    const result = await openToAll(id);
+    setBusy(false);
+    if (!result.ok) return void toast.error(result.error);
+    toast.success("Pronto! As diaristas da região já podem responder.");
+    void load();
+  };
 
   const confirmHome = async () => {
     setBusy(true);
@@ -185,7 +195,30 @@ function PedidoCliente() {
 
         {request.status === "aberto" ? (
           <>
-            {request.bids.length === 0 ? (
+            {request.directPro && request.directDeclined && request.bids.length === 0 ? (
+              <section className="card-lar flex flex-col gap-3 p-5">
+                <h1 className="font-display text-[26px] font-extrabold leading-tight">{directName} não pode nesse dia</h1>
+                <p className="text-[17px]">Abra o pedido para as outras diaristas da região. Elas respondem com o preço e você escolhe.</p>
+                <Button client variant="success" sending={busy} onClick={() => void openAll()}>
+                  Pedir para outras diaristas
+                </Button>
+              </section>
+            ) : request.directPro && request.bids.length === 0 ? (
+              <>
+                <Celebration art={<SentIllustration className="w-full max-w-[200px]" />} title={`Pedido enviado para ${directName}`} text={`Só ${directName} recebeu. Ela responde com o preço e você confirma aqui.`}>
+                  <StatusLine tone="wait">Esperando {directName}. Pode fechar a página: avisamos quando ela responder.</StatusLine>
+                </Celebration>
+                <div className="card-lar p-4">
+                  <ProSummary pro={request.directPro} />
+                </div>
+                <div className="flex flex-col gap-2 rounded-3xl border-2 border-mist p-4">
+                  <p className="text-[16px] font-bold text-stone">Ela está demorando ou não pode?</p>
+                  <Button client variant="secondary" sending={busy} onClick={() => void openAll()}>
+                    Pedir também para outras diaristas
+                  </Button>
+                </div>
+              </>
+            ) : request.bids.length === 0 ? (
               <Celebration art={<SentIllustration className="w-full max-w-[220px]" />} title="Solicitação enviada!" text="Estamos avisando as diaristas disponíveis na sua região. Quem puder ir aparece aqui com o preço.">
                 <StatusLine tone="wait">Esperando as diaristas. Pode fechar a página: a solicitação fica salva neste celular e na sua conta.</StatusLine>
               </Celebration>
@@ -373,6 +406,13 @@ function PedidoCliente() {
           </div>
         ) : null}
 
+        {(paid || request.clientReport === "feita") && request.pro?.slug ? (
+          <Link to="/pedir" search={{ diarista: request.pro.slug }} className="block">
+            <Button client variant="success" icon={<Heart className="size-5" aria-hidden="true" />}>
+              Pedir de novo com {pro}
+            </Button>
+          </Link>
+        ) : null}
         {paid || request.clientReport === "feita" ? <InviteProCard name={request.name} neighborhood={request.neighborhood} city={request.city} /> : null}
 
         {request.status === "aceito" && request.proPhone && request.jobStatus !== "cancelada" ? (

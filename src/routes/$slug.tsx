@@ -125,14 +125,30 @@ function PublicPro() {
             <h2 className="flex items-center gap-2 text-[18px] font-extrabold text-mint">
               <ClipboardList className="size-5" aria-hidden="true" /> Como chamar {first}
             </h2>
-            <p className="mt-2 text-[16px]">
-              Solicite sua faxina no Lustrei. Você vê as diaristas disponíveis no dia, {first} entre elas se estiver livre, com o preço e as avaliações de cada uma, e escolhe.
-            </p>
-            <Link to="/pedir" className="mt-4 block">
-              <Button client variant="success" icon={<Sparkles className="size-5" aria-hidden="true" />}>
-                Solicitar faxina
-              </Button>
-            </Link>
+            {profile.active ? (
+              <>
+                <p className="mt-2 text-[16px]">Peça direto para {first}: só ela recebe o pedido, responde com o preço e você confirma. Se ela não puder no dia, você abre para outras diaristas.</p>
+                <Link to="/pedir" search={{ diarista: profile.slug }} className="mt-4 block">
+                  <Button client variant="success" icon={<Sparkles className="size-5" aria-hidden="true" />}>
+                    Pedir faxina com {first}
+                  </Button>
+                </Link>
+                <Link to="/pedir" className="mt-3 block text-center text-[15px] font-extrabold text-mint underline">
+                  Prefiro ver todas as diaristas
+                </Link>
+              </>
+            ) : (
+              <>
+                <p className="mt-2 text-[16px]">
+                  {first} não está recebendo pedidos agora. Solicite sua faxina no Lustrei: você vê as diaristas disponíveis no dia, com o preço e as avaliações de cada uma, e escolhe.
+                </p>
+                <Link to="/pedir" className="mt-4 block">
+                  <Button client variant="success" icon={<Sparkles className="size-5" aria-hidden="true" />}>
+                    Solicitar faxina
+                  </Button>
+                </Link>
+              </>
+            )}
           </section>
         </div>
       </div>

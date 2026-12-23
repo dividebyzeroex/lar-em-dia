@@ -115,12 +115,15 @@ interface RequestRow {
   city: string;
   date: string;
   created_at: string;
+  name: string;
+  direct_to: string | null;
+  direct_opened_at: string | null;
 }
 
 async function requestWithToken(id: unknown, token: unknown): Promise<RequestRow | null> {
   if (typeof id !== "string" || typeof token !== "string" || !uuid.test(id) || !uuid.test(token)) return null;
   const rows = await supabaseRest<RequestRow[]>(
-    `booking_requests?id=eq.${id}&client_token=eq.${token}&select=id,client_token,status,neighborhood,city,date,created_at`,
+    `booking_requests?id=eq.${id}&client_token=eq.${token}&select=id,client_token,status,neighborhood,city,date,created_at,name,direct_to,direct_opened_at`,
   );
   return rows[0] ?? null;
 }
@@ -183,6 +186,22 @@ async function notify(request: Request, body: Record<string, unknown>): Promise<
       method: "POST",
       body: JSON.stringify({ p_request: row.id }),
     });
+    const direct = Boolean(row.direct_to);
+    const sent = await send(await subsOfProfiles(targets ?? []), {
+      title: direct ? `${row.name.trim().split(/\s+/)[0] || "Uma cliente"} pediu faxina direto para você` : "Nova solicitação de faxina",
+      body: `${row.neighborhood ? `${row.neighborhood}, ` : ""}${dayLabel(row.date)}. Toque para ver e responder${direct ? " com o seu preço" : ""}.`,
+      url: direct ? `/diarista/pedido/${row.id}` : "/diarista/pedidos",
+      tag: `pedido-${row.id}`,
+    });
+    return json({ ok: true, sent });
+  }
+
+  // Cliente abriu um pedido direto para todas: avisa as diaristas da região.
+  if (kind === "aberto_todas") {
+    const row = await requestWithToken(body.id, body.token);
+    if (!row || row.status !== "aberto" || row.direct_to || !row.direct_opened_at || minutesSince(row.direct_opened_at) > 60) return json({ ok: true, sent: 0 });
+    if (!(await firstTime("aberto_todas", row.id))) return json({ ok: true, sent: 0 });
+    const targets = await supabaseRest<string[]>("rpc/push_targets_for_request", { method: "POST", body: JSON.stringify({ p_request: row.id }) });
     const sent = await send(await subsOfProfiles(targets ?? []), {
       title: "Nova solicitação de faxina",
       body: `${row.neighborhood ? `${row.neighborhood}, ` : ""}${dayLabel(row.date)}. Toque para ver e responder.`,
@@ -225,6 +244,23 @@ async function notify(request: Request, body: Record<string, unknown>): Promise<
       body: "Toque para ver o preço, as avaliações e escolher.",
       url: `/pedido/${requestId}`,
       tag: `resposta-${requestId}`,
+    });
+    return json({ ok: true, sent });
+  }
+
+  // Diarista não pode atender o pedido direto: avisa a cliente.
+  if (kind === "direto_recusado") {
+    const requestId = body.requestId;
+    if (typeof requestId !== "string" || !uuid.test(requestId)) return fail("Pedido inválido.");
+    const rows = await supabaseRest<{ id: string }[]>(
+      `booking_requests?id=eq.${requestId}&direct_to=eq.${user.id}&direct_declined_at=not.is.null&status=eq.aberto&select=id`,
+    );
+    if (rows.length === 0 || !(await firstTime("direto_recusado", requestId))) return json({ ok: true, sent: 0 });
+    const sent = await send(await subsWatching(requestId), {
+      title: "Sua diarista não pode nesse dia",
+      body: "Toque para abrir o pedido para outras diaristas da região.",
+      url: `/pedido/${requestId}`,
+      tag: `direto-${requestId}`,
     });
     return json({ ok: true, sent });
   }

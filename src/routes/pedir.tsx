@@ -1,22 +1,25 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Check, ChevronRight, Clock3, ShieldCheck, Sparkles } from "lucide-react";
+import { Check, ChevronRight, Clock3, Heart, ShieldCheck, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { ChoiceRow, Section, Shell, StepTop } from "@/components/lar/ClientShell";
+import { ChoiceRow, ProSummary, Section, Shell, StepTop } from "@/components/lar/ClientShell";
 import { HousePicker } from "@/components/lar/HouseDetails";
 import { Waitlist } from "@/components/lar/Waitlist";
 import { ServiceIcon } from "@/components/lar/ServiceIcon";
 import { Button, Field, inputClass } from "@/components/lar/ui";
 import { getClientAccount } from "@/lib/clientAccount";
 import { findPrelaunch, prelaunchCities, type PrelaunchCity } from "@/lib/launch";
-import { createOpenRequest, getClientMemory, getServiceTypes, isDemoMarket } from "@/lib/market";
+import { createOpenRequest, getClientMemory, getPublicProfile, getServiceTypes, isDemoMarket, type PublicProfile } from "@/lib/market";
 import { addDays, dayInfo, DEFAULT_HOUSE, FREQUENCIES, formatBRLShort, hour, houseRooms, houseSize, MAX_PER_CLIENT_WEEK, SERVICE_TYPES, START_TIMES, todayKey, validPhone, maskPhone, type ServiceType } from "@/lib/model";
 import { runTransition } from "@/lib/transitions";
 import { useTitle } from "@/lib/useTitle";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/pedir")({
-  validateSearch: (search: Record<string, unknown>): { tipo?: string } => (typeof search.tipo === "string" ? { tipo: search.tipo } : {}),
+  validateSearch: (search: Record<string, unknown>): { tipo?: string; diarista?: string } => ({
+    ...(typeof search.tipo === "string" ? { tipo: search.tipo } : {}),
+    ...(typeof search.diarista === "string" && /^[a-z0-9-]{2,40}$/.test(search.diarista) ? { diarista: search.diarista } : {}),
+  }),
   component: Pedir,
 });
 
@@ -25,7 +28,7 @@ const DAYS_AHEAD = 21;
 
 function Pedir() {
   useTitle("Solicitar faxina · Lustrei");
-  const { tipo } = Route.useSearch();
+  const { tipo, diarista } = Route.useSearch();
   const navigate = useNavigate();
   const memory = getClientMemory();
   const [types, setTypes] = useState<ServiceType[]>(SERVICE_TYPES);
@@ -47,6 +50,20 @@ function Pedir() {
   // Cidades em pré-lançamento: a cliente entra na lista de espera.
   const [prelaunch, setPrelaunch] = useState<PrelaunchCity[]>([]);
   const [otherCity, setOtherCity] = useState(false);
+  // Pedido direto para uma diarista (link da página dela).
+  const [directPro, setDirectPro] = useState<PublicProfile | null>(null);
+
+  useEffect(() => {
+    if (!diarista) return setDirectPro(null);
+    void getPublicProfile(diarista).then((found) => {
+      if (!found || !found.active) {
+        if (found) toast(`${found.fullName.split(" ")[0]} não está recebendo pedidos agora. Você pode pedir para as diaristas da região.`);
+        return setDirectPro(null);
+      }
+      setDirectPro(found);
+      setCity((value) => value || found.city);
+    });
+  }, [diarista]);
 
   useEffect(() => {
     void prelaunchCities().then(setPrelaunch);
@@ -67,7 +84,10 @@ function Pedir() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const offered = directPro ? types.filter((item) => directPro.services.some((service) => service.id === item.id)) : types;
+  const shownTypes = offered.length > 0 ? offered : types;
   const type = types.find((item) => item.id === serviceId) ?? types[0]!;
+  const directFirst = directPro ? directPro.fullName.trim().split(/\s+/)[0] : "";
   const days = Array.from({ length: DAYS_AHEAD }, (_, index) => addDays(todayKey(), index + 1));
 
   const moveTo = (next: Step, back = false) => {
@@ -103,6 +123,7 @@ function Pedir() {
       house,
       frequency,
       notes: notes.trim(),
+      ...(directPro ? { directSlug: directPro.slug } : {}),
     });
     setSending(false);
     if (!result.ok) {
@@ -127,6 +148,25 @@ function Pedir() {
           />
         ) : step === "tipo" ? (
           <>
+            {directPro ? (
+              <div className="bg-linear-to-br from-primary to-brand-bright px-5 pb-6 pt-6 text-primary-foreground">
+                <p className="flex items-center gap-2 text-[15px] font-extrabold text-sol">
+                  <Heart className="size-4" aria-hidden="true" /> Pedido direto
+                </p>
+                <h1 className="mt-2 font-display text-[32px] font-extrabold leading-tight">Peça sua faxina para {directFirst}.</h1>
+                <div className="mt-3 rounded-2xl bg-card p-3 text-foreground">
+                  <ProSummary pro={directPro} />
+                </div>
+                <p className="mt-3 text-[17px] font-semibold text-brand-soft">Só {directFirst} recebe. Ela responde com o preço e você confirma.</p>
+                <button
+                  type="button"
+                  onClick={() => void navigate({ to: "/pedir", search: tipo ? { tipo } : {}, replace: true })}
+                  className="mt-3 min-h-11 text-[16px] font-extrabold underline underline-offset-4"
+                >
+                  Prefiro ver todas as diaristas
+                </button>
+              </div>
+            ) : (
             <div className="bg-linear-to-br from-primary to-brand-bright px-5 pb-6 pt-6 text-primary-foreground">
               <p className="flex items-center gap-2 text-[15px] font-extrabold text-sol">
                 <ShieldCheck className="size-4" aria-hidden="true" /> Diaristas avaliadas, preço justo
@@ -137,9 +177,10 @@ function Pedir() {
                 {memory && memory.requests.length > 0 ? "Meus pedidos e minha conta" : "Já pediu antes? Entrar na minha conta"} <ChevronRight className="ml-auto size-5" aria-hidden="true" />
               </Link>
             </div>
+            )}
             <Section title="Qual faxina?">
               <div className="flex flex-col gap-2">
-                {types.map((item) => (
+                {shownTypes.map((item) => (
                   <button
                     key={item.id}
                     type="button"
@@ -261,16 +302,18 @@ function Pedir() {
                 <Field label="Seu celular (WhatsApp)" error={errors.phone}>
                   <input className={cn(inputClass, "min-h-12 text-[17px]")} value={phone} onChange={(event) => setPhone(maskPhone(event.target.value))} inputMode="tel" autoComplete="tel" placeholder="(11) 91234-5678" />
                 </Field>
-                <Field label="Recado para as diaristas (opcional)">
+                <Field label={directPro ? `Recado para ${directFirst} (opcional)` : "Recado para as diaristas (opcional)"}>
                   <input className={cn(inputClass, "min-h-12 text-[17px]")} value={notes} onChange={(event) => setNotes(event.target.value)} maxLength={300} placeholder="Ex.: tenho um gato, a escada é de madeira" />
                 </Field>
               </div>
               <p className="flex items-start gap-2 text-[15px] font-bold text-stone">
                 <Sparkles className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
-                As diaristas veem só seu primeiro nome, o bairro e a casa. Telefone e endereço vão só para quem você escolher.
+                {directPro
+                  ? `${directFirst} vê seu primeiro nome, o bairro e a casa. Telefone e endereço vão para ela quando você confirmar.`
+                  : "As diaristas veem só seu primeiro nome, o bairro e a casa. Telefone e endereço vão só para quem você escolher."}
               </p>
               <Button variant="success" client className="min-h-14 text-[18px]" sending={sending} icon={<Check className="size-5" aria-hidden="true" />} onClick={() => void submit()}>
-                Solicitar faxina
+                {directPro ? `Pedir para ${directFirst}` : "Solicitar faxina"}
               </Button>
               <p className="text-center text-[13px] text-stone">
                 Ao pedir, você aceita os <Link to="/termos" className="underline">termos</Link> e a <Link to="/privacidade" className="underline">privacidade</Link>.

@@ -53,6 +53,8 @@ export interface OpenRequestInput {
   frequency: string;
   notes: string;
   house: HouseDetails;
+  /** Pedido direto para a diarista deste perfil (slug). */
+  directSlug?: string;
 }
 
 export interface BidView {
@@ -98,6 +100,8 @@ export interface RequestView {
   clientConfirmed?: boolean;
   proConfirmed?: boolean;
   clientReport?: "feita" | "nao_veio" | null;
+  directPro?: ProCard | null;
+  directDeclined?: boolean;
 }
 
 export interface PublicProfile extends ProCard {
@@ -132,6 +136,10 @@ const ERRORS: Record<string, string> = {
   servico_indisponivel: "Esse tipo de faxina não está disponível.",
   limite: "Você já tem solicitações abertas. Escolha uma diarista ou espere fechar.",
   nao_encontrado: "Pedido não encontrado.",
+  diarista_indisponivel: "Essa diarista não está recebendo pedidos agora. Peça para todas as diaristas da região.",
+  diarista_outra_cidade: "Essa diarista atende em outra cidade. Confira a cidade ou peça para todas as diaristas da região.",
+  diarista_ocupada: "A agenda dela está cheia nesse dia. Escolha outro dia.",
+  pedido_direto: "A cliente pediu direto para você. Se não puder, toque em Não posso.",
 };
 
 export function errorMessage(raw: string | undefined | null, fallback = "Não conseguimos agora. Confira a internet e tente de novo."): string {
@@ -254,6 +262,7 @@ function feedFromRow(row: Row): FeedItem {
     clientName: text(row.client_name),
     client: clientRepFromRow(row.client),
     sharedBy: (row.shared_by as string | null) ?? null,
+    direct: row.direct === true,
     date: text(row.date),
     start: time(row.start_time),
     end: time(row.end_time),
@@ -585,6 +594,15 @@ export async function placeBid(demo: boolean, requestId: string, price: number, 
   return { ok: true };
 }
 
+/** A diarista não pode atender o pedido direto: a cliente é avisada. */
+export async function declineDirect(requestId: string): Promise<Result> {
+  if (isDemoMarket()) return { ok: true };
+  const { error } = await supabase!.rpc("decline_direct", { p_request: requestId });
+  if (error) return { ok: false, error: errorMessage(error.message) };
+  pushNotify("direto_recusado", { requestId });
+  return { ok: true };
+}
+
 export async function withdrawBid(demo: boolean, requestId: string): Promise<Result> {
   if (demo) {
     const market = readMarket();
@@ -626,7 +644,8 @@ export async function createOpenRequest(input: OpenRequestInput): Promise<{ ok: 
     rememberRequest(input, { id, token, createdAt });
     return { ok: true, id };
   }
-  const { data, error } = await supabase!.rpc("create_open_request", {
+  const { data, error } = await supabase!.rpc(input.directSlug ? "create_direct_request" : "create_open_request", {
+    ...(input.directSlug ? { p_slug: input.directSlug } : {}),
     p_name: input.name,
     p_phone: input.phone,
     p_city: input.city,
@@ -747,6 +766,8 @@ export async function getRequest(id: string): Promise<RequestView | null> {
     clientConfirmed: Boolean(row.client_confirmed),
     proConfirmed: Boolean(row.pro_confirmed),
     clientReport: (row.client_report as "feita" | "nao_veio" | null) ?? null,
+    directPro: proFromRow(row.direct_pro as Row | null),
+    directDeclined: Boolean(row.direct_declined),
   };
 }
 
@@ -783,6 +804,17 @@ export async function cancelRequest(id: string): Promise<Result> {
   }
   const { error } = await supabase!.rpc("cancel_request", { p_id: id, p_token: token });
   return error ? { ok: false, error: errorMessage(error.message) } : { ok: true };
+}
+
+/** Pedido direto: a cliente abre para todas as diaristas da região. */
+export async function openToAll(id: string): Promise<Result> {
+  const token = tokenFor(id);
+  if (!token) return { ok: false, error: ERRORS.nao_encontrado! };
+  if (isDemoMarket()) return { ok: true };
+  const { error } = await supabase!.rpc("open_request_to_all", { p_id: id, p_token: token });
+  if (error) return { ok: false, error: errorMessage(error.message) };
+  pushNotify("aberto_todas", { id, token });
+  return { ok: true };
 }
 
 /** A cliente confirma que vai estar em casa no dia. */

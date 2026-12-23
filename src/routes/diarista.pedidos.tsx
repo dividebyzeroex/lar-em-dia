@@ -30,6 +30,7 @@ function FeedCard({ item }: { item: FeedItem }) {
           {item.service} · {item.clientName}
           {item.client && item.client.rating !== null ? ` ★ ${item.client.rating.toFixed(1)}` : item.client && item.client.jobsDone === 0 ? " (nova)" : ""}
         </span>
+        {item.direct ? <span className="block text-[15px] font-extrabold text-goiaba">Pediu direto para você</span> : null}
         {item.sharedBy ? <span className="block text-[15px] font-extrabold text-primary">{item.sharedBy} indicou você</span> : null}
         <span className="mt-1 block">
           <HouseSummary house={item.house} size={item.size} rooms={item.rooms} compact />

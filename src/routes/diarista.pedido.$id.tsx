@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { CalendarDays, ClipboardList, Clock3, HeartHandshake, Home, Lock, MapPin, Repeat2, Sparkles, StickyNote, ThumbsDown, Undo2 } from "lucide-react";
+import { CalendarDays, Heart, ClipboardList, Clock3, HeartHandshake, Home, Lock, MapPin, Repeat2, Sparkles, StickyNote, ThumbsDown, Undo2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { ClientRepCard } from "@/components/lar/ClientRep";
@@ -9,6 +9,7 @@ import { PriceStepper } from "@/components/lar/PriceStepper";
 import { Badge, Button, IconChip, inputClass } from "@/components/lar/ui";
 import { dayInfo, formatBRLShort, hour, normalizeServices, relativeDay } from "@/lib/model";
 import { bidLabel, closesIn, setDeclined } from "@/lib/feedLabels";
+import { declineDirect } from "@/lib/market";
 import { useDeclined } from "@/lib/useDeclined";
 import { shareRequest, type Friend } from "@/lib/friends";
 import { useFriends } from "@/lib/useFriends";
@@ -88,6 +89,15 @@ function PedidoLance() {
     return true;
   };
 
+  const cantGo = async () => {
+    if (!window.confirm(`Avisar ${item.clientName} que você não pode nesse dia? Ela poderá pedir para outras diaristas.`)) return;
+    const result = await declineDirect(item.id);
+    if (!result.ok) return void toast.error(result.error);
+    setDeclined(item.id, true);
+    toast(`Avisamos ${item.clientName}.`);
+    navigate({ to: "/diarista/pedidos" });
+  };
+
   const refuse = () => {
     setDeclined(item.id, true);
     toast("Você recusou esta faxina", {
@@ -109,6 +119,11 @@ function PedidoLance() {
     <div className="pb-8">
       <section className="relative overflow-hidden bg-linear-to-br from-manga to-manga-tint px-5 pb-16 pt-28">
         <Badge tone={label.tone}>{label.text}</Badge>
+        {item.direct ? (
+          <p className="mt-3 inline-flex items-center gap-2 rounded-full bg-card/80 px-3 py-1 text-[15px] font-extrabold text-brand-deep">
+            <Heart className="size-4 fill-goiaba text-goiaba" aria-hidden="true" /> {item.clientName} pediu direto para você
+          </p>
+        ) : null}
         {item.sharedBy ? (
           <p className="mt-3 inline-flex items-center gap-2 rounded-full bg-card/80 px-3 py-1 text-[15px] font-extrabold text-brand-deep">
             <HeartHandshake className="size-4" aria-hidden="true" /> {item.sharedBy} indicou você
@@ -200,7 +215,11 @@ function PedidoLance() {
                 onChange={(event) => setMessage(event.target.value)}
               />
             </label>
-            <p className="text-[15px] text-stone">Ela vê seu preço, suas estrelas e a última avaliação. Considere os cômodos e os extras pedidos.</p>
+            <p className="text-[15px] text-stone">
+              {item.direct
+                ? `Só você recebeu este pedido. ${item.clientName} vê seu preço e confirma.`
+                : "Ela vê seu preço, suas estrelas e a última avaliação. Considere os cômodos e os extras pedidos."}
+            </p>
             {error ? (
               <p role="alert" className="rounded-2xl bg-error-bg p-3 text-[16px] font-bold text-error-deep">
                 {error}
@@ -212,6 +231,10 @@ function PedidoLance() {
             {editing ? (
               <Button variant="ghost" onClick={() => setEditing(false)}>
                 Deixar como está
+              </Button>
+            ) : item.direct ? (
+              <Button variant="ghost" className="text-error" icon={<ThumbsDown className="size-5" aria-hidden="true" />} onClick={() => void cantGo()}>
+                Não posso nesse dia
               </Button>
             ) : declined.has(item.id) ? (
               <Button variant="ghost" icon={<Undo2 className="size-5" aria-hidden="true" />} onClick={() => setDeclined(item.id, false)}>

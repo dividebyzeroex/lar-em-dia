@@ -30,7 +30,7 @@ function Eu() {
   const navigate = useNavigate();
   const profile = data.profile!;
   const publicLink = getPublicLink(profile.slug);
-  const shareMessage = `Oi! Estas são minhas avaliações no Lustrei: ${publicLink} . Para marcar faxina, solicite por lá.`;
+  const shareMessage = `Oi! Estas são minhas avaliações no Lustrei: ${publicLink} . Para marcar faxina comigo, toque em "Pedir faxina com" na página.`;
   const rating = ratingSummary(data.reviews);
   const demo = mode === "demo";
 
@@ -69,7 +69,7 @@ function Eu() {
             Sua página de avaliações
           </div>
           <p className="break-all font-display text-[24px] font-extrabold text-primary">{publicLink.replace(/^https?:\/\//, "")}</p>
-          <p className="text-[17px]">Mostra suas estrelas e o que as clientes disseram. Quem abrir pode pedir faxina por ali.</p>
+          <p className="text-[17px]">Mostra suas estrelas e o que as clientes disseram. Quem abrir pode pedir faxina direto para você.</p>
           <Button icon={<MessageCircle className="size-5" aria-hidden="true" />} onClick={() => openExternal(whatsappLink(null, shareMessage))}>
             Mandar no WhatsApp
           </Button>

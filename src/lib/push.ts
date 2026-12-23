@@ -136,7 +136,7 @@ export async function watchRequestIfSubscribed(requestId: string, token: string)
 }
 
 /** Conta ao servidor que algo aconteceu; ele confere e avisa quem precisa saber. Nunca atrapalha o fluxo. */
-export function pushNotify(kind: "novo_pedido" | "escolhida" | "resposta" | "indicacao" | "passar_faxina", data: Record<string, string>): void {
+export function pushNotify(kind: "novo_pedido" | "escolhida" | "resposta" | "indicacao" | "passar_faxina" | "aberto_todas" | "direto_recusado", data: Record<string, string>): void {
   if (!liveEnabled || isDemoMode()) return;
   void callApi("/api/push", { method: "POST", body: JSON.stringify({ action: "notify", kind, ...data }) }).catch(() => undefined);
 }

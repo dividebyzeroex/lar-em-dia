@@ -14,7 +14,7 @@ function Clientes() {
   const { data } = useStore();
   const [query, setQuery] = useState("");
   const today = todayKey();
-  const message = `Oi! Estas são minhas avaliações no Lustrei: ${getPublicLink(data.profile!.slug)} . Para marcar faxina, faça o pedido por lá e eu mando meu preço.`;
+  const message = `Oi! Estas são minhas avaliações no Lustrei: ${getPublicLink(data.profile!.slug)} . Para marcar faxina comigo, toque em "Pedir faxina com" na página e eu mando meu preço.`;
   const clients = data.clients
     .filter((client) => client.name.toLowerCase().includes(query.trim().toLowerCase()))
     .map((client) => {
