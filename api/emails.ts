@@ -255,7 +255,7 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
       paragraphs: [
         "Seu cadastro no Lustrei está feito.",
         pre
-          ? `Os pedidos já começaram${city ? ` em ${city}` : ""}. Você vê os da cidade toda e responde os que puder fazer. Nada é cobrado antes da abertura oficial.`
+          ? `Os pedidos já começaram${city ? ` em ${city}` : ""}. Você vê os da cidade toda e responde os que puder fazer. Seus dias grátis só começam quando você responder ao primeiro pedido.`
           : until
             ? `Seu teste grátis vai até ${until}. Nesse tempo você recebe pedidos sem pagar nada.`
             : "Agora você já pode receber pedidos de faxina.",
@@ -465,6 +465,22 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
   }),
 
   // ---------- Plano da diarista ----------
+  gratis_comecou: (d) => {
+    const days = s(d.dias) || "30";
+    const until = dateBR(d.teste_ate);
+    return {
+      subject: `Seus ${days} dias grátis no Lustrei começaram`,
+      title: hello(s(d.primeiro)),
+      paragraphs: [
+        `Você já começou a responder pedidos ou fechou faxina pelo Lustrei. Por isso, seus ${days} dias grátis começaram a contar e vão até ${until}.`,
+        ...(d.mudou === true ? ["No seu cadastro, dissemos que esses dias só começariam na abertura oficial. A regra mudou: agora eles começam com o primeiro trabalho, com o prazo inteiro para você."] : []),
+        `Até ${until}, você recebe pedidos sem pagar nada. Depois, para continuar recebendo, o plano custa ${planPrice} por mês, no Pix ou no cartão. Se no primeiro mês pago não chegar nenhum pedido, devolvemos o dinheiro.`,
+        "Você não precisa fazer nada agora. Nada é cobrado se você não assinar, e avisamos 3 dias antes de acabar.",
+      ],
+      button: { label: "Ver meu plano", url: planLink },
+    };
+  },
+
   teste_acabando: (d) => ({
     subject: "Seu teste grátis acaba em 3 dias",
     title: hello(s(d.primeiro)),
@@ -537,7 +553,7 @@ export function renderOutbox(kind: string, data: Data): { subject: string; html:
   const content = template(data);
   const footer = kind.startsWith("admin_")
     ? "Aviso automático do Lustrei para a equipe."
-    : "Você recebe este e-mail porque tem conta no Lustrei. São só avisos sobre os seus pedidos e a sua conta.";
+    : "Você recebe este e-mail porque usa o Lustrei. São só avisos sobre os seus pedidos e a sua conta.";
   return { subject: content.subject, ...renderMail(content, footer) };
 }
 

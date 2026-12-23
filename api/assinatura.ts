@@ -96,7 +96,7 @@ export async function POST(request: Request): Promise<Response> {
     const profile = await findProfile(`id=eq.${user.id}`);
     if (!profile || !profile.name) return fail("Complete seu cadastro antes de assinar.");
     if (profile.launch_info && (action === "assinar" || action === "pix")) {
-      return fail(`Nada é cobrado antes de o Lustrei abrir em ${profile.launch_info.city}. Você é Fundadora: avisamos no dia da abertura.`);
+      return fail("Você ainda não precisa pagar. Seus dias grátis só começam quando você responder ao primeiro pedido ou fechar a primeira faxina.");
     }
     const base = siteUrl(request);
     const customer = await ensureCustomer(profile, user);

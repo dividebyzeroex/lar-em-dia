@@ -15,7 +15,7 @@ export function PreLaunchCard({ launch, slug }: { launch: LaunchInfo; slug: stri
   const link = slug ? referralLink(slug) : `${window.location.origin}/sou-diarista?origem=convite-fundadora`;
   const message =
     `Oi! O Lustrei ${whole ? `já recebe pedidos de faxina em ${launch.city}` : `vai abrir em ${launch.city}`} e está chamando diaristas. Quem se cadastra agora vira Fundadora: ` +
-    `${launch.founderDays} dias grátis depois da abertura${whole ? " oficial" : ""} e selo de Fundadora no perfil. Você escolhe o preço e não tem comissão. ${link}`;
+    `${launch.founderDays} dias grátis, que só começam quando você responder ao primeiro pedido, e selo de Fundadora no perfil. Você escolhe o preço e não tem comissão. ${link}`;
 
   return (
     <section className="card-lar flex flex-col gap-4 border-2 border-primary p-5" aria-labelledby="abertura-titulo">
@@ -56,7 +56,7 @@ export function PreLaunchCard({ launch, slug }: { launch: LaunchInfo; slug: stri
 
       <p className="flex items-start gap-2 rounded-2xl bg-brand-pale p-3 text-[16px] font-bold text-brand-deep">
         <Award className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
-        Você é Fundadora: nada é cobrado agora. {whole ? "Na abertura oficial" : pilot ? "Quando abrirmos a cidade toda" : "Quando abrirmos os pedidos"}, são {launch.founderDays} dias grátis e o selo de Fundadora no seu perfil.
+        Você é Fundadora: seus {launch.founderDays} dias grátis só começam quando você responder ao primeiro pedido ou fechar a primeira faxina. O selo de Fundadora entra no seu perfil {whole ? "na abertura oficial" : "na abertura"}.
       </p>
 
       <p className="text-[16px] text-stone">{whole ? "Quanto mais colegas entrarem, mais clientes conseguimos atender." : pilot ? "Quanto mais colegas entrarem, mais bairros abrimos." : "Quanto mais colegas entrarem, mais cedo os pedidos começam. Avisamos você no dia da abertura."}</p>

@@ -93,7 +93,7 @@ function LaunchCard({ row, onChanged }: { row: Launch; onChanged: () => Promise<
 
   const openCity = async () => {
     const warning = reached ? "" : `\n\nAtenção: a meta ainda não foi batida (${row.pros_complete} de ${row.goal}).`;
-    if (!window.confirm(`Fazer a abertura oficial de ${row.city}?\n\n${isWholeCity(row.pilot.map((item) => item.name)) ? "Os pedidos já estão abertos: isto só começa a contar o mês grátis. As" : "Os pedidos de faxina começam agora, as"} ${row.pros_complete} diaristas viram Fundadoras e ganham ${row.founder_days} dias grátis a partir de hoje. Não dá para desfazer.${warning}`)) return;
+    if (!window.confirm(`Fazer a abertura oficial de ${row.city}?\n\n${isWholeCity(row.pilot.map((item) => item.name)) ? "Os pedidos já estão abertos: isto começa a contar o mês grátis de quem ainda não respondeu a nenhum pedido. As" : "Os pedidos de faxina começam agora, as"} ${row.pros_complete} diaristas viram Fundadoras. Quem ainda não começou os ${row.founder_days} dias grátis começa hoje. Não dá para desfazer.${warning}`)) return;
     setBusy("abrir");
     const { data, error } = (await supabase?.rpc("admin_open_launch", { p_city_key: row.city_key })) ?? { data: null, error: true };
     if (error) {
@@ -256,7 +256,7 @@ function PilotAreas({ row, onChanged }: { row: Launch; onChanged: () => Promise<
           <MapPin className="size-5 shrink-0 text-primary" aria-hidden="true" /> {row.city} toda já aceita pedidos
         </p>
         <p className="text-[15px] font-semibold text-stone">
-          {pros === 1 ? "1 diarista vê" : `${pros} diaristas veem`} os pedidos de todos os bairros. O mês grátis não começa e ninguém é cobrado até a abertura oficial.
+          {pros === 1 ? "1 diarista vê" : `${pros} diaristas veem`} os pedidos de todos os bairros. O mês grátis de cada uma começa quando ela responde ao primeiro pedido ou fecha a primeira faxina.
         </p>
         <button type="button" disabled={busy} onClick={closeAll} className="min-h-12 rounded-full border-2 border-mist bg-card px-4 text-[16px] font-extrabold text-stone disabled:opacity-50">
           Escolher só alguns bairros

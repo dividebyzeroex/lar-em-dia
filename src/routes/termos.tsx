@@ -123,8 +123,9 @@ function Termos() {
           O número de dias é o informado no app no momento do cadastro.
         </li>
         <li>
-          <strong>Pré-lançamento:</strong> em cidades onde o Lustrei ainda não abriu, a diarista pode se cadastrar antes da abertura. Nesse período nada é cobrado da diarista. Os pedidos podem começar antes em alguns bairros, informados no app, também sem cobrança. Quem se cadastra antes
-          da abertura é Diarista Fundadora: recebe o selo de Fundadora e dias grátis contados a partir da abertura, avisados no app. Clientes de bairros ainda não atendidos podem entrar numa lista de espera.
+          <strong>Pré-lançamento:</strong> em cidades onde o Lustrei ainda não fez a abertura oficial, a diarista pode se cadastrar antes, e os pedidos podem começar antes em alguns bairros ou na cidade toda, como informado no app. Quem se cadastra antes
+          da abertura é Diarista Fundadora: recebe o selo de Fundadora na abertura e dias grátis, na quantidade informada no app. Esses dias só começam a contar quando a diarista responde ao primeiro pedido com o seu preço ou fecha a primeira faxina pelo Lustrei. Ela é
+          avisada por e-mail da data em que terminam. Até eles começarem, nada é cobrado. Se a abertura oficial acontecer antes, contam a partir da abertura. Clientes de bairros ainda não atendidos podem entrar numa lista de espera.
         </li>
         <li>
           <strong>Preço:</strong> depois do teste, o plano custa {price} por mês, pago pelo nosso parceiro de pagamentos (Stripe): no cartão, renovado todo mês automaticamente, ou com Pix, um mês por vez

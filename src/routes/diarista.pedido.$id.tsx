@@ -8,7 +8,7 @@ import { HouseSummary } from "@/components/lar/HouseDetails";
 import { ExpectedWork, RequestNotes } from "@/components/lar/RequestDetails";
 import { PriceStepper } from "@/components/lar/PriceStepper";
 import { Badge, Button, IconChip, inputClass } from "@/components/lar/ui";
-import { dayInfo, formatBRLShort, hour, normalizeServices, relativeDay } from "@/lib/model";
+import { dayInfo, formatBRLShort, PLAN_PRICE, hour, normalizeServices, relativeDay } from "@/lib/model";
 import { bidLabel, closesIn, setDeclined } from "@/lib/feedLabels";
 import { declineDirect } from "@/lib/market";
 import { useDeclined } from "@/lib/useDeclined";
@@ -222,6 +222,11 @@ function PedidoLance() {
                 ? `Só você recebeu este pedido. ${item.clientName} vê seu preço e confirma.`
                 : "Ela vê seu preço, suas estrelas e a última avaliação. Considere os cômodos e os extras pedidos."}
             </p>
+            {profile.launch && !active ? (
+              <p className="rounded-2xl bg-brand-pale p-3 text-[15px] font-bold text-brand-deep">
+                Seus {profile.launch.founderDays} dias grátis começam quando você enviar este primeiro preço. Depois deles, o plano custa {formatBRLShort(PLAN_PRICE)} por mês, só se você quiser continuar.
+              </p>
+            ) : null}
             {error ? (
               <p role="alert" className="rounded-2xl bg-error-bg p-3 text-[16px] font-bold text-error-deep">
                 {error}

@@ -708,7 +708,7 @@ export interface PlanInfo {
   daysLeft: number;
   until: string | null;
   label: string;
-  /** Cidade em pré-lançamento: nada é cobrado e o grátis ainda não começou. */
+  /** Pré-lançamento: os dias grátis só começam no primeiro preço enviado ou na primeira faxina fechada. */
   prelaunch?: boolean;
 }
 
@@ -718,7 +718,7 @@ export function planInfo(profile: Pick<Profile, "planStatus" | "trialEndsAt" | "
     return { status: profile.planStatus, active: false, daysLeft: 0, until: null, label: "Sua conta está suspensa. Fale com o suporte do Lustrei." };
   }
   if (profile.launch) {
-    return { status: "trial", active: true, daysLeft: 999, until: null, prelaunch: true, label: "Fundadora: grátis até a abertura" };
+    return { status: "trial", active: true, daysLeft: 999, until: null, prelaunch: true, label: `Grátis: seus ${profile.launch.founderDays} dias ainda não começaram` };
   }
   const today = todayKey();
   const paidUntil = profile.paidUntil?.slice(0, 10) ?? null;

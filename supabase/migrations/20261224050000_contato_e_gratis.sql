@@ -145,6 +145,158 @@ grant execute on function public.request_contact(uuid, uuid), public.set_request
 revoke all on function public.admin_request_contact(uuid), public.admin_set_request_contact(uuid, text, text) from public, anon;
 grant execute on function public.admin_request_contact(uuid), public.admin_set_request_contact(uuid, text, text) to authenticated;
 
+-- ---------- Tempo grátis em pré-lançamento ----------
+-- Antes, os dias grátis só começavam na abertura oficial da cidade. Agora começam quando a diarista
+-- manda o primeiro preço ou fecha a primeira faxina, com o prazo inteiro (founder_days) a partir daí.
+alter table public.profiles add column if not exists free_started_at timestamptz;
+
+create or replace function public.start_free_period(p_pro uuid) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare
+  p public.profiles;
+  days int;
+begin
+  select l.founder_days into days from public.launches l join public.profiles x on l.city_key = public.norm(x.city)
+    where x.id = p_pro and l.status = 'pre';
+  if days is null then return false; end if;
+  update public.profiles set free_started_at = now(), trial_ends_at = greatest(coalesce(trial_ends_at, now()), now() + make_interval(days => days))
+    where id = p_pro and free_started_at is null and plan_status = 'trial' and (paid_until is null or paid_until < current_date)
+    returning * into p;
+  if not found then return false; end if;
+  perform public.enqueue_email('gratis_comecou', p.id::text, public.user_email(p.id), jsonb_build_object(
+    'primeiro', public.first_name(p.name), 'dias', days, 'teste_ate', p.trial_ends_at,
+    -- Quem se cadastrou com a regra antiga recebe a explicação da mudança.
+    'mudou', p.created_at < timestamptz '2026-12-24 12:00-03'));
+  return true;
+end $$;
+revoke all on function public.start_free_period(uuid) from public, anon, authenticated;
+
+create or replace function public.free_period_on_work() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  perform public.start_free_period(new.owner);
+  return new;
+exception when others then
+  raise warning 'free_period_on_work: %', sqlerrm;
+  return new;
+end $$;
+drop trigger if exists bids_free_period on public.bids;
+create trigger bids_free_period after insert on public.bids for each row execute function public.free_period_on_work();
+drop trigger if exists jobs_free_period on public.jobs;
+create trigger jobs_free_period after insert or update of owner on public.jobs for each row
+  when (new.request_id is not null and new.status in ('esperando', 'confirmada')) execute function public.free_period_on_work();
+
+CREATE OR REPLACE FUNCTION public.protect_plan_columns()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'public'
+AS $function$
+begin
+  if current_user in ('service_role', 'postgres', 'supabase_admin')
+     or coalesce(auth.jwt() ->> 'role', '') = 'service_role' then
+    return new;
+  end if;
+  if tg_op = 'INSERT' then
+    new.plan_status := 'trial';
+    new.trial_ends_at := now() + make_interval(days => public.setting_int('trial_days', 14));
+    new.free_started_at := null;
+    new.paid_until := null;
+    new.stripe_customer_id := null;
+    new.stripe_subscription_id := null;
+    new.payment_issue := null;
+    new.payment_issue_at := null;
+    new.cancel_at := null;
+    new.referred_by := null;
+    new.blocked_at := null;
+    new.blocked_reason := null;
+  else
+    new.plan_status := old.plan_status;
+    new.trial_ends_at := old.trial_ends_at;
+    new.free_started_at := old.free_started_at;
+    new.paid_until := old.paid_until;
+    new.stripe_customer_id := old.stripe_customer_id;
+    new.stripe_subscription_id := old.stripe_subscription_id;
+    new.payment_issue := old.payment_issue;
+    new.payment_issue_at := old.payment_issue_at;
+    new.cancel_at := old.cancel_at;
+    new.referred_by := old.referred_by;
+    new.blocked_at := old.blocked_at;
+    new.blocked_reason := old.blocked_reason;
+  end if;
+  new.updated_at := now();
+  return new;
+end $function$;
+
+CREATE OR REPLACE FUNCTION public.plan_active(p profiles)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select p.blocked_at is null and (
+    (p.paid_until is not null and p.paid_until >= current_date)
+    or (p.plan_status = 'trial' and p.trial_ends_at >= now())
+    or (p.free_started_at is null and exists (select 1 from public.launches l where l.city_key = public.norm(p.city) and l.status = 'pre')));
+$function$;
+
+-- Com o tempo grátis correndo, a conta sai do modo pré-lançamento: vê a data e pode assinar.
+CREATE OR REPLACE FUNCTION public.launch_info(p profiles)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select jsonb_build_object(
+    'city', l.city,
+    'goal', l.goal,
+    'founder_days', l.founder_days,
+    'pilot', to_jsonb(l.pilot_neighborhoods),
+    'count', (select count(*) from public.profiles x where public.norm(x.city) = l.city_key and public.pro_complete(x)),
+    'position', case when public.pro_complete(p) then (
+      select count(*) from public.profiles x
+      where public.norm(x.city) = l.city_key and public.pro_complete(x) and x.created_at <= p.created_at
+    ) end
+  )
+  from public.launches l
+  where l.city_key = public.norm(p.city) and l.status = 'pre' and p.free_started_at is null;
+$function$;
+
+-- Na abertura oficial, quem já usou os dias grátis não ganha de novo.
+CREATE OR REPLACE FUNCTION public.admin_open_launch(p_city_key text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+  l public.launches;
+  n_founders int;
+  n_trials int;
+begin
+  if not public.is_admin() then raise exception 'sem_acesso'; end if;
+  select * into l from public.launches where city_key = p_city_key for update;
+  if not found then raise exception 'nao_achei'; end if;
+  if l.status = 'aberto' then raise exception 'ja_aberta'; end if;
+
+  update public.launches set status = 'aberto', opened_at = now() where city_key = p_city_key;
+
+  update public.profiles set founder = true
+  where public.norm(city) = p_city_key and not founder;
+  get diagnostics n_founders = row_count;
+
+  -- Grátis conta a partir de hoje para quem ainda não paga.
+  update public.profiles
+  set trial_ends_at = greatest(coalesce(trial_ends_at, now()), now() + make_interval(days => l.founder_days))
+  where public.norm(city) = p_city_key
+    and free_started_at is null
+    and plan_status = 'trial'
+    and (paid_until is null or paid_until < current_date);
+  get diagnostics n_trials = row_count;
+
+  return jsonb_build_object('founders', n_founders, 'trials', n_trials, 'waitlist',
+    (select count(*) from public.client_waitlist where city_key = p_city_key));
+end $function$;
+
 -- Os avisos que já existem passam a usar o e-mail do pedido, mesmo sem conta.
 CREATE OR REPLACE FUNCTION public.email_on_request()
  RETURNS trigger
@@ -255,7 +407,7 @@ begin
     where plan_status = 'trial' and blocked_at is null and trial_ends_at is not null
       and (paid_until is null or paid_until < current_date)
       and (stripe_subscription_id is null or cancel_at is not null)
-      and not exists (select 1 from public.launches l where l.city_key = public.norm(profiles.city) and l.status = 'pre')
+      and (free_started_at is not null or not exists (select 1 from public.launches l where l.city_key = public.norm(profiles.city) and l.status = 'pre'))
       and ((trial_ends_at at time zone 'America/Sao_Paulo')::date = public.today_br() + 3
            or (trial_ends_at at time zone 'America/Sao_Paulo')::date in (public.today_br(), public.today_br() - 1))
   loop
@@ -271,3 +423,13 @@ begin
   return n;
 end $function$;
 
+
+-- Quem já respondeu a um pedido ou fechou uma faxina: os 30 dias começam agora.
+do $$
+declare x record;
+begin
+  for x in select p.id from public.profiles p where p.name <> '' and (exists (select 1 from public.bids b where b.owner = p.id)
+      or exists (select 1 from public.jobs j where j.owner = p.id and j.request_id is not null)) loop
+    perform public.start_free_period(x.id);
+  end loop;
+end $$;
