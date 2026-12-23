@@ -271,7 +271,12 @@ function Cadastro({ onDone }: { onDone: () => void }) {
             pagamento da diarista, se ela seguir ativa; pagamento por Pix no dia
             5, a partir de R$ 50; vale o último link que a diarista usou; não é
             permitido se cadastrar como diarista pelo próprio link nem oferecer
-            dinheiro para alguém se cadastrar.
+            dinheiro para alguém se cadastrar. A empresa só divulga: não
+            contrata nem responde pelas diaristas. Li os{" "}
+            <Link to="/termos" hash="parceiros" className="font-extrabold text-primary underline">
+              termos de uso
+            </Link>
+            .
           </span>
         </label>
         {error ? (

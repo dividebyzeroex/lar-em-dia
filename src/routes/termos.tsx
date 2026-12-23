@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useAppSettings } from "@/lib/settings";
 import { LegalPage } from "@/components/lar/LegalPage";
 import { COMPANY_DOC, COMPANY_NAME, SUPPORT_EMAIL } from "@/lib/config";
@@ -8,79 +8,270 @@ import { useTitle } from "@/lib/useTitle";
 export const Route = createFileRoute("/termos")({ component: Termos });
 
 function Termos() {
-  const { trialDays: TRIAL_DAYS } = useAppSettings();
+  const { trialDays, referralTrialDays, referralCash } = useAppSettings();
   useTitle("Termos de uso · Lustrei");
+  const price = formatBRL(PLAN_PRICE);
   return (
     <LegalPage title="Termos de uso">
-      <h2>1. Quem somos</h2>
+      <div className="mt-6 rounded-2xl border-2 border-primary bg-brand-pale p-5">
+        <p className="mt-0 font-extrabold">Resumo em palavras simples</p>
+        <ul>
+          <li>O Lustrei é um aplicativo que aproxima clientes e diaristas. Nós não fazemos faxina, não contratamos diaristas e não somos empregadores de ninguém.</li>
+          <li>A diarista é profissional autônoma: escolhe os pedidos, define o preço, recebe direto da cliente no Pix e não tem vínculo de emprego com o Lustrei, com a cliente ou com o condomínio.</li>
+          <li>A cliente não paga nada ao Lustrei. A diarista paga só o plano de {price} por mês, sem comissão sobre as faxinas, e pode cancelar quando quiser.</li>
+          <li>O Lustrei não responde por furto, dano ou acidente durante a faxina, nem pelo pagamento combinado entre cliente e diarista. Esses assuntos são resolvidos entre as duas partes, e nós ajudamos com as informações que tivermos.</li>
+          <li>Indicações dão prêmios com regras e prazos descritos abaixo. Fraude cancela o prêmio e a conta.</li>
+        </ul>
+        <p>Este resumo não substitui o texto completo, que é o que vale.</p>
+      </div>
+
+      <h2 id="quem-somos">1. Quem somos e quem usa</h2>
       <p>
-        O Lustrei é uma plataforma que aproxima clientes que precisam de faxina e diaristas que trabalham por conta própria, com agenda, cadastro de clientes e cobrança por Pix para as diaristas. É oferecido por{" "}
-        {COMPANY_NAME}
-        {COMPANY_DOC ? `, CNPJ ${COMPANY_DOC}` : ""}. Contato: {SUPPORT_EMAIL}.
+        O Lustrei (lustrei.com.br e aplicativo) é oferecido por {COMPANY_NAME}
+        {COMPANY_DOC ? `, CNPJ ${COMPANY_DOC}` : ""}. Contato: {SUPPORT_EMAIL}. Nestes termos:
       </p>
-      <h2>2. Como funcionam os pedidos</h2>
+      <ul>
+        <li><strong>Diarista</strong> é a profissional autônoma que se cadastra para receber pedidos de faxina e organizar o próprio trabalho.</li>
+        <li><strong>Cliente</strong> é quem pede faxina para a própria casa, inclusive o morador que pede pela página de um condomínio.</li>
+        <li><strong>Parceiro</strong> é a empresa (condomínio, administradora, imobiliária, construtora, curso, associação, loja ou outra) aprovada no programa de empresas parceiras.</li>
+        <li><strong>Usuário</strong> é qualquer pessoa que use o Lustrei. Ao criar conta, pedir faxina ou se cadastrar como parceiro, o usuário aceita estes termos e a <Link to="/privacidade">política de privacidade</Link>.</li>
+      </ul>
+      <p>Para usar o Lustrei é preciso ter 18 anos ou mais e informar dados verdadeiros. O trabalho doméstico de menores de 18 anos é proibido por lei, e contas de menores serão encerradas.</p>
+
+      <h2 id="o-que-fazemos">2. O que o Lustrei faz e o que não faz</h2>
+      <p>
+        O Lustrei é uma plataforma de tecnologia. Ela mostra pedidos de faxina às diaristas, mostra as respostas às clientes e oferece ferramentas de agenda, cadastro de clientes e cobrança por Pix para
+        as diaristas. <strong>O Lustrei não presta serviço de limpeza, não é agência de empregos, não é empregador, não intermedeia o pagamento das faxinas e não é parte do acordo entre cliente e diarista.</strong>
+      </p>
+      <p>
+        O Lustrei não garante que um pedido terá respostas, que uma diarista vai comparecer, nem a qualidade, o resultado ou o pagamento de nenhuma faxina. As avaliações, os selos e as estrelas refletem a
+        opinião de outros usuários e o uso do app; não são certificação nem garantia do Lustrei.
+      </p>
+
+      <h2 id="sem-vinculo">3. Sem vínculo de emprego ou de trabalho</h2>
+      <ul>
+        <li>
+          A diarista trabalha por conta própria. Ela decide se responde ou não a cada pedido, quais dias e horários atende, quais bairros e serviços oferece e o preço que cobra (respeitado o preço mínimo
+          publicado no app). Não há exclusividade, jornada, metas, ordens ou subordinação ao Lustrei.
+        </li>
+        <li>
+          Não existe vínculo de emprego, de trabalho, de sociedade, de representação ou de agência entre a diarista e o Lustrei, nem entre a diarista e o parceiro (condomínio, administradora ou outra
+          empresa). O plano mensal é a contratação de um serviço de tecnologia pela diarista; o Lustrei não paga salário nem remuneração pelas faxinas.
+        </li>
+        <li>
+          Entre diarista e cliente, o Lustrei limita a {MAX_PER_CLIENT_WEEK} faxinas por semana (de segunda a domingo) para a mesma cliente, porque o trabalho doméstico por mais de dois dias por semana para a
+          mesma pessoa ou família pode caracterizar vínculo de emprego doméstico (Lei Complementar 150/2015). Se cliente e diarista combinarem por fora do app uma frequência maior, a relação passa a ser
+          responsabilidade exclusiva delas, inclusive as obrigações trabalhistas e previdenciárias que a lei impuser.
+        </li>
+        <li>
+          A diarista é responsável pelos próprios tributos e contribuições, como o INSS. Recomendamos que se formalize, por exemplo como MEI, para ter acesso a aposentadoria e auxílio em caso de
+          doença ou acidente.
+        </li>
+        <li>Os prêmios de indicação (seção 8) são bonificação por divulgação, pagos uma vez por colega indicada, e não são salário, comissão por faxina nem remuneração por trabalho.</li>
+      </ul>
+
+      <h2 id="pedidos">4. Como funcionam os pedidos</h2>
       <ul>
         <li>A cliente solicita a faxina informando o tipo de faxina, o dia, o horário, a cidade e o bairro. A solicitação fica aberta por até 24 horas ou até o dia da faxina.</li>
-        <li>As diaristas com plano ativo, da mesma cidade, que fazem aquele tipo de faxina e estão livres naquele dia podem responder com o preço delas. A cliente vê as respostas, com as avaliações de cada diarista, e escolhe uma.</li>
-        <li>Cada tipo de faxina tem um preço mínimo definido pelo Lustrei e publicado no app. Nenhuma diarista pode responder com preço abaixo dele.</li>
+        <li>As diaristas com plano ativo, que atendem aquela cidade, fazem aquele tipo de faxina e estão livres naquele dia podem responder com o preço delas. A cliente vê as respostas, com as avaliações, e escolhe uma.</li>
+        <li>Cada tipo de faxina tem um preço mínimo publicado no app. Nenhuma diarista pode responder com preço abaixo dele.</li>
         <li>Telefone e endereço da cliente só aparecem para a diarista escolhida. A cliente pode cancelar o pedido enquanto ele estiver aberto.</li>
         <li>
-          A mesma diarista pode fazer no máximo {MAX_PER_CLIENT_WEEK} faxinas por semana (de segunda a domingo) para a mesma cliente. Para clientes diferentes não há limite. A regra existe
-          porque o trabalho doméstico por mais de dois dias por semana para o mesmo contratante pode caracterizar vínculo de emprego (Lei Complementar 150/2015).
+          Diaristas podem se adicionar como amigas da faxina e indicar uma solicitação ou passar uma faxina confirmada para a amiga. A faxina só muda de diarista quando a amiga aceita, com o mesmo dia,
+          horário e valor, e a cliente vê no pedido quem vai fazer. O limite semanal por cliente vale também para a amiga.
         </li>
         <li>
-          Diaristas podem se adicionar como amigas da faxina. Uma diarista pode indicar uma solicitação aberta para uma amiga ou passar para ela uma faxina já confirmada. A faxina só muda de
-          diarista quando a amiga aceita, com o mesmo dia, horário e valor, e a cliente vê no pedido quem vai fazer. O limite semanal por cliente vale também para a amiga.
+          Cancelamentos e remarcações de uma faxina já combinada são acertados entre cliente e diarista, com o máximo de antecedência possível. O Lustrei não cobra multa de nenhuma das partes, mas
+          faltas sem aviso e cancelamentos repetidos podem levar às medidas da seção 11.
         </li>
-        <li>Depois da faxina, a diarista pode avaliar a cliente. Essa avaliação só aparece para diaristas que recebem solicitações dela e para a própria cliente, na conta dela.</li>
+        <li>Depois da faxina, a cliente pode avaliar a diarista e a diarista pode avaliar a cliente. A avaliação da cliente só aparece para diaristas que recebem pedidos dela e para a própria cliente.</li>
       </ul>
-      <h2>3. O que o Lustrei faz e o que não faz</h2>
+
+      <h2 id="pagamento-faxina">5. Pagamento das faxinas</h2>
       <p>
-        O Lustrei só aproxima as partes. A diarista é quem presta e cobra o serviço; a cliente contrata diretamente a diarista que escolheu. O Lustrei não é empregador,
-        agência, intermediador de pagamento nem parte do acordo entre diarista e cliente, não cobra comissão sobre as faxinas e não garante a realização, a qualidade ou o pagamento de nenhuma faxina.
+        O preço de cada faxina é o que a diarista respondeu e a cliente aceitou. A cliente paga diretamente à diarista, por Pix para a chave informada por ela ou pelo meio que as duas combinarem. O Lustrei
+        não recebe, não guarda e não repassa esse dinheiro, não cobra comissão sobre ele e não responde por atraso, falta de pagamento, valor diferente do combinado, Pix enviado para chave errada ou
+        devolução entre as partes. Materiais de limpeza, horário extra e qualquer valor adicional são combinados entre elas.
       </p>
-      <p>
-        Os pagamentos das faxinas são feitos por Pix diretamente da conta do cliente para a chave informada pela diarista. O Lustrei não recebe, não guarda e não repassa esse dinheiro.
-      </p>
-      <h2>4. Conta da diarista</h2>
-      <p>
-        Para usar o app é preciso ter 18 anos ou mais, informar dados verdadeiros e manter o acesso ao e-mail cadastrado. Você é responsável pelo que publica na sua página e nas suas respostas
-        (nome, cidade, bairros, preços) e pelos dados dos seus clientes que guardar no app, que devem ser usados só para organizar o seu trabalho.
-      </p>
-      <h2>5. Plano, teste grátis e cancelamento</h2>
+
+      <h2 id="seguranca">6. Segurança, furto, danos e acidentes</h2>
       <ul>
         <li>
-          Pré-lançamento: em cidades onde o Lustrei ainda não abriu, a diarista pode se cadastrar antes da abertura. Nesse período não há pedidos de faxina e
-          nada é cobrado. Quem se cadastra antes da abertura é Diarista Fundadora: recebe o selo de Fundadora no perfil e dias grátis contados a partir do dia
-          da abertura, avisados no app. Clientes dessas cidades podem entrar numa lista de espera e são avisadas pelo WhatsApp quando a cidade abrir.
+          O Lustrei não faz verificação de antecedentes criminais, não confere documentos de todas as diaristas e clientes e não acompanha a faxina. As informações do perfil são dadas pelo próprio usuário.
         </li>
-        <li>Os primeiros {TRIAL_DAYS} dias são grátis e não exigem cartão.</li>
         <li>
-          Garantia do primeiro mês: se, durante o primeiro mês pago, nenhum pedido de faxina chegar para a diarista (pedidos na cidade dela, de um tipo de
-          faxina que ela marcou que faz), devolvemos a primeira mensalidade pelo mesmo meio de pagamento (cartão ou Pix), sem ela precisar pedir. A garantia vale uma vez por pessoa e
-          só para mensalidade paga em dinheiro (não para mês pago com crédito de indicação).
+          <strong>O Lustrei não responde por furto, roubo, perda, quebra ou dano a objetos, imóveis ou animais, nem por lesão, acidente, doença ou qualquer outro fato ocorrido antes, durante ou depois da
+          faxina</strong>, que acontece fora da plataforma e sob responsabilidade de quem a combinou. Esses fatos devem ser resolvidos entre cliente e diarista e, quando for o caso, com as autoridades.
         </li>
-        <li>Depois, o plano custa {formatBRL(PLAN_PRICE)} por mês, pago através do nosso parceiro de pagamentos (Stripe) de um destes jeitos: no cartão, cobrado todo mês automaticamente, ou com Pix, um mês por vez (o Pix não renova sozinho; cada Pix vale um mês a partir do fim do período já pago). Se a cobrança no cartão falhar, o Stripe tenta de novo nos dias seguintes e a diarista pode pagar a fatura ou trocar o cartão pelo app.</li>
-        <li>O plano mensal é a única cobrança do Lustrei para a diarista. A cliente não paga nada ao Lustrei.</li>
-        <li>Se a mensalidade atrasar, a diarista não consegue responder solicitações e não aparece para as clientes até o pagamento. Seus dados continuam guardados.</li>
-        <li>Você pode cancelar a qualquer momento pelo app, sem multa. O acesso continua até o fim do período já pago. Não há reembolso proporcional de mês iniciado, exceto quando a lei exigir.</li>
-        <li>Mudanças de preço serão avisadas com pelo menos 30 dias de antecedência.</li>
+        <li>
+          Recomendações à cliente: guardar dinheiro, joias, documentos e objetos de valor; acompanhar a primeira faxina; combinar antes o que pode ser limpo e com quais produtos; informar riscos da casa
+          (animais, produtos perigosos, instalações elétricas, trabalho em altura). Recomendações à diarista: recusar tarefas arriscadas, usar equipamento de proteção e não aceitar trabalho em altura sem
+          segurança.
+        </li>
+        <li>
+          Se houver um problema grave, avise o Lustrei pelo {SUPPORT_EMAIL}. Podemos suspender ou encerrar contas, guardar registros e, quando a lei exigir ou houver ordem de autoridade, fornecer os
+          dados que tivermos às partes envolvidas, à polícia ou à Justiça.
+        </li>
+        <li>Nada nesta seção exclui a responsabilidade do Lustrei por falha do próprio aplicativo, na forma do Código de Defesa do Consumidor.</li>
       </ul>
-      <h2>6. Uso proibido</h2>
+
+      <h2 id="plano">7. Plano da diarista, teste grátis, garantia, cancelamento e reembolso</h2>
+      <ul>
+        <li>
+          <strong>Teste grátis:</strong> os primeiros {trialDays} dias são grátis e não exigem cartão. Quem entra pelo convite de uma colega ou pelo link de um parceiro tem {referralTrialDays} dias grátis.
+          O número de dias é o informado no app no momento do cadastro.
+        </li>
+        <li>
+          <strong>Pré-lançamento:</strong> em cidades onde o Lustrei ainda não abriu, a diarista pode se cadastrar antes da abertura. Nesse período não há pedidos e nada é cobrado. Quem se cadastra antes
+          da abertura é Diarista Fundadora: recebe o selo de Fundadora e dias grátis contados a partir da abertura, avisados no app. Clientes dessas cidades podem entrar numa lista de espera.
+        </li>
+        <li>
+          <strong>Preço:</strong> depois do teste, o plano custa {price} por mês, pago pelo nosso parceiro de pagamentos (Stripe): no cartão, renovado todo mês automaticamente, ou com Pix, um mês por vez
+          (cada Pix vale um mês contado do fim do período já pago e não renova sozinho). O plano é a única cobrança do Lustrei para a diarista; a cliente não paga nada ao Lustrei. Mudanças de preço
+          são avisadas com pelo menos 30 dias de antecedência e valem a partir da cobrança seguinte.
+        </li>
+        <li>
+          <strong>Atraso:</strong> se a cobrança falhar, o Stripe tenta de novo nos dias seguintes. Enquanto o plano estiver vencido, a diarista não responde pedidos, não aparece para as clientes e sai dos
+          grupos de prédio (seção 10). Os dados continuam guardados.
+        </li>
+        <li>
+          <strong>Garantia do primeiro mês:</strong> se, durante o primeiro mês pago, nenhum pedido de faxina chegar para a diarista (pedidos na cidade dela, de um tipo de faxina que ela marcou que faz),
+          devolvemos a primeira mensalidade pelo mesmo meio de pagamento, sem ela precisar pedir. A garantia vale uma vez por pessoa e só para mensalidade paga em dinheiro, não para mês pago com crédito
+          de indicação.
+        </li>
+        <li>
+          <strong>Direito de arrependimento:</strong> como a contratação é feita pela internet, a diarista pode desistir em até 7 dias do primeiro pagamento e receber de volta o valor integral (Código de
+          Defesa do Consumidor, art. 49). Basta pedir pelo {SUPPORT_EMAIL} ou pelo WhatsApp de ajuda.
+        </li>
+        <li>
+          <strong>Cancelamento:</strong> a diarista pode cancelar a qualquer momento pelo app, sem multa. O acesso continua até o fim do período já pago. Fora a garantia, o arrependimento e os casos em
+          que a lei exigir, não há reembolso proporcional de mês iniciado.
+        </li>
+        <li>
+          <strong>Contestação de cobrança:</strong> contestar no banco ou no cartão uma mensalidade que foi usada, sem antes falar com o Lustrei, pode levar à suspensão da conta. Fale primeiro com a gente:
+          resolvemos rápido.
+        </li>
+        <li>
+          <strong>Dias grátis dados pelo Lustrei</strong> (cortesia, campanhas, compensação) valem pelo prazo informado, não podem ser trocados por dinheiro e não geram reembolso.
+        </li>
+      </ul>
+
+      <h2 id="indicacao">8. Indicação de colegas diaristas</h2>
+      <ul>
+        <li>Cada diarista tem um link de convite. A colega que criar a conta por ele ganha {referralTrialDays} dias grátis.</li>
+        <li>
+          Quando a colega indicada pagar a primeira mensalidade em dinheiro, quem indicou ganha um prêmio, à escolha feita no app antes desse pagamento: <strong>1 mês grátis</strong> (crédito de {price}{" "}
+          descontado da próxima mensalidade) ou <strong>{formatBRL(referralCash)} no Pix</strong>. Sem escolha, vale o mês grátis. O valor do prêmio em Pix é o vigente no dia em que a colega pagou.
+        </li>
+        <li>
+          O prêmio em Pix fica em espera até o fim da garantia do primeiro mês da colega e é liberado se ela não pediu a devolução da garantia e se tiver atividade no app (respondeu
+          algum pedido ou registrou alguma faxina). Se a colega pedir a devolução, o prêmio é cancelado. Se não houver atividade em até 60 dias depois do fim da garantia, também.
+        </li>
+        <li>
+          Os prêmios liberados são pagos por Pix no fechamento de cada mês, na chave Pix cadastrada no perfil de quem indicou. Sem chave cadastrada, o valor fica guardado até ela ser informada. Chave errada
+          informada pela diarista é responsabilidade dela.
+        </li>
+        <li>Não há limite de indicações. Cada colega gera um prêmio uma única vez.</li>
+        <li>
+          A colega só pode ter uma origem: vale o último link de convite ou de parceiro usado antes de criar a conta. Colega que chegou pelo link de um parceiro não gera prêmio de indicação, e vice-versa.
+          Só valem contas novas, de pessoas diferentes.
+        </li>
+        <li>
+          <strong>Fraude:</strong> indicar a si mesma, criar contas falsas ou de terceiros sem o conhecimento deles, pagar a mensalidade de outra pessoa para gerar prêmio, usar o mesmo cartão, telefone
+          ou aparelho em várias contas, oferecer dinheiro para alguém se cadastrar ou divulgar o link com informações falsas cancela os prêmios em espera ou já liberados, permite cobrar de volta prêmios
+          pagos e pode levar ao encerramento das contas. Indicações acima de 5 colegas pagantes no mesmo mês podem passar por conferência antes do pagamento.
+        </li>
+        <li>
+          O Lustrei pode mudar o valor dos prêmios ou encerrar o programa a qualquer momento, avisando no app. Prêmios de colegas que já pagaram antes da mudança seguem a regra anterior.
+        </li>
+        <li>Quem recebe os prêmios é responsável por declarar esses valores, quando a lei exigir.</li>
+      </ul>
+
+      <h2 id="parceiros">9. Empresas parceiras (condomínios, imobiliárias e outras)</h2>
+      <ul>
+        <li>
+          A empresa se cadastra em /parceiro e só passa a participar depois de aprovada pelo Lustrei. O Lustrei pode recusar, pausar ou encerrar um parceiro a qualquer momento, em especial por
+          descumprimento destas regras.
+        </li>
+        <li>
+          O parceiro recebe um link para indicar diaristas. Quando uma diarista que criou a conta por esse link paga a primeira mensalidade em dinheiro, o parceiro ganha uma parte dela: 50% da primeira
+          mensalidade e 100% a partir da 10ª diarista pagante, salvo outra porcentagem combinada por escrito e mostrada no painel do parceiro. O valor é pago uma vez por diarista.
+        </li>
+        <li>
+          O valor é liberado depois do fim da garantia do primeiro mês da diarista, se ela não pediu devolução e tiver atividade no app. Sem atividade em até 60 dias depois disso, o valor é cancelado. O
+          Pix é feito no dia 5 de cada mês, na chave cadastrada pelo parceiro, quando o total liberado chega a R$ 50; abaixo disso, o saldo acumula para o mês seguinte.
+        </li>
+        <li>
+          Vale o último link usado pela diarista antes de criar a conta. Não é permitido o parceiro, seus sócios ou funcionários se cadastrarem como diarista pelo próprio link, oferecer dinheiro ou
+          vantagem para alguém se cadastrar, cobrar das diaristas ou dos moradores pelo acesso ao Lustrei, nem divulgar informações falsas sobre o Lustrei. Nesses casos os valores são cancelados.
+        </li>
+        <li>
+          O parceiro é responsável pelos tributos sobre os valores que recebe e, quando a lei exigir, pela emissão de nota fiscal ou recibo. Não existe vínculo de emprego, sociedade, representação
+          comercial ou exclusividade entre o parceiro e o Lustrei.
+        </li>
+        <li>
+          <strong>Página dos moradores:</strong> o parceiro pode ligar uma página (/c/código) em que os moradores pedem faxina e veem as diaristas do bairro e do grupo do prédio. O parceiro apenas divulga
+          a página: <strong>não contrata, não indica pessoalmente, não fiscaliza, não aprova e não responde pelas diaristas nem pelas faxinas</strong>, que são combinadas entre o morador e a diarista
+          nos termos das seções 2 a 6. O selo do parceiro na página não é garantia da empresa sobre as diaristas.
+        </li>
+        <li>O parceiro pode desligar a página dos moradores ou sair do programa quando quiser, pelo painel ou pelo {SUPPORT_EMAIL}. Valores já liberados continuam devidos.</li>
+      </ul>
+
+      <h2 id="grupo-predio">10. Grupo de diaristas do prédio</h2>
+      <ul>
+        <li>
+          Prédios com página dos moradores têm um grupo de diaristas com número limitado de vagas. Qualquer diarista com plano ativo que atende o bairro do prédio pode entrar numa vaga livre, por ordem de
+          chegada, pelo app. O síndico, a administradora e o parceiro não aprovam nem recusam diaristas.
+        </li>
+        <li>
+          As diaristas do grupo aparecem na página dos moradores com o primeiro nome, as avaliações e os dias livres. Pedidos feitos pela página dos moradores vão primeiro, por até 30 minutos, só para
+          as diaristas do grupo que estão livres naquele dia; depois, para as demais diaristas da região. Essa prioridade não garante nenhum pedido nem quantidade de faxinas.
+        </li>
+        <li>
+          Fazer parte do grupo não cria vínculo com o prédio, com o condomínio, com a administradora nem com os moradores, e não dá direito a exclusividade. Cada faxina continua sendo combinada entre o
+          morador e a diarista.
+        </li>
+        <li>
+          A diarista pode sair do grupo quando quiser. Ela sai automaticamente se o plano vencer. O Lustrei pode removê-la a qualquer momento por faltas, reclamações de moradores, avaliações ruins,
+          descumprimento destes termos ou outro motivo relevante, e pode impedir que ela volte ao mesmo prédio.
+        </li>
+        <li>O Lustrei pode mudar o número de vagas de cada prédio.</li>
+      </ul>
+
+      <h2 id="conteudo">11. Uso proibido, avaliações e suspensão</h2>
       <p>
-        Não é permitido usar o Lustrei para enganar clientes ou diaristas, publicar pedidos falsos, responder solicitações que não pretende cumprir, anunciar serviços que você não presta, combinar preços entre diaristas, enviar mensagens em massa não solicitadas, tentar acessar dados
-        de outras pessoas ou prejudicar o funcionamento do serviço. Contas que fizerem isso podem ser suspensas.
+        Não é permitido: enganar clientes ou diaristas; publicar pedidos falsos; responder pedidos que não pretende cumprir; faltar sem aviso; anunciar serviços que não presta; combinar preços entre
+        diaristas; discriminar ou assediar qualquer pessoa; publicar avaliações falsas ou ofensivas; enviar mensagens em massa não solicitadas; usar os dados de outras pessoas para outros fins; tentar
+        acessar contas alheias ou prejudicar o funcionamento do serviço.
       </p>
-      <h2>7. Disponibilidade e responsabilidade</h2>
       <p>
-        Trabalhamos para manter o serviço no ar, mas podem acontecer interrupções e falhas. Na medida permitida pela lei, a responsabilidade do Lustrei fica limitada ao
-        valor pago pela diarista nos últimos 12 meses. Nada nestes termos limita direitos previstos no Código de Defesa do Consumidor.
+        O Lustrei pode remover avaliações falsas, ofensivas ou sem relação com a faxina, e pode advertir, limitar, suspender ou encerrar contas que descumprirem estes termos, inclusive tirando a diarista
+        dos grupos de prédio. Nos casos graves a medida pode ser imediata. Quem discordar pode pedir revisão pelo {SUPPORT_EMAIL}.
       </p>
-      <h2>8. Encerramento</h2>
-      <p>Você pode excluir sua conta a qualquer momento em Eu → Excluir minha conta. Isso apaga seus dados, como descrito na política de privacidade.</p>
-      <h2>9. Mudanças e foro</h2>
+
+      <h2 id="responsabilidade">12. Disponibilidade e limite de responsabilidade</h2>
       <p>
-        Podemos atualizar estes termos; mudanças importantes serão avisadas no app ou por e-mail. Vale a lei brasileira. Fica eleito o foro do domicílio do consumidor.
+        Trabalhamos para manter o serviço no ar, mas podem acontecer interrupções, atrasos de avisos e falhas. Na medida permitida pela lei, a responsabilidade do Lustrei por danos ligados ao uso da
+        plataforma fica limitada ao valor pago pelo usuário ao Lustrei nos 12 meses anteriores ao fato, e o Lustrei não responde por lucros que a diarista deixou de ter. Nada nestes termos limita
+        direitos previstos no Código de Defesa do Consumidor.
+      </p>
+
+      <h2 id="dados">13. Dados pessoais</h2>
+      <p>
+        O tratamento de dados segue a Lei Geral de Proteção de Dados e está descrito na <Link to="/privacidade">política de privacidade</Link>. Quem recebe dados de outra pessoa pelo Lustrei (por
+        exemplo, a diarista que recebe o endereço da cliente, ou o parceiro que vê o primeiro nome das diaristas) só pode usá-los para a faxina ou para o programa de parceiros.
+      </p>
+
+      <h2 id="encerramento">14. Encerramento da conta</h2>
+      <p>
+        A diarista pode excluir a conta a qualquer momento em Eu → Excluir minha conta; clientes e parceiros, pelo {SUPPORT_EMAIL}. Isso apaga os dados como descrito na política de privacidade. Prêmios e
+        valores de parceiro ainda em espera são cancelados com a exclusão da conta de quem receberia.
+      </p>
+
+      <h2 id="mudancas">15. Mudanças nestes termos e foro</h2>
+      <p>
+        Podemos atualizar estes termos. Mudanças importantes são avisadas no app ou por e-mail com antecedência razoável, e continuar usando o Lustrei depois do aviso significa aceitar a nova versão. Vale
+        a lei brasileira. Fica eleito o foro do domicílio do consumidor; para parceiros que não sejam consumidores, o foro da sede do Lustrei.
       </p>
     </LegalPage>
   );

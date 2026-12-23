@@ -116,6 +116,9 @@ export function ReferralCard({ slug, demo }: { slug: string; demo: boolean }) {
         </div>
       ) : null}
 
+      <Link to="/termos" hash="indicacao" className="text-[15px] font-extrabold text-primary underline">
+        Regras dos prêmios
+      </Link>
       <Button icon={<MessageCircle className="size-5" aria-hidden="true" />} onClick={() => openExternal(whatsappLink(null, message))}>
         Convidar pelo WhatsApp
       </Button>

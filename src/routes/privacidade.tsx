@@ -17,6 +17,8 @@ function Privacidade() {
       <ul>
         <li><strong>Da diarista:</strong> e-mail, nome, celular, bairros de atendimento, preço, chave Pix, agenda e, para emitir a cobrança do plano, CPF.</li>
         <li><strong>Da cliente:</strong> nome, celular, cidade, bairro, endereço e recados informados no pedido ou cadastrados pela diarista, e a avaliação, se a cliente enviar. Se a cliente criar uma conta, também o e-mail e a descrição da casa, para guardar o histórico de pedidos. Depois de cada faxina, a diarista pode dar uma nota à cliente, com marcações e um comentário curto.</li>
+        <li><strong>Da empresa parceira:</strong> nome da empresa, CNPJ (quando informado), nome e telefone do responsável, e-mail, cidade, bairro e rua do prédio (quando liga a página dos moradores) e chave Pix para receber os valores.</li>
+        <li><strong>Das indicações:</strong> quem indicou quem, o prêmio escolhido e a situação de cada prêmio. Para pagar o prêmio em Pix usamos a chave Pix do perfil da diarista.</li>
         <li><strong>Das respostas:</strong> preço e recado que cada diarista manda para uma solicitação.</li>
         <li><strong>De uso:</strong> contagem de visitas sem cookies e registros técnicos de erro, para manter o serviço funcionando.</li>
       </ul>
@@ -24,7 +26,9 @@ function Privacidade() {
       <ul>
         <li>Mostrar as solicitações de faxina às diaristas da mesma cidade (sem telefone nem endereço), receber as respostas e mostrá-las à cliente (execução de contrato).</li>
         <li>Cobrar o plano mensal, por meio do Stripe, nosso parceiro de pagamentos (execução de contrato e obrigação legal). Os dados do cartão e do Pix ficam com o Stripe; o Lustrei não vê nem guarda o número do cartão.</li>
-        <li>Prevenir abuso e fraude e manter a segurança (legítimo interesse).</li>
+        <li>Calcular e pagar prêmios de indicação e valores de empresas parceiras (execução de contrato e obrigação legal).</li>
+        <li>Enviar e-mails e avisos no celular sobre a conta, os pedidos, as cobranças e os prêmios (execução de contrato). A diarista pode desligar os avisos no celular a qualquer momento.</li>
+        <li>Prevenir abuso e fraude, inclusive conferir telefone e meio de pagamento entre contas para detectar indicações falsas, e manter a segurança (legítimo interesse).</li>
       </ul>
       <p>Não vendemos dados e não usamos os dados dos clientes da diarista para publicidade.</p>
       <h2>Quem mais acessa</h2>
@@ -32,11 +36,16 @@ function Privacidade() {
         <li>Supabase: hospedagem do banco de dados e do login.</li>
         <li>Vercel: hospedagem do site e contagem de visitas.</li>
         <li>Stripe: cobrança e recebimento da mensalidade do plano.</li>
+        <li>Hostinger: envio dos e-mails do Lustrei.</li>
+        <li>Serviços de aviso dos navegadores e celulares (Google, Apple, Mozilla, Microsoft): entrega dos avisos no celular, sem o conteúdo da sua conta além do texto do aviso.</li>
+        <li>Autoridades públicas, quando a lei exigir ou houver ordem judicial.</li>
       </ul>
       <p>
         Na página pública da diarista aparecem só o nome, a cidade, os bairros, os serviços, as avaliações e o primeiro nome de quem avaliou. As diaristas veem as solicitações
         sem o telefone e o endereço da cliente, que só aparecem para a diarista escolhida. A nota que as diaristas dão à cliente não é pública: só as diaristas veem, ao receber uma solicitação dela, sem saber quem escreveu
         cada avaliação, e a própria cliente vê a sua na conta. A chave Pix e o celular da diarista só aparecem para a cliente depois que ela escolhe a diarista.
+        Na página dos moradores de um prédio parceiro aparecem o primeiro nome, as avaliações e os dias livres das diaristas do grupo do prédio. A empresa parceira vê no painel o primeiro nome das
+        diaristas que vieram pelo link dela, em que etapa cada uma está e os valores a receber, e o primeiro nome das diaristas do grupo do prédio; não vê telefone, e-mail nem dados de pagamento delas.
       </p>
       <h2>Por quanto tempo guardamos</h2>
       <p>

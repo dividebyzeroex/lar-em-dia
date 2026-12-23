@@ -4,4 +4,4 @@ export const SUPPORT_EMAIL = (import.meta.env.VITE_SUPPORT_EMAIL as string | und
 export const SUPPORT_WHATSAPP = (import.meta.env.VITE_SUPPORT_WHATSAPP as string | undefined) ?? "";
 export const COMPANY_NAME = (import.meta.env.VITE_COMPANY_NAME as string | undefined) ?? "Lustrei";
 export const COMPANY_DOC = (import.meta.env.VITE_COMPANY_CNPJ as string | undefined) ?? "";
-export const LEGAL_UPDATED = "21 de dezembro de 2026";
+export const LEGAL_UPDATED = "23 de dezembro de 2026";

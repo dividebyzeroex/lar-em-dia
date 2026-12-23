@@ -377,6 +377,12 @@ function Moradores() {
             <Building2 className="size-5" aria-hidden="true" /> {page.name}{" "}
             divulga o Lustrei, mas não faz nem cobra as faxinas.
           </p>
+          <p className="text-[15px] font-semibold text-stone">
+            As diaristas são profissionais autônomas e cada faxina é combinada entre você e a diarista. O condomínio e o Lustrei não respondem pela faxina, pelo pagamento nem por furto ou dano. Guarde objetos de valor e acompanhe a primeira faxina.{" "}
+            <Link to="/termos" hash="seguranca" className="font-extrabold text-primary underline">
+              Regras
+            </Link>
+          </p>
         </section>
       </main>
       <SiteFooter />

@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { Building2, Check, Loader2, LogOut, MapPin, Users } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -50,6 +50,12 @@ function Predios() {
         <h1 className="font-display text-[34px] font-extrabold leading-tight">Prédios com vagas</h1>
         <p className="mt-2 text-[16px] font-bold text-stone">
           Condomínios parceiros mostram as diaristas do prédio para os moradores. Se tiver vaga, é só entrar: você aparece na página do prédio com os seus dias livres.
+        </p>
+        <p className="mt-2 text-[15px] font-semibold text-stone">
+          Entrar no grupo não cria vínculo com o prédio nem garante faxinas: os pedidos dos moradores chegam primeiro para o grupo, por 30 minutos. Você sai se o plano vencer, e o Lustrei pode tirar do grupo quem faltar ou tiver reclamações.{" "}
+          <Link to="/termos" hash="grupo-predio" className="font-extrabold text-primary underline">
+            Regras
+          </Link>
         </p>
       </div>
 

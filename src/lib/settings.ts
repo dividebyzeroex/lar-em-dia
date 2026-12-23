@@ -7,9 +7,11 @@ import { liveEnabled, supabase } from "@/lib/supabase";
 export interface AppSettings {
   trialDays: number;
   referralTrialDays: number;
+  /** Prêmio em Pix por colega indicada que pagar (R$). */
+  referralCash: number;
 }
 
-const DEFAULTS: AppSettings = { trialDays: TRIAL_DAYS, referralTrialDays: REFERRAL_TRIAL_DAYS };
+const DEFAULTS: AppSettings = { trialDays: TRIAL_DAYS, referralTrialDays: REFERRAL_TRIAL_DAYS, referralCash: 30 };
 let current: AppSettings = DEFAULTS;
 let loading: Promise<AppSettings> | null = null;
 
@@ -26,6 +28,7 @@ export function loadAppSettings(force = false): Promise<AppSettings> {
         current = {
           trialDays: map.get("trial_days") || DEFAULTS.trialDays,
           referralTrialDays: map.get("referral_trial_days") || DEFAULTS.referralTrialDays,
+          referralCash: map.has("referral_cash") ? Number(map.get("referral_cash")) : DEFAULTS.referralCash,
         };
         return current;
       }),
