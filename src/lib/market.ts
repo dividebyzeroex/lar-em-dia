@@ -33,6 +33,7 @@ import {
   type ServiceType,
 } from "./model";
 import { tagRequest } from "./origin";
+import { tagResidentRequest } from "./partners";
 import { pushNotify, watchRequestIfSubscribed } from "./push";
 import { liveEnabled, supabase } from "./supabase";
 
@@ -265,7 +266,7 @@ type Row = Record<string, unknown>;
 const text = (value: unknown, fallback = ""): string => (typeof value === "string" ? value : fallback);
 const time = (value: unknown): string => text(value).slice(0, 5);
 
-function proFromRow(row: Row | null | undefined): ProCard | null {
+export function proFromRow(row: Row | null | undefined): ProCard | null {
   if (!row) return null;
   return {
     name: text(row.name),
@@ -690,6 +691,7 @@ export async function createOpenRequest(input: OpenRequestInput): Promise<{ ok: 
   const row = data as { id: string; token: string };
   rememberRequest(input, { id: row.id, token: row.token, createdAt: new Date().toISOString() });
   void tagRequest(row.id, row.token);
+  void tagResidentRequest(row.id, row.token, input.neighborhood);
   pushNotify("novo_pedido", { id: row.id, token: row.token });
   void watchRequestIfSubscribed(row.id, row.token);
   return { ok: true, id: row.id };

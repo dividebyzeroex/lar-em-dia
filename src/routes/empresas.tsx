@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Building2, Check, HandCoins, Megaphone, QrCode, ShieldCheck, Users } from "lucide-react";
+import { Building2, Check, HandCoins, Home, Megaphone, QrCode, ShieldCheck, Users } from "lucide-react";
 import { SiteFooter } from "@/components/lar/SiteFooter";
 import { SiteTop } from "@/components/lar/SiteTop";
 import { PLAN_PRICE, formatBRL } from "@/lib/model";
@@ -91,6 +91,24 @@ function Empresas() {
               A partir da 10ª: <span className="text-primary">{formatBRL((PLAN_PRICE * RATE10) / 100)}</span> cada
             </p>
             <p className="text-[16px] font-semibold text-stone">Exemplo: 20 diaristas pagantes = {formatBRL(9 * (PLAN_PRICE * RATE) / 100 + 11 * (PLAN_PRICE * RATE10) / 100)}</p>
+          </div>
+        </section>
+
+        <section className="mx-auto max-w-3xl px-5 pt-10 sm:px-8" aria-labelledby="moradores-title">
+          <div className="card-lar flex flex-col gap-3 bg-brand-pale p-6">
+            <h2 id="moradores-title" className="flex items-center gap-2 font-display text-[28px] font-extrabold leading-tight">
+              <Home className="size-7 text-primary" aria-hidden="true" /> Página dos moradores
+            </h2>
+            <p className="text-[18px] font-semibold">
+              Condomínios e imobiliárias ganham uma página própria, com o selo de parceiro, onde moradores e clientes pedem faxina com diaristas avaliadas do bairro. As diaristas indicadas por vocês aparecem primeiro.
+            </p>
+            <ul className="flex flex-col gap-2 text-[17px] font-bold">
+              {["Endereço do prédio já preenchido no pedido", "Cartaz com QR code para o elevador ou o mural", "Você acompanha quantos pedidos saíram pela página"].map((item) => (
+                <li key={item} className="flex items-center gap-2">
+                  <Check className="size-5 shrink-0 text-success" aria-hidden="true" /> {item}
+                </li>
+              ))}
+            </ul>
           </div>
         </section>
 

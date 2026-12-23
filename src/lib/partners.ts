@@ -1,4 +1,6 @@
 // Empresas parceiras: indicam diaristas e ganham uma parte da primeira mensalidade de cada uma.
+import { proFromRow } from "./market";
+import type { ProCard } from "./model";
 import { supabase } from "./supabase";
 
 const KEY = "lustrei-parceiro";
@@ -49,6 +51,10 @@ export interface PartnerMe {
   city: string;
   pix_key: string;
   status: "pendente" | "aprovado" | "recusado" | "pausado";
+  residents_enabled: boolean;
+  neighborhood: string;
+  street: string;
+  residents: { requests: number; booked: number; pros: number };
   rate: number;
   rate_after10: number;
   plan_price: number;
@@ -139,4 +145,92 @@ export async function registerPartner(input: {
 export function pendingPartner(): string | null {
   if (typeof window === "undefined") return null;
   return window.localStorage.getItem(KEY);
+}
+
+// ---------- Página dos moradores (Fase 2) ----------
+
+export interface ResidentsPage {
+  code: string;
+  name: string;
+  kind: string;
+  city: string;
+  neighborhood: string;
+  street: string;
+  pros: (ProCard & { fromPartner: boolean })[];
+}
+
+export function residentsLink(code: string): string {
+  const origin = typeof window === "undefined" ? "https://lustrei.com.br" : window.location.origin;
+  return `${origin}/c/${code}`;
+}
+
+export async function residentsPage(code: string): Promise<ResidentsPage | null> {
+  if (!supabase) return null;
+  const { data } = await supabase.rpc("partner_residents", { p_code: code });
+  const row = data as (Omit<ResidentsPage, "pros"> & { pros: Record<string, unknown>[] }) | null;
+  if (!row) return null;
+  return {
+    ...row,
+    pros: (row.pros ?? []).map((item) => ({ ...proFromRow(item)!, fromPartner: item.from_partner === true })),
+  };
+}
+
+const RESIDENT_KEY = "lustrei-morador";
+const RESIDENT_DAYS = 60;
+
+export interface ResidentMemory {
+  code: string;
+  name: string;
+  city: string;
+  neighborhood: string;
+  street: string;
+  at: number;
+}
+
+/** Morador que abriu a página do condomínio: o pedido sai com o endereço preenchido e marcado. */
+export function rememberResident(page: ResidentsPage): void {
+  const value: ResidentMemory = { code: page.code, name: page.name, city: page.city, neighborhood: page.neighborhood, street: page.street, at: Date.now() };
+  window.localStorage.setItem(RESIDENT_KEY, JSON.stringify(value));
+}
+
+export function residentMemory(): ResidentMemory | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(RESIDENT_KEY) ?? "null") as ResidentMemory | null;
+    if (!saved?.code) return null;
+    if (Date.now() - saved.at > RESIDENT_DAYS * 24 * 3600 * 1000) {
+      window.localStorage.removeItem(RESIDENT_KEY);
+      return null;
+    }
+    return saved;
+  } catch {
+    return null;
+  }
+}
+
+export function forgetResident(): void {
+  window.localStorage.removeItem(RESIDENT_KEY);
+}
+
+/** Depois que o pedido saiu: marca que veio da página dos moradores. */
+export async function tagResidentRequest(id: string, token: string, neighborhood: string): Promise<void> {
+  const resident = residentMemory();
+  if (!resident || !supabase) return;
+  // Só conta se o pedido é mesmo para o bairro do condomínio.
+  if (neighborhood.trim().toLowerCase() !== resident.neighborhood.trim().toLowerCase()) return;
+  const { error } = await supabase.rpc("set_request_partner", { p_id: id, p_token: token, p_code: resident.code });
+  if (error) console.warn("[moradores]", error.message);
+}
+
+export async function saveResidents(input: { enabled: boolean; city: string; neighborhood: string; street: string }): Promise<string | null> {
+  if (!supabase) return "Sem conexão com o banco.";
+  const { error } = await supabase.rpc("partner_set_residents", {
+    p_enabled: input.enabled,
+    p_city: input.city,
+    p_neighborhood: input.neighborhood,
+    p_street: input.street,
+  });
+  if (!error) return null;
+  if (error.message.includes("parceiro_bairro_obrigatorio")) return "Escolha a cidade e toque no bairro na lista.";
+  return "Não conseguimos salvar agora. Tente de novo.";
 }

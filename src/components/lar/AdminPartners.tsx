@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { adminCall, dateBR } from "@/lib/admin";
 import { formatBRL, whatsappLink } from "@/lib/model";
-import { STAGE_LABEL, kindLabel, partnerLink, type PartnerStage } from "@/lib/partners";
+import { STAGE_LABEL, kindLabel, partnerLink, residentsLink, type PartnerStage } from "@/lib/partners";
 import { cn } from "@/lib/utils";
 
 const input = "min-h-11 w-full rounded-2xl border-2 border-mist bg-card px-3 text-[16px] focus:border-primary focus:outline-none";
@@ -29,6 +29,9 @@ interface PartnerRow {
   notes: string;
   created_at: string;
   approved_at: string | null;
+  residents_enabled: boolean;
+  neighborhood: string;
+  resident_requests: number;
   pros: number;
   paying: number;
   waiting: number;
@@ -108,6 +111,16 @@ function PartnerCard({ row, onChanged }: { row: PartnerRow; onChanged: () => voi
           </button>
         </div>
         <p className="break-all font-bold text-primary">{partnerLink(row.code)}</p>
+        <p className="font-semibold">
+          Página dos moradores:{" "}
+          {row.residents_enabled ? (
+            <a href={residentsLink(row.code)} target="_blank" rel="noopener noreferrer" className="font-bold text-primary underline">
+              ligada ({row.neighborhood}) · {row.resident_requests} pedido(s)
+            </a>
+          ) : (
+            <span className="text-stone">desligada</span>
+          )}
+        </p>
 
         <div className="grid grid-cols-3 gap-2 text-center">
           <span className="rounded-xl bg-brand-pale p-2"><b className="block text-[20px]">{row.pros}</b>cadastros</span>
@@ -196,7 +209,7 @@ export function PartnersAdmin() {
         <Building2 className="size-6 text-primary" aria-hidden="true" /> Empresas parceiras
       </h2>
       <p className="text-[15px] font-semibold text-stone">
-        Condomínios, imobiliárias e outras empresas indicam diaristas pelo link /p/código. Página de divulgação: lustrei.com.br/empresas. O valor é liberado sozinho 30 dias depois do 1º pagamento da diarista (se ela não pediu a
+        Condomínios, imobiliárias e outras empresas indicam diaristas pelo link /p/código. Página de divulgação: lustrei.com.br/empresas. Cada parceira pode ligar a página dos moradores (/c/código), com as diaristas do bairro. O valor é liberado sozinho 30 dias depois do 1º pagamento da diarista (se ela não pediu a
         devolução da garantia e tem atividade). Faça o Pix no dia 5 e marque como pago.
       </p>
       {rows === null ? <p className="text-stone">Carregando…</p> : null}

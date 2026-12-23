@@ -1,14 +1,14 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Copy, Loader2, LogOut, MessageCircle, Printer, QrCode, Share2 } from "lucide-react";
+import { Building2, Copy, Loader2, LogOut, MessageCircle, Printer, QrCode, Share2 } from "lucide-react";
 import QRCode from "qrcode";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { BrandMark } from "@/components/lar/illustrations";
-import { CityPicker } from "@/components/lar/PlaceFields";
+import { CityPicker, NeighborhoodSelect } from "@/components/lar/PlaceFields";
 import { PinAuth } from "@/components/lar/PinAuth";
 import { Button, Field, inputClass } from "@/components/lar/ui";
 import { formatBRL, maskPhone } from "@/lib/model";
-import { PARTNER_KINDS, STAGE_LABEL, kindLabel, partnerLink, partnerMe, registerPartner, type PartnerMe } from "@/lib/partners";
+import { PARTNER_KINDS, STAGE_LABEL, kindLabel, partnerLink, partnerMe, registerPartner, residentsLink, saveResidents, type PartnerMe } from "@/lib/partners";
 import { liveEnabled, supabase } from "@/lib/supabase";
 import { useTitle } from "@/lib/useTitle";
 import { cn } from "@/lib/utils";
@@ -68,7 +68,7 @@ function Parceiro() {
     );
   }
   if (state.kind === "new") return <Cadastro onDone={() => void load()} />;
-  return <Painel me={state.me} />;
+  return <Painel me={state.me} onChanged={() => void load()} />;
 }
 
 function Frame({ children, wide = false }: { children: React.ReactNode; wide?: boolean }) {
@@ -165,9 +165,11 @@ function Cadastro({ onDone }: { onDone: () => void }) {
   );
 }
 
-function Painel({ me }: { me: PartnerMe }) {
+function Painel({ me, onChanged }: { me: PartnerMe; onChanged: () => void }) {
   const [qr, setQr] = useState<string | null>(null);
-  const [poster, setPoster] = useState(false);
+  const [poster, setPoster] = useState<"diaristas" | "moradores" | null>(null);
+  const [residentsQr, setResidentsQr] = useState<string | null>(null);
+  const homeLink = residentsLink(me.code);
   const link = partnerLink(me.code);
   const rate = Number(me.rate);
   const rate10 = Number(me.rate_after10);
@@ -178,13 +180,19 @@ function Painel({ me }: { me: PartnerMe }) {
     void QRCode.toDataURL(link, { width: 480, margin: 1, color: { dark: "#10302D", light: "#FFFFFF" } }).then(setQr);
   }, [link, me.status]);
 
+  useEffect(() => {
+    if (me.status !== "aprovado" || !me.residents_enabled) return setResidentsQr(null);
+    void QRCode.toDataURL(homeLink, { width: 480, margin: 1, color: { dark: "#10302D", light: "#FFFFFF" } }).then(setResidentsQr);
+  }, [homeLink, me.status, me.residents_enabled]);
+
   const copy = async () => {
     await navigator.clipboard.writeText(link);
     toast.success("Link copiado!");
   };
   const shareText = `Diarista: conheça o Lustrei, app com pedidos de faxina perto de você e Pix direto na sua conta. Pelo link de ${me.company_name} você ganha 30 dias grátis: ${link}`;
 
-  if (poster && qr) return <Cartaz me={me} qr={qr} link={link} onClose={() => setPoster(false)} />;
+  if (poster === "diaristas" && qr) return <Cartaz me={me} qr={qr} link={link} onClose={() => setPoster(null)} />;
+  if (poster === "moradores" && residentsQr) return <Cartaz me={me} qr={residentsQr} link={homeLink} residents onClose={() => setPoster(null)} />;
 
   return (
     <Frame>
@@ -217,7 +225,7 @@ function Painel({ me }: { me: PartnerMe }) {
             </a>
           </div>
           {qr ? <img src={qr} alt="QR code do seu link" className="mx-auto w-48 rounded-xl" /> : null}
-          <Button icon={<Printer className="size-5" aria-hidden="true" />} onClick={() => setPoster(true)} disabled={!qr}>
+          <Button icon={<Printer className="size-5" aria-hidden="true" />} onClick={() => setPoster("diaristas")} disabled={!qr}>
             Cartaz para imprimir
           </Button>
           {"share" in navigator ? (
@@ -227,6 +235,8 @@ function Painel({ me }: { me: PartnerMe }) {
           ) : null}
         </section>
       ) : null}
+
+      {me.status === "aprovado" ? <Residents me={me} qr={residentsQr} onPoster={() => setPoster("moradores")} onChanged={onChanged} /> : null}
 
       <section className="grid grid-cols-2 gap-3">
         <Stat label="Liberado para receber" value={formatBRL(Number(me.totals.liberado))} strong />
@@ -281,6 +291,93 @@ function Painel({ me }: { me: PartnerMe }) {
   );
 }
 
+/** Fase 2: página para os moradores pedirem faxina, com as diaristas do bairro. */
+function Residents({ me, qr, onPoster, onChanged }: { me: PartnerMe; qr: string | null; onPoster: () => void; onChanged: () => void }) {
+  const [editing, setEditing] = useState(!me.residents_enabled);
+  const [city, setCity] = useState(me.city);
+  const [neighborhood, setNeighborhood] = useState(me.neighborhood);
+  const [street, setStreet] = useState(me.street);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const link = residentsLink(me.code);
+  const shareText = `Moradores: agora temos uma página para pedir faxina com diaristas avaliadas que atendem ${me.neighborhood}. Você escolhe o dia e paga direto para a diarista: ${link}`;
+
+  const save = async (enabled: boolean) => {
+    setError(null);
+    setSending(true);
+    const problem = await saveResidents({ enabled, city, neighborhood, street });
+    setSending(false);
+    if (problem) return setError(problem);
+    toast.success(enabled ? "Página dos moradores no ar!" : "Página dos moradores desligada.");
+    setEditing(false);
+    onChanged();
+  };
+
+  return (
+    <section className="card-lar flex flex-col gap-3 p-5">
+      <h2 className="flex items-center gap-2 text-[20px] font-extrabold">
+        <Building2 className="size-6 text-primary" aria-hidden="true" /> Página dos moradores
+      </h2>
+      <p className="text-[16px] font-semibold text-stone">
+        Uma página para {me.kind === "condominio" ? "os moradores" : "seus clientes"} pedirem faxina com as diaristas do bairro, com o selo de parceiro do Lustrei. As diaristas indicadas por você aparecem primeiro.
+      </p>
+      {editing ? (
+        <>
+          <CityPicker value={city} onChange={setCity} />
+          <NeighborhoodSelect city={city} value={neighborhood} onChange={setNeighborhood} label={me.kind === "condominio" ? "Bairro do condomínio" : "Bairro"} />
+          <Field label="Rua e número (opcional)" hint="Já vem preenchido no pedido do morador.">
+            <input className={inputClass} value={street} maxLength={120} onChange={(event) => setStreet(event.target.value)} placeholder="Ex.: Rua das Flores, 120" />
+          </Field>
+          {error ? <p className="text-[17px] font-bold text-error">{error}</p> : null}
+          <Button sending={sending} onClick={() => void save(true)}>
+            {me.residents_enabled ? "Salvar" : "Ligar a página dos moradores"}
+          </Button>
+          {me.residents_enabled ? (
+            <Button variant="ghost" onClick={() => setEditing(false)}>
+              Cancelar
+            </Button>
+          ) : null}
+        </>
+      ) : (
+        <>
+          <p className="break-all rounded-xl bg-brand-pale p-3 text-[17px] font-bold text-primary">{link}</p>
+          <p className="text-[16px] font-bold">
+            {me.neighborhood}, {me.city} · {me.residents.pros} diarista(s) atendem o bairro
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            <Stat label="Pedidos de moradores" value={String(me.residents.requests)} />
+            <Stat label="Faxinas marcadas" value={String(me.residents.booked)} />
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <Button variant="secondary" icon={<Copy className="size-5" aria-hidden="true" />} onClick={() => void navigator.clipboard.writeText(link).then(() => toast.success("Link copiado!"))}>
+              Copiar
+            </Button>
+            <a
+              href={`https://wa.me/?text=${encodeURIComponent(shareText)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-14 items-center justify-center gap-2 rounded-[18px] bg-success px-4 text-[18px] font-extrabold text-primary-foreground"
+            >
+              <MessageCircle className="size-5" aria-hidden="true" /> WhatsApp
+            </a>
+          </div>
+          <Button icon={<Printer className="size-5" aria-hidden="true" />} onClick={onPoster} disabled={!qr}>
+            Cartaz para os moradores
+          </Button>
+          <div className="grid grid-cols-2 gap-2">
+            <Button variant="ghost" onClick={() => setEditing(true)}>
+              Mudar endereço
+            </Button>
+            <Button variant="ghost" sending={sending} onClick={() => void save(false)}>
+              Desligar
+            </Button>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
 function Stat({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
   return (
     <div className={cn("rounded-2xl p-4", strong ? "bg-primary text-primary-foreground" : "bg-card")}>
@@ -291,7 +388,7 @@ function Stat({ label, value, strong = false }: { label: string; value: string; 
 }
 
 /** Cartaz A4 para o mural do condomínio ou a vitrine da imobiliária. */
-function Cartaz({ me, qr, link, onClose }: { me: PartnerMe; qr: string; link: string; onClose: () => void }) {
+function Cartaz({ me, qr, link, onClose, residents = false }: { me: PartnerMe; qr: string; link: string; onClose: () => void; residents?: boolean }) {
   return (
     <main className="min-h-screen bg-white text-night">
       <div className="mx-auto flex max-w-[480px] gap-2 p-4 print:hidden">
@@ -307,15 +404,26 @@ function Cartaz({ me, qr, link, onClose }: { me: PartnerMe; qr: string; link: st
           <BrandMark className="size-14" />
           <span className="font-display text-[40px] font-extrabold">Lustrei</span>
         </div>
-        <h1 className="font-display text-[44px] font-extrabold leading-[1.05]">Você é diarista?</h1>
-        <p className="text-[26px] font-bold leading-snug">Receba pedidos de faxina perto de você. A cliente paga no Pix, direto para você.</p>
-        <p className="rounded-2xl bg-[#FFD166] px-6 py-3 text-[28px] font-extrabold">30 dias grátis</p>
+        {residents ? (
+          <>
+            <p className="rounded-full border-2 border-night px-5 py-2 text-[20px] font-extrabold">{me.kind === "condominio" ? "Condomínio parceiro" : "Parceiro"} Lustrei</p>
+            <h1 className="font-display text-[44px] font-extrabold leading-[1.05]">Precisa de faxina?</h1>
+            <p className="text-[26px] font-bold leading-snug">Diaristas avaliadas que atendem {me.neighborhood}. Você escolhe o dia e paga direto para ela.</p>
+            <p className="rounded-2xl bg-[#FFD166] px-6 py-3 text-[28px] font-extrabold">Peça pelo celular</p>
+          </>
+        ) : (
+          <>
+            <h1 className="font-display text-[44px] font-extrabold leading-[1.05]">Você é diarista?</h1>
+            <p className="text-[26px] font-bold leading-snug">Receba pedidos de faxina perto de você. A cliente paga no Pix, direto para você.</p>
+            <p className="rounded-2xl bg-[#FFD166] px-6 py-3 text-[28px] font-extrabold">30 dias grátis</p>
+          </>
+        )}
         <img src={qr} alt="" className="w-[300px]" />
         <p className="flex items-center gap-2 text-[20px] font-bold">
           <QrCode className="size-6" aria-hidden="true" /> Aponte a câmera do celular
         </p>
         <p className="break-all text-[18px] font-semibold">{link.replace(/^https?:\/\//, "")}</p>
-        <p className="mt-4 text-[18px] font-bold text-[#476]">Indicação de {me.company_name}</p>
+        <p className="mt-4 text-[18px] font-bold text-[#476]">{residents ? `Para os moradores ${me.kind === "condominio" ? "do" : "de"} ${me.company_name}` : `Indicação de ${me.company_name}`}</p>
       </article>
     </main>
   );

@@ -1,6 +1,7 @@
+import { residentMemory } from "@/lib/partners";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { SiteNotice } from "@/components/lar/SiteNotice";
-import { Check, ChevronRight, Clock3, Heart, ShieldCheck, Sparkles } from "lucide-react";
+import { Building2, Check, ChevronRight, Clock3, Heart, ShieldCheck, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { ChoiceRow, ProSummary, Section, Shell, StepTop } from "@/components/lar/ClientShell";
@@ -34,6 +35,9 @@ function Pedir() {
   const { tipo, diarista } = Route.useSearch();
   const navigate = useNavigate();
   const memory = getClientMemory();
+  // Morador que veio da página do condomínio: endereço do prédio já preenchido.
+  const [resident] = useState(residentMemory);
+  const sameBuilding = Boolean(resident && memory?.neighborhood === resident.neighborhood && memory.address);
   const [types, setTypes] = useState<ServiceType[]>(SERVICE_TYPES);
   const [step, setStep] = useState<Step>(tipo ? "quando" : "tipo");
   const [serviceId, setServiceId] = useState(tipo ?? "padrao");
@@ -41,9 +45,9 @@ function Pedir() {
   const [start, setStart] = useState("");
   const [house, setHouse] = useState(memory?.house ?? DEFAULT_HOUSE);
   const [frequency, setFrequency] = useState(FREQUENCIES[0]!);
-  const [city, setCity] = useState(memory?.city ?? "");
-  const [neighborhood, setNeighborhood] = useState(memory?.neighborhood ?? "");
-  const [address, setAddress] = useState(memory?.address ?? "");
+  const [city, setCity] = useState(resident?.city || memory?.city || "");
+  const [neighborhood, setNeighborhood] = useState(resident?.neighborhood || memory?.neighborhood || "");
+  const [address, setAddress] = useState(sameBuilding || !resident ? (memory?.address ?? "") : resident.street ? `${resident.street}, apto ` : "");
   const [name, setName] = useState(memory?.name ?? "");
   const [phone, setPhone] = useState(memory?.phone ?? "");
   const [notes, setNotes] = useState("");
@@ -140,6 +144,11 @@ function Pedir() {
     <Shell demo={demo}>
       <div key={step} className="vt-screen route-enter flex flex-1 flex-col bg-foam" data-speech>
         {step === "tipo" ? <SiteNotice audience="clientes" className="m-4 mb-0" /> : null}
+        {resident ? (
+          <p className="mx-4 mt-4 flex items-center gap-2 rounded-2xl bg-brand-pale px-4 py-3 text-[15px] font-extrabold text-primary">
+            <Building2 className="size-5 shrink-0" aria-hidden="true" /> Pedido de morador · {resident.name}
+          </p>
+        ) : null}
         {prelaunch.length > 0 && !otherCity ? (
           <Waitlist
             cities={prelaunch}
