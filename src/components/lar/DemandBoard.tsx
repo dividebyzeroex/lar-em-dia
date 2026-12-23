@@ -157,24 +157,26 @@ export function DemandBoard({ tone = "light" }: { tone?: "light" | "plain" }) {
                 .join(" e ")}
               .
             </p>
-            <ul className="flex flex-col gap-2">
+            <ul className="flex flex-col gap-3">
               {shown.map((item, index) => (
-                <li key={item.id ?? `${item.created_at}-${index}`} className="card-lar flex items-center gap-3 p-3">
-                  <ServiceIcon icon={serviceType(item.service_id ?? "")?.icon ?? "sparkles"} />
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[17px] font-extrabold leading-tight">
-                      Cliente em {item.neighborhood} quer {item.service.toLowerCase()}
-                    </span>
-                    <span className="block text-[14px] font-bold text-stone">
-                      {item.kind === "pedido" && item.date
-                        ? `${dayInfo(item.date).short}${item.start_time ? `, ${hour(item.start_time.slice(0, 5))}` : ""} · pediu ${ago(item.created_at)}`
-                        : `Na lista de espera · ${ago(item.created_at)}`}
-                    </span>
-                  </span>
+                <li key={item.id ?? `${item.created_at}-${index}`} className="card-lar flex flex-col gap-3 p-4">
+                  <div className="flex items-start gap-3">
+                    <ServiceIcon icon={serviceType(item.service_id ?? "")?.icon ?? "sparkles"} />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[18px] font-extrabold leading-snug">
+                        Cliente em {item.neighborhood} quer {item.service.toLowerCase()}
+                      </p>
+                      <p className="mt-1 text-[15px] font-bold text-stone">
+                        {item.kind === "pedido" && item.date
+                          ? `${dayInfo(item.date).short}${item.start_time ? `, ${hour(item.start_time.slice(0, 5))}` : ""} · pediu ${ago(item.created_at)}`
+                          : `Na lista de espera · ${ago(item.created_at)}`}
+                      </p>
+                    </div>
+                  </div>
                   <button
                     type="button"
                     onClick={() => accept(item)}
-                    className="min-h-12 shrink-0 rounded-full bg-success px-4 text-[16px] font-extrabold text-primary-foreground shadow-[0_3px_0_var(--sucesso-escuro,rgba(0,0,0,0.2))]"
+                    className="min-h-12 w-full rounded-2xl bg-success text-[17px] font-extrabold text-primary-foreground shadow-[0_3px_0_rgba(0,0,0,0.18)] transition active:translate-y-[2px]"
                   >
                     {item.kind === "pedido" ? "Aceitar?" : "Quero atender"}
                   </button>
