@@ -1,3 +1,4 @@
+import { useTopColor } from "@/lib/useTopColor";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { SiteNotice } from "@/components/lar/SiteNotice";
 import { useEffect, useState } from "react";
@@ -31,6 +32,7 @@ const faqs = [
 
 function Landing() {
   useTitle("Lustrei · faxina com diarista avaliada");
+  useTopColor("primary");
   const [types, setTypes] = useState(SERVICE_TYPES);
   useEffect(() => {
     void getServiceTypes().then(setTypes);
@@ -57,7 +59,7 @@ function Landing() {
               <p className="text-[19px] font-extrabold text-sol">O que você quer fazer?</p>
               <Choice to="/pedir" icon={<Sparkles className="size-8" aria-hidden="true" />} title="Quero uma faxina" text="Para a minha casa" tone="manga" />
               <Choice to="/sou-diarista" icon={<UserRound className="size-8" aria-hidden="true" />} title="Sou diarista" text="Quero receber pedidos" />
-              <Choice to="/empresas" icon={<Building2 className="size-8" aria-hidden="true" />} title="Sou condomínio ou empresa" text="Quero ser parceiro do Lustrei" />
+              <Choice to="/empresas" icon={<Building2 className="size-8" aria-hidden="true" />} title="Sou empresa" text="Condomínios e imobiliárias" />
               <button
                 type="button"
                 aria-expanded={entering}
@@ -83,7 +85,7 @@ function Landing() {
                     Diarista
                   </Link>
                   <Link to="/parceiro" className="col-span-2 flex min-h-14 items-center justify-center rounded-2xl bg-card px-3 text-center text-[18px] font-extrabold text-primary">
-                    Empresa ou condomínio parceiro
+                    Empresa parceira
                   </Link>
                 </div>
               ) : null}

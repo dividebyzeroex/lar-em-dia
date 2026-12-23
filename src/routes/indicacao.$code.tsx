@@ -1,3 +1,4 @@
+import { useTopColor } from "@/lib/useTopColor";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useAppSettings } from "@/lib/settings";
 import { BadgeCheck, ChevronRight, ClipboardList, Gift, QrCode, Users } from "lucide-react";
@@ -18,6 +19,7 @@ function Convite() {
   const navigate = useNavigate();
   const [inviter, setInviter] = useState<string | null>(null);
   useTitle(inviter ? `${inviter} te chamou para o Lustrei` : "Convite para o Lustrei");
+  useTopColor("night");
 
   useEffect(() => {
     rememberReferral(code);

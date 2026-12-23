@@ -1,3 +1,4 @@
+import { useTopColor } from "@/lib/useTopColor";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   Award,
@@ -44,6 +45,7 @@ function Moradores() {
   const [page, setPage] = useState<ResidentsPage | null | undefined>(undefined);
   // Cidade em pré-lançamento: o morador entra na lista de espera (o pedido ainda não abre).
   const [soon, setSoon] = useState(false);
+  useTopColor("night");
   useTitle(
     page
       ? `Faxina para os moradores · ${page.name}`

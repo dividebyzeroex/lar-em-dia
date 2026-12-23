@@ -1,3 +1,4 @@
+import { useTopColor } from "@/lib/useTopColor";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { BadgeCheck, Building2, ChevronRight, ClipboardList, QrCode, Sparkles, Users } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -17,6 +18,7 @@ function ConviteParceiro() {
   const navigate = useNavigate();
   const [partner, setPartner] = useState<{ name: string } | null | undefined>(undefined);
   useTitle(partner ? `${partner.name} te convida para o Lustrei` : "Convite para o Lustrei");
+  useTopColor("night");
 
   useEffect(() => {
     let alive = true;

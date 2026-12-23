@@ -1,3 +1,4 @@
+import { useTopColor } from "@/lib/useTopColor";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Building2, Check, HandCoins, Home, Megaphone, QrCode, ShieldCheck, Users } from "lucide-react";
 import { SiteFooter } from "@/components/lar/SiteFooter";
@@ -38,6 +39,7 @@ const faqs = [
 
 function Empresas() {
   useTitle("Lustrei para empresas · Parcerias");
+  useTopColor("night");
   const enterTo = liveEnabled ? "/entrar" : "/demo";
   return (
     <div className="min-h-screen bg-background">

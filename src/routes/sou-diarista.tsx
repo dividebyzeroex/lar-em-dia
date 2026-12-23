@@ -1,3 +1,4 @@
+import { useTopColor } from "@/lib/useTopColor";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useAppSettings } from "@/lib/settings";
 import { SiteNotice } from "@/components/lar/SiteNotice";
@@ -38,6 +39,7 @@ const faqs = [
 function SouDiarista() {
   const { trialDays: TRIAL_DAYS } = useAppSettings();
   useTitle("Sou diarista · Lustrei");
+  useTopColor("primary");
   const startTo = liveEnabled ? "/comecar" : "/demo";
   const enterTo = liveEnabled ? "/entrar" : "/demo";
   const campaign = useFounderCampaign();
