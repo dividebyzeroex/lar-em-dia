@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { tagMyClientInvite } from "@/lib/clientInvite";
 import { ArrowLeft, Bell, CalendarDays, Check, ChevronRight, ClipboardList, PartyPopper, QrCode, Users } from "lucide-react";
 import { HIGH_PRICE, MAX_PRICE } from "@/components/lar/PriceStepper";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
@@ -177,7 +178,10 @@ function Cadastro() {
       return;
     }
     const who = mode === "live" ? await claimPendingReferral(slug) : null;
-    if (mode === "live") void tagMyProfile();
+    if (mode === "live") {
+      void tagMyProfile();
+      void tagMyClientInvite();
+    }
     if (who) await refresh();
     setInviter(who);
     window.localStorage.removeItem(DRAFT_KEY);

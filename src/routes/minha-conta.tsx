@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { InviteProCard } from "@/components/lar/InvitePro";
 import { CalendarDays, ChevronRight, ClipboardList, KeyRound, Loader2, LogOut, Pencil, Plus, Star, Trash2, UserRound } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -164,6 +165,7 @@ function ContaLogada() {
         </section>
 
         <RequestList title="Em andamento" items={upcoming} empty="Nenhum pedido em andamento." />
+        <InviteProCard name={account.name} neighborhood={account.neighborhood} city={account.city} />
         <RequestList title="Histórico de faxinas" items={past} empty="Suas faxinas feitas aparecem aqui." />
 
         <section className="card-lar flex flex-col px-4 py-1">

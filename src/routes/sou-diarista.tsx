@@ -6,6 +6,8 @@ import { SiteFooter } from "@/components/lar/SiteFooter";
 import { MAX_PER_CLIENT_WEEK, PLAN_PRICE, TRIAL_DAYS, formatBRL } from "@/lib/model";
 import { liveEnabled } from "@/lib/supabase";
 import { useFounderCampaign } from "@/lib/launch";
+import { InvitedByClient } from "@/components/lar/InvitePro";
+import { receivedInvite } from "@/lib/clientInvite";
 import { useTitle } from "@/lib/useTitle";
 
 export const Route = createFileRoute("/sou-diarista")({ component: SouDiarista });
@@ -47,6 +49,7 @@ function SouDiarista() {
                 {TRIAL_DAYS} dias grátis. Depois, {formatBRL(PLAN_PRICE)} por mês.
               </p>
             </div>
+            <InvitedByClient code={receivedInvite()} />
             {campaign ? (
               <p className="flex items-start gap-3 rounded-[22px] bg-sol p-4 text-[18px] font-extrabold leading-7 text-night">
                 <Award className="mt-1 size-6 shrink-0" aria-hidden="true" />

@@ -88,3 +88,47 @@ export function JobStats() {
     </section>
   );
 }
+
+interface InviteStats {
+  invites: number;
+  joined: number;
+  top: { client_name: string; neighborhood: string; city: string; joined: number; pros: string[] }[];
+}
+
+/** Clientes que trouxeram diaristas pelo convite. */
+export function ClientInvites() {
+  const [stats, setStats] = useState<InviteStats | null>(null);
+  useEffect(() => {
+    void (async () => {
+      const { data, error } = (await supabase?.rpc("admin_client_invites")) ?? { data: null, error: true };
+      if (!error && data) setStats(data as InviteStats);
+    })();
+  }, []);
+  if (!stats) return null;
+  return (
+    <section className="flex flex-col gap-3" aria-labelledby="convites-clientes">
+      <h2 id="convites-clientes" className="font-display text-[24px] font-extrabold">
+        Diaristas indicadas por clientes
+      </h2>
+      <div className="card-lar flex flex-col gap-1 p-4">
+        <p className="text-[17px] font-bold">
+          {stats.invites} {stats.invites === 1 ? "convite criado" : "convites criados"} · {stats.joined} {stats.joined === 1 ? "diarista entrou" : "diaristas entraram"}
+        </p>
+        {stats.top.length > 0 ? (
+          <ul className="mt-2 flex flex-col">
+            {stats.top.map((row, index) => (
+              <li key={index} className="border-t-2 border-mist py-2 first:border-0">
+                <p className="text-[16px] font-extrabold">
+                  {row.client_name} <span className="font-semibold text-stone">· {[row.neighborhood, row.city].filter(Boolean).join(", ")}</span>
+                </p>
+                <p className="text-[15px] font-semibold text-stone">Trouxe: {row.pros.join(", ")}</p>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-[15px] text-stone">Quando uma diarista entrar pelo convite de uma cliente, ela aparece aqui.</p>
+        )}
+      </div>
+    </section>
+  );
+}

@@ -1,4 +1,5 @@
 import { InstallCard, NotifyCard } from "@/components/lar/Easy";
+import { InviteProCard } from "@/components/lar/InvitePro";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Check, ChevronRight, ClipboardList, Heart, Home, Loader2, MessageCircle, Quote, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
@@ -371,6 +372,8 @@ function PedidoCliente() {
             <Heart className="size-6 fill-goiaba text-goiaba" aria-hidden="true" /> Obrigado pela avaliação!
           </div>
         ) : null}
+
+        {paid || request.clientReport === "feita" ? <InviteProCard name={request.name} neighborhood={request.neighborhood} city={request.city} /> : null}
 
         {request.status === "aceito" && request.proPhone && request.jobStatus !== "cancelada" ? (
           <Button client variant="secondary" icon={<MessageCircle className="size-5" aria-hidden="true" />} onClick={() => openExternal(whatsappLink(request.proPhone, `Oi ${pro}! Aqui é ${firstName(request.name)}, sobre a faxina de ${when.toLowerCase()}.`))}>

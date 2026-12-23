@@ -1,5 +1,6 @@
 // Lista de espera das clientes enquanto a cidade está em pré-lançamento.
 import { Bell, Check, ChevronRight, Sparkles } from "lucide-react";
+import { InviteProCard } from "@/components/lar/InvitePro";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button, Field, inputClass } from "@/components/lar/ui";
@@ -52,6 +53,7 @@ export function Waitlist({ cities, initial, serviceId, onOpenCity }: Props) {
         <p className="text-[18px] font-bold text-stone">
           Você está na lista. Quando o Lustrei abrir em {city.trim()}, mandamos uma mensagem no seu WhatsApp para você pedir sua faxina.
         </p>
+        <InviteProCard name={name} neighborhood={neighborhood} city={city} prelaunch />
       </div>
     );
   }

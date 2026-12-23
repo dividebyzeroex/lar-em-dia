@@ -1,4 +1,5 @@
 import { createRootRoute, Link, Outlet } from "@tanstack/react-router";
+import { captureClientInvite } from "@/lib/clientInvite";
 import { Toaster } from "sonner";
 import "@/lib/install";
 import { captureOrigin } from "@/lib/origin";
@@ -6,6 +7,7 @@ import { registerServiceWorker } from "@/lib/push";
 import { StoreProvider } from "@/lib/store";
 
 captureOrigin();
+captureClientInvite();
 registerServiceWorker();
 
 function NotFoundComponent() {
