@@ -2,8 +2,9 @@
 import { Ban, BellRing, Check, ChevronDown, MessageCircle, RotateCcw, Search, Star, Trash2, XCircle } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
+import { AssignPro, DealContacts, whenText } from "@/components/lar/AdminAssign";
 import { adminCall, dateBR, dateTimeBR } from "@/lib/admin";
-import { dayInfo, formatBRLShort, hour, whatsappLink } from "@/lib/model";
+import { formatBRLShort, whatsappLink } from "@/lib/model";
 import { cn } from "@/lib/utils";
 
 const chip = (active: boolean) =>
@@ -60,9 +61,7 @@ interface RequestPro {
 function nudgeMessage(row: RequestRow, pro: RequestPro): string {
   const first = pro.name.split(" ")[0];
   const link = `${window.location.origin}/diarista/pedido/${row.id}`;
-  const day = dayInfo(row.date).long.toLowerCase();
-  // "na segunda, 28 de dezembro, às 8h" · "no sábado, …, às 8h30"
-  const when = `${/^(s[áa]b|dom)/.test(day) ? "no" : "na"} ${day}, às ${hour(row.start_time).replace(":00", "h").replace(":", "h")}`;
+  const when = whenText(row.date, row.start_time);
   const place = row.neighborhood || row.city;
   return row.direct_pro
     ? `Oi, ${first}! Aqui é do Lustrei. Uma cliente pediu ${row.service} direto para você em ${place}, ${when}. Toque aqui para responder com o seu preço: ${link}`
@@ -162,6 +161,8 @@ export function RequestsAdmin() {
   const [query, setQuery] = useState("");
   const [rows, setRows] = useState<RequestRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /** Pedido que acabou de ser fechado por aqui: os contatos já aparecem abertos. */
+  const [justClosed, setJustClosed] = useState<string | null>(null);
 
   const load = useCallback(async (q: string) => {
     const result = await adminCall<RequestRow[]>("admin_requests", { p_filter: filter, p_query: q });
@@ -173,6 +174,13 @@ export function RequestsAdmin() {
     void load(query);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [load]);
+
+  const assigned = (row: RequestRow) => {
+    setJustClosed(row.id);
+    // Fechado, ele sai de "Abertos agora".
+    if (filter === "todos") void load(query);
+    else setFilter("todos");
+  };
 
   const cancel = async (row: RequestRow) => {
     if (!window.confirm(`Cancelar o pedido de ${row.name}? As diaristas que responderam deixam de ver.`)) return;
@@ -192,7 +200,7 @@ export function RequestsAdmin() {
   };
 
   return (
-    <Section id="adm-pedidos" title="Pedidos de faxina" intro="Veja cada pedido, avise as diaristas no WhatsApp, fale com a cliente e cancele pedido falso ou duplicado.">
+    <Section id="adm-pedidos" title="Pedidos de faxina" intro="Veja cada pedido, avise as diaristas no WhatsApp, feche com quem confirmou, fale com a cliente e cancele pedido falso ou duplicado.">
       <div className="flex flex-wrap gap-2">
         <button type="button" aria-pressed={filter === "abertos"} onClick={() => setFilter("abertos")} className={chip(filter === "abertos")}>
           Abertos agora
@@ -242,7 +250,13 @@ export function RequestsAdmin() {
                 </div>
                 <span className={cn("shrink-0 rounded-xl px-3 py-1 text-[13px] font-extrabold", label.tone)}>{label.text}</span>
               </div>
-              {row.status === "aberto" && row.is_open ? <NotifyPros row={row} /> : null}
+              {row.status === "aberto" && row.is_open ? (
+                <>
+                  <NotifyPros row={row} />
+                  <AssignPro row={row} onAssigned={() => assigned(row)} />
+                </>
+              ) : null}
+              {row.status === "aceito" && (row.job_status === "esperando" || row.job_status === "confirmada") ? <DealContacts row={row} startOpen={justClosed === row.id} /> : null}
               <div className="flex flex-wrap gap-2">
                 <a
                   href={whatsappLink(row.phone, `Oi ${row.name.split(" ")[0]}! Aqui é do Lustrei, sobre seu pedido de faxina.`)}
