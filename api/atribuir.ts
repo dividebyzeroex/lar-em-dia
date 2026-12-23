@@ -1,7 +1,8 @@
 // Painel: o administrador fecha o pedido com a diarista que confirmou por fora (WhatsApp, telefone).
 // GET  ?id=<pedido> → quem pode ir, ou os contatos das duas se o pedido já foi fechado.
 // POST { request_id, profile_id, price } → registra o preço dela e fecha o pedido, como se a cliente tivesse escolhido no app.
-import { env, getUser, isAdmin, json, siteUrl, supabaseRest } from "./_lib.js";
+// POST { action: "liberar", request_id } → a diarista desistiu: o pedido volta a receber respostas.
+import { env, getUser, isAdmin, json, siteUrl, supabaseRest, todaySaoPaulo } from "./_lib.js";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -21,6 +22,8 @@ interface RequestRow {
   city: string;
   address: string;
   service_id: string;
+  date: string;
+  expires_at: string;
 }
 
 interface BidRow {
@@ -60,7 +63,7 @@ async function requireAdmin(request: Request): Promise<void> {
 
 async function findRequest(id: unknown): Promise<RequestRow> {
   if (typeof id !== "string" || !UUID.test(id)) throw new Refused("nao_encontrado", 404);
-  const [row] = await supabaseRest<RequestRow[]>(`booking_requests?id=eq.${id}&select=id,client_token,status,name,phone,city,address,service_id`);
+  const [row] = await supabaseRest<RequestRow[]>(`booking_requests?id=eq.${id}&select=id,client_token,status,name,phone,city,address,service_id,date,expires_at`);
   if (!row) throw new Refused("nao_encontrado", 404);
   return row;
 }
@@ -104,9 +107,67 @@ async function deal(request: Request, row: RequestRow) {
     value: Number(job.value),
     status: job.status,
     address: [job.address, job.neighborhood].filter(Boolean).join(", "),
-    client: { name: row.name.trim(), phone: row.phone, link: `${site}/pedido/${row.id}?t=${row.client_token}` },
+    client: clientContact(request, row),
     pro: { name: pro.name.trim(), phone: pro.phone, link: `${site}/diarista/faxina/${job.id}` },
   };
+}
+
+const clientContact = (request: Request, row: RequestRow) => ({
+  name: row.name.trim(),
+  phone: row.phone,
+  link: `${siteUrl(request)}/pedido/${row.id}?t=${row.client_token}`,
+});
+
+/** Aviso no celular. Se falhar, o que já foi gravado continua valendo. */
+async function notify(request: Request, kind: "escolhida" | "aberto_todas", row: RequestRow): Promise<void> {
+  await fetch(`${siteUrl(request)}/api/push`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action: "notify", kind, id: row.id, token: row.client_token }),
+    signal: AbortSignal.timeout(8000),
+  }).catch((error) => console.warn(`atribuir: aviso ${kind}`, error));
+}
+
+/**
+ * A diarista desistiu: reabre o mesmo pedido.
+ * O pedido só muda no último passo. Se algo falhar antes, é só tocar no botão de novo.
+ */
+async function release(request: Request, row: RequestRow): Promise<Response> {
+  if (row.status !== "aceito") throw new Refused("liberar_nao_fechado", 409);
+  if (row.date <= todaySaoPaulo()) throw new Refused("liberar_passou", 409);
+  const patch = <T>(path: string, body: unknown) =>
+    supabaseRest<T[]>(path, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify(body) });
+
+  const [job] = await supabaseRest<{ id: string; status: string; arrived_at: string | null; paid_at: string | null; client_report: string | null }[]>(
+    `jobs?request_id=eq.${row.id}&select=id,status,arrived_at,paid_at,client_report`,
+  );
+  if (job) {
+    if (job.status === "paga" || job.arrived_at || job.paid_at || job.client_report) throw new Refused("liberar_ja_feita", 409);
+    // Sai da agenda dela como falta avisada, e o pedido fica livre para outra faxina.
+    const status = job.status === "cancelada" ? "cancelada" : "falta";
+    const moved = await patch(`jobs?id=eq.${job.id}&status=eq.${job.status}&arrived_at=is.null&paid_at=is.null&select=id`, { request_id: null, status });
+    if (moved.length === 0) throw new Refused("liberar_mudou", 409);
+  }
+  const now = new Date().toISOString();
+  // Quem desistiu sai do pedido. As outras respostas voltam a valer para a cliente escolher.
+  await patch(`bids?request_id=eq.${row.id}&status=eq.aceito&select=id`, { status: "retirado", updated_at: now });
+  await patch(`bids?request_id=eq.${row.id}&status=eq.perdeu&select=id`, { status: "ativo", updated_at: now });
+  // Mesmo prazo de um pedido novo: 24 horas, sem passar da véspera.
+  const deadline = Math.min(Date.now() + 24 * 3_600_000, Date.parse(`${row.date}T00:00:00-03:00`));
+  const opened = await patch(`booking_requests?id=eq.${row.id}&status=eq.aceito&select=id`, {
+    status: "aberto",
+    accepted_bid: null,
+    owner: null,
+    value: null,
+    direct_to: null,
+    direct_opened_at: now,
+    expires_at: new Date(Math.max(deadline, Date.parse(row.expires_at))).toISOString(),
+  });
+  if (opened.length === 0) throw new Refused("liberar_mudou", 409);
+
+  await notify(request, "aberto_todas", row);
+  const answers = await supabaseRest<{ id: string }[]>(`bids?request_id=eq.${row.id}&status=eq.ativo&select=id`).catch(() => []);
+  return json({ answers: answers.length, client: clientContact(request, row) });
 }
 
 function refuse(error: unknown, where: string): Response {
@@ -132,6 +193,7 @@ export async function POST(request: Request): Promise<Response> {
     await requireAdmin(request);
     const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
     const row = await findRequest(body.request_id);
+    if (body.action === "liberar") return await release(request, row);
     if (row.status !== "aberto") throw new Refused("pedido_fechado", 409);
     const proId = body.profile_id;
     if (typeof proId !== "string" || !UUID.test(proId)) throw new Refused("atribuir_sem_diarista");
@@ -163,13 +225,7 @@ export async function POST(request: Request): Promise<Response> {
       throw error;
     }
 
-    // Aviso "você foi escolhida" no celular dela. Se falhar, a faxina continua fechada.
-    await fetch(`${siteUrl(request)}/api/push`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "notify", kind: "escolhida", id: row.id, token: row.client_token }),
-      signal: AbortSignal.timeout(8000),
-    }).catch((error) => console.warn("atribuir: aviso no celular", error));
+    await notify(request, "escolhida", row);
     return json({ deal: await deal(request, row).catch(() => null) });
   } catch (error) {
     return refuse(error, "atribuir pelo painel");

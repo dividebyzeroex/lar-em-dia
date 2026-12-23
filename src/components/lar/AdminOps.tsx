@@ -2,9 +2,9 @@
 import { Ban, BellRing, Check, ChevronDown, MessageCircle, RotateCcw, Search, Star, Trash2, XCircle } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
-import { AssignPro, DealContacts, whenText } from "@/components/lar/AdminAssign";
+import { AssignPro, DealContacts, ReleaseButton, ReleasedNotice, whenText, type Released } from "@/components/lar/AdminAssign";
 import { adminCall, dateBR, dateTimeBR } from "@/lib/admin";
-import { formatBRLShort, whatsappLink } from "@/lib/model";
+import { formatBRLShort, todayKey, whatsappLink } from "@/lib/model";
 import { cn } from "@/lib/utils";
 
 const chip = (active: boolean) =>
@@ -163,6 +163,7 @@ export function RequestsAdmin() {
   const [error, setError] = useState<string | null>(null);
   /** Pedido que acabou de ser fechado por aqui: os contatos já aparecem abertos. */
   const [justClosed, setJustClosed] = useState<string | null>(null);
+  const [released, setReleased] = useState<Released | null>(null);
 
   const load = useCallback(async (q: string) => {
     const result = await adminCall<RequestRow[]>("admin_requests", { p_filter: filter, p_query: q });
@@ -177,9 +178,16 @@ export function RequestsAdmin() {
 
   const assigned = (row: RequestRow) => {
     setJustClosed(row.id);
+    setReleased(null);
     // Fechado, ele sai de "Abertos agora".
     if (filter === "todos") void load(query);
     else setFilter("todos");
+  };
+
+  const reopened = (value: Released) => {
+    setReleased(value);
+    setJustClosed(null);
+    void load(query);
   };
 
   const cancel = async (row: RequestRow) => {
@@ -200,7 +208,7 @@ export function RequestsAdmin() {
   };
 
   return (
-    <Section id="adm-pedidos" title="Pedidos de faxina" intro="Veja cada pedido, avise as diaristas no WhatsApp, feche com quem confirmou, fale com a cliente e cancele pedido falso ou duplicado.">
+    <Section id="adm-pedidos" title="Pedidos de faxina" intro="Veja cada pedido, avise as diaristas no WhatsApp, feche com quem confirmou, libere de novo se ela desistir, fale com a cliente e cancele pedido falso ou duplicado.">
       <div className="flex flex-wrap gap-2">
         <button type="button" aria-pressed={filter === "abertos"} onClick={() => setFilter("abertos")} className={chip(filter === "abertos")}>
           Abertos agora
@@ -252,6 +260,7 @@ export function RequestsAdmin() {
               </div>
               {row.status === "aberto" && row.is_open ? (
                 <>
+                  {released?.id === row.id ? <ReleasedNotice row={row} released={released} /> : null}
                   <NotifyPros row={row} />
                   <AssignPro row={row} onAssigned={() => assigned(row)} />
                 </>
@@ -266,6 +275,9 @@ export function RequestsAdmin() {
                 >
                   <MessageCircle className="size-4" aria-hidden="true" /> {row.phone}
                 </a>
+                {row.status === "aceito" && row.job_status !== "paga" && !row.client_report && row.date > todayKey() ? (
+                  <ReleaseButton row={row} pro={row.chosen_pro ?? ""} onReleased={reopened} />
+                ) : null}
                 {row.status === "aberto" && row.is_open ? (
                   <button type="button" onClick={() => void cancel(row)} className="flex min-h-11 items-center gap-1 rounded-full border-2 border-mist bg-card px-3 text-[15px] font-extrabold text-error">
                     <XCircle className="size-4" aria-hidden="true" /> Cancelar pedido

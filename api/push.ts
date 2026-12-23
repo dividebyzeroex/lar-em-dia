@@ -257,9 +257,12 @@ async function notify(request: Request, body: Record<string, unknown>): Promise<
   if (kind === "aberto_todas") {
     const row = await requestWithToken(body.id, body.token);
     if (!row || row.status !== "aberto" || row.direct_to || !row.direct_opened_at || minutesSince(row.direct_opened_at) > 60) return json({ ok: true, sent: 0 });
-    if (!(await firstTime("aberto_todas", row.id))) return json({ ok: true, sent: 0 });
+    // Um aviso por abertura: o pedido pode ser liberado de novo se a diarista desistir.
+    if (!(await firstTime("aberto_todas", `${row.id}:${row.direct_opened_at}`))) return json({ ok: true, sent: 0 });
     const targets = await supabaseRest<string[]>("rpc/push_targets_for_request", { method: "POST", body: JSON.stringify({ p_request: row.id }) });
-    const sent = await send(await subsOfProfiles(targets ?? []), {
+    const answered = await supabaseRest<{ owner: string }[]>(`bids?request_id=eq.${row.id}&select=owner`);
+    const known = new Set(answered.map((bid) => bid.owner));
+    const sent = await send(await subsOfProfiles((targets ?? []).filter((id) => !known.has(id))), {
       title: "Nova solicitação de faxina",
       body: `${row.neighborhood ? `${row.neighborhood}, ` : ""}${dayLabel(row.date)}. Toque para ver e responder.`,
       url: "/diarista/pedidos",
@@ -276,7 +279,7 @@ async function notify(request: Request, body: Record<string, unknown>): Promise<
       `jobs?request_id=eq.${row.id}&select=owner,date,start_time,neighborhood&limit=1`,
     );
     const job = jobs[0];
-    if (!job || !(await firstTime("escolhida", row.id))) return json({ ok: true, sent: 0 });
+    if (!job || !(await firstTime("escolhida", `${row.id}:${job.owner}`))) return json({ ok: true, sent: 0 });
     const sent = await send(await subsOfProfiles([job.owner]), {
       title: "Você foi escolhida!",
       body: `Faxina ${dayLabel(job.date)} às ${job.start_time.slice(0, 5)}${job.neighborhood ? `, ${job.neighborhood}` : ""}. Já está na sua agenda.`,

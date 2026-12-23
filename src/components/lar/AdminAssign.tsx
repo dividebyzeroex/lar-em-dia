@@ -1,5 +1,5 @@
 // Painel: fechar o pedido com a diarista que confirmou por WhatsApp e passar o contato de uma para a outra.
-import { ChevronDown, Handshake, MessageCircle, UserCheck } from "lucide-react";
+import { ChevronDown, Handshake, MessageCircle, RotateCcw, UserCheck } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { adminError } from "@/lib/admin";
@@ -111,6 +111,65 @@ export function DealContacts({ row, startOpen }: { row: AssignRow; startOpen: bo
           </a>
         </>
       )}
+    </div>
+  );
+}
+
+export interface Released {
+  id: string;
+  pro: string;
+  answers: number;
+  client: { name: string; phone: string; link: string };
+}
+
+/** A diarista desistiu: o pedido volta a receber respostas. */
+export function ReleaseButton({ row, pro, onReleased }: { row: AssignRow; pro: string; onReleased: (value: Released) => void }) {
+  const [saving, setSaving] = useState(false);
+  const release = async () => {
+    const ok = window.confirm(
+      `Liberar de novo o pedido de ${row.name}?
+
+${pro || "A diarista"} sai desta faxina e as outras diaristas voltam a poder responder. Só siga se ela não vai mesmo.`,
+    );
+    if (!ok) return;
+    setSaving(true);
+    const result = await callApi<Omit<Released, "id" | "pro">>("/api/atribuir", { method: "POST", body: JSON.stringify({ action: "liberar", request_id: row.id }) });
+    setSaving(false);
+    if (!result.ok) return void toast.error(adminError(result.error));
+    toast.success("Pedido liberado. Ele já recebe respostas.");
+    onReleased({ ...result.data, id: row.id, pro });
+  };
+  return (
+    <button
+      type="button"
+      disabled={saving}
+      onClick={() => void release()}
+      className="flex min-h-11 items-center gap-1 rounded-full border-2 border-primary bg-card px-3 text-[15px] font-extrabold text-brand-deep disabled:opacity-60"
+    >
+      <RotateCcw className="size-4" aria-hidden="true" /> {saving ? "Liberando…" : "Liberar de novo"}
+    </button>
+  );
+}
+
+/** Logo depois de liberar: avisa a cliente e diz o que fazer agora. */
+export function ReleasedNotice({ row, released }: { row: AssignRow; released: Released }) {
+  const { client, answers } = released;
+  const message = [
+    `Oi, ${firstName(client.name)}! Aqui é do Lustrei. ${firstName(released.pro) || "A diarista"} não vai conseguir fazer a sua faxina ${whenText(row.date, row.start_time)}.`,
+    answers > 0
+      ? `Seu pedido está aberto de novo e já tem ${answers === 1 ? "outra resposta" : `outras ${answers} respostas`}. Veja e escolha aqui: ${client.link}`
+      : `Seu pedido está aberto de novo e já estamos chamando outras diaristas. Acompanhe as respostas aqui: ${client.link}`,
+  ].join("\n\n");
+  return (
+    <div role="status" className="flex flex-col gap-2 rounded-2xl bg-success-bg p-3">
+      <p className="text-[16px] font-extrabold text-success-deep">Pedido liberado</p>
+      <p className="text-[15px] font-semibold">
+        {answers > 0 ? `${answers === 1 ? "1 resposta que já existia voltou" : `${answers} respostas que já existiam voltaram`} a valer. Confirme com ela${answers === 1 ? "" : "s"} se ainda pode${answers === 1 ? "" : "m"} ir. ` : ""}
+        Avise a cliente e chame as diaristas no botão abaixo.
+      </p>
+      <a href={whatsappLink(client.phone, message)} target="_blank" rel="noopener noreferrer" className={waButton}>
+        <MessageCircle className="size-5 shrink-0" aria-hidden="true" /> Avisar {firstName(client.name)}
+      </a>
     </div>
   );
 }
