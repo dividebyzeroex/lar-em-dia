@@ -1,0 +1,422 @@
+// E-mails automáticos. O banco põe cada e-mail na fila (email_outbox) e chama esta rota;
+// ela pega os pendentes, monta o texto pelo tipo e envia pelo contato@lustrei.com.br.
+import { timingSafeEqual } from "node:crypto";
+import { env, fail, json, supabaseRest } from "./_lib.js";
+import { mailTransport, renderMail, SITE, SMTP_PASSWORD, SMTP_USER, type MailContent } from "./_mail.js";
+
+type Data = Record<string, unknown>;
+
+interface OutboxRow {
+  id: number;
+  kind: string;
+  ref: string;
+  to_email: string;
+  data: Data;
+}
+
+const s = (value: unknown): string => (typeof value === "string" ? value.trim() : typeof value === "number" ? String(value) : "");
+
+function day(value: unknown): string {
+  const text = s(value).slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return "";
+  const [y, m, d] = text.split("-").map(Number);
+  const date = new Date(Date.UTC(y!, m! - 1, d!, 12));
+  return new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit", timeZone: "UTC" }).format(date);
+}
+
+/** Data de um timestamp no horário de Brasília (ex.: 05/01/2027). */
+function dateBR(value: unknown): string {
+  const text = s(value);
+  if (!text) return "";
+  const date = new Date(text);
+  if (Number.isNaN(date.getTime())) return "";
+  return new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "America/Sao_Paulo" }).format(date);
+}
+
+function shortDate(value: unknown): string {
+  const text = s(value).slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return "";
+  const [y, m, d] = text.split("-");
+  return `${d}/${m}/${y}`;
+}
+
+function money(value: unknown): string {
+  const n = Number(value);
+  return Number.isFinite(n) && n > 0 ? n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) : "";
+}
+
+const hours = (d: Data) => [s(d.hora), s(d.fim)].filter(Boolean).join(" às ");
+const place = (d: Data) => [s(d.bairro), s(d.cidade)].filter(Boolean).join(", ");
+const hello = (name: string) => (name ? `Olá, ${name}!` : "Olá!");
+const requestLink = (d: Data) => `${SITE}/pedido/${s(d.request_id)}${s(d.token) ? `?t=${s(d.token)}` : ""}`;
+const planLink = `${SITE}/diarista/eu#plano`;
+const planPrice = money(env.planPrice);
+
+function jobDetails(d: Data, who: "cliente" | "diarista"): [string, string][] {
+  return [
+    ["Serviço", s(d.servico)],
+    ["Dia", day(d.data)],
+    ["Horário", hours(d)],
+    who === "cliente" ? ["Diarista", s(d.diarista)] : ["Cliente", s(d.cliente)],
+    ["Endereço", [s(d.endereco), s(d.bairro)].filter(Boolean).join(" · ")],
+    ["Valor", money(d.valor)],
+  ];
+}
+
+/** O texto de cada tipo de e-mail. */
+const TEMPLATES: Record<string, (d: Data) => MailContent> = {
+  // ---------- Cadastro ----------
+  boas_vindas_cliente: (d) => ({
+    subject: `Boas-vindas ao Lustrei${s(d.primeiro) ? `, ${s(d.primeiro)}` : ""}!`,
+    title: hello(s(d.primeiro)),
+    paragraphs: [
+      "Sua conta no Lustrei está pronta.",
+      "Para pedir uma faxina é simples: diga o dia e o que precisa. As diaristas da sua região respondem com o preço e você escolhe quem vai, vendo as estrelas e as avaliações de outras clientes.",
+      "O pagamento é direto para a diarista, no Pix, no dia da faxina.",
+    ],
+    button: { label: "Pedir uma faxina", url: `${SITE}/pedir` },
+  }),
+
+  boas_vindas_diarista: (d) => {
+    const city = s(d.cidade);
+    const pre = d.pre_lancamento === true;
+    const until = dateBR(d.teste_ate);
+    return {
+      subject: `Boas-vindas ao Lustrei${s(d.primeiro) ? `, ${s(d.primeiro)}` : ""}!`,
+      title: hello(s(d.primeiro)),
+      paragraphs: [
+        "Seu cadastro no Lustrei está feito.",
+        pre
+          ? `O Lustrei ainda está chegando${city ? ` em ${city}` : ""}. Você já garantiu seu lugar: assim que abrirmos, avisamos você e os pedidos começam a chegar.`
+          : until
+            ? `Seu teste grátis vai até ${until}. Nesse tempo você recebe pedidos sem pagar nada.`
+            : "Agora você já pode receber pedidos de faxina.",
+        "Para começar bem:",
+      ],
+      details: [
+        ["1", "Complete seu perfil: foto, bairros que atende e dias livres."],
+        ["2", "Ligue os avisos no celular para saber dos pedidos na hora."],
+        ["3", "Responda os pedidos com o seu preço. A cliente escolhe quem vai."],
+      ],
+      button: { label: "Abrir o Lustrei", url: `${SITE}/diarista` },
+      after: s(d.slug) ? [`Seu link para mandar para as suas clientes: ${SITE.replace(/^https:\/\//, "")}/${s(d.slug)}`] : [],
+    };
+  },
+
+  admin_nova_cliente: (d) => ({
+    subject: `Nova cliente com conta: ${s(d.nome) || "sem nome"}`,
+    title: "Uma cliente criou conta",
+    paragraphs: [],
+    details: [
+      ["Nome", s(d.nome)],
+      ["E-mail", s(d.email)],
+      ["Telefone", s(d.telefone)],
+      ["Local", place(d)],
+    ],
+    button: { label: "Abrir o painel", url: `${SITE}/admin#pessoas` },
+  }),
+
+  admin_nova_diarista: (d) => ({
+    subject: `Nova diarista: ${s(d.nome) || "sem nome"}${s(d.cidade) ? ` (${s(d.cidade)})` : ""}`,
+    title: "Uma diarista se cadastrou",
+    paragraphs: d.pre_lancamento === true ? ["É de uma cidade em pré-lançamento."] : [],
+    details: [
+      ["Nome", s(d.nome)],
+      ["E-mail", s(d.email)],
+      ["Telefone", s(d.telefone)],
+      ["Cidade", s(d.cidade)],
+      ["Veio de", s(d.origem)],
+      ["Perfil", s(d.slug) ? `${SITE}/${s(d.slug)}` : ""],
+    ],
+    button: { label: "Abrir o painel", url: `${SITE}/admin#pessoas` },
+  }),
+
+  admin_novo_cliente: (d) => ({
+    subject: `Cliente nova pediu faxina: ${s(d.cliente) || "sem nome"}${s(d.bairro) ? ` em ${s(d.bairro)}` : ""}`,
+    title: "Primeiro pedido de uma cliente nova",
+    paragraphs: [],
+    details: [
+      ["Cliente", s(d.cliente)],
+      ["Telefone", s(d.telefone)],
+      ["Serviço", s(d.servico)],
+      ["Dia", `${day(d.data)}${s(d.hora) ? ` às ${s(d.hora)}` : ""}`],
+      ["Local", place(d)],
+      ["Tipo", d.direto === true ? "Pedido direto para uma diarista" : "Aberto para as diaristas da região"],
+    ],
+    button: { label: "Ver no painel", url: `${SITE}/admin#operar` },
+  }),
+
+  // ---------- Pedido ----------
+  pedido_recebido: (d) => ({
+    subject: `Recebemos seu pedido de ${s(d.servico).toLowerCase() || "faxina"} para ${day(d.data)}`,
+    title: hello(s(d.cliente_primeiro)),
+    paragraphs: [
+      d.direto === true && s(d.diarista_primeiro)
+        ? `Seu pedido foi enviado para ${s(d.diarista_primeiro)}. Assim que ela responder com o preço, avisamos você.`
+        : "Seu pedido já foi enviado para as diaristas da sua região. Quando chegarem as respostas, você vê o preço e as avaliações de cada uma e escolhe quem vai.",
+    ],
+    details: [
+      ["Serviço", s(d.servico)],
+      ["Dia", day(d.data)],
+      ["Horário", hours(d)],
+      ["Local", place(d)],
+    ],
+    button: { label: "Ver meu pedido", url: requestLink(d) },
+  }),
+
+  pedido_direto: (d) => ({
+    subject: `${s(d.cliente_primeiro) || "Uma cliente"} pediu faxina direto para você`,
+    title: hello(s(d.diarista_primeiro)),
+    paragraphs: [`${s(d.cliente_primeiro) || "Uma cliente"} quer que você faça a faxina. Responda com o seu preço ou avise que não pode nesse dia.`],
+    details: [
+      ["Serviço", s(d.servico)],
+      ["Dia", day(d.data)],
+      ["Horário", hours(d)],
+      ["Local", place(d)],
+    ],
+    button: { label: "Ver o pedido", url: `${SITE}/diarista/pedido/${s(d.request_id)}` },
+  }),
+
+  primeira_resposta: (d) => ({
+    subject: "Uma diarista respondeu ao seu pedido",
+    title: hello(s(d.cliente_primeiro)),
+    paragraphs: [
+      `Chegou a primeira resposta para o seu pedido de ${s(d.servico).toLowerCase() || "faxina"} ${day(d.data)}.`,
+      "Veja o preço, as estrelas e as avaliações e escolha quem vai. Outras diaristas ainda podem responder.",
+    ],
+    button: { label: "Ver as respostas", url: requestLink(d) },
+  }),
+
+  pedido_cancelado: (d) => ({
+    subject: "Seu pedido de faxina foi cancelado",
+    title: hello(s(d.cliente_primeiro)),
+    paragraphs: [
+      `O pedido de ${s(d.servico).toLowerCase() || "faxina"} para ${day(d.data)} foi cancelado.`,
+      "Se ainda precisar, é só pedir de novo.",
+    ],
+    button: { label: "Pedir de novo", url: `${SITE}/pedir` },
+  }),
+
+  // ---------- Faxina marcada ----------
+  agendado_cliente: (d) => ({
+    subject: `Faxina marcada: ${day(d.data)}${s(d.hora) ? ` às ${s(d.hora)}` : ""}`,
+    title: `${s(d.diarista_primeiro) || "Sua diarista"} vai fazer sua faxina`,
+    paragraphs: ["Está tudo certo. Guarde os dados:"],
+    details: jobDetails(d, "cliente"),
+    button: { label: "Ver minha faxina", url: requestLink(d) },
+    after: ["Na véspera, confirme pela página do pedido que vai estar em casa. O pagamento é direto para a diarista, no Pix."],
+  }),
+
+  agendado_diarista: (d) => ({
+    subject: `Faxina confirmada: ${day(d.data)}${s(d.hora) ? ` às ${s(d.hora)}` : ""}`,
+    title: `Você foi escolhida${s(d.cliente_primeiro) ? ` por ${s(d.cliente_primeiro)}` : ""}!`,
+    paragraphs: ["A faxina já está na sua agenda."],
+    details: jobDetails(d, "diarista"),
+    button: { label: "Ver na agenda", url: `${SITE}/diarista/faxina/${s(d.job_id)}` },
+    after: ["Na véspera, confirme pelo app que você vai."],
+  }),
+
+  troca_diarista: (d) => ({
+    subject: `Sua faxina de ${day(d.data)} vai ser feita por ${s(d.diarista_primeiro) || "outra diarista"}`,
+    title: hello(s(d.cliente_primeiro)),
+    paragraphs: [
+      `A diarista que você escolheu passou a faxina para uma colega de confiança: ${s(d.diarista) || "outra diarista"}. O dia, o horário e o valor continuam os mesmos.`,
+    ],
+    details: jobDetails(d, "cliente"),
+    button: { label: "Ver minha faxina", url: requestLink(d) },
+  }),
+
+  cancelado_cliente: (d) => ({
+    subject: `Sua faxina de ${day(d.data)} foi cancelada`,
+    title: hello(s(d.cliente_primeiro)),
+    paragraphs: [
+      `A faxina marcada para ${day(d.data)}${s(d.hora) ? ` às ${s(d.hora)}` : ""} com ${s(d.diarista_primeiro) || "a diarista"} foi cancelada. Pedimos desculpas pelo transtorno.`,
+      "Se ainda precisar, peça de novo: as diaristas da região costumam responder rápido.",
+    ],
+    button: { label: "Pedir de novo", url: `${SITE}/pedir` },
+  }),
+
+  cancelado_diarista: (d) => ({
+    subject: `Faxina cancelada: ${day(d.data)}`,
+    title: hello(s(d.diarista_primeiro)),
+    paragraphs: [`A faxina com ${s(d.cliente_primeiro) || "a cliente"} de ${day(d.data)}${s(d.hora) ? ` às ${s(d.hora)}` : ""} foi cancelada e saiu da sua agenda.`],
+    button: { label: "Ver minha agenda", url: `${SITE}/diarista/agenda` },
+  }),
+
+  finalizado_cliente: (d) => ({
+    subject: `Como foi a faxina com ${s(d.diarista_primeiro) || "a diarista"}?`,
+    title: hello(s(d.cliente_primeiro)),
+    paragraphs: [
+      "Obrigado por usar o Lustrei!",
+      `Conte como foi a faxina com ${s(d.diarista_primeiro) || "a diarista"}. Leva menos de um minuto e ajuda outras clientes a escolher.`,
+    ],
+    button: { label: "Avaliar a faxina", url: requestLink(d) },
+    after: s(d.slug) ? [`Gostou? Para pedir de novo direto com ela: ${SITE}/pedir?diarista=${s(d.slug)}`] : [],
+  }),
+
+  nova_avaliacao: (d) => {
+    const stars = Number(d.nota) || 0;
+    return {
+      subject: `Nova avaliação: ${stars} de 5 estrelas`,
+      title: stars >= 4 ? `Parabéns, ${s(d.primeiro) || "diarista"}!` : hello(s(d.primeiro)),
+      paragraphs: [`${s(d.cliente_primeiro) || "Uma cliente"} avaliou sua faxina com ${stars} de 5 estrelas.`],
+      quote: s(d.comentario) || undefined,
+      button: s(d.slug) ? { label: "Ver meu perfil", url: `${SITE}/${s(d.slug)}` } : undefined,
+    };
+  },
+
+  // ---------- Véspera ----------
+  vespera_cliente: (d) => ({
+    subject: `Amanhã tem faxina${s(d.hora) ? ` às ${s(d.hora)}` : ""}`,
+    title: hello(s(d.cliente_primeiro)),
+    paragraphs: [`${s(d.diarista_primeiro) || "Sua diarista"} vai amanhã, ${day(d.data)}${s(d.hora) ? `, às ${s(d.hora)}` : ""}. Confirme pela página do pedido que você vai estar em casa.`],
+    details: jobDetails(d, "cliente"),
+    button: { label: "Confirmar", url: requestLink(d) },
+  }),
+
+  vespera_diarista: (d) => ({
+    subject: `Amanhã: faxina${s(d.hora) ? ` às ${s(d.hora)}` : ""} com ${s(d.cliente_primeiro) || "sua cliente"}`,
+    title: hello(s(d.diarista_primeiro)),
+    paragraphs: ["Você tem faxina amanhã. Confirme pelo app que você vai."],
+    details: jobDetails(d, "diarista"),
+    button: { label: "Confirmar que vou", url: `${SITE}/diarista/faxina/${s(d.job_id)}` },
+  }),
+
+  // ---------- Plano da diarista ----------
+  teste_acabando: (d) => ({
+    subject: "Seu teste grátis acaba em 3 dias",
+    title: hello(s(d.primeiro)),
+    paragraphs: [
+      `Seu teste grátis no Lustrei vai até ${dateBR(d.teste_ate)}.`,
+      `Para continuar recebendo pedidos, assine o plano: ${planPrice} por mês, no Pix ou no cartão. Se não chegar nenhum pedido no seu primeiro mês, devolvemos o dinheiro.`,
+    ],
+    button: { label: "Assinar o plano", url: planLink },
+  }),
+
+  teste_acabou: (d) => ({
+    subject: "Seu teste grátis acabou",
+    title: hello(s(d.primeiro)),
+    paragraphs: [
+      "Seu teste grátis no Lustrei terminou, e os pedidos pararam de chegar para você.",
+      `Para voltar a receber, assine o plano: ${planPrice} por mês, no Pix ou no cartão. Se não chegar nenhum pedido no seu primeiro mês, devolvemos o dinheiro.`,
+    ],
+    button: { label: "Assinar o plano", url: planLink },
+  }),
+
+  pagamento_recebido: (d) => ({
+    subject: "Pagamento recebido. Obrigado!",
+    title: hello(s(d.primeiro)),
+    paragraphs: [`Recebemos o pagamento do seu plano. Ele está ativo até ${shortDate(d.pago_ate)} e os pedidos continuam chegando normalmente.`],
+    button: { label: "Ver meu plano", url: planLink },
+  }),
+
+  pagamento_falhou: (d) => ({
+    subject: "Não conseguimos cobrar seu plano",
+    title: hello(s(d.primeiro)),
+    paragraphs: [
+      `Tivemos um problema com o pagamento do seu plano${s(d.motivo) ? `: ${s(d.motivo)}` : "."}`,
+      "Para não parar de receber pedidos, confira a forma de pagamento.",
+    ],
+    button: { label: "Resolver agora", url: planLink },
+  }),
+
+  garantia_devolvida: (d) => ({
+    subject: "Devolvemos sua primeira mensalidade",
+    title: hello(s(d.primeiro)),
+    paragraphs: [
+      "Como não chegou nenhum pedido no seu primeiro mês, devolvemos o valor da mensalidade, como prometido.",
+      "A devolução pode levar alguns dias para aparecer na sua conta ou no seu cartão.",
+    ],
+    button: { label: "Ver meu plano", url: planLink },
+  }),
+
+  conta_suspensa: (d) => ({
+    subject: "Sua conta no Lustrei foi suspensa",
+    title: hello(s(d.primeiro)),
+    paragraphs: [
+      `Sua conta foi suspensa e, por enquanto, você não recebe pedidos${s(d.motivo) ? `. Motivo: ${s(d.motivo)}` : "."}`,
+      "Para entender ou resolver, fale com a gente pelo WhatsApp.",
+    ],
+  }),
+
+  conta_reativada: (d) => ({
+    subject: "Sua conta no Lustrei foi reativada",
+    title: hello(s(d.primeiro)),
+    paragraphs: ["Sua conta está ativa de novo e você já pode receber pedidos."],
+    button: { label: "Abrir o Lustrei", url: `${SITE}/diarista` },
+  }),
+};
+
+export const EMAIL_KINDS = Object.keys(TEMPLATES);
+
+export function renderOutbox(kind: string, data: Data): { subject: string; html: string; text: string } | null {
+  const template = TEMPLATES[kind];
+  if (!template) return null;
+  const content = template(data);
+  const footer = kind.startsWith("admin_")
+    ? "Aviso automático do Lustrei para a equipe."
+    : "Você recebe este e-mail porque tem conta no Lustrei. São só avisos sobre os seus pedidos e a sua conta.";
+  return { subject: content.subject, ...renderMail(content, footer) };
+}
+
+let hookToken: string | null = null;
+
+async function validHook(request: Request): Promise<boolean> {
+  const given = request.headers.get("x-lustrei-hook") ?? "";
+  if (!given) return false;
+  if (!hookToken) {
+    const rows = await supabaseRest<{ value: { token?: string } }[]>("app_secrets?name=eq.email_hook&select=value");
+    hookToken = rows[0]?.value?.token ?? null;
+  }
+  if (!hookToken) return false;
+  const a = Buffer.from(hookToken);
+  const b = Buffer.from(given);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+async function done(id: number, ok: boolean, error?: string): Promise<void> {
+  await supabaseRest("rpc/email_done", { method: "POST", body: JSON.stringify({ p_id: id, p_ok: ok, p_error: error ?? null }) });
+}
+
+export async function POST(request: Request): Promise<Response> {
+  if (!env.serviceKey) return fail("Não configurado.", 503);
+  if (!(await validHook(request))) return fail("Sem acesso.", 403);
+  if (!SMTP_PASSWORD) return fail("Senha do e-mail não configurada.", 503);
+
+  const started = Date.now();
+  const transport = mailTransport();
+  let sent = 0;
+  let failed = 0;
+  try {
+    while (Date.now() - started < 25_000) {
+      const rows = await supabaseRest<OutboxRow[]>("rpc/email_claim", { method: "POST", body: JSON.stringify({ p_limit: 10 }) });
+      if (!rows.length) break;
+      for (const row of rows) {
+        const mail = renderOutbox(row.kind, row.data ?? {});
+        if (!mail) {
+          await done(row.id, false, `modelo desconhecido: ${row.kind}`);
+          failed += 1;
+          continue;
+        }
+        try {
+          await transport.sendMail({
+            from: { name: "Lustrei", address: SMTP_USER },
+            to: row.to_email,
+            subject: mail.subject,
+            text: mail.text,
+            html: mail.html,
+          });
+          await done(row.id, true);
+          sent += 1;
+        } catch (error) {
+          console.error("[emails]", row.kind, row.id, error);
+          await done(row.id, false, (error as Error).message);
+          failed += 1;
+        }
+      }
+    }
+  } finally {
+    transport.close();
+  }
+  return json({ ok: true, sent, failed });
+}

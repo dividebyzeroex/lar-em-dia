@@ -3,7 +3,7 @@ import { Mail, Megaphone, Plus, ShieldCheck, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { ServiceIcon } from "@/components/lar/ServiceIcon";
-import { adminCall, dateBR } from "@/lib/admin";
+import { adminCall, dateBR, dateTimeBR } from "@/lib/admin";
 import { clearServiceTypesCache } from "@/lib/market";
 import { SERVICE_ICONS, type ServiceIconName } from "@/lib/model";
 import { loadAppSettings } from "@/lib/settings";
@@ -492,6 +492,99 @@ export function EmailAdmin() {
         </div>
         {progress ? <p className="text-[15px] font-bold" role="status">{progress}</p> : null}
       </div>
+    </Section>
+  );
+}
+
+// ---------- E-mails automáticos ----------
+
+const EMAIL_KIND_LABEL: Record<string, string> = {
+  boas_vindas_cliente: "Boas-vindas (cliente)",
+  boas_vindas_diarista: "Boas-vindas (diarista)",
+  admin_nova_cliente: "Aviso: cliente criou conta",
+  admin_nova_diarista: "Aviso: diarista nova",
+  admin_novo_cliente: "Aviso: cliente nova pediu",
+  pedido_recebido: "Pedido recebido",
+  pedido_direto: "Pedido direto",
+  primeira_resposta: "Primeira resposta",
+  pedido_cancelado: "Pedido cancelado",
+  agendado_cliente: "Faxina marcada (cliente)",
+  agendado_diarista: "Faxina marcada (diarista)",
+  troca_diarista: "Troca de diarista",
+  cancelado_cliente: "Faxina cancelada (cliente)",
+  cancelado_diarista: "Faxina cancelada (diarista)",
+  finalizado_cliente: "Pedido de avaliação",
+  nova_avaliacao: "Avaliação recebida",
+  vespera_cliente: "Véspera (cliente)",
+  vespera_diarista: "Véspera (diarista)",
+  teste_acabando: "Teste acabando",
+  teste_acabou: "Teste acabou",
+  pagamento_recebido: "Pagamento recebido",
+  pagamento_falhou: "Pagamento falhou",
+  garantia_devolvida: "Garantia devolvida",
+  conta_suspensa: "Conta suspensa",
+  conta_reativada: "Conta reativada",
+};
+
+interface EmailLogRow {
+  id: number;
+  kind: string;
+  to_email: string;
+  status: "pendente" | "enviando" | "enviado" | "erro";
+  attempts: number;
+  last_error: string | null;
+  created_at: string;
+}
+
+export function EmailLogAdmin() {
+  const [rows, setRows] = useState<EmailLogRow[] | null>(null);
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    void adminCall<EmailLogRow[]>("admin_email_log", { p_limit: 60 }).then((result) => {
+      if (result.error) toast.error(result.error);
+      else setRows(result.data ?? []);
+    });
+  }, [open]);
+
+  return (
+    <Section
+      id="adm-emails-auto"
+      title="E-mails automáticos"
+      intro="Saem sozinhos de contato@lustrei.com.br: boas-vindas, faxina marcada, véspera, cancelada, pedido de avaliação, avisos do plano e avisos de cadastro novo para a equipe."
+    >
+      {!open ? (
+        <button type="button" onClick={() => setOpen(true)} className="min-h-12 self-start rounded-full border-2 border-primary px-5 text-[15px] font-extrabold text-primary">
+          Ver os últimos enviados
+        </button>
+      ) : rows === null ? (
+        <p className="text-[15px] text-stone">Carregando…</p>
+      ) : rows.length === 0 ? (
+        <p className="text-[15px] text-stone">Nenhum e-mail automático saiu ainda.</p>
+      ) : (
+        <ul className="card-lar flex flex-col p-2">
+          {rows.map((row) => (
+            <li key={row.id} className="flex flex-col gap-0.5 border-t-2 border-mist px-2 py-2 first:border-0">
+              <p className="flex flex-wrap items-center gap-2 text-[15px] font-extrabold">
+                {EMAIL_KIND_LABEL[row.kind] ?? row.kind}
+                <span
+                  className={cn(
+                    "rounded-xl px-2 py-0.5 text-[12px]",
+                    row.status === "enviado" ? "bg-success-bg text-success-deep" : row.status === "erro" ? "bg-error/10 text-error" : "bg-mist text-stone",
+                  )}
+                >
+                  {row.status === "enviado" ? "enviado" : row.status === "erro" ? "não foi" : "na fila"}
+                </span>
+              </p>
+              <p className="text-[14px] text-stone">
+                {row.to_email} · {dateTimeBR(row.created_at)}
+              </p>
+              {row.status !== "enviado" && row.last_error ? <p className="text-[13px] text-error">{row.last_error}</p> : null}
+            </li>
+          ))}
+        </ul>
+      )}
     </Section>
   );
 }

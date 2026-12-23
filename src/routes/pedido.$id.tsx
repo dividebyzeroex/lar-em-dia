@@ -9,7 +9,7 @@ import { JobDoneIllustration, SentIllustration } from "@/components/lar/illustra
 import { PixPaymentCard } from "@/components/lar/PixCode";
 import { Button, inputClass, Sheet, Stars } from "@/components/lar/ui";
 import { getClientAccount } from "@/lib/clientAccount";
-import { acceptBid, cancelRequest, confirmAtHome, openToAll, getRequest, isDemoMarket, reportJob, submitReview, tokenFor, type BidView, type RequestView } from "@/lib/market";
+import { acceptBid, cancelRequest, confirmAtHome, openToAll, getRequest, isDemoMarket, mergeSavedRequests, reportJob, submitReview, tokenFor, type BidView, type RequestView } from "@/lib/market";
 import { SUPPORT_WHATSAPP } from "@/lib/config";
 import { addDays, dayInfo, extraLabels, firstName, formatBRLShort, hour, houseSummary, openExternal, relativeDay, REVIEW_TAGS, todayKey, whatsappLink } from "@/lib/model";
 import { useTitle } from "@/lib/useTitle";
@@ -27,6 +27,11 @@ function timeLeft(iso: string): string {
 function PedidoCliente() {
   useTitle("Minha solicitação · Lustrei");
   const { id } = Route.useParams();
+  // Link do e-mail traz a chave do pedido (?t=...): guarda neste aparelho para a tela abrir.
+  if (typeof window !== "undefined" && !isDemoMarket() && !tokenFor(id)) {
+    const fromLink = new URLSearchParams(window.location.search).get("t");
+    if (fromLink && /^[0-9a-f-]{36}$/i.test(fromLink)) mergeSavedRequests([{ id, token: fromLink, createdAt: new Date().toISOString() }]);
+  }
   const requestToken = isDemoMarket() ? null : tokenFor(id);
   const navigate = useNavigate();
   const demo = isDemoMarket();

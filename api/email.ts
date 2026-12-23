@@ -1,11 +1,7 @@
 // E-mail personalizado enviado pelo painel (contato@lustrei.com.br, pela Hostinger).
 import { createHmac, timingSafeEqual } from "node:crypto";
-import nodemailer from "nodemailer";
 import { env, fail, getUser, json, supabaseRest } from "./_lib.js";
-
-const SMTP_USER = process.env.SMTP_USER ?? "contato@lustrei.com.br";
-const SMTP_PASSWORD = process.env.SMTP_PASSWORD ?? "";
-const SITE = (env.siteUrl || "https://lustrei.com.br").replace(/\/$/, "");
+import { mailTransport, renderMail, SITE, SMTP_PASSWORD, SMTP_USER } from "./_mail.js";
 const BATCH = 25;
 
 type Audience = "clientes" | "diaristas" | "teste" | "um";
@@ -24,10 +20,6 @@ function validToken(email: string, token: string): boolean {
   return expected.length === given.length && timingSafeEqual(expected, given);
 }
 
-function escapeHtml(value: string): string {
-  return value.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
-}
-
 function firstName(nome: string): string {
   return nome.trim().split(/\s+/)[0] ?? "";
 }
@@ -39,24 +31,13 @@ function personalize(text: string, person: Person): string {
     .replace(/\{nome\}/gi, person.nome.trim() || first || "tudo bem");
 }
 
-function renderHtml(body: string, unsubscribe: string): string {
-  const paragraphs = body
-    .split(/\n{2,}/)
-    .map((block) => `<p style="margin:0 0 16px;font-size:17px;line-height:1.55;color:#2b2622">${escapeHtml(block).replace(/\n/g, "<br>")}</p>`)
-    .join("");
-  return `<!doctype html><html lang="pt-BR"><body style="margin:0;background:#f6f1ea;padding:24px 12px;font-family:Arial,Helvetica,sans-serif">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
-<table role="presentation" width="100%" style="max-width:560px;background:#ffffff;border-radius:16px" cellpadding="0" cellspacing="0">
-<tr><td style="padding:24px 28px 8px;font-size:24px;font-weight:800;color:#1f6f5c">Lustrei</td></tr>
-<tr><td style="padding:8px 28px 12px">${paragraphs}</td></tr>
-<tr><td style="padding:0 28px 24px;font-size:15px;color:#6b625a">Equipe Lustrei · <a href="${SITE}" style="color:#1f6f5c">lustrei.com.br</a></td></tr>
-</table>
-<p style="max-width:560px;margin:16px auto 0;font-size:13px;line-height:1.5;color:#8a8077">Você recebeu este e-mail porque tem conta no Lustrei. <a href="${unsubscribe}" style="color:#8a8077">Não quero mais receber e-mails</a>.</p>
-</td></tr></table></body></html>`;
-}
-
-function renderText(body: string, unsubscribe: string): string {
-  return `${body}\n\nEquipe Lustrei · ${SITE}\n\nNão quer mais receber? ${unsubscribe}`;
+function render(subject: string, body: string, unsubscribe: string): { html: string; text: string } {
+  const paragraphs = body.split(/\n{2,}/).map((block) => block.trim()).filter(Boolean);
+  const mail = renderMail(
+    { subject, title: paragraphs[0] ?? subject, paragraphs: paragraphs.slice(1) },
+    `Você recebeu este e-mail porque tem conta no Lustrei. <a href="${unsubscribe}" style="color:#8a8077">Não quero mais receber e-mails</a>.`,
+  );
+  return { html: mail.html, text: `${mail.text}\n\nNão quer mais receber? ${unsubscribe}` };
 }
 
 async function isAdmin(email: string | undefined): Promise<boolean> {
@@ -148,25 +129,21 @@ export async function POST(request: Request): Promise<Response> {
 
   const offset = Math.max(0, Math.floor(Number(input.offset) || 0));
   const batch = people.slice(offset, offset + BATCH);
-  const transport = nodemailer.createTransport({
-    host: "smtp.hostinger.com",
-    port: 465,
-    secure: true,
-    auth: { user: SMTP_USER, pass: SMTP_PASSWORD },
-  });
+  const transport = mailTransport();
 
   let sent = 0;
   const failed: string[] = [];
   for (const person of batch) {
     const unsubscribe = `${SITE}/api/email?sair=${encodeURIComponent(person.email)}&t=${optoutToken(person.email)}`;
-    const text = personalize(body, person);
+    const finalSubject = personalize(subject, person);
+    const mail = render(finalSubject, personalize(body, person), unsubscribe);
     try {
       await transport.sendMail({
         from: { name: "Lustrei", address: SMTP_USER },
         to: person.email,
-        subject: personalize(subject, person),
-        text: renderText(text, unsubscribe),
-        html: renderHtml(text, unsubscribe),
+        subject: finalSubject,
+        text: mail.text,
+        html: mail.html,
         headers: {
           "List-Unsubscribe": `<${unsubscribe}>`,
           "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",

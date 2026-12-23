@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { BarChart3, Rocket, Settings, Users, Wrench } from "lucide-react";
 import { PhoneBlocks, RequestsAdmin, ReviewsAdmin } from "@/components/lar/AdminOps";
-import { AdminsAdmin, EmailAdmin, NoticeAdmin, ServiceTypesAdmin, TrialAdmin } from "@/components/lar/AdminSettings";
+import { AdminsAdmin, EmailAdmin, EmailLogAdmin, NoticeAdmin, ServiceTypesAdmin, TrialAdmin } from "@/components/lar/AdminSettings";
 import { Link2, LogOut, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { PinAuth } from "@/components/lar/PinAuth";
@@ -209,6 +209,7 @@ function Admin() {
               <ServiceTypesAdmin />
               <TrialAdmin />
               <NoticeAdmin />
+              <EmailLogAdmin />
               <AdminsAdmin />
             </>
           ) : null}
