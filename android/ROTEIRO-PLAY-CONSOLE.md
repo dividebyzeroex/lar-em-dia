@@ -61,13 +61,13 @@ Sem esse passo, o app baixado da loja abre com uma barra de endereço no topo.
 **Menu: Painel → "Configurar o app" → abrir cada item**
 
 ### 4.1 Política de privacidade
-- URL: `https://lar-em-dia-three.vercel.app/privacidade`
+- URL: `https://lustrei.com.br/privacidade`
 
 ### 4.2 Acesso ao app
 - Escolha **Todas ou algumas funcionalidades estão restritas**.
 - Toque em **Adicionar instruções** e preencha:
   - Nome: `Demonstração`
-  - Instruções: `Para ver o app sem criar conta, abra https://lar-em-dia-three.vercel.app/demo no app ou toque em "Ver demonstração" na tela inicial. A demonstração usa dados de exemplo.`
+  - Instruções: `Para ver o app sem criar conta, abra https://lustrei.com.br/demo no app ou toque em "Ver demonstração" na tela inicial. A demonstração usa dados de exemplo.`
   - (Se quiser dar uma conta de teste: crie uma diarista de teste e informe e-mail e PIN.)
 
 ### 4.3 Anúncios
@@ -88,7 +88,7 @@ Sem esse passo, o app baixado da loja abre com uma barra de endereço no topo.
 1. Coleta ou compartilha dados? **Sim**.
 2. Dados criptografados em trânsito? **Sim**.
 3. Forma de pedir exclusão: **Pelo app** e **por um link** →
-   `https://lar-em-dia-three.vercel.app/privacidade`
+   `https://lustrei.com.br/privacidade`
 4. Tipos de dados — marque e, em cada um, responda: **Coletado: sim · Compartilhado: não ·
    Processamento temporário: não · Obrigatório · Finalidade: Funcionalidade do app e Gerenciamento da conta**
    - Informações pessoais: **Nome**, **Endereço de e-mail**, **Número de telefone**, **Endereço** (local da faxina)
@@ -107,7 +107,7 @@ Sem esse passo, o app baixado da loja abre com uma barra de endereço no topo.
 - Tags: `Serviços domésticos`, `Limpeza`
 - E-mail de contato: **um e-mail que funcione** (ex.: o seu). Não use contato@lustrei.com.br enquanto
   o domínio não estiver registrado.
-- Site: `https://lar-em-dia-three.vercel.app`
+- Site: `https://lustrei.com.br`
 
 ---
 

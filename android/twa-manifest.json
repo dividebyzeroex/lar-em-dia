@@ -1,6 +1,6 @@
 {
   "packageId": "br.com.lustrei.app",
-  "host": "lar-em-dia-three.vercel.app",
+  "host": "lustrei.com.br",
   "name": "Lustrei",
   "launcherName": "Lustrei",
   "display": "standalone",
@@ -13,8 +13,8 @@
   "backgroundColor": "#F2FBF9",
   "enableNotifications": true,
   "startUrl": "/",
-  "iconUrl": "https://lar-em-dia-three.vercel.app/icon-512.png",
-  "maskableIconUrl": "https://lar-em-dia-three.vercel.app/icon-512.png",
+  "iconUrl": "https://lustrei.com.br/icon-512.png",
+  "maskableIconUrl": "https://lustrei.com.br/icon-512.png",
   "splashScreenFadeOutDuration": 300,
   "signingKey": {
     "path": "./lustrei-upload.keystore",
@@ -24,7 +24,7 @@
   "appVersionCode": 1,
   "shortcuts": [],
   "generatorApp": "unknown",
-  "webManifestUrl": "https://lar-em-dia-three.vercel.app/manifest.webmanifest",
+  "webManifestUrl": "https://lustrei.com.br/manifest.webmanifest",
   "fallbackType": "customtabs",
   "features": {},
   "alphaDependencies": {
@@ -33,7 +33,7 @@
   "enableSiteSettingsShortcut": false,
   "isChromeOSOnly": false,
   "isMetaQuest": false,
-  "fullScopeUrl": "https://lar-em-dia-three.vercel.app/",
+  "fullScopeUrl": "https://lustrei.com.br/",
   "minSdkVersion": 24,
   "orientation": "portrait",
   "fingerprints": [],

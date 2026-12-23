@@ -34,7 +34,7 @@
         \"relation\": [\"delegate_permission/common.handle_all_urls\"],
         \"target\": {
             \"namespace\": \"web\",
-            \"site\": \"https://lar-em-dia-three.vercel.app\"
+            \"site\": \"https://lustrei.com.br\"
         }
     }]
     
