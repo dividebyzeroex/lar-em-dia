@@ -140,7 +140,7 @@ function ClienteDetalhe() {
             <strong>Celular:</strong> {client.phone || "não informado"}
           </p>
           {client.notes ? (
-            <p className="rounded-2xl bg-sol-tint p-3 font-bold text-warning">{client.notes}</p>
+            <p className="rounded-2xl bg-sol-tint whitespace-pre-line p-3 font-bold text-warning">{client.notes}</p>
           ) : null}
         </section>
 

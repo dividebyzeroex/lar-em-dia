@@ -1,10 +1,11 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { CalendarDays, Heart, ClipboardList, Clock3, HeartHandshake, Home, Lock, MapPin, Repeat2, Sparkles, StickyNote, ThumbsDown, Undo2 } from "lucide-react";
+import { CalendarDays, Heart, ClipboardList, Clock3, HeartHandshake, Home, Lock, MapPin, Repeat2, Sparkles, ThumbsDown, Undo2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { ClientRepCard } from "@/components/lar/ClientRep";
 import { PickFriendSheet } from "@/components/lar/Friends";
 import { HouseSummary } from "@/components/lar/HouseDetails";
+import { ExpectedWork, RequestNotes } from "@/components/lar/RequestDetails";
 import { PriceStepper } from "@/components/lar/PriceStepper";
 import { Badge, Button, IconChip, inputClass } from "@/components/lar/ui";
 import { dayInfo, formatBRLShort, hour, normalizeServices, relativeDay } from "@/lib/model";
@@ -143,10 +144,11 @@ function PedidoLance() {
           <h2 className="text-[22px] font-extrabold">Solicitação de {item.clientName}</h2>
           <IconChip icon={Sparkles} label={`${item.service} · ${item.hours} horas`} tone="green" />
           <IconChip icon={MapPin} label={[item.neighborhood, item.city].filter(Boolean).join(" · ") + (item.inMyArea ? " (seu bairro)" : "")} tone="manga" />
-          {item.house ? null : <IconChip icon={Home} label={`Casa ${item.size.toLowerCase()} · ${item.rooms} cômodos`} />}
+          {item.house || !item.size ? null : <IconChip icon={Home} label={`Casa ${item.size.toLowerCase()} · ${item.rooms} cômodos`} />}
           <IconChip icon={Clock3} label={`${hour(item.start)} até ${hour(item.end)}`} tone="sol" />
           <IconChip icon={Repeat2} label={item.frequency} tone="green" />
-          {item.notes ? <IconChip icon={StickyNote} label={item.notes} tone="manga" /> : null}
+          <RequestNotes notes={item.notes} />
+          <ExpectedWork serviceId={item.serviceId} />
           {item.house ? (
             <div className="border-t-2 border-mist pt-4">
               <h3 className="mb-3 flex items-center gap-2 text-[19px] font-extrabold">

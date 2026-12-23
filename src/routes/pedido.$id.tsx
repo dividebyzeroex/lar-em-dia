@@ -5,6 +5,7 @@ import { Check, ChevronRight, ClipboardList, Heart, Home, Loader2, MessageCircle
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Celebration, ProSummary, Shell, StatusLine } from "@/components/lar/ClientShell";
+import { RequestNotes } from "@/components/lar/RequestDetails";
 import { JobDoneIllustration, SentIllustration } from "@/components/lar/illustrations";
 import { PixPaymentCard } from "@/components/lar/PixCode";
 import { Button, inputClass, Sheet, Stars } from "@/components/lar/ui";
@@ -163,21 +164,15 @@ function PedidoCliente() {
     void load();
   };
 
-  return (
-    <Shell demo={demo}>
-      <div className="flex flex-1 flex-col gap-4 px-5 pb-8 pt-5" data-speech>
-        <div className="rounded-3xl bg-linear-to-br from-primary to-brand-bright p-5 text-primary-foreground shadow-float">
-          <p className="text-[15px] font-extrabold text-sol">{request.service}</p>
-          <p className="font-display text-[26px] font-extrabold leading-tight">{dayInfo(request.date).short}, {hour(request.start)}</p>
-          <p className="text-[15px] font-bold text-brand-soft">
-            {request.neighborhood} · {request.house ? houseSummary(request.house) : `casa ${request.size.toLowerCase()}`} · {request.frequency.toLowerCase()}
-          </p>
-          {request.house && request.house.extras.length > 0 ? (
-            <p className="mt-1 text-[15px] font-bold text-brand-soft">Também: {extraLabels(request.house).join(", ").toLowerCase()}</p>
-          ) : null}
-        </div>
+  const trackLink = requestToken ? `${window.location.origin}/pedido/${request.id}?t=${requestToken}` : "";
+  const answerBy = new Date(request.expiresAt);
+  const answerByText = Number.isNaN(answerBy.getTime())
+    ? ""
+    : `${answerBy.toDateString() === now.toDateString() ? "hoje" : answerBy.toDateString() === new Date(now.getTime() + 864e5).toDateString() ? "amanhã" : answerBy.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric" })} às ${answerBy.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`;
 
-        <InstallCard who="cliente" />
+  // Avisos e atalhos. Enquanto o pedido está aberto, vêm depois da espera, que é o que interessa agora.
+  const extras = (
+    <>
         {request.status === "aberto" && requestToken ? <NotifyCard who="cliente" watch={{ requestId: request.id, token: requestToken }} /> : null}
         {upcoming && requestToken ? (
           <NotifyCard
@@ -197,6 +192,40 @@ function PedidoCliente() {
             <ChevronRight className="size-6 shrink-0" aria-hidden="true" />
           </Link>
         ) : null}
+      {request.status === "aberto" && trackLink ? (
+        <a
+          href={whatsappLink(request.phone, `Meu pedido no Lustrei (${request.service}, ${dayInfo(request.date).short}). Os orçamentos aparecem aqui: ${trackLink}`)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex items-center gap-3 rounded-3xl border-2 border-mist bg-card p-4"
+        >
+          <MessageCircle className="size-7 shrink-0 text-success" aria-hidden="true" />
+          <span className="flex-1">
+            <span className="block text-[17px] font-extrabold">Guardar o link no meu WhatsApp</span>
+            <span className="block text-[15px] font-bold text-stone">Para voltar a esta tela quando quiser.</span>
+          </span>
+          <ChevronRight className="size-6 shrink-0 text-stone" aria-hidden="true" />
+        </a>
+      ) : null}
+      <InstallCard who="cliente" />
+    </>
+  );
+
+  return (
+    <Shell demo={demo}>
+      <div className="flex flex-1 flex-col gap-4 px-5 pb-8 pt-5" data-speech>
+        <div className="rounded-3xl bg-linear-to-br from-primary to-brand-bright p-5 text-primary-foreground shadow-float">
+          <p className="text-[15px] font-extrabold text-sol">{request.service}</p>
+          <p className="font-display text-[26px] font-extrabold leading-tight">{dayInfo(request.date).short}, {hour(request.start)}</p>
+          <p className="text-[15px] font-bold text-brand-soft">
+            {request.neighborhood} · {request.house ? `${houseSummary(request.house)} · ` : request.size ? `casa ${request.size.toLowerCase()} · ` : ""}{request.frequency.toLowerCase()}
+          </p>
+          {request.house && request.house.extras.length > 0 ? (
+            <p className="mt-1 text-[15px] font-bold text-brand-soft">Também: {extraLabels(request.house).join(", ").toLowerCase()}</p>
+          ) : null}
+        </div>
+
+        {request.status !== "aberto" ? extras : null}
 
         {request.status === "aberto" ? (
           <>
@@ -210,7 +239,7 @@ function PedidoCliente() {
               </section>
             ) : request.directPro && request.bids.length === 0 ? (
               <>
-                <Celebration art={<SentIllustration className="w-full max-w-[200px]" />} title={`Pedido enviado para ${directName}`} text={`Só ${directName} recebeu. Ela responde com o preço e você confirma aqui.`}>
+                <Celebration art={<SentIllustration className="w-full max-w-[200px]" />} title={`Pedido enviado para ${directName}`} text={`Só ${directName} recebeu. O orçamento dela aparece aqui, nesta tela, e você confirma.`}>
                   <StatusLine tone="wait">Esperando {directName}. Pode fechar a página: avisamos quando ela responder.</StatusLine>
                 </Celebration>
                 <div className="card-lar p-4">
@@ -224,9 +253,12 @@ function PedidoCliente() {
                 </div>
               </>
             ) : request.bids.length === 0 ? (
-              <Celebration art={<SentIllustration className="w-full max-w-[220px]" />} title="Solicitação enviada!" text="Estamos avisando as diaristas disponíveis na sua região. Quem puder ir aparece aqui com o preço.">
-                <StatusLine tone="wait">Esperando as diaristas. Pode fechar a página: a solicitação fica salva neste celular e na sua conta.</StatusLine>
-              </Celebration>
+              <>
+                <Celebration art={<SentIllustration className="w-full max-w-[180px]" />} title="Pedido enviado! Aguarde os orçamentos" text="Eles aparecem aqui, nesta tela, com o preço e a nota de cada diarista.">
+                  <StatusLine tone="wait">Esperando as diaristas responderem{answerByText ? `. Elas podem responder até ${answerByText}` : ""}.</StatusLine>
+                </Celebration>
+                <WaitSteps />
+              </>
             ) : (
               <section className="flex flex-col gap-3" aria-labelledby="diaristas-title">
                 <div className="flex items-end justify-between">
@@ -270,6 +302,15 @@ function PedidoCliente() {
                 <StatusLine tone="wait">Outras diaristas ainda podem aparecer.</StatusLine>
               </section>
             )}
+            {extras}
+            {request.notes ? (
+              <details className="card-lar p-4">
+                <summary className="min-h-8 cursor-pointer text-[17px] font-extrabold text-primary">Ver o que eu contei no pedido</summary>
+                <div className="mt-3">
+                  <RequestNotes notes={request.notes} title="As diaristas leem isto" />
+                </div>
+              </details>
+            ) : null}
             <Button client variant="ghost" icon={<X className="size-5" aria-hidden="true" />} onClick={() => void cancel()}>
               Cancelar solicitação
             </Button>
@@ -447,5 +488,33 @@ function PedidoCliente() {
         ) : null}
       </Sheet>
     </Shell>
+  );
+}
+
+function WaitSteps() {
+  const steps = [
+    { title: "Pedido enviado", text: "As diaristas da região já podem ver.", state: "ok" },
+    { title: "Orçamentos chegando", text: "Pode fechar esta tela. O pedido fica guardado neste celular.", state: "now" },
+    { title: "Você escolhe quem vai", text: "Depois é só combinar com ela pelo WhatsApp.", state: "next" },
+  ] as const;
+  return (
+    <ol className="card-lar flex flex-col gap-4 p-5" aria-label="O que acontece agora">
+      {steps.map((item, index) => (
+        <li key={item.title} className="flex items-start gap-3" aria-current={item.state === "now" ? "step" : undefined}>
+          <span
+            className={cn(
+              "flex size-9 shrink-0 items-center justify-center rounded-full font-display text-[18px] font-extrabold",
+              item.state === "ok" ? "bg-success-bg text-success-deep" : item.state === "now" ? "bg-sol text-night" : "border-2 border-mist text-stone",
+            )}
+          >
+            {item.state === "ok" ? <Check className="size-5" aria-hidden="true" /> : index + 1}
+          </span>
+          <span>
+            <span className={cn("block text-[18px] font-extrabold", item.state === "next" && "text-stone")}>{item.title}</span>
+            <span className="block text-[16px] font-semibold text-stone">{item.text}</span>
+          </span>
+        </li>
+      ))}
+    </ol>
   );
 }

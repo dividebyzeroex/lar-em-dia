@@ -14,15 +14,31 @@ const EXTRA_ICONS: Record<string, LucideIcon> = {
 };
 
 /** Cliente conta os cômodos e marca o que mais quer limpo. */
-export function HousePicker({ value, onChange }: { value: HouseDetails; onChange: (value: HouseDetails) => void }) {
+export function HousePicker({
+  value,
+  onChange,
+  bathroomsOnly = false,
+  extras,
+  error,
+}: {
+  value: HouseDetails;
+  onChange: (value: HouseDetails) => void;
+  /** Faxina só de cozinha e banheiros. */
+  bathroomsOnly?: boolean;
+  /** Extras que fazem sentido nesta faxina. Sem a lista, mostra todos. */
+  extras?: string[];
+  error?: string | undefined;
+}) {
+  const counts = bathroomsOnly ? HOUSE_COUNTS.filter((item) => item.key === "bathrooms") : HOUSE_COUNTS;
+  const offered = extras ? CLEANING_EXTRAS.filter((item) => extras.includes(item.id)) : CLEANING_EXTRAS;
   const toggle = (id: string) =>
     onChange({ ...value, extras: value.extras.includes(id) ? value.extras.filter((item) => item !== id) : [...value.extras, id] });
   return (
     <div className="flex flex-col gap-5">
-      <fieldset className="card-lar flex flex-col gap-1 p-4">
+      <fieldset className={cn("card-lar flex flex-col gap-1 p-4", error && "border-2 border-error")}>
         <legend className="sr-only">Como é a casa</legend>
-        <p className="mb-1 text-[16px] font-extrabold">Como é a casa?</p>
-        {HOUSE_COUNTS.map((item) => {
+        <p className="mb-1 text-[17px] font-extrabold">{bathroomsOnly ? "Quantos banheiros?" : "Como é a casa?"}</p>
+        {counts.map((item) => {
           const Icon = COUNT_ICONS[item.key];
           const n = value[item.key];
           return (
@@ -53,16 +69,22 @@ export function HousePicker({ value, onChange }: { value: HouseDetails; onChange
             </div>
           );
         })}
-        <p className="pt-2 text-[14px] font-bold text-stone">A cozinha já entra em toda faxina.</p>
+        <p className="pt-2 text-[14px] font-bold text-stone">Conte também o banheiro das suítes. A cozinha já está incluída.</p>
+        {error ? (
+          <p role="alert" className="pt-1 text-[15px] font-bold text-error-deep">
+            {error}
+          </p>
+        ) : null}
       </fieldset>
 
+      {offered.length > 0 ? (
       <fieldset>
         <legend className="mb-1 flex items-center gap-2 text-[16px] font-extrabold">
-          <Sparkles className="size-5 text-primary" aria-hidden="true" /> Quer que limpe também?
+          <Sparkles className="size-5 text-primary" aria-hidden="true" /> Quer acrescentar algo?
         </legend>
-        <p className="mb-2 text-[14px] font-bold text-stone">Marque o que precisar. A diarista vê tudo antes de dar o preço.</p>
+        <p className="mb-2 text-[14px] font-bold text-stone">Só marque se precisar. Pode mudar o preço.</p>
         <div className="grid grid-cols-2 gap-2">
-          {CLEANING_EXTRAS.map((item) => {
+          {offered.map((item) => {
             const Icon = EXTRA_ICONS[item.id] ?? Sparkles;
             const active = value.extras.includes(item.id);
             return (
@@ -84,6 +106,7 @@ export function HousePicker({ value, onChange }: { value: HouseDetails; onChange
           })}
         </div>
       </fieldset>
+      ) : null}
     </div>
   );
 }

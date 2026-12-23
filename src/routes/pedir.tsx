@@ -1,11 +1,12 @@
 import { residentMemory } from "@/lib/partners";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { SiteNotice } from "@/components/lar/SiteNotice";
-import { Building2, Check, ChevronRight, Clock3, Heart, ShieldCheck, Sparkles } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Building2, Check, ChevronRight, Clock3, Heart, MessageSquareText, ShieldCheck, Sparkles } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { ChoiceRow, ProSummary, Section, Shell, StepTop } from "@/components/lar/ClientShell";
 import { HousePicker } from "@/components/lar/HouseDetails";
+import { IncludedList, QuestionField, RequestNotes } from "@/components/lar/RequestDetails";
 import { CepField, CityPicker, NeighborhoodSelect } from "@/components/lar/PlaceFields";
 import { Waitlist } from "@/components/lar/Waitlist";
 import { ServiceIcon } from "@/components/lar/ServiceIcon";
@@ -14,47 +15,87 @@ import { getClientAccount } from "@/lib/clientAccount";
 import { isWholeCity } from "@/lib/places";
 import { findPrelaunch, notOpenYet, prelaunchCities, type PrelaunchCity } from "@/lib/launch";
 import { createOpenRequest, getClientMemory, getPublicProfile, getServiceTypes, isDemoMarket, type PublicProfile } from "@/lib/market";
-import { addDays, dayInfo, DEFAULT_HOUSE, FREQUENCIES, formatBRLShort, hour, houseRooms, houseSize, MAX_PER_CLIENT_WEEK, SERVICE_TYPES, START_TIMES, todayKey, validPhone, maskPhone, type ServiceType } from "@/lib/model";
+import { addDays, dayInfo, extraLabels, FREQUENCIES, formatBRLShort, hour, houseRooms, houseSize, houseSummary, MAX_PER_CLIENT_WEEK, SERVICE_TYPES, START_TIMES, todayKey, validPhone, maskPhone, type HouseDetails, type ServiceType } from "@/lib/model";
 import { findHood, neighborhoodsOf } from "@/lib/places";
-import { runTransition } from "@/lib/transitions";
+import { answered, buildNotes, houseFor, MESSAGE_MAX, serviceGuide, type Answers } from "@/lib/serviceDetails";
 import { useTitle } from "@/lib/useTitle";
 import { cn } from "@/lib/utils";
 
+type Step = "tipo" | "detalhes" | "quando" | "dados";
+const STEPS: Step[] = ["tipo", "detalhes", "quando", "dados"];
+const DAYS_AHEAD = 21;
+
+// Ninguém começa com uma casa pronta: a cliente conta os cômodos dela.
+const EMPTY_HOUSE: HouseDetails = { bedrooms: 0, livingRooms: 0, bathrooms: 0, extras: [] };
+
+interface Draft {
+  house?: HouseDetails;
+  answers?: Answers;
+  message?: string;
+  date?: string;
+  start?: string;
+  frequency?: string;
+}
+const DRAFT_KEY = "lustrei-rascunho-pedido";
+const HABITS_KEY = "lustrei-casa-respostas";
+/** Respostas que não mudam de um pedido para o outro. */
+const HABITS = ["lugar", "produtos", "bichos", "ferro", "potes"];
+
+function readJson<T extends object>(storage: "localStorage" | "sessionStorage", key: string): Partial<T> {
+  try {
+    const parsed: unknown = JSON.parse(window[storage].getItem(key) ?? "null");
+    return parsed && typeof parsed === "object" ? (parsed as Partial<T>) : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveJson(storage: "localStorage" | "sessionStorage", key: string, value: object | null): void {
+  try {
+    if (value) window[storage].setItem(key, JSON.stringify(value));
+    else window[storage].removeItem(key);
+  } catch {
+    // Sem armazenamento: só não guarda o rascunho.
+  }
+}
+
 export const Route = createFileRoute("/pedir")({
-  validateSearch: (search: Record<string, unknown>): { tipo?: string; diarista?: string } => ({
+  validateSearch: (search: Record<string, unknown>): { tipo?: string; diarista?: string; passo?: Step } => ({
     ...(typeof search.tipo === "string" ? { tipo: search.tipo } : {}),
     ...(typeof search.diarista === "string" && /^[a-z0-9-]{2,40}$/.test(search.diarista) ? { diarista: search.diarista } : {}),
+    // O passo fica no endereço: o botão voltar do celular volta um passo, sem sair do pedido.
+    ...(STEPS.includes(search.passo as Step) ? { passo: search.passo as Step } : {}),
   }),
   component: Pedir,
 });
 
-type Step = "tipo" | "quando" | "casa" | "dados";
-const DAYS_AHEAD = 21;
-
 function Pedir() {
   useTitle("Solicitar faxina · Lustrei");
-  const { tipo, diarista } = Route.useSearch();
+  const { tipo, diarista, passo } = Route.useSearch();
   const navigate = useNavigate();
   const memory = getClientMemory();
   // Morador que veio da página do condomínio: endereço do prédio já preenchido.
   const [resident] = useState(residentMemory);
   const sameBuilding = Boolean(resident && memory?.neighborhood === resident.neighborhood && memory.address);
   const [types, setTypes] = useState<ServiceType[]>(SERVICE_TYPES);
-  const [step, setStep] = useState<Step>(tipo ? "quando" : "tipo");
-  const [serviceId, setServiceId] = useState(tipo ?? "padrao");
-  const [date, setDate] = useState("");
-  const [start, setStart] = useState("");
-  const [house, setHouse] = useState(memory?.house ?? DEFAULT_HOUSE);
-  const [frequency, setFrequency] = useState(FREQUENCIES[0]!);
+  // Se o celular fechar a página no meio, o que ela já contou continua aqui.
+  const [draft] = useState<Draft>(() => readJson<Draft>("sessionStorage", DRAFT_KEY));
+  const [date, setDate] = useState(draft.date && draft.date > todayKey() ? draft.date : "");
+  const [start, setStart] = useState(draft.start ?? "");
+  const [house, setHouse] = useState<HouseDetails>(draft.house ?? (memory?.house ? { ...memory.house, extras: [] } : EMPTY_HOUSE));
+  const [answers, setAnswers] = useState<Answers>(() => ({ ...(readJson<Answers>("localStorage", HABITS_KEY) as Answers), ...draft.answers }));
+  const [frequency, setFrequency] = useState(draft.frequency ?? FREQUENCIES[0]!);
   const [city, setCity] = useState(resident?.city || memory?.city || "");
   const [neighborhood, setNeighborhood] = useState(resident?.neighborhood || memory?.neighborhood || "");
   const [address, setAddress] = useState(sameBuilding || !resident ? (memory?.address ?? "") : resident.street ? `${resident.street}, apto ` : "");
   const [name, setName] = useState(memory?.name ?? "");
   const [phone, setPhone] = useState(memory?.phone ?? "");
-  const [notes, setNotes] = useState("");
+  const [message, setMessage] = useState(draft.message ?? "");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [sending, setSending] = useState(false);
   const demo = isDemoMarket();
+  // Pedido de menos de um dia: atalho para a espera, para ninguém pedir duas vezes sem querer.
+  const recent = memory?.requests.find((item) => Date.now() - new Date(item.createdAt).getTime() < 864e5);
   // Cidades em pré-lançamento: a cliente entra na lista de espera.
   const [prelaunch, setPrelaunch] = useState<PrelaunchCity[]>([]);
   const [otherCity, setOtherCity] = useState(false);
@@ -96,30 +137,73 @@ function Pedir() {
       setCity((value) => value || account.city);
       setNeighborhood((value) => value || account.neighborhood);
       setAddress((value) => value || account.address);
-      if (account.house && !memory?.house) setHouse(account.house);
+      const saved = account.house;
+      if (saved) setHouse((value) => (value.bedrooms + value.livingRooms + value.bathrooms === 0 ? { ...saved, extras: value.extras } : value));
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const offered = directPro ? types.filter((item) => directPro.services.some((service) => service.id === item.id)) : types;
   const shownTypes = offered.length > 0 ? offered : types;
-  const type = types.find((item) => item.id === serviceId) ?? types[0]!;
+  const chosenType = types.find((item) => item.id === tipo);
+  const type = chosenType ?? types[0]!;
+  const guide = serviceGuide(type);
   const directFirst = directPro ? directPro.fullName.trim().split(/\s+/)[0] : "";
   const days = Array.from({ length: DAYS_AHEAD }, (_, index) => addDays(todayKey(), index + 1));
 
-  const moveTo = (next: Step, back = false) => {
-    runTransition(() => setStep(next), back ? "back" : "forward");
-    window.scrollTo({ top: 0 });
+  const detailErrors: Record<string, string> = {};
+  if (guide.rooms === "all" && (house.bathrooms < 1 || house.bedrooms + house.livingRooms < 1)) detailErrors.casa = "Conte os quartos, as salas e os banheiros no botão +.";
+  if (guide.rooms === "bathrooms" && house.bathrooms < 1) detailErrors.casa = "Conte os banheiros no botão +.";
+  for (const question of guide.questions) if (answered(question, answers).length === 0) detailErrors[question.id] = "Toque em uma opção.";
+  const detailed = Object.keys(detailErrors).length === 0;
+
+  // Nunca pula um passo sem resposta, mesmo abrindo o endereço direto.
+  const wanted: Step = !chosenType ? "tipo" : (passo ?? "detalhes");
+  const step: Step = wanted === "tipo" || wanted === "detalhes" ? wanted : !detailed ? "detalhes" : wanted === "dados" && !(date && start) ? "quando" : wanted;
+
+  useEffect(() => {
+    saveJson("sessionStorage", DRAFT_KEY, { house, answers, message, date, start, frequency } satisfies Draft);
+  }, [house, answers, message, date, start, frequency]);
+
+  const goTo = (next: Step, service = tipo, back = false) => {
+    setErrors({});
+    void navigate({
+      to: "/pedir",
+      search: { ...(service && next !== "tipo" ? { tipo: service } : {}), ...(diarista ? { diarista } : {}), ...(next === "tipo" ? {} : { passo: next }) },
+      replace: back,
+    });
   };
 
+  /** Mostra os erros e leva a tela até o primeiro. */
+  const showErrors = (found: Record<string, string>) => {
+    setErrors(found);
+    window.setTimeout(() => {
+      const ids = new Set(Object.keys(found).map((key) => `campo-${key}`));
+      const first = [...document.querySelectorAll<HTMLElement>("[id^='campo-']")].find((item) => ids.has(item.id));
+      first?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 50);
+  };
+
+  const finishDetails = () => {
+    if (!detailed) return showErrors(detailErrors);
+    saveJson("localStorage", HABITS_KEY, { ...readJson("localStorage", HABITS_KEY), ...Object.fromEntries(HABITS.filter((key) => answers[key]?.length).map((key) => [key, answers[key]!])) });
+    goTo("quando");
+  };
+
+  const contactErrors: Record<string, string> = {};
+  if (city.trim().length < 2) contactErrors.city = "Escreva e toque na sua cidade na lista.";
+  if (neighborhood.trim().length < 2) contactErrors.neighborhood = "Escreva seu bairro.";
+  if (name.trim().length < 2) contactErrors.name = "Escreva seu nome.";
+  if (!validPhone(phone)) contactErrors.phone = "Confira o celular com DDD.";
+
+  // O aviso some assim que a resposta fica certa.
+  const shownError = (key: string) => (errors[key] ? (detailErrors[key] ?? contactErrors[key]) : undefined);
+  const requestHouse = houseFor(guide, house);
+  const requestNotes = buildNotes(guide, answers, message);
+
   const submit = async () => {
-    const next: Record<string, string> = {};
-    if (city.trim().length < 2) next.city = "Escreva e toque na sua cidade na lista.";
-    if (neighborhood.trim().length < 2) next.neighborhood = "Escreva seu bairro.";
-    if (name.trim().length < 2) next.name = "Escreva seu nome.";
-    if (!validPhone(phone)) next.phone = "Confira o celular com DDD.";
-    setErrors(next);
-    if (Object.keys(next).length > 0) return;
+    if (Object.keys(contactErrors).length > 0) return showErrors(contactErrors);
+    setErrors({});
     if (notOpenYet(prelaunch, city, neighborhood) && neighborhood.trim() !== clearedArea) {
       setOtherCity(false);
       window.scrollTo({ top: 0 });
@@ -135,11 +219,12 @@ function Pedir() {
       date,
       start,
       serviceId: type.id,
-      size: houseSize(house),
-      rooms: houseRooms(house),
-      house,
+      size: requestHouse ? houseSize(requestHouse) : "",
+      rooms: requestHouse ? houseRooms(requestHouse) : 1,
+      house: requestHouse,
+      homeHouse: guide.rooms === "all" ? house : undefined,
       frequency,
-      notes: notes.trim(),
+      notes: requestNotes,
       ...(directPro ? { directSlug: directPro.slug } : {}),
     });
     setSending(false);
@@ -147,13 +232,20 @@ function Pedir() {
       toast.error(result.error);
       return;
     }
-    void navigate({ to: "/pedido/$id", params: { id: result.id } });
+    saveJson("sessionStorage", DRAFT_KEY, null);
+    // Direto para a tela de espera; o "voltar" do celular não reabre o formulário já enviado.
+    void navigate({ to: "/pedido/$id", params: { id: result.id }, replace: true });
   };
 
   return (
     <Shell demo={demo}>
       <div key={step} className="vt-screen route-enter flex flex-1 flex-col bg-foam" data-speech>
         {step === "tipo" ? <SiteNotice audience="clientes" className="m-4 mb-0" /> : null}
+        {recent ? (
+          <Link to="/pedido/$id" params={{ id: recent.id }} className="mx-4 mt-4 flex min-h-12 items-center gap-2 rounded-2xl bg-sol-tint px-4 py-3 text-[16px] font-extrabold text-warning">
+            <span className="flex-1">Você já enviou um pedido. Ver os orçamentos</span> <ChevronRight className="size-5 shrink-0" aria-hidden="true" />
+          </Link>
+        ) : null}
         {resident ? (
           <p className="mx-4 mt-4 flex items-center gap-2 rounded-2xl bg-brand-pale px-4 py-3 text-[15px] font-extrabold text-primary">
             <Building2 className="size-5 shrink-0" aria-hidden="true" /> Pedido de morador · {resident.name}
@@ -184,10 +276,10 @@ function Pedir() {
                 <div className="mt-3 rounded-2xl bg-card p-3 text-foreground">
                   <ProSummary pro={directPro} />
                 </div>
-                <p className="mt-3 text-[17px] font-semibold text-brand-soft">Só {directFirst} recebe. Ela responde com o preço e você confirma.</p>
+                <p className="mt-3 text-[17px] font-semibold text-brand-soft">Só {directFirst} recebe. Ela responde com o orçamento e você confirma.</p>
                 <button
                   type="button"
-                  onClick={() => void navigate({ to: "/pedir", search: tipo ? { tipo } : {}, replace: true })}
+                  onClick={() => void navigate({ to: "/pedir", search: { ...(tipo ? { tipo } : {}) }, replace: true })}
                   className="mt-3 min-h-11 text-[16px] font-extrabold underline underline-offset-4"
                 >
                   Prefiro ver todas as diaristas
@@ -198,31 +290,41 @@ function Pedir() {
               <p className="flex items-center gap-2 text-[15px] font-extrabold text-sol">
                 <ShieldCheck className="size-4" aria-hidden="true" /> Diaristas avaliadas, preço justo
               </p>
-              <h1 className="mt-2 font-display text-[32px] font-extrabold leading-tight">Solicite sua faxina. Escolha quem vai.</h1>
-              <p className="mt-2 text-[17px] font-semibold text-brand-soft">Você vê as diaristas disponíveis no dia, com o preço e a nota de cada uma, e escolhe.</p>
+              <h1 className="mt-2 font-display text-[32px] font-extrabold leading-tight">Peça sua faxina. Escolha quem vai.</h1>
+              <ol className="mt-3 flex flex-col gap-2 text-[17px] font-bold">
+                {["Você conta o que precisa", "As diaristas mandam o orçamento", "Você escolhe quem vai"].map((item, index) => (
+                  <li key={item} className="flex items-center gap-3">
+                    <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-sol font-display text-[18px] font-extrabold text-night" aria-hidden="true">
+                      {index + 1}
+                    </span>
+                    {item}
+                  </li>
+                ))}
+              </ol>
+              <p className="mt-3 text-[15px] font-bold text-brand-soft">Pedir é grátis. Você paga só a diarista, depois da faxina.</p>
               <Link to="/minha-conta" className="mt-4 flex min-h-12 items-center gap-2 rounded-2xl bg-card/15 px-4 text-[16px] font-extrabold">
                 {memory && memory.requests.length > 0 ? "Meus pedidos e minha conta" : "Já pediu antes? Entrar na minha conta"} <ChevronRight className="ml-auto size-5" aria-hidden="true" />
               </Link>
             </div>
             )}
-            <Section title="Qual faxina?">
+            <Section title="O que você precisa?">
               <div className="flex flex-col gap-2">
                 {shownTypes.map((item) => (
                   <button
                     key={item.id}
                     type="button"
-                    onClick={() => {
-                      setServiceId(item.id);
-                      moveTo("quando");
-                    }}
-                    className="flex min-h-[76px] items-center gap-3 rounded-[22px] border-2 border-mist bg-card px-3 text-left shadow-[0_2px_0_var(--nevoa)] transition hover:border-primary active:scale-[0.97]"
+                    onClick={() => goTo("detalhes", item.id)}
+                    className="flex min-h-[76px] items-center gap-3 rounded-[22px] border-2 border-mist bg-card px-3 py-2.5 text-left shadow-[0_2px_0_var(--nevoa)] transition hover:border-primary active:scale-[0.97]"
                   >
                     <ServiceIcon icon={item.icon} className="size-11" />
                     <span className="min-w-0 flex-1">
                       <span className="block text-[18px] font-extrabold">{item.name}</span>
-                      <span className="block text-[14px] font-bold text-stone">{item.description}</span>
+                      <span className="block text-[15px] font-bold leading-snug text-stone">{item.description}</span>
+                      <span className="mt-0.5 flex items-center gap-1 text-[14px] font-extrabold text-primary">
+                        <Clock3 className="size-4" aria-hidden="true" /> Umas {item.hours} horas
+                      </span>
                     </span>
-                    <span className="text-right">
+                    <span className="shrink-0 text-right">
                       <span className="block text-[12px] font-extrabold text-stone">a partir de</span>
                       <span className="font-display text-[20px] font-extrabold text-primary">{formatBRLShort(item.minPrice)}</span>
                     </span>
@@ -235,9 +337,67 @@ function Pedir() {
               </p>
             </Section>
           </>
+        ) : step === "detalhes" ? (
+          <>
+            <StepTop title="Como é a faxina?" subtitle={`Passo 1 de 3 · ${type.name}`} onBack={() => goTo("tipo", undefined, true)} />
+            <Progress done={1} />
+            <div className="flex flex-col gap-4 px-5 pb-8 pt-5">
+              <section className="card-lar flex flex-col gap-3 p-4">
+                <div className="flex items-center gap-3">
+                  <ServiceIcon icon={type.icon} className="size-11" />
+                  <div>
+                    <h1 className="font-display text-[24px] font-extrabold leading-tight">{type.name}</h1>
+                    <p className="text-[15px] font-bold text-stone">
+                      Umas {type.hours} horas · <span className="whitespace-nowrap">a partir de {formatBRLShort(type.minPrice)}</span>
+                    </p>
+                  </div>
+                </div>
+                <IncludedList guide={guide} />
+              </section>
+              {guide.rooms !== "none" ? (
+                <div id="campo-casa" className="scroll-mt-24">
+                  <HousePicker value={house} onChange={setHouse} bathroomsOnly={guide.rooms === "bathrooms"} extras={guide.extras} error={shownError("casa")} />
+                </div>
+              ) : null}
+              {guide.questions.map((question) => (
+                <QuestionField key={question.id} question={question} answers={answers} onChange={setAnswers} error={shownError(question.id)} />
+              ))}
+              <label className="card-lar flex flex-col gap-2 p-4 text-[17px] font-extrabold">
+                <span className="flex items-center gap-2">
+                  <MessageSquareText className="size-5 text-primary" aria-hidden="true" /> Quer explicar mais alguma coisa?
+                </span>
+                <span className="text-[15px] font-bold text-stone">Conte do seu jeito. Ajuda no orçamento.</span>
+                <textarea
+                  className={cn(inputClass, "min-h-28 py-3 text-[17px]")}
+                  value={message}
+                  onChange={(event) => setMessage(event.target.value)}
+                  maxLength={MESSAGE_MAX}
+                  rows={3}
+                  placeholder={guide.rooms === "none" ? "Ex.: as camisas são de linho" : "Ex.: 2 suítes em cima, cozinha grande, quero lavar o chão da sala"}
+                />
+              </label>
+              {Object.keys(errors).some((key) => shownError(key)) ? (
+                <p role="alert" className="rounded-2xl bg-error-bg p-3 text-[16px] font-bold text-error-deep">
+                  Falta responder {Object.keys(detailErrors).length === 1 ? "uma pergunta" : `${Object.keys(detailErrors).length} perguntas`} aqui em cima.
+                </p>
+              ) : null}
+              <Button client className="min-h-14 text-[18px]" icon={<ChevronRight className="size-5" aria-hidden="true" />} onClick={finishDetails}>
+                Escolher o dia
+              </Button>
+            </div>
+          </>
         ) : step === "quando" ? (
           <>
-            <StepTop title="Quando?" subtitle={type.name} onBack={() => moveTo("tipo", true)} />
+            <StepTop title="Dia e horário" subtitle={`Passo 2 de 3 · ${type.name}`} onBack={() => goTo("detalhes", tipo, true)} />
+            <Progress done={2} />
+            <div className="px-5 pt-5">
+              <ChoiceRow label="Com que frequência?" options={FREQUENCIES} value={frequency} onChange={setFrequency} />
+              {frequency !== "Só uma vez" ? (
+                <p className="mt-2 rounded-2xl bg-card p-3 text-[15px] font-bold text-stone">
+                  Cada diarista faz no máximo {MAX_PER_CLIENT_WEEK} faxinas por semana na mesma casa. Assim a diária continua diária, como manda a lei.
+                </p>
+              ) : null}
+            </div>
             <Section title="Qual dia?">
               <div className="grid grid-cols-4 gap-2">
                 {days.map((key) => {
@@ -275,7 +435,7 @@ function Pedir() {
                       type="button"
                       onClick={() => {
                         setStart(time);
-                        moveTo("casa");
+                        goTo("dados");
                       }}
                       className={cn("min-h-14 rounded-2xl border-2 text-[20px] font-extrabold transition active:scale-[0.95]", time === start ? "border-primary bg-brand-pale" : "border-mist bg-card")}
                     >
@@ -284,29 +444,19 @@ function Pedir() {
                   ))}
                 </div>
                 <p className="text-[15px] font-bold text-stone">{type.name} leva umas {type.hours} horas.</p>
+                {start ? (
+                  <Button client className="min-h-14 text-[18px]" icon={<ChevronRight className="size-5" aria-hidden="true" />} onClick={() => goTo("dados")}>
+                    Continuar
+                  </Button>
+                ) : null}
               </section>
             ) : null}
           </>
-        ) : step === "casa" ? (
-          <>
-            <StepTop title="Sua casa" subtitle={`${type.name} · ${dayInfo(date).short}, ${hour(start)}`} onBack={() => moveTo("quando", true)} />
-            <div className="flex flex-col gap-5 px-5 pb-8 pt-5">
-              <HousePicker value={house} onChange={setHouse} />
-              <Button client className="min-h-14 text-[18px]" icon={<ChevronRight className="size-5" aria-hidden="true" />} onClick={() => moveTo("dados")}>
-                Continuar
-              </Button>
-            </div>
-          </>
         ) : (
           <>
-            <StepTop title="Seus dados" subtitle={`${type.name} · ${dayInfo(date).short}, ${hour(start)}`} onBack={() => moveTo("casa", true)} />
+            <StepTop title="Endereço e contato" subtitle="Passo 3 de 3" onBack={() => goTo("quando", tipo, true)} />
+            <Progress done={3} />
             <div className="flex flex-col gap-5 px-5 pb-8 pt-5">
-              <ChoiceRow label="Com que frequência?" options={FREQUENCIES} value={frequency} onChange={setFrequency} />
-              {frequency !== "Só uma vez" ? (
-                <p className="rounded-2xl bg-card p-3 text-[15px] font-bold text-stone">
-                  Cada diarista faz no máximo {MAX_PER_CLIENT_WEEK} faxinas por semana na mesma casa. Assim a diária continua diária, como manda a lei.
-                </p>
-              ) : null}
               <div className="card-lar flex flex-col gap-3 p-4">
                 <p className="text-[15px] font-extrabold text-stone">Onde é a faxina?</p>
                 <CepField
@@ -317,24 +467,40 @@ function Pedir() {
                     if (info.street && !address.trim()) setAddress(`${info.street}, `);
                   }}
                 />
-                <CityPicker value={city} onChange={setCity} error={errors.city} inputClassName="min-h-12 text-[17px]" />
-                <NeighborhoodSelect city={city} value={neighborhood} onChange={setNeighborhood} error={errors.neighborhood} inputClassName="min-h-12 text-[17px]" />
+                <div id="campo-city">
+                  <CityPicker value={city} onChange={setCity} error={shownError("city")} inputClassName="min-h-12 text-[17px]" />
+                </div>
+                <div id="campo-neighborhood">
+                  <NeighborhoodSelect city={city} value={neighborhood} onChange={setNeighborhood} error={shownError("neighborhood")} inputClassName="min-h-12 text-[17px]" />
+                </div>
                 <Field label="Endereço (só a escolhida vê)">
                   <input className={cn(inputClass, "min-h-12 text-[17px]")} value={address} onChange={(event) => setAddress(event.target.value)} autoComplete="street-address" maxLength={200} placeholder="Rua, número, apto" />
                 </Field>
               </div>
               <div className="card-lar flex flex-col gap-3 p-4">
                 <p className="text-[15px] font-extrabold text-stone">Seus dados. Sem senha e sem cartão.</p>
-                <Field label="Seu nome" error={errors.name}>
-                  <input className={cn(inputClass, "min-h-12 text-[17px]")} value={name} onChange={(event) => setName(event.target.value)} autoComplete="name" maxLength={80} />
-                </Field>
-                <Field label="Seu celular (WhatsApp)" error={errors.phone}>
-                  <input className={cn(inputClass, "min-h-12 text-[17px]")} value={phone} onChange={(event) => setPhone(maskPhone(event.target.value))} inputMode="tel" autoComplete="tel" placeholder="(11) 91234-5678" />
-                </Field>
-                <Field label={directPro ? `Recado para ${directFirst} (opcional)` : "Recado para as diaristas (opcional)"}>
-                  <input className={cn(inputClass, "min-h-12 text-[17px]")} value={notes} onChange={(event) => setNotes(event.target.value)} maxLength={300} placeholder="Ex.: tenho um gato, a escada é de madeira" />
-                </Field>
+                <div id="campo-name">
+                  <Field label="Seu nome" error={shownError("name")}>
+                    <input className={cn(inputClass, "min-h-12 text-[17px]")} value={name} onChange={(event) => setName(event.target.value)} autoComplete="name" maxLength={80} />
+                  </Field>
+                </div>
+                <div id="campo-phone">
+                  <Field label="Seu celular (WhatsApp)" error={shownError("phone")}>
+                    <input className={cn(inputClass, "min-h-12 text-[17px]")} value={phone} onChange={(event) => setPhone(maskPhone(event.target.value))} inputMode="tel" autoComplete="tel" placeholder="(11) 91234-5678" />
+                  </Field>
+                </div>
               </div>
+              <section className="card-lar flex flex-col gap-3 p-4" aria-labelledby="resumo-titulo">
+                <h2 id="resumo-titulo" className="text-[18px] font-extrabold">Confira seu pedido</h2>
+                <SummaryRow label={type.name} onEdit={() => goTo("detalhes", tipo, true)}>
+                  {requestHouse ? <span className="block">{houseSummary(requestHouse)}</span> : null}
+                  {requestHouse && requestHouse.extras.length > 0 ? <span className="block">Também: {extraLabels(requestHouse).join(", ").toLowerCase()}</span> : null}
+                </SummaryRow>
+                <SummaryRow label={`${dayInfo(date).long}, às ${hour(start)}`} onEdit={() => goTo("quando", tipo, true)}>
+                  {frequency}
+                </SummaryRow>
+                <RequestNotes notes={requestNotes} title="O que você contou" />
+              </section>
               <p className="flex items-start gap-2 text-[15px] font-bold text-stone">
                 <Sparkles className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
                 {directPro
@@ -342,8 +508,11 @@ function Pedir() {
                   : "As diaristas veem só seu primeiro nome, o bairro e a casa. Telefone e endereço vão só para quem você escolher."}
               </p>
               <Button variant="success" client className="min-h-14 text-[18px]" sending={sending} icon={<Check className="size-5" aria-hidden="true" />} onClick={() => void submit()}>
-                {directPro ? `Pedir para ${directFirst}` : "Solicitar faxina"}
+                {directPro ? `Pedir para ${directFirst}` : "Pedir orçamentos"}
               </Button>
+              <p className="-mt-2 text-center text-[16px] font-bold">
+                {directPro ? `Na próxima tela você espera a resposta de ${directFirst}.` : "É grátis. Na próxima tela você espera os orçamentos e escolhe."}
+              </p>
               <p className="text-center text-[13px] text-stone">
                 Ao pedir, você aceita os <Link to="/termos" className="underline">termos</Link> e a <Link to="/privacidade" className="underline">privacidade</Link>.
               </p>
@@ -352,5 +521,29 @@ function Pedir() {
         )}
       </div>
     </Shell>
+  );
+}
+
+function Progress({ done }: { done: number }) {
+  return (
+    <div className="flex gap-1.5 bg-card px-5 pb-3 pt-1" role="progressbar" aria-label="Andamento do pedido" aria-valuemin={0} aria-valuemax={3} aria-valuenow={done}>
+      {[1, 2, 3].map((item) => (
+        <span key={item} className={cn("h-2 flex-1 rounded-full", item <= done ? "bg-primary" : "bg-mist")} />
+      ))}
+    </div>
+  );
+}
+
+function SummaryRow({ label, onEdit, children }: { label: string; onEdit: () => void; children: ReactNode }) {
+  return (
+    <div className="flex items-start gap-3 border-b border-mist/70 pb-3">
+      <div className="min-w-0 flex-1">
+        <p className="text-[17px] font-extrabold">{label}</p>
+        <div className="text-[15px] font-bold text-stone">{children}</div>
+      </div>
+      <button type="button" onClick={onEdit} aria-label={`Mudar ${label}`} className="min-h-11 shrink-0 px-2 text-[16px] font-extrabold text-primary underline underline-offset-4">
+        Mudar
+      </button>
+    </div>
   );
 }

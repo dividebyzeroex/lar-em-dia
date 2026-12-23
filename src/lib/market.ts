@@ -55,7 +55,10 @@ export interface OpenRequestInput {
   rooms: number;
   frequency: string;
   notes: string;
-  house: HouseDetails;
+  /** Nulo quando o serviço não depende da casa (passar roupa, cozinhar). */
+  house: HouseDetails | null;
+  /** A casa inteira da cliente, guardada para o próximo pedido. */
+  homeHouse?: HouseDetails | undefined;
   /** Pedido direto para a diarista deste perfil (slug). */
   directSlug?: string;
 }
@@ -232,7 +235,7 @@ function rememberRequest(input: OpenRequestInput, saved: SavedRequest): void {
     city: input.city,
     neighborhood: input.neighborhood,
     address: input.address,
-    house: input.house,
+    ...(input.homeHouse ?? previous?.house ? { house: (input.homeHouse ?? previous?.house)! } : {}),
     requests: [saved, ...(previous?.requests ?? []).filter((item) => item.id !== saved.id)].slice(0, 30),
   };
   window.localStorage.setItem(MINE_KEY, JSON.stringify(next));
@@ -687,7 +690,7 @@ export async function createOpenRequest(input: OpenRequestInput): Promise<{ ok: 
     p_rooms: input.rooms,
     p_frequency: input.frequency,
     p_notes: input.notes,
-    p_details: houseToRow(input.house),
+    p_details: input.house ? houseToRow(input.house) : {},
   });
   if (error || !data) return { ok: false, error: errorMessage(error?.message, "Não conseguimos enviar. Confira a internet e tente de novo.") };
   const row = data as { id: string; token: string };

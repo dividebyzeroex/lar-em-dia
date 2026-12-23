@@ -1,10 +1,11 @@
 import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
-import { ArrowLeft, Check, Clock3, HeartHandshake, Home, MapPin, MessageCircle, Navigation, Repeat2, Sparkles, StickyNote, UserRound, XCircle } from "lucide-react";
+import { ArrowLeft, Check, Clock3, HeartHandshake, Home, MapPin, MessageCircle, Navigation, Repeat2, Sparkles, UserRound, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { toneFor } from "@/components/lar/clients";
 import { RateClient } from "@/components/lar/ClientRep";
 import { PickFriendSheet } from "@/components/lar/Friends";
 import { HouseSummary } from "@/components/lar/HouseDetails";
+import { RequestNotes } from "@/components/lar/RequestDetails";
 import { arrivedMessage, confirmMessage, statusInfo } from "@/components/lar/jobs";
 import { Avatar, Badge, Button, IconChip } from "@/components/lar/ui";
 import { addDays, firstName, formatBRLShort, hour, initialOf, openExternal, relativeDay, todayKey, whatsappLink } from "@/lib/model";
@@ -104,10 +105,10 @@ function FaxinaDetalhe() {
 
         <section className="card-lar flex flex-col gap-4 p-5">
           {job.service ? <IconChip icon={Sparkles} label={job.service} tone="green" /> : null}
-          {job.house ? null : <IconChip icon={Home} label={`Casa ${job.size.toLowerCase()} · ${job.rooms} cômodos`} />}
+          {job.house || !job.size ? null : <IconChip icon={Home} label={`Casa ${job.size.toLowerCase()} · ${job.rooms} cômodos`} />}
           <IconChip icon={Clock3} label={`${hour(job.start)} até ${hour(job.end)}`} tone="sol" />
           <IconChip icon={Repeat2} label={job.frequency} tone="green" />
-          {job.notes || client?.notes ? <IconChip icon={StickyNote} label={job.notes || client!.notes} tone="manga" /> : null}
+          <RequestNotes notes={job.notes || client?.notes || ""} title="Observações" />
           {job.house ? (
             <div className="border-t-2 border-mist pt-4">
               <h2 className="mb-3 flex items-center gap-2 text-[19px] font-extrabold">
