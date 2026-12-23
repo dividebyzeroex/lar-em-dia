@@ -154,6 +154,17 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
     button: { label: "Acompanhar no painel", url: `${SITE}/parceiro` },
   }),
 
+  parceiro_diarista_no_predio: (d) => ({
+    subject: `${s(d.diarista) || "Uma diarista"} entrou no grupo de ${s(d.empresa)}`,
+    title: "Nova diarista do prédio",
+    paragraphs: [
+      `${s(d.contato) || "Olá"}, ${s(d.diarista) || "uma diarista"} entrou no grupo de diaristas de ${s(d.empresa)} e já aparece na página dos moradores, com os dias livres dela.`,
+      Number(d.vagas) > 0 ? `Ainda há ${Number(d.vagas)} vaga(s) no grupo.` : "Todas as vagas do grupo estão preenchidas.",
+      "Se algum morador relatar falta ou problema, avise o Lustrei: a nossa equipe cuida disso.",
+    ],
+    button: { label: "Ver a página dos moradores", url: `${SITE}/c/${s(d.codigo)}` },
+  }),
+
   parceiro_comissao_liberada: (d) => ({
     subject: `${money(d.valor)} liberados para ${s(d.empresa)}`,
     title: "Valor liberado",

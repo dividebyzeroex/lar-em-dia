@@ -530,6 +530,7 @@ const EMAIL_KIND_LABEL: Record<string, string> = {
   parceiro_nova_indicada: "Empresa: diarista pelo link",
   parceiro_comissao_liberada: "Empresa: valor liberado",
   parceiro_pagamento: "Empresa: pagamento feito",
+  parceiro_diarista_no_predio: "Empresa: diarista entrou no prédio",
   personalizado: "E-mail avulso",
 };
 

@@ -1,5 +1,14 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Building2, Copy, Loader2, LogOut, MessageCircle, Printer, QrCode, Share2 } from "lucide-react";
+import {
+  Building2,
+  Copy,
+  Loader2,
+  LogOut,
+  MessageCircle,
+  Printer,
+  QrCode,
+  Share2,
+} from "lucide-react";
 import QRCode from "qrcode";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
@@ -8,14 +17,29 @@ import { CityPicker, NeighborhoodSelect } from "@/components/lar/PlaceFields";
 import { PinAuth } from "@/components/lar/PinAuth";
 import { Button, Field, inputClass } from "@/components/lar/ui";
 import { formatBRL, maskPhone } from "@/lib/model";
-import { PARTNER_KINDS, STAGE_LABEL, kindLabel, partnerLink, partnerMe, registerPartner, residentsLink, saveResidents, type PartnerMe } from "@/lib/partners";
+import {
+  PARTNER_KINDS,
+  STAGE_LABEL,
+  kindLabel,
+  partnerLink,
+  partnerMe,
+  registerPartner,
+  residentsLink,
+  saveResidents,
+  type PartnerMe,
+} from "@/lib/partners";
 import { liveEnabled, supabase } from "@/lib/supabase";
 import { useTitle } from "@/lib/useTitle";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/parceiro")({ component: Parceiro });
 
-type State = { kind: "loading" } | { kind: "signed-out" } | { kind: "new" } | { kind: "ready"; me: PartnerMe } | { kind: "error" };
+type State =
+  | { kind: "loading" }
+  | { kind: "signed-out" }
+  | { kind: "new" }
+  | { kind: "ready"; me: PartnerMe }
+  | { kind: "error" };
 
 function Parceiro() {
   useTitle("Painel do parceiro · Lustrei");
@@ -43,8 +67,12 @@ function Parceiro() {
   if (!liveEnabled) {
     return (
       <Frame>
-        <p className="text-[18px] font-bold">A área de empresas funciona só no Lustrei de verdade.</p>
-        <Link to="/empresas" className="font-extrabold text-primary underline">Conhecer a parceria</Link>
+        <p className="text-[18px] font-bold">
+          A área de empresas funciona só no Lustrei de verdade.
+        </p>
+        <Link to="/empresas" className="font-extrabold text-primary underline">
+          Conhecer a parceria
+        </Link>
       </Frame>
     );
   }
@@ -62,7 +90,9 @@ function Parceiro() {
   if (state.kind === "error") {
     return (
       <Frame>
-        <p className="text-[18px] font-bold">Não conseguimos abrir o painel agora.</p>
+        <p className="text-[18px] font-bold">
+          Não conseguimos abrir o painel agora.
+        </p>
         <Button onClick={() => void load()}>Tentar de novo</Button>
       </Frame>
     );
@@ -71,24 +101,48 @@ function Parceiro() {
   return <Painel me={state.me} onChanged={() => void load()} />;
 }
 
-function Frame({ children, wide = false }: { children: React.ReactNode; wide?: boolean }) {
+function Frame({
+  children,
+  wide = false,
+}: {
+  children: React.ReactNode;
+  wide?: boolean;
+}) {
   const signOut = async () => {
     await supabase?.auth.signOut();
   };
   return (
     <main className="min-h-screen bg-background print:bg-white">
       <header className="bg-linear-to-br from-night via-brand-deep to-primary px-5 py-4 text-primary-foreground print:hidden">
-        <div className={cn("mx-auto flex items-center justify-between gap-3", wide ? "max-w-3xl" : "max-w-[480px]")}>
+        <div
+          className={cn(
+            "mx-auto flex items-center justify-between gap-3",
+            wide ? "max-w-3xl" : "max-w-[480px]",
+          )}
+        >
           <Link to="/empresas" className="flex items-center gap-2">
             <BrandMark className="size-9" />
-            <span className="font-display text-[20px] font-extrabold">Lustrei para empresas</span>
+            <span className="font-display text-[20px] font-extrabold">
+              Lustrei para empresas
+            </span>
           </Link>
-          <button type="button" onClick={() => void signOut()} className="flex items-center gap-1 text-[15px] font-bold text-brand-soft">
+          <button
+            type="button"
+            onClick={() => void signOut()}
+            className="flex items-center gap-1 text-[15px] font-bold text-brand-soft"
+          >
             <LogOut className="size-4" aria-hidden="true" /> Sair
           </button>
         </div>
       </header>
-      <div className={cn("mx-auto flex flex-col gap-4 px-5 pb-10 pt-6", wide ? "max-w-3xl" : "max-w-[480px]")}>{children}</div>
+      <div
+        className={cn(
+          "mx-auto flex flex-col gap-4 px-5 pb-10 pt-6",
+          wide ? "max-w-3xl" : "max-w-[480px]",
+        )}
+      >
+        {children}
+      </div>
     </main>
   );
 }
@@ -108,9 +162,18 @@ function Cadastro({ onDone }: { onDone: () => void }) {
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     setError(null);
-    if (!agree) return setError("Para continuar, aceite as regras da parceria.");
+    if (!agree)
+      return setError("Para continuar, aceite as regras da parceria.");
     setSending(true);
-    const problem = await registerPartner({ kind, company, cnpj, contact, phone, city, pixKey });
+    const problem = await registerPartner({
+      kind,
+      company,
+      cnpj,
+      contact,
+      phone,
+      city,
+      pixKey,
+    });
     setSending(false);
     if (problem) return setError(problem);
     toast.success("Cadastro enviado!");
@@ -119,11 +182,19 @@ function Cadastro({ onDone }: { onDone: () => void }) {
 
   return (
     <Frame>
-      <h1 className="font-display text-[30px] font-extrabold leading-tight">Cadastrar minha empresa</h1>
-      <p className="text-[17px] font-semibold text-stone">A equipe do Lustrei confere os dados e aprova em até 1 dia útil.</p>
+      <h1 className="font-display text-[30px] font-extrabold leading-tight">
+        Cadastrar minha empresa
+      </h1>
+      <p className="text-[17px] font-semibold text-stone">
+        A equipe do Lustrei confere os dados e aprova em até 1 dia útil.
+      </p>
       <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
         <Field label="Tipo">
-          <select className={inputClass} value={kind} onChange={(event) => setKind(event.target.value)}>
+          <select
+            className={inputClass}
+            value={kind}
+            onChange={(event) => setKind(event.target.value)}
+          >
             {PARTNER_KINDS.map((item) => (
               <option key={item.value} value={item.value}>
                 {item.label}
@@ -132,31 +203,80 @@ function Cadastro({ onDone }: { onDone: () => void }) {
           </select>
         </Field>
         <Field label="Nome da empresa ou condomínio">
-          <input className={inputClass} value={company} maxLength={120} onChange={(event) => setCompany(event.target.value)} placeholder="Ex.: Condomínio Edifício Aurora" />
+          <input
+            className={inputClass}
+            value={company}
+            maxLength={120}
+            onChange={(event) => setCompany(event.target.value)}
+            placeholder="Ex.: Condomínio Edifício Aurora"
+          />
         </Field>
         <Field label="CNPJ (se tiver)">
-          <input className={inputClass} value={cnpj} inputMode="numeric" maxLength={18} onChange={(event) => setCnpj(event.target.value)} placeholder="00.000.000/0000-00" />
+          <input
+            className={inputClass}
+            value={cnpj}
+            inputMode="numeric"
+            maxLength={18}
+            onChange={(event) => setCnpj(event.target.value)}
+            placeholder="00.000.000/0000-00"
+          />
         </Field>
         <Field label="Nome do responsável">
-          <input className={inputClass} value={contact} maxLength={80} onChange={(event) => setContact(event.target.value)} autoComplete="name" />
+          <input
+            className={inputClass}
+            value={contact}
+            maxLength={80}
+            onChange={(event) => setContact(event.target.value)}
+            autoComplete="name"
+          />
         </Field>
         <Field label="WhatsApp do responsável">
-          <input className={inputClass} value={phone} inputMode="tel" onChange={(event) => setPhone(maskPhone(event.target.value))} placeholder="(11) 90000-0000" autoComplete="tel" />
+          <input
+            className={inputClass}
+            value={phone}
+            inputMode="tel"
+            onChange={(event) => setPhone(maskPhone(event.target.value))}
+            placeholder="(11) 90000-0000"
+            autoComplete="tel"
+          />
         </Field>
         <Field label="Cidade">
           <CityPicker value={city} onChange={setCity} />
         </Field>
-        <Field label="Chave Pix para receber" hint={kind === "condominio" ? "Use a chave do condomínio ou da administradora, não a conta pessoal do síndico." : undefined}>
-          <input className={inputClass} value={pixKey} maxLength={120} onChange={(event) => setPixKey(event.target.value)} placeholder="CNPJ, e-mail, telefone ou chave aleatória" />
+        <Field
+          label="Chave Pix para receber"
+          hint={
+            kind === "condominio"
+              ? "Use a chave do condomínio ou da administradora, não a conta pessoal do síndico."
+              : undefined
+          }
+        >
+          <input
+            className={inputClass}
+            value={pixKey}
+            maxLength={120}
+            onChange={(event) => setPixKey(event.target.value)}
+            placeholder="CNPJ, e-mail, telefone ou chave aleatória"
+          />
         </Field>
         <label className="flex items-start gap-3 rounded-2xl bg-card p-4 text-[16px] font-semibold">
-          <input type="checkbox" className="mt-1 size-5" checked={agree} onChange={(event) => setAgree(event.target.checked)} />
+          <input
+            type="checkbox"
+            className="mt-1 size-5"
+            checked={agree}
+            onChange={(event) => setAgree(event.target.checked)}
+          />
           <span>
-            Li e aceito as regras: o valor é liberado 30 dias após o primeiro pagamento da diarista, se ela seguir ativa; pagamento por Pix no dia 5, a partir de R$ 50; vale o último link que a diarista usou; não é permitido
-            se cadastrar como diarista pelo próprio link nem oferecer dinheiro para alguém se cadastrar.
+            Li e aceito as regras: o valor é liberado 30 dias após o primeiro
+            pagamento da diarista, se ela seguir ativa; pagamento por Pix no dia
+            5, a partir de R$ 50; vale o último link que a diarista usou; não é
+            permitido se cadastrar como diarista pelo próprio link nem oferecer
+            dinheiro para alguém se cadastrar.
           </span>
         </label>
-        {error ? <p className="text-[17px] font-bold text-error">{error}</p> : null}
+        {error ? (
+          <p className="text-[17px] font-bold text-error">{error}</p>
+        ) : null}
         <Button type="submit" sending={sending}>
           Enviar cadastro
         </Button>
@@ -177,12 +297,21 @@ function Painel({ me, onChanged }: { me: PartnerMe; onChanged: () => void }) {
 
   useEffect(() => {
     if (me.status !== "aprovado") return;
-    void QRCode.toDataURL(link, { width: 480, margin: 1, color: { dark: "#10302D", light: "#FFFFFF" } }).then(setQr);
+    void QRCode.toDataURL(link, {
+      width: 480,
+      margin: 1,
+      color: { dark: "#10302D", light: "#FFFFFF" },
+    }).then(setQr);
   }, [link, me.status]);
 
   useEffect(() => {
-    if (me.status !== "aprovado" || !me.residents_enabled) return setResidentsQr(null);
-    void QRCode.toDataURL(homeLink, { width: 480, margin: 1, color: { dark: "#10302D", light: "#FFFFFF" } }).then(setResidentsQr);
+    if (me.status !== "aprovado" || !me.residents_enabled)
+      return setResidentsQr(null);
+    void QRCode.toDataURL(homeLink, {
+      width: 480,
+      margin: 1,
+      color: { dark: "#10302D", light: "#FFFFFF" },
+    }).then(setResidentsQr);
   }, [homeLink, me.status, me.residents_enabled]);
 
   const copy = async () => {
@@ -191,28 +320,60 @@ function Painel({ me, onChanged }: { me: PartnerMe; onChanged: () => void }) {
   };
   const shareText = `Diarista: conheça o Lustrei, app com pedidos de faxina perto de você e Pix direto na sua conta. Pelo link de ${me.company_name} você ganha 30 dias grátis: ${link}`;
 
-  if (poster === "diaristas" && qr) return <Cartaz me={me} qr={qr} link={link} onClose={() => setPoster(null)} />;
-  if (poster === "moradores" && residentsQr) return <Cartaz me={me} qr={residentsQr} link={homeLink} residents onClose={() => setPoster(null)} />;
+  if (poster === "diaristas" && qr)
+    return (
+      <Cartaz me={me} qr={qr} link={link} onClose={() => setPoster(null)} />
+    );
+  if (poster === "moradores" && residentsQr)
+    return (
+      <Cartaz
+        me={me}
+        qr={residentsQr}
+        link={homeLink}
+        residents
+        onClose={() => setPoster(null)}
+      />
+    );
 
   return (
     <Frame>
       <div>
         <p className="text-[16px] font-bold text-stone">{kindLabel(me.kind)}</p>
-        <h1 className="font-display text-[30px] font-extrabold leading-tight">{me.company_name}</h1>
+        <h1 className="font-display text-[30px] font-extrabold leading-tight">
+          {me.company_name}
+        </h1>
       </div>
 
       {me.status === "pendente" ? (
-        <p className="rounded-2xl bg-warning-bg p-4 text-[17px] font-bold text-warning">Cadastro em análise. Você recebe um e-mail assim que aprovarmos (até 1 dia útil).</p>
+        <p className="rounded-2xl bg-warning-bg p-4 text-[17px] font-bold text-warning">
+          Cadastro em análise. Você recebe um e-mail assim que aprovarmos (até 1
+          dia útil).
+        </p>
       ) : null}
-      {me.status === "recusado" ? <p className="rounded-2xl bg-warning-bg p-4 text-[17px] font-bold text-warning">Não conseguimos aprovar a parceria. Fale com o suporte para saber mais.</p> : null}
-      {me.status === "pausado" ? <p className="rounded-2xl bg-warning-bg p-4 text-[17px] font-bold text-warning">Parceria pausada: o link não está valendo agora. Fale com o suporte.</p> : null}
+      {me.status === "recusado" ? (
+        <p className="rounded-2xl bg-warning-bg p-4 text-[17px] font-bold text-warning">
+          Não conseguimos aprovar a parceria. Fale com o suporte para saber
+          mais.
+        </p>
+      ) : null}
+      {me.status === "pausado" ? (
+        <p className="rounded-2xl bg-warning-bg p-4 text-[17px] font-bold text-warning">
+          Parceria pausada: o link não está valendo agora. Fale com o suporte.
+        </p>
+      ) : null}
 
       {me.status === "aprovado" ? (
         <section className="card-lar flex flex-col gap-3 p-5">
           <h2 className="text-[20px] font-extrabold">Seu link</h2>
-          <p className="break-all rounded-xl bg-brand-pale p-3 text-[17px] font-bold text-primary">{link}</p>
+          <p className="break-all rounded-xl bg-brand-pale p-3 text-[17px] font-bold text-primary">
+            {link}
+          </p>
           <div className="grid grid-cols-2 gap-2">
-            <Button variant="secondary" icon={<Copy className="size-5" aria-hidden="true" />} onClick={() => void copy()}>
+            <Button
+              variant="secondary"
+              icon={<Copy className="size-5" aria-hidden="true" />}
+              onClick={() => void copy()}
+            >
               Copiar
             </Button>
             <a
@@ -224,22 +385,49 @@ function Painel({ me, onChanged }: { me: PartnerMe; onChanged: () => void }) {
               <MessageCircle className="size-5" aria-hidden="true" /> WhatsApp
             </a>
           </div>
-          {qr ? <img src={qr} alt="QR code do seu link" className="mx-auto w-48 rounded-xl" /> : null}
-          <Button icon={<Printer className="size-5" aria-hidden="true" />} onClick={() => setPoster("diaristas")} disabled={!qr}>
+          {qr ? (
+            <img
+              src={qr}
+              alt="QR code do seu link"
+              className="mx-auto w-48 rounded-xl"
+            />
+          ) : null}
+          <Button
+            icon={<Printer className="size-5" aria-hidden="true" />}
+            onClick={() => setPoster("diaristas")}
+            disabled={!qr}
+          >
             Cartaz para imprimir
           </Button>
           {"share" in navigator ? (
-            <Button variant="ghost" icon={<Share2 className="size-5" aria-hidden="true" />} onClick={() => void navigator.share({ text: shareText }).catch(() => undefined)}>
+            <Button
+              variant="ghost"
+              icon={<Share2 className="size-5" aria-hidden="true" />}
+              onClick={() =>
+                void navigator.share({ text: shareText }).catch(() => undefined)
+              }
+            >
               Compartilhar de outro jeito
             </Button>
           ) : null}
         </section>
       ) : null}
 
-      {me.status === "aprovado" ? <Residents me={me} qr={residentsQr} onPoster={() => setPoster("moradores")} onChanged={onChanged} /> : null}
+      {me.status === "aprovado" ? (
+        <Residents
+          me={me}
+          qr={residentsQr}
+          onPoster={() => setPoster("moradores")}
+          onChanged={onChanged}
+        />
+      ) : null}
 
       <section className="grid grid-cols-2 gap-3">
-        <Stat label="Liberado para receber" value={formatBRL(Number(me.totals.liberado))} strong />
+        <Stat
+          label="Liberado para receber"
+          value={formatBRL(Number(me.totals.liberado))}
+          strong
+        />
         <Stat label="Já recebido" value={formatBRL(Number(me.totals.pago))} />
         <Stat label="Aguardando 30 dias" value={String(me.totals.aguardando)} />
         <Stat label="Diaristas pagantes" value={String(me.totals.pagantes)} />
@@ -248,24 +436,46 @@ function Painel({ me, onChanged }: { me: PartnerMe; onChanged: () => void }) {
       <section className="card-lar flex flex-col gap-2 p-5">
         <h2 className="text-[20px] font-extrabold">Quanto você ganha</h2>
         <p className="text-[17px] font-semibold">
-          {formatBRL((price * rate) / 100)} por diarista que pagar a primeira mensalidade ({rate}%). A partir da 10ª: {formatBRL((price * rate10) / 100)} ({rate10}%).
+          {formatBRL((price * rate) / 100)} por diarista que pagar a primeira
+          mensalidade ({rate}%). A partir da 10ª:{" "}
+          {formatBRL((price * rate10) / 100)} ({rate10}%).
         </p>
-        <p className="text-[15px] font-semibold text-stone">Liberado 30 dias após o primeiro pagamento, se ela seguir ativa. Pix no dia 5 de cada mês, a partir de R$ 50.</p>
+        <p className="text-[15px] font-semibold text-stone">
+          Liberado 30 dias após o primeiro pagamento, se ela seguir ativa. Pix
+          no dia 5 de cada mês, a partir de R$ 50.
+        </p>
       </section>
 
       <section className="flex flex-col gap-2">
-        <h2 className="text-[20px] font-extrabold">Diaristas pelo seu link ({me.pros.length})</h2>
-        {me.pros.length === 0 ? <p className="rounded-2xl bg-card p-4 text-[17px] font-semibold text-stone">Ainda ninguém. Divulgue o link ou cole o cartaz em um lugar visível.</p> : null}
+        <h2 className="text-[20px] font-extrabold">
+          Diaristas pelo seu link ({me.pros.length})
+        </h2>
+        {me.pros.length === 0 ? (
+          <p className="rounded-2xl bg-card p-4 text-[17px] font-semibold text-stone">
+            Ainda ninguém. Divulgue o link ou cole o cartaz em um lugar visível.
+          </p>
+        ) : null}
         {me.pros.map((pro, index) => (
-          <div key={`${pro.name}-${index}`} className="card-lar flex items-center justify-between gap-3 p-4">
+          <div
+            key={`${pro.name}-${index}`}
+            className="card-lar flex items-center justify-between gap-3 p-4"
+          >
             <span>
-              <span className="block text-[18px] font-extrabold">{pro.name}</span>
+              <span className="block text-[18px] font-extrabold">
+                {pro.name}
+              </span>
               <span className="block text-[15px] font-semibold text-stone">
                 {STAGE_LABEL[pro.stage] ?? pro.stage}
-                {pro.stage === "aguardando" && pro.release_at ? ` (${new Date(pro.release_at).toLocaleDateString("pt-BR")})` : ""}
+                {pro.stage === "aguardando" && pro.release_at
+                  ? ` (${new Date(pro.release_at).toLocaleDateString("pt-BR")})`
+                  : ""}
               </span>
             </span>
-            {pro.amount ? <span className="text-[18px] font-extrabold text-primary">{formatBRL(Number(pro.amount))}</span> : null}
+            {pro.amount ? (
+              <span className="text-[18px] font-extrabold text-primary">
+                {formatBRL(Number(pro.amount))}
+              </span>
+            ) : null}
           </div>
         ))}
       </section>
@@ -274,8 +484,13 @@ function Painel({ me, onChanged }: { me: PartnerMe; onChanged: () => void }) {
         <section className="flex flex-col gap-2">
           <h2 className="text-[20px] font-extrabold">Pagamentos recebidos</h2>
           {me.payouts.map((payout) => (
-            <div key={payout.paid_at} className="flex justify-between rounded-2xl bg-card p-4 text-[17px] font-bold">
-              <span>{new Date(payout.paid_at).toLocaleDateString("pt-BR")}</span>
+            <div
+              key={payout.paid_at}
+              className="flex justify-between rounded-2xl bg-card p-4 text-[17px] font-bold"
+            >
+              <span>
+                {new Date(payout.paid_at).toLocaleDateString("pt-BR")}
+              </span>
               <span>{formatBRL(Number(payout.amount))}</span>
             </div>
           ))}
@@ -292,7 +507,17 @@ function Painel({ me, onChanged }: { me: PartnerMe; onChanged: () => void }) {
 }
 
 /** Fase 2: página para os moradores pedirem faxina, com as diaristas do bairro. */
-function Residents({ me, qr, onPoster, onChanged }: { me: PartnerMe; qr: string | null; onPoster: () => void; onChanged: () => void }) {
+function Residents({
+  me,
+  qr,
+  onPoster,
+  onChanged,
+}: {
+  me: PartnerMe;
+  qr: string | null;
+  onPoster: () => void;
+  onChanged: () => void;
+}) {
   const [editing, setEditing] = useState(!me.residents_enabled);
   const [city, setCity] = useState(me.city);
   const [neighborhood, setNeighborhood] = useState(me.neighborhood);
@@ -305,10 +530,19 @@ function Residents({ me, qr, onPoster, onChanged }: { me: PartnerMe; qr: string 
   const save = async (enabled: boolean) => {
     setError(null);
     setSending(true);
-    const problem = await saveResidents({ enabled, city, neighborhood, street });
+    const problem = await saveResidents({
+      enabled,
+      city,
+      neighborhood,
+      street,
+    });
     setSending(false);
     if (problem) return setError(problem);
-    toast.success(enabled ? "Página dos moradores no ar!" : "Página dos moradores desligada.");
+    toast.success(
+      enabled
+        ? "Página dos moradores no ar!"
+        : "Página dos moradores desligada.",
+    );
     setEditing(false);
     onChanged();
   };
@@ -316,19 +550,39 @@ function Residents({ me, qr, onPoster, onChanged }: { me: PartnerMe; qr: string 
   return (
     <section className="card-lar flex flex-col gap-3 p-5">
       <h2 className="flex items-center gap-2 text-[20px] font-extrabold">
-        <Building2 className="size-6 text-primary" aria-hidden="true" /> Página dos moradores
+        <Building2 className="size-6 text-primary" aria-hidden="true" /> Página
+        dos moradores
       </h2>
       <p className="text-[16px] font-semibold text-stone">
-        Uma página para {me.kind === "condominio" ? "os moradores" : "seus clientes"} pedirem faxina com as diaristas do bairro, com o selo de parceiro do Lustrei. As diaristas indicadas por você aparecem primeiro.
+        Uma página para{" "}
+        {me.kind === "condominio" ? "os moradores" : "seus clientes"} pedirem
+        faxina com as diaristas do bairro, com o selo de parceiro do Lustrei. As
+        diaristas indicadas por você aparecem primeiro.
       </p>
       {editing ? (
         <>
           <CityPicker value={city} onChange={setCity} />
-          <NeighborhoodSelect city={city} value={neighborhood} onChange={setNeighborhood} label={me.kind === "condominio" ? "Bairro do condomínio" : "Bairro"} />
-          <Field label="Rua e número (opcional)" hint="Já vem preenchido no pedido do morador.">
-            <input className={inputClass} value={street} maxLength={120} onChange={(event) => setStreet(event.target.value)} placeholder="Ex.: Rua das Flores, 120" />
+          <NeighborhoodSelect
+            city={city}
+            value={neighborhood}
+            onChange={setNeighborhood}
+            label={me.kind === "condominio" ? "Bairro do condomínio" : "Bairro"}
+          />
+          <Field
+            label="Rua e número (opcional)"
+            hint="Já vem preenchido no pedido do morador."
+          >
+            <input
+              className={inputClass}
+              value={street}
+              maxLength={120}
+              onChange={(event) => setStreet(event.target.value)}
+              placeholder="Ex.: Rua das Flores, 120"
+            />
           </Field>
-          {error ? <p className="text-[17px] font-bold text-error">{error}</p> : null}
+          {error ? (
+            <p className="text-[17px] font-bold text-error">{error}</p>
+          ) : null}
           <Button sending={sending} onClick={() => void save(true)}>
             {me.residents_enabled ? "Salvar" : "Ligar a página dos moradores"}
           </Button>
@@ -340,16 +594,44 @@ function Residents({ me, qr, onPoster, onChanged }: { me: PartnerMe; qr: string 
         </>
       ) : (
         <>
-          <p className="break-all rounded-xl bg-brand-pale p-3 text-[17px] font-bold text-primary">{link}</p>
+          <p className="break-all rounded-xl bg-brand-pale p-3 text-[17px] font-bold text-primary">
+            {link}
+          </p>
           <p className="text-[16px] font-bold">
-            {me.neighborhood}, {me.city} · {me.residents.pros} diarista(s) atendem o bairro
+            {me.neighborhood}, {me.city} · {me.residents.pros} diarista(s)
+            atendem o bairro
+          </p>
+          <p className="rounded-xl bg-background p-3 text-[16px] font-semibold">
+            <b>
+              Diaristas do prédio ({me.residents.group.length}/
+              {me.residents.slots} vagas):
+            </b>{" "}
+            {me.residents.group.length > 0
+              ? me.residents.group.join(", ")
+              : "ainda ninguém"}
+            . As diaristas do bairro entram sozinhas quando há vaga; o Lustrei
+            cuida de faltas e reclamações.
           </p>
           <div className="grid grid-cols-2 gap-2">
-            <Stat label="Pedidos de moradores" value={String(me.residents.requests)} />
-            <Stat label="Faxinas marcadas" value={String(me.residents.booked)} />
+            <Stat
+              label="Pedidos de moradores"
+              value={String(me.residents.requests)}
+            />
+            <Stat
+              label="Faxinas marcadas"
+              value={String(me.residents.booked)}
+            />
           </div>
           <div className="grid grid-cols-2 gap-2">
-            <Button variant="secondary" icon={<Copy className="size-5" aria-hidden="true" />} onClick={() => void navigator.clipboard.writeText(link).then(() => toast.success("Link copiado!"))}>
+            <Button
+              variant="secondary"
+              icon={<Copy className="size-5" aria-hidden="true" />}
+              onClick={() =>
+                void navigator.clipboard
+                  .writeText(link)
+                  .then(() => toast.success("Link copiado!"))
+              }
+            >
               Copiar
             </Button>
             <a
@@ -361,14 +643,22 @@ function Residents({ me, qr, onPoster, onChanged }: { me: PartnerMe; qr: string 
               <MessageCircle className="size-5" aria-hidden="true" /> WhatsApp
             </a>
           </div>
-          <Button icon={<Printer className="size-5" aria-hidden="true" />} onClick={onPoster} disabled={!qr}>
+          <Button
+            icon={<Printer className="size-5" aria-hidden="true" />}
+            onClick={onPoster}
+            disabled={!qr}
+          >
             Cartaz para os moradores
           </Button>
           <div className="grid grid-cols-2 gap-2">
             <Button variant="ghost" onClick={() => setEditing(true)}>
               Mudar endereço
             </Button>
-            <Button variant="ghost" sending={sending} onClick={() => void save(false)}>
+            <Button
+              variant="ghost"
+              sending={sending}
+              onClick={() => void save(false)}
+            >
               Desligar
             </Button>
           </div>
@@ -378,52 +668,115 @@ function Residents({ me, qr, onPoster, onChanged }: { me: PartnerMe; qr: string 
   );
 }
 
-function Stat({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
+function Stat({
+  label,
+  value,
+  strong = false,
+}: {
+  label: string;
+  value: string;
+  strong?: boolean;
+}) {
   return (
-    <div className={cn("rounded-2xl p-4", strong ? "bg-primary text-primary-foreground" : "bg-card")}>
-      <p className={cn("text-[14px] font-bold", strong ? "text-brand-soft" : "text-stone")}>{label}</p>
-      <p className="font-display text-[26px] font-extrabold leading-tight">{value}</p>
+    <div
+      className={cn(
+        "rounded-2xl p-4",
+        strong ? "bg-primary text-primary-foreground" : "bg-card",
+      )}
+    >
+      <p
+        className={cn(
+          "text-[14px] font-bold",
+          strong ? "text-brand-soft" : "text-stone",
+        )}
+      >
+        {label}
+      </p>
+      <p className="font-display text-[26px] font-extrabold leading-tight">
+        {value}
+      </p>
     </div>
   );
 }
 
 /** Cartaz A4 para o mural do condomínio ou a vitrine da imobiliária. */
-function Cartaz({ me, qr, link, onClose, residents = false }: { me: PartnerMe; qr: string; link: string; onClose: () => void; residents?: boolean }) {
+function Cartaz({
+  me,
+  qr,
+  link,
+  onClose,
+  residents = false,
+}: {
+  me: PartnerMe;
+  qr: string;
+  link: string;
+  onClose: () => void;
+  residents?: boolean;
+}) {
   return (
     <main className="min-h-screen bg-white text-night">
       <div className="mx-auto flex max-w-[480px] gap-2 p-4 print:hidden">
         <Button variant="secondary" onClick={onClose}>
           Voltar
         </Button>
-        <Button icon={<Printer className="size-5" aria-hidden="true" />} onClick={() => window.print()}>
+        <Button
+          icon={<Printer className="size-5" aria-hidden="true" />}
+          onClick={() => window.print()}
+        >
           Imprimir
         </Button>
       </div>
       <article className="mx-auto flex max-w-[720px] flex-col items-center gap-5 px-8 py-10 text-center">
         <div className="flex items-center gap-3">
           <BrandMark className="size-14" />
-          <span className="font-display text-[40px] font-extrabold">Lustrei</span>
+          <span className="font-display text-[40px] font-extrabold">
+            Lustrei
+          </span>
         </div>
         {residents ? (
           <>
-            <p className="rounded-full border-2 border-night px-5 py-2 text-[20px] font-extrabold">{me.kind === "condominio" ? "Condomínio parceiro" : "Parceiro"} Lustrei</p>
-            <h1 className="font-display text-[44px] font-extrabold leading-[1.05]">Precisa de faxina?</h1>
-            <p className="text-[26px] font-bold leading-snug">Diaristas avaliadas que atendem {me.neighborhood}. Você escolhe o dia e paga direto para ela.</p>
-            <p className="rounded-2xl bg-[#FFD166] px-6 py-3 text-[28px] font-extrabold">Peça pelo celular</p>
+            <p className="rounded-full border-2 border-night px-5 py-2 text-[20px] font-extrabold">
+              {me.kind === "condominio" ? "Condomínio parceiro" : "Parceiro"}{" "}
+              Lustrei
+            </p>
+            <h1 className="font-display text-[44px] font-extrabold leading-[1.05]">
+              Precisa de faxina?
+            </h1>
+            <p className="text-[26px] font-bold leading-snug">
+              Diaristas avaliadas que atendem {me.neighborhood}. Você escolhe o
+              dia e paga direto para ela.
+            </p>
+            <p className="rounded-2xl bg-[#FFD166] px-6 py-3 text-[28px] font-extrabold">
+              Peça pelo celular
+            </p>
           </>
         ) : (
           <>
-            <h1 className="font-display text-[44px] font-extrabold leading-[1.05]">Você é diarista?</h1>
-            <p className="text-[26px] font-bold leading-snug">Receba pedidos de faxina perto de você. A cliente paga no Pix, direto para você.</p>
-            <p className="rounded-2xl bg-[#FFD166] px-6 py-3 text-[28px] font-extrabold">30 dias grátis</p>
+            <h1 className="font-display text-[44px] font-extrabold leading-[1.05]">
+              Você é diarista?
+            </h1>
+            <p className="text-[26px] font-bold leading-snug">
+              Receba pedidos de faxina perto de você. A cliente paga no Pix,
+              direto para você.
+            </p>
+            <p className="rounded-2xl bg-[#FFD166] px-6 py-3 text-[28px] font-extrabold">
+              30 dias grátis
+            </p>
           </>
         )}
         <img src={qr} alt="" className="w-[300px]" />
         <p className="flex items-center gap-2 text-[20px] font-bold">
-          <QrCode className="size-6" aria-hidden="true" /> Aponte a câmera do celular
+          <QrCode className="size-6" aria-hidden="true" /> Aponte a câmera do
+          celular
         </p>
-        <p className="break-all text-[18px] font-semibold">{link.replace(/^https?:\/\//, "")}</p>
-        <p className="mt-4 text-[18px] font-bold text-[#476]">{residents ? `Para os moradores ${me.kind === "condominio" ? "do" : "de"} ${me.company_name}` : `Indicação de ${me.company_name}`}</p>
+        <p className="break-all text-[18px] font-semibold">
+          {link.replace(/^https?:\/\//, "")}
+        </p>
+        <p className="mt-4 text-[18px] font-bold text-[#476]">
+          {residents
+            ? `Para os moradores ${me.kind === "condominio" ? "do" : "de"} ${me.company_name}`
+            : `Indicação de ${me.company_name}`}
+        </p>
       </article>
     </main>
   );

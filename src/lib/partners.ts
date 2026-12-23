@@ -54,7 +54,7 @@ export interface PartnerMe {
   residents_enabled: boolean;
   neighborhood: string;
   street: string;
-  residents: { requests: number; booked: number; pros: number };
+  residents: { requests: number; booked: number; pros: number; slots: number; group: string[] };
   rate: number;
   rate_after10: number;
   plan_price: number;
@@ -156,6 +156,9 @@ export interface ResidentsPage {
   city: string;
   neighborhood: string;
   street: string;
+  slots: number;
+  /** Diaristas do grupo do prédio, com os próximos dias livres (AAAA-MM-DD). */
+  group: (ProCard & { fromPartner: boolean; freeDays: string[] })[];
   pros: (ProCard & { fromPartner: boolean })[];
 }
 
@@ -167,10 +170,15 @@ export function residentsLink(code: string): string {
 export async function residentsPage(code: string): Promise<ResidentsPage | null> {
   if (!supabase) return null;
   const { data } = await supabase.rpc("partner_residents", { p_code: code });
-  const row = data as (Omit<ResidentsPage, "pros"> & { pros: Record<string, unknown>[] }) | null;
+  const row = data as (Omit<ResidentsPage, "pros" | "group"> & { pros: Record<string, unknown>[]; group?: Record<string, unknown>[] }) | null;
   if (!row) return null;
   return {
     ...row,
+    group: (row.group ?? []).map((item) => ({
+      ...proFromRow(item)!,
+      fromPartner: item.from_partner === true,
+      freeDays: Array.isArray(item.free_days) ? (item.free_days as string[]) : [],
+    })),
     pros: (row.pros ?? []).map((item) => ({ ...proFromRow(item)!, fromPartner: item.from_partner === true })),
   };
 }
@@ -233,4 +241,57 @@ export async function saveResidents(input: { enabled: boolean; city: string; nei
   if (!error) return null;
   if (error.message.includes("parceiro_bairro_obrigatorio")) return "Escolha a cidade e toque no bairro na lista.";
   return "Não conseguimos salvar agora. Tente de novo.";
+}
+
+// ---------- Grupo de diaristas do prédio (Fase 3a) ----------
+
+export interface Building {
+  id: string;
+  name: string;
+  kind: string;
+  city: string;
+  neighborhood: string;
+  street: string;
+  code: string;
+  slots: number;
+  taken: number;
+  member: boolean;
+  requests: number;
+}
+
+export interface BuildingList {
+  mine: number;
+  max: number;
+  active: boolean;
+  items: Building[];
+}
+
+export async function proBuildings(): Promise<BuildingList | null> {
+  if (!supabase) return null;
+  const { data, error } = await supabase.rpc("pro_buildings");
+  if (error) return null;
+  return data as BuildingList;
+}
+
+const BUILDING_ERRORS: Record<string, string> = {
+  predio_plano_inativo: "Seu plano precisa estar em dia para entrar em um prédio.",
+  predio_nao_encontrado: "Este prédio não está mais recebendo diaristas.",
+  predio_fora_da_area: "Este prédio fica fora dos bairros que você atende. Inclua o bairro no seu perfil.",
+  predio_limite: "Você já está em 5 prédios, o máximo. Saia de um para entrar em outro.",
+  predio_removida: "Você não pode voltar para este prédio. Fale com o suporte.",
+  predio_sem_vaga: "As vagas deste prédio acabaram de ser preenchidas.",
+};
+
+export async function joinBuilding(id: string): Promise<string | null> {
+  if (!supabase) return "Sem conexão.";
+  const { error } = await supabase.rpc("pro_join_building", { p_partner: id });
+  if (!error) return null;
+  const key = Object.keys(BUILDING_ERRORS).find((code) => error.message.includes(code));
+  return key ? BUILDING_ERRORS[key]! : "Não conseguimos agora. Tente de novo.";
+}
+
+export async function leaveBuilding(id: string): Promise<string | null> {
+  if (!supabase) return "Sem conexão.";
+  const { error } = await supabase.rpc("pro_leave_building", { p_partner: id });
+  return error ? "Não conseguimos agora. Tente de novo." : null;
 }

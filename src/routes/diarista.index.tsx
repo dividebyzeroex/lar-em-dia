@@ -1,6 +1,7 @@
 import { InstallCard, NotifyCard } from "@/components/lar/Easy";
 import { SiteNotice } from "@/components/lar/SiteNotice";
 import { PreLaunchCard } from "@/components/lar/PreLaunch";
+import { BuildingsNudge } from "@/components/lar/BuildingsNudge";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { CalendarClock, CalendarDays, Check, ChevronRight, ClipboardList, HandCoins, HeartHandshake, MapPin } from "lucide-react";
 import { toast } from "sonner";
@@ -83,6 +84,7 @@ function Hoje() {
             <ChevronRight className="size-6 text-stone" aria-hidden="true" />
           </Link>
         ) : null}
+        <BuildingsNudge />
         <InstallCard who="diarista" />
         <NotifyCard who="diarista" />
         <section className="card-lar p-5" aria-labelledby="ganhos-title">

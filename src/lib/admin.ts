@@ -6,6 +6,8 @@ const ERRORS: Record<string, string> = {
   parceiro_taxa_invalida: "A porcentagem vai de 0 a 200.",
   parceiro_nao_encontrado: "Parceiro não encontrado. Atualize a página.",
   parceiro_nada_a_pagar: "Não há valor liberado para pagar.",
+  predio_vagas_invalidas: "As vagas vão de 0 a 30.",
+  predio_nao_encontrado: "Ela já não está no grupo. Atualize a página.",
   bairro_nome_invalido: "Confira o nome do bairro (de 2 a 60 letras).",
   bairro_destino_invalido: "Escolha um bairro da lista.",
   bairro_nao_encontrado: "Esse bairro não existe mais. Atualize a página.",

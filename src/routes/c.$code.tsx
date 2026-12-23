@@ -32,6 +32,12 @@ const PLACE: Record<string, string> = {
   construtora: "dos moradores de",
 };
 
+const WEEK = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+const freeDay = (day: string) => {
+  const date = new Date(`${day}T12:00:00`);
+  return `${WEEK[date.getDay()]} ${String(date.getDate()).padStart(2, "0")}/${String(date.getMonth() + 1).padStart(2, "0")}`;
+};
+
 // Página que o condomínio (ou a imobiliária) divulga para os moradores.
 function Moradores() {
   const { code } = Route.useParams();
@@ -142,6 +148,117 @@ function Moradores() {
       </header>
 
       <main className="mx-auto max-w-3xl px-5 pb-12 pt-8 sm:px-8">
+        {page.slots > 0 || page.group.length > 0 ? (
+          <section className="mb-10" aria-labelledby="grupo-title">
+            <h2
+              id="grupo-title"
+              className="font-display text-[28px] font-extrabold leading-tight"
+            >
+              Diaristas do prédio
+            </h2>
+            {page.group.length === 0 ? (
+              <p className="mt-3 rounded-2xl bg-card p-4 text-[18px] font-semibold">
+                Ainda não há diaristas no grupo do prédio. Veja abaixo as
+                diaristas do bairro.
+              </p>
+            ) : (
+              <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+                {page.group.map((pro) => (
+                  <li
+                    key={pro.slug}
+                    className="card-lar flex flex-col gap-3 border-2 border-primary p-4"
+                  >
+                    <div>
+                      <p className="text-[21px] font-extrabold">{pro.name}</p>
+                      <p className="flex flex-wrap items-center gap-x-3 text-[16px] font-bold text-stone">
+                        {pro.rating ? (
+                          <span className="flex items-center gap-1 text-foreground">
+                            <Star
+                              className="size-4 fill-sol text-gold"
+                              aria-hidden="true"
+                            />{" "}
+                            {pro.rating.toFixed(1)} ({pro.reviewCount})
+                          </span>
+                        ) : (
+                          <span>Nova no Lustrei</span>
+                        )}
+                        {pro.jobsDone > 0 ? (
+                          <span>
+                            {pro.jobsDone} faxina{pro.jobsDone > 1 ? "s" : ""}
+                          </span>
+                        ) : null}
+                      </p>
+                    </div>
+                    {pro.freeDays.length > 0 ? (
+                      <div>
+                        <p className="text-[15px] font-extrabold text-success">
+                          Dias livres
+                        </p>
+                        <div className="mt-1 flex flex-wrap gap-1">
+                          {pro.freeDays.map((day) => (
+                            <span
+                              key={day}
+                              className="rounded-full bg-brand-pale px-3 py-1 text-[14px] font-bold text-primary"
+                            >
+                              {freeDay(day)}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    ) : (
+                      <p className="text-[15px] font-extrabold text-warning">
+                        Agenda cheia nos próximos dias
+                      </p>
+                    )}
+                    <div
+                      className={
+                        soon
+                          ? "mt-auto grid gap-2"
+                          : "mt-auto grid grid-cols-2 gap-2"
+                      }
+                    >
+                      <Link
+                        to="/$slug"
+                        params={{ slug: pro.slug }}
+                        className="flex min-h-12 items-center justify-center rounded-[16px] border-2 border-mist bg-card text-[16px] font-extrabold"
+                      >
+                        Ver perfil
+                      </Link>
+                      {soon ? null : (
+                        <Link
+                          to="/pedir"
+                          search={{ diarista: pro.slug }}
+                          className="flex min-h-12 items-center justify-center gap-1 rounded-[16px] bg-primary text-[16px] font-extrabold text-primary-foreground"
+                        >
+                          Pedir{" "}
+                          <ChevronRight className="size-4" aria-hidden="true" />
+                        </Link>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {page.group.length > 0 &&
+            page.group.every((pro) => pro.freeDays.length === 0) ? (
+              <p className="mt-3 text-[17px] font-semibold">
+                As diaristas do prédio estão com a agenda cheia. Veja as outras
+                diaristas do bairro abaixo ou faça um pedido geral.
+              </p>
+            ) : null}
+            {page.slots > page.group.length ? (
+              <Link
+                to="/diarista/predios"
+                className="mt-3 block text-[16px] font-extrabold text-primary underline underline-offset-4"
+              >
+                É diarista? Este prédio tem {page.slots - page.group.length}{" "}
+                vaga{page.slots - page.group.length > 1 ? "s" : ""}. Quero
+                entrar
+              </Link>
+            ) : null}
+          </section>
+        ) : null}
+
         <h2 className="font-display text-[28px] font-extrabold leading-tight">
           {soon
             ? `Diaristas já cadastradas para ${page.neighborhood}`

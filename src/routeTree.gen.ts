@@ -37,6 +37,7 @@ import { Route as DiaristaNaovouRouteImport } from './routes/diarista.naovou'
 import { Route as DiaristaNovaRouteImport } from './routes/diarista.nova'
 import { Route as DiaristaPedidosRouteImport } from './routes/diarista.pedidos'
 import { Route as DiaristaPerfilRouteImport } from './routes/diarista.perfil'
+import { Route as DiaristaPrediosRouteImport } from './routes/diarista.predios'
 import { Route as DiaristaServicosRouteImport } from './routes/diarista.servicos'
 import { Route as IndicacaoCodeRouteImport } from './routes/indicacao.$code'
 import { Route as PCodeRouteImport } from './routes/p.$code'
@@ -185,6 +186,11 @@ const DiaristaPerfilRoute = DiaristaPerfilRouteImport.update({
   path: '/perfil',
   getParentRoute: () => DiaristaRoute,
 } as any)
+const DiaristaPrediosRoute = DiaristaPrediosRouteImport.update({
+  id: '/predios',
+  path: '/predios',
+  getParentRoute: () => DiaristaRoute,
+} as any)
 const DiaristaServicosRoute = DiaristaServicosRouteImport.update({
   id: '/servicos',
   path: '/servicos',
@@ -249,6 +255,7 @@ export interface FileRoutesByFullPath {
   '/diarista/nova': typeof DiaristaNovaRoute
   '/diarista/pedidos': typeof DiaristaPedidosRoute
   '/diarista/perfil': typeof DiaristaPerfilRoute
+  '/diarista/predios': typeof DiaristaPrediosRoute
   '/diarista/servicos': typeof DiaristaServicosRoute
   '/indicacao/$code': typeof IndicacaoCodeRoute
   '/p/$code': typeof PCodeRoute
@@ -285,6 +292,7 @@ export interface FileRoutesByTo {
   '/diarista/nova': typeof DiaristaNovaRoute
   '/diarista/pedidos': typeof DiaristaPedidosRoute
   '/diarista/perfil': typeof DiaristaPerfilRoute
+  '/diarista/predios': typeof DiaristaPrediosRoute
   '/diarista/servicos': typeof DiaristaServicosRoute
   '/indicacao/$code': typeof IndicacaoCodeRoute
   '/p/$code': typeof PCodeRoute
@@ -323,6 +331,7 @@ export interface FileRoutesById {
   '/diarista/nova': typeof DiaristaNovaRoute
   '/diarista/pedidos': typeof DiaristaPedidosRoute
   '/diarista/perfil': typeof DiaristaPerfilRoute
+  '/diarista/predios': typeof DiaristaPrediosRoute
   '/diarista/servicos': typeof DiaristaServicosRoute
   '/indicacao/$code': typeof IndicacaoCodeRoute
   '/p/$code': typeof PCodeRoute
@@ -362,6 +371,7 @@ export interface FileRouteTypes {
     | '/diarista/nova'
     | '/diarista/pedidos'
     | '/diarista/perfil'
+    | '/diarista/predios'
     | '/diarista/servicos'
     | '/indicacao/$code'
     | '/p/$code'
@@ -398,6 +408,7 @@ export interface FileRouteTypes {
     | '/diarista/nova'
     | '/diarista/pedidos'
     | '/diarista/perfil'
+    | '/diarista/predios'
     | '/diarista/servicos'
     | '/indicacao/$code'
     | '/p/$code'
@@ -435,6 +446,7 @@ export interface FileRouteTypes {
     | '/diarista/nova'
     | '/diarista/pedidos'
     | '/diarista/perfil'
+    | '/diarista/predios'
     | '/diarista/servicos'
     | '/indicacao/$code'
     | '/p/$code'
@@ -666,6 +678,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DiaristaPerfilRouteImport
       parentRoute: typeof DiaristaRoute
     }
+    '/diarista/predios': {
+      id: '/diarista/predios'
+      path: '/predios'
+      fullPath: '/diarista/predios'
+      preLoaderRoute: typeof DiaristaPrediosRouteImport
+      parentRoute: typeof DiaristaRoute
+    }
     '/diarista/servicos': {
       id: '/diarista/servicos'
       path: '/servicos'
@@ -729,6 +748,7 @@ interface DiaristaRouteChildren {
   DiaristaNovaRoute: typeof DiaristaNovaRoute
   DiaristaPedidosRoute: typeof DiaristaPedidosRoute
   DiaristaPerfilRoute: typeof DiaristaPerfilRoute
+  DiaristaPrediosRoute: typeof DiaristaPrediosRoute
   DiaristaServicosRoute: typeof DiaristaServicosRoute
   DiaristaIndexRoute: typeof DiaristaIndexRoute
   DiaristaClientesIdRoute: typeof DiaristaClientesIdRoute
@@ -747,6 +767,7 @@ const DiaristaRouteChildren: DiaristaRouteChildren = {
   DiaristaNovaRoute: DiaristaNovaRoute,
   DiaristaPedidosRoute: DiaristaPedidosRoute,
   DiaristaPerfilRoute: DiaristaPerfilRoute,
+  DiaristaPrediosRoute: DiaristaPrediosRoute,
   DiaristaServicosRoute: DiaristaServicosRoute,
   DiaristaIndexRoute: DiaristaIndexRoute,
   DiaristaClientesIdRoute: DiaristaClientesIdRoute,
