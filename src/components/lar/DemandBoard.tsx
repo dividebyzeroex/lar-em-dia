@@ -12,6 +12,7 @@ import { dayInfo, hour, serviceType } from "@/lib/model";
 import { rememberOrigin } from "@/lib/origin";
 import { useStore } from "@/lib/store";
 import { liveEnabled, supabase } from "@/lib/supabase";
+import { SERVED_CITY } from "@/lib/coverage";
 import { cn } from "@/lib/utils";
 
 interface Item {
@@ -32,7 +33,7 @@ interface Demand {
   items: Item[];
 }
 
-const CITY_KEY = "lustrei-vitrine-cidade";
+const city = SERVED_CITY;
 
 async function loadDemand(city: string | null): Promise<Demand | null> {
   if (!liveEnabled || !supabase) return null;
@@ -55,38 +56,15 @@ export function DemandBoard({ tone = "light" }: { tone?: "light" | "plain" }) {
   const { status, data } = useStore();
   const campaign = useFounderCampaign();
   const isPro = status === "ready" && Boolean(data.profile?.name);
-  const [city, setCity] = useState("");
-  const [typed, setTyped] = useState("");
   const [demand, setDemand] = useState<Demand | null>(null);
-  const [cities, setCities] = useState<Demand["cities"]>([]);
   const [chosen, setChosen] = useState<Item | null>(null);
 
-  // Cidade inicial: a última buscada, a da cliente neste celular ou a com mais procura.
+  // Só mostra a cidade que o Lustrei atende.
   useEffect(() => {
-    void loadDemand(null).then((all) => {
-      if (!all) return;
-      setCities(all.cities);
-      const start = window.localStorage.getItem(CITY_KEY) || getClientMemory()?.city || all.cities[0]?.city || campaign?.city || "";
-      setCity(start);
-      setTyped(start);
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    void loadDemand(city).then(setDemand);
   }, []);
 
-  useEffect(() => {
-    if (!city) return;
-    void loadDemand(city).then(setDemand);
-  }, [city]);
-
-  if (!liveEnabled || cities.length === 0 && !city) return null;
-
-  const search = (value: string) => {
-    const clean = value.trim();
-    if (clean.length < 2) return;
-    window.localStorage.setItem(CITY_KEY, clean);
-    setCity(clean);
-    setTyped(clean);
-  };
+  if (!liveEnabled || !demand) return null;
 
   const accept = (item: Item) => {
     if (isPro) {
@@ -109,44 +87,7 @@ export function DemandBoard({ tone = "light" }: { tone?: "light" | "plain" }) {
           Quem está procurando faxina
         </h2>
       </div>
-      <form
-        className="flex gap-2"
-        onSubmit={(event) => {
-          event.preventDefault();
-          search(typed);
-        }}
-      >
-        <label className="relative flex-1">
-          <span className="sr-only">Cidade</span>
-          <MapPin className="absolute left-3 top-1/2 size-5 -translate-y-1/2 text-stone" aria-hidden="true" />
-          <input
-            className="min-h-12 w-full rounded-2xl border-2 border-mist bg-card pl-10 pr-3 text-[17px] focus:border-primary focus:outline-none"
-            value={typed}
-            onChange={(event) => setTyped(event.target.value)}
-            placeholder="Sua cidade"
-            autoComplete="address-level2"
-          />
-        </label>
-        <button type="submit" className="flex min-h-12 items-center gap-1 rounded-2xl bg-primary px-4 text-[16px] font-extrabold text-primary-foreground">
-          <Search className="size-5" aria-hidden="true" /> Ver
-        </button>
-      </form>
-      {cities.length > 1 ? (
-        <div className="flex flex-wrap gap-2">
-          {cities.map((item) => (
-            <button
-              key={item.city}
-              type="button"
-              onClick={() => search(item.city)}
-              className={cn("min-h-10 rounded-full px-3 text-[14px] font-extrabold", item.city.toLowerCase() === city.toLowerCase() ? "bg-primary text-primary-foreground" : "bg-card text-foreground")}
-            >
-              {item.city}
-            </button>
-          ))}
-        </div>
-      ) : null}
-
-      {demand && city ? (
+      {demand ? (
         total > 0 ? (
           <>
             <p className="text-[16px] font-bold text-stone">

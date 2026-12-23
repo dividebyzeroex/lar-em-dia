@@ -17,6 +17,7 @@ import {
   type City,
   type Hood,
 } from "@/lib/places";
+import { isServedCity, SERVED_CITY } from "@/lib/coverage";
 import { cn } from "@/lib/utils";
 import { inputClass } from "./ui";
 
@@ -49,16 +50,7 @@ export function useHoods(city: string): Hood[] {
   return hoods;
 }
 
-/** Cidade escolhida da lista oficial. onChange recebe o nome oficial, ou "" enquanto não escolheu. */
-export function CityPicker({
-  value,
-  onChange,
-  label = "Cidade",
-  help,
-  error,
-  placeholder = "Ex.: São Paulo",
-  inputClassName,
-}: {
+interface CityPickerProps {
   value: string;
   onChange: (value: string) => void;
   label?: string;
@@ -66,7 +58,52 @@ export function CityPicker({
   error?: string | undefined;
   placeholder?: string;
   inputClassName?: string;
-}) {
+}
+
+/** Cidade do cadastro ou do pedido. Hoje é sempre São Paulo; dado antigo de outra cidade aparece com o aviso. */
+export function CityPicker({ value, onChange, label = "Cidade", error }: CityPickerProps) {
+  const served = isServedCity(value);
+  useEffect(() => {
+    if (!value) onChange(SERVED_CITY);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value]);
+
+  return (
+    <div className="flex flex-col gap-2" role="group" aria-label={label}>
+      <span className={labelClass}>{label}</span>
+      {served || !value ? (
+        <>
+          <p className="flex min-h-12 items-center gap-2 rounded-2xl bg-brand-pale px-4 text-[17px] font-extrabold text-brand-deep">
+            <MapPin className="size-5 shrink-0 text-primary" aria-hidden="true" />
+            <span className="flex-1">{SERVED_CITY}</span>
+            <Check className="size-5 shrink-0 text-primary" aria-hidden="true" />
+          </p>
+          <span className="text-[15px] font-bold text-stone">Por enquanto, o Lustrei atende só a cidade de São Paulo.</span>
+        </>
+      ) : (
+        <div className={cn("flex flex-col gap-3 rounded-2xl border-2 p-4", error ? "border-error" : "border-mist")} role="alert">
+          <p className="text-[17px] font-bold">
+            <strong>{value}</strong>: ainda não atendemos aí. Por enquanto, o Lustrei funciona só na cidade de São Paulo.
+          </p>
+          <button type="button" onClick={() => onChange(SERVED_CITY)} className="min-h-12 rounded-2xl border-2 border-primary px-4 text-[17px] font-extrabold text-primary">
+            Usar São Paulo
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Qualquer cidade do Brasil, da lista oficial (só no painel). onChange recebe o nome oficial, ou "" enquanto não escolheu. */
+export function AnyCityPicker({
+  value,
+  onChange,
+  label = "Cidade",
+  help,
+  error,
+  placeholder = "Ex.: São Paulo",
+  inputClassName,
+}: CityPickerProps) {
   const id = useId();
   const cities = useCities();
   const [text, setText] = useState(value);
@@ -300,41 +337,6 @@ export function NeighborhoodPicker({ city, value, onChange }: { city: string; va
           ) : null}
         </>
       )}
-    </div>
-  );
-}
-
-/** Outras cidades que a diarista atende (cada uma inteira). */
-export function ExtraCitiesPicker({ city, value, onChange }: { city: string; value: string[]; onChange: (value: string[]) => void }) {
-  const [round, setRound] = useState(0);
-  return (
-    <div className="flex flex-col gap-2">
-      <CityPicker
-        key={round}
-        value=""
-        label="Atende também outra cidade? (opcional)"
-        placeholder="Ex.: Osasco"
-        onChange={(name) => {
-          if (!name) return;
-          if (placeKey(name) !== placeKey(city) && !value.some((item) => placeKey(item) === placeKey(name)) && value.length < 20) onChange([...value, name]);
-          setRound((n) => n + 1);
-        }}
-      />
-      {value.length > 0 ? (
-        <div className="flex flex-wrap gap-2">
-          {value.map((item) => (
-            <button
-              key={item}
-              type="button"
-              onClick={() => onChange(value.filter((entry) => entry !== item))}
-              className="flex min-h-11 items-center gap-1 rounded-full bg-primary px-4 text-[16px] font-extrabold text-primary-foreground"
-              aria-label={`Tirar ${item}`}
-            >
-              {item} <X className="size-4" aria-hidden="true" />
-            </button>
-          ))}
-        </div>
-      ) : null}
     </div>
   );
 }

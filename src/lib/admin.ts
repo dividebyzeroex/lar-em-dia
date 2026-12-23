@@ -4,6 +4,7 @@ import { supabase } from "@/lib/supabase";
 const ERRORS: Record<string, string> = {
   sessao_expirada: "Sua sessão acabou. Entre de novo no painel.",
   pro_nome_invalido: "Confira o nome dela (de 2 a 80 letras).",
+  cidade_fechada: "O cadastro está aberto só para a cidade de São Paulo.",
   pro_sem_cidade: "Escolha a cidade na lista.",
   pro_sem_bairro: "Escolha de 1 a 150 bairros, ou a cidade toda.",
   pro_valor_invalido: "Confira o valor da faxina.",

@@ -3,7 +3,7 @@ import { Check, MapPin, Pencil, Plus, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { adminCall } from "@/lib/admin";
-import { CityPicker } from "./PlaceFields";
+import { AnyCityPicker } from "./PlaceFields";
 
 const input = "min-h-12 w-full rounded-2xl border-2 border-mist bg-card px-3 text-[17px] focus:border-primary focus:outline-none";
 const smallButton = "flex min-h-11 items-center gap-1 rounded-full border-2 px-4 text-[15px] font-extrabold";
@@ -176,7 +176,7 @@ export function NeighborhoodsAdmin() {
       <p className="text-[16px] text-stone">
         A lista que aparece para a diarista escolher onde atende e para a cliente no pedido. Bairro que uma diarista escreve e não está aqui chega como sugestão.
       </p>
-      <CityPicker value={city} onChange={(next) => next && setCity(next)} label="Cidade" />
+      <AnyCityPicker value={city} onChange={(next) => next && setCity(next)} label="Cidade" />
 
       {rows === null ? (
         <p className="text-[15px] text-stone">Carregando…</p>

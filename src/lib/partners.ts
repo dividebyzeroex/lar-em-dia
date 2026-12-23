@@ -111,6 +111,7 @@ export async function partnerMe(): Promise<PartnerMe | null> {
 const ERRORS: Record<string, string> = {
   parceiro_sem_login: "Entre com seu e-mail e PIN antes.",
   parceiro_ja_existe: "Esta conta já tem uma empresa cadastrada.",
+  cidade_fechada: "Por enquanto, o Lustrei atende só a cidade de São Paulo.",
   parceiro_nome_invalido: "Escreva o nome da empresa ou do condomínio.",
   parceiro_contato_invalido: "Escreva o nome do responsável.",
   parceiro_cnpj_invalido: "O CNPJ tem 14 números. Confira.",
@@ -274,6 +275,7 @@ export async function proBuildings(): Promise<BuildingList | null> {
 }
 
 const BUILDING_ERRORS: Record<string, string> = {
+  cidade_fechada: "Por enquanto, o Lustrei atende só a cidade de São Paulo.",
   predio_plano_inativo: "Seu plano precisa estar em dia para entrar em um prédio.",
   predio_nao_encontrado: "Este prédio não está mais recebendo diaristas.",
   predio_fora_da_area: "Este prédio fica fora dos bairros que você atende. Inclua o bairro no seu perfil.",

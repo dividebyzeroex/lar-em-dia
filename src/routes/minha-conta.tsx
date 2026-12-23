@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { TermsGate } from "@/components/lar/TermsGate";
 import { CityPicker, NeighborhoodSelect } from "@/components/lar/PlaceFields";
+import { isServedCity } from "@/lib/coverage";
 import { InviteProCard } from "@/components/lar/InvitePro";
 import { CalendarDays, ChevronRight, ClipboardList, KeyRound, Loader2, LogOut, Pencil, Plus, Star, Trash2, UserRound } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
@@ -271,6 +272,7 @@ function DadosForm({ initial, onSaved }: { initial: ClientAccount | null; onSave
     if (!validPhone(phone)) next.phone = "Confira o celular com DDD.";
     setErrors(next);
     if (Object.keys(next).length > 0) return;
+    if (!isServedCity(city) && city !== initial?.city) return void toast.error("Por enquanto, atendemos só a cidade de São Paulo.");
     setSending(true);
     const problem = await saveClientAccount({ name, phone, city, neighborhood, address, house });
     setSending(false);

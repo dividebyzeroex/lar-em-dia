@@ -2,13 +2,14 @@
 import { Check, Copy, MessageCircle, UserPlus, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { CityPicker, ExtraCitiesPicker, NeighborhoodPicker } from "@/components/lar/PlaceFields";
+import { CityPicker, NeighborhoodPicker } from "@/components/lar/PlaceFields";
 import { MAX_PRICE } from "@/components/lar/PriceStepper";
 import { ChipToggle } from "@/components/lar/ProfileFields";
 import { adminError } from "@/lib/admin";
 import { isPhoneLogin, loginLabel, loginLink } from "@/lib/loginId";
 import { getServiceTypes } from "@/lib/market";
 import { firstName, maskPhone, normalizeServices, serviceType, slugify, validPhone, validPixKey, validSlug, whatsappLink, type PixKeyType } from "@/lib/model";
+import { isServedCity } from "@/lib/coverage";
 import { placeKey } from "@/lib/places";
 import { callApi } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
@@ -110,7 +111,7 @@ function NewProForm({ onCancel, onCreated }: { onCancel: () => void; onCreated: 
     if (name.trim().length < 2) return "Escreva o nome dela.";
     if (!validPhone(phone)) return "Confira o WhatsApp, com DDD.";
     if (email.trim() && !EMAIL_RE.test(email.trim())) return "Confira o e-mail, ou deixe em branco.";
-    if (city.trim().length < 2) return "Escolha a cidade na lista.";
+    if (!isServedCity(city)) return "O cadastro está aberto só para a cidade de São Paulo.";
     if (hoods.length === 0) return "Escolha pelo menos um bairro, uma região ou a cidade toda.";
     if (!(price >= floor && price <= MAX_PRICE)) return `O valor da faxina vai de R$ ${floor} a R$ ${MAX_PRICE}.`;
     if (pixType !== "depois" && !validPixKey(pixKey, pixType)) return "Confira a chave Pix, ou escolha “Ela coloca depois”.";
@@ -186,7 +187,6 @@ function NewProForm({ onCancel, onCreated }: { onCancel: () => void; onCreated: 
         <div className="flex flex-col gap-4">
           <p className="text-[16px] font-extrabold">Bairros que ela atende</p>
           <NeighborhoodPicker city={city} value={hoods} onChange={setHoods} />
-          <ExtraCitiesPicker city={city} value={extraCities} onChange={setExtraCities} />
         </div>
       ) : null}
 

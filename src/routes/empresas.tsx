@@ -1,3 +1,4 @@
+import { ONLY_HERE } from "@/lib/coverage";
 import { useTopColor } from "@/lib/useTopColor";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Building2, Check, HandCoins, Home, Megaphone, QrCode, ShieldCheck, Users } from "lucide-react";
@@ -52,6 +53,7 @@ function Empresas() {
             <p className="mt-3 text-[20px] font-bold leading-8 text-white">
               Condomínios, imobiliárias e administradoras conhecem muitas diaristas. Ajude-as a conseguir mais faxinas e receba {RATE}% da primeira mensalidade de cada uma.
             </p>
+            <p className="mt-2 text-[18px] font-extrabold text-sol">{ONLY_HERE}</p>
           </div>
           <Link
             to="/parceiro"

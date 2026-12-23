@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-r
 import { ArrowLeft, ChevronRight, Plus, Tags, Trash2 } from "lucide-react";
 import { useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { ChipToggle, CityField, ExtraCitiesPicker, NeighborhoodPicker, PixFields, SlugField, WorkDaysPicker } from "@/components/lar/ProfileFields";
+import { ChipToggle, CityField, NeighborhoodPicker, PixFields, SlugField, WorkDaysPicker } from "@/components/lar/ProfileFields";
 import { placeKey } from "@/lib/places";
 import { Button, Field, inputClass } from "@/components/lar/ui";
 import { maskPhone, validPhone, validPixKey, type Colleague } from "@/lib/model";
@@ -87,7 +87,6 @@ function Perfil() {
         {slug !== profile.slug ? <p className="text-[15px] font-bold text-warning">Atenção: o endereço antigo da sua página para de funcionar.</p> : null}
         <CityField value={city} onChange={changeCity} />
         <NeighborhoodPicker city={city} value={neighborhoods} onChange={setNeighborhoods} />
-        <ExtraCitiesPicker city={city} value={extraCities} onChange={setExtraCities} />
         <Link to="/diarista/servicos" className="flex min-h-14 items-center gap-3 rounded-[18px] border-2 border-mist bg-card px-4 text-[17px] font-extrabold text-primary">
           <Tags className="size-5" aria-hidden="true" />
           <span className="flex-1">Serviços e preços</span>

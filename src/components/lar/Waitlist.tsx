@@ -100,9 +100,6 @@ export function Waitlist({ cities, initial, serviceId, onOpenCity }: Props) {
           >
             Meu bairro não está aqui
           </button>
-          <button type="button" onClick={() => onOpenCity("")} className="flex min-h-12 items-center justify-center gap-1 text-[16px] font-extrabold text-primary underline">
-            Sou de outra cidade <ChevronRight className="size-4" aria-hidden="true" />
-          </button>
         </div>
       </>
     );
@@ -139,13 +136,6 @@ export function Waitlist({ cities, initial, serviceId, onOpenCity }: Props) {
           {pilots.length > 0 ? "Me avise quando chegar" : "Me avise quando abrir"}
         </Button>
         <p className="text-center text-[14px] font-bold text-stone">Só usamos seu WhatsApp para avisar quando você já puder pedir. Sem cadastro, sem senha.</p>
-        <button
-          type="button"
-          onClick={() => onOpenCity("")}
-          className="flex min-h-12 items-center justify-center gap-1 text-[16px] font-extrabold text-primary underline"
-        >
-          Sou de outra cidade <ChevronRight className="size-4" aria-hidden="true" />
-        </button>
       </div>
     </>
   );

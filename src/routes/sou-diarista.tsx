@@ -1,3 +1,4 @@
+import { ONLY_HERE } from "@/lib/coverage";
 import { useTopColor } from "@/lib/useTopColor";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useAppSettings } from "@/lib/settings";
@@ -18,7 +19,7 @@ import { useTitle } from "@/lib/useTitle";
 export const Route = createFileRoute("/sou-diarista")({ component: SouDiarista });
 
 const good = [
-  { icon: ClipboardList, title: "Pedidos de faxina da sua cidade", text: "Chegam só nos dias em que você está livre." },
+  { icon: ClipboardList, title: "Pedidos de faxina em São Paulo", text: "Chegam só nos dias em que você está livre." },
   { icon: HandCoins, title: "O dinheiro é todo seu", text: "A cliente paga no Pix, direto para você. O Lustrei não fica com nada da faxina." },
   { icon: Scale, title: "Ninguém cobra barato demais", text: "Cada faxina tem um preço mínimo. Ninguém derruba o seu preço." },
   { icon: Star, title: "Suas estrelas ajudam", text: "Cliente feliz dá estrelas. Com mais estrelas, você é mais escolhida." },
@@ -56,6 +57,7 @@ function SouDiarista() {
               <p className="mt-3 text-[21px] font-bold leading-8 text-white">
                 {TRIAL_DAYS} dias grátis. Depois, {formatBRL(PLAN_PRICE)} por mês.
               </p>
+              <p className="mt-2 text-[18px] font-extrabold text-sol">{ONLY_HERE}</p>
             </div>
             <InvitedByClient code={receivedInvite()} />
             {campaign ? (

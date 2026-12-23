@@ -115,7 +115,7 @@ function Jornada() {
           <p className="mt-2 text-[19px] text-brand-soft">Uma pergunta por tela. Leva uns 3 minutos.</p>
           <ul className="mt-6 flex flex-col gap-3">
             {[
-              { icon: ClipboardList, text: "Pedidos de faxina da sua cidade" },
+              { icon: ClipboardList, text: "Pedidos de faxina na cidade de São Paulo" },
               { icon: Users, text: "Suas clientes e sua agenda" },
               { icon: QrCode, text: "Pix direto na sua conta" },
             ].map(({ icon: Icon, text }) => (

@@ -1,3 +1,4 @@
+import { ONLY_HERE } from "@/lib/coverage";
 import { useTopColor } from "@/lib/useTopColor";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { SiteNotice } from "@/components/lar/SiteNotice";
@@ -54,6 +55,7 @@ function Landing() {
             <div>
               <h1 className="font-display text-[40px] font-extrabold leading-[1.05] sm:text-[54px]">Peça sua faxina. Escolha quem vai.</h1>
               <p className="mt-3 text-[21px] font-bold leading-8 text-white">Diaristas com estrelas e preço justo. Você paga no Pix.</p>
+              <p className="mt-2 text-[18px] font-extrabold text-sol">{ONLY_HERE}</p>
             </div>
             <div className="flex flex-col gap-3" role="group" aria-label="O que você quer fazer?">
               <p className="text-[19px] font-extrabold text-sol">O que você quer fazer?</p>

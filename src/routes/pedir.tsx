@@ -12,6 +12,7 @@ import { Waitlist } from "@/components/lar/Waitlist";
 import { ServiceIcon } from "@/components/lar/ServiceIcon";
 import { Button, Field, inputClass } from "@/components/lar/ui";
 import { getClientAccount } from "@/lib/clientAccount";
+import { isServedCity, ONLY_HERE } from "@/lib/coverage";
 import { isWholeCity } from "@/lib/places";
 import { findPrelaunch, notOpenYet, prelaunchCities, type PrelaunchCity } from "@/lib/launch";
 import { createOpenRequest, getClientMemory, getPublicProfile, getServiceTypes, isDemoMarket, type PublicProfile } from "@/lib/market";
@@ -191,7 +192,7 @@ function Pedir() {
   };
 
   const contactErrors: Record<string, string> = {};
-  if (city.trim().length < 2) contactErrors.city = "Escreva e toque na sua cidade na lista.";
+  if (!isServedCity(city)) contactErrors.city = "Ainda não atendemos essa cidade.";
   if (neighborhood.trim().length < 2) contactErrors.neighborhood = "Escreva seu bairro.";
   if (name.trim().length < 2) contactErrors.name = "Escreva seu nome.";
   if (!validPhone(phone)) contactErrors.phone = "Confira o celular com DDD.";
@@ -301,7 +302,7 @@ function Pedir() {
                   </li>
                 ))}
               </ol>
-              <p className="mt-3 text-[15px] font-bold text-brand-soft">Pedir é grátis. Você paga só a diarista, depois da faxina.</p>
+              <p className="mt-3 text-[15px] font-bold text-brand-soft">Pedir é grátis. Você paga só a diarista, depois da faxina. {ONLY_HERE}</p>
               <Link to="/minha-conta" className="mt-4 flex min-h-12 items-center gap-2 rounded-2xl bg-card/15 px-4 text-[16px] font-extrabold">
                 {memory && memory.requests.length > 0 ? "Meus pedidos e minha conta" : "Já pediu antes? Entrar na minha conta"} <ChevronRight className="ml-auto size-5" aria-hidden="true" />
               </Link>

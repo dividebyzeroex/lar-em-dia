@@ -7,7 +7,8 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import { toast } from "sonner";
 import { WelcomeIllustration } from "@/components/lar/illustrations";
 import { ServiceIcon } from "@/components/lar/ServiceIcon";
-import { ChipToggle, CityField, ExtraCitiesPicker, NeighborhoodPicker, SlugField } from "@/components/lar/ProfileFields";
+import { ChipToggle, CityField, NeighborhoodPicker, SlugField } from "@/components/lar/ProfileFields";
+import { isServedCity } from "@/lib/coverage";
 import { areaSummary, placeKey } from "@/lib/places";
 import { Button, inputClass } from "@/components/lar/ui";
 import {
@@ -151,7 +152,7 @@ function Cadastro() {
       case "whatsapp":
         return validPhone(phone) ? "" : "Confira o número. Coloque o DDD, por exemplo (11) 91234-5678.";
       case "cidade":
-        return city.trim().length < 2 ? "Escreva e toque na sua cidade na lista." : "";
+        return isServedCity(city) ? "" : "Por enquanto, o cadastro está aberto só para quem trabalha na cidade de São Paulo.";
       case "bairros":
         return neighborhoods.length === 0 ? "Escolha pelo menos um bairro, uma região ou a cidade toda." : "";
       case "preco":
@@ -318,8 +319,8 @@ function Cadastro() {
       ),
     },
     cidade: {
-      title: "Em qual cidade você trabalha?",
-      help: "Você vai receber pedidos de faxina dessa cidade.",
+      title: "Você trabalha em São Paulo?",
+      help: "Os pedidos de faxina que você recebe são da cidade de São Paulo.",
       body: <CityField value={city} onChange={changeCity} />,
     },
     bairros: {
@@ -328,7 +329,6 @@ function Cadastro() {
       body: (
         <div className="flex flex-col gap-6">
           <NeighborhoodPicker city={city} value={neighborhoods} onChange={setNeighborhoods} />
-          <ExtraCitiesPicker city={city} value={extraCities} onChange={setExtraCities} />
         </div>
       ),
     },

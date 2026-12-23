@@ -139,6 +139,7 @@ const ERRORS: Record<string, string> = {
   hora_invalida: "Escolha um horário entre 6h e 16h.",
   telefone_invalido: "Confira o celular com DDD.",
   cidade_invalida: "Escreva sua cidade.",
+  cidade_fechada: "Por enquanto, o Lustrei atende só a cidade de São Paulo.",
   servico_indisponivel: "Esse tipo de faxina não está disponível.",
   limite: "Você já tem solicitações abertas. Escolha uma diarista ou espere fechar.",
   nao_encontrado: "Pedido não encontrado.",

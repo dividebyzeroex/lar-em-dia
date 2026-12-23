@@ -57,6 +57,8 @@ async function readForm(body: Record<string, unknown>) {
   if (email && (!EMAIL_RE.test(email) || email.endsWith(PHONE_DOMAIN))) throw new Refused("email_invalido");
   const city = text(body.city, 60);
   if (city.length < 2) throw new Refused("pro_sem_cidade");
+  // O Lustrei atende só a cidade de São Paulo (mesma regra de src/lib/coverage.ts).
+  if (city.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase() !== "sao paulo") throw new Refused("cidade_fechada");
   const neighborhoods = list(body.neighborhoods, 150, 60);
   if (neighborhoods.length === 0) throw new Refused("pro_sem_bairro");
   const [type] = await supabaseRest<{ min_price: number }[]>("service_types?id=eq.padrao&select=min_price");

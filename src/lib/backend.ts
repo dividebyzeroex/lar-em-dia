@@ -250,6 +250,7 @@ export const liveBackend: Backend = {
     });
     if (!error) return null;
     console.error("[lustrei]", error.message);
+    if (error.message.includes("cidade_fechada")) return "Por enquanto, o Lustrei atende só a cidade de São Paulo.";
     if (error.code === "23505") return "Esse endereço de link já é de outra pessoa. Escolha outro.";
     return "Não conseguimos salvar. Tente de novo.";
   },

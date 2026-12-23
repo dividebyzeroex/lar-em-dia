@@ -46,7 +46,7 @@ function Convite() {
       </p>
       <ul className="mt-6 flex flex-col gap-3">
         {[
-          { icon: ClipboardList, text: "Solicitações de faxina da sua cidade" },
+          { icon: ClipboardList, text: "Pedidos de faxina na cidade de São Paulo" },
           { icon: Users, text: "Clientes, agenda e avaliações num lugar só" },
           { icon: QrCode, text: "Pix direto na sua conta" },
           { icon: BadgeCheck, text: "Cancele quando quiser, sem multa" },

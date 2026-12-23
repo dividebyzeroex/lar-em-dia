@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import { CityPicker } from "./PlaceFields";
 import { Field, inputClass } from "./ui";
 
-export { ExtraCitiesPicker, NeighborhoodPicker } from "./PlaceFields";
+export { NeighborhoodPicker } from "./PlaceFields";
 
 export function ChipToggle({ selected, onClick, children }: { selected: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
@@ -210,5 +210,5 @@ export function phoneDigitsOk(value: string): boolean {
 
 /** Cidade onde a diarista trabalha: é por ela que os pedidos chegam. */
 export function CityField({ value, onChange, error }: { value: string; onChange: (value: string) => void; error?: string | undefined }) {
-  return <CityPicker label="Cidade onde você trabalha" value={value} onChange={onChange} error={error} help="Escolha na lista. Você recebe os pedidos de faxina desta cidade." />;
+  return <CityPicker label="Cidade onde você trabalha" value={value} onChange={onChange} error={error} />;
 }

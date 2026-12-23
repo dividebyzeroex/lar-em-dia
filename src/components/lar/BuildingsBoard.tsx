@@ -1,3 +1,4 @@
+import { isServedCity } from "@/lib/coverage";
 import { Building2, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import { kindLabel } from "@/lib/partners";
@@ -19,7 +20,7 @@ export function BuildingsBoard() {
     if (!supabase) return;
     let alive = true;
     void supabase.rpc("public_buildings").then(({ data }) => {
-      if (alive && Array.isArray(data)) setItems(data as PublicBuilding[]);
+      if (alive && Array.isArray(data)) setItems((data as PublicBuilding[]).filter((item) => isServedCity(item.city)));
     });
     return () => {
       alive = false;
