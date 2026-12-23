@@ -6,6 +6,7 @@ import { SiteFooter } from "@/components/lar/SiteFooter";
 import { MAX_PER_CLIENT_WEEK, PLAN_PRICE, TRIAL_DAYS, formatBRL } from "@/lib/model";
 import { liveEnabled } from "@/lib/supabase";
 import { useFounderCampaign } from "@/lib/launch";
+import { DemandBoard } from "@/components/lar/DemandBoard";
 import { InvitedByClient } from "@/components/lar/InvitePro";
 import { receivedInvite } from "@/lib/clientInvite";
 import { useTitle } from "@/lib/useTitle";
@@ -72,6 +73,9 @@ function SouDiarista() {
         </header>
 
         <main>
+          <div className="mx-auto max-w-3xl px-5 pt-8 sm:px-10">
+            <DemandBoard />
+          </div>
           <section className="mx-auto max-w-3xl px-5 pt-10 sm:px-8" aria-labelledby="bom-title">
             <h2 id="bom-title" className="font-display text-[32px] font-extrabold leading-tight">O que você ganha</h2>
             <ul className="mt-5 flex flex-col gap-3">

@@ -27,6 +27,13 @@ export function captureOrigin(): void {
   window.localStorage.setItem(KEY, JSON.stringify({ s: origin, at: Date.now() }));
 }
 
+/** Guarda um canal quando a pessoa vem de um botão do próprio site (ex.: vitrine de pedidos). */
+export function rememberOrigin(value: string): void {
+  const origin = cleanOrigin(value);
+  if (!origin || typeof window === "undefined" || currentOrigin()) return;
+  window.localStorage.setItem(KEY, JSON.stringify({ s: origin, at: Date.now() }));
+}
+
 export function currentOrigin(): string | null {
   if (typeof window === "undefined") return null;
   try {

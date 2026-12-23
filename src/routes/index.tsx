@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ArrowRight, CalendarDays, ChevronRight, HandCoins, LogIn, QrCode, Sparkles, Star, UserRound, Users } from "lucide-react";
+import { DemandBoard } from "@/components/lar/DemandBoard";
 import { HelpButton } from "@/components/lar/Easy";
 import { ServiceIcon } from "@/components/lar/ServiceIcon";
 import { PhoneShot, SiteTop } from "@/components/lar/SiteTop";
@@ -81,6 +82,9 @@ function Landing() {
         </header>
 
         <main>
+          <div className="mx-auto max-w-3xl px-5 pt-8 sm:px-8">
+            <DemandBoard />
+          </div>
           <section className="mx-auto max-w-3xl px-5 pt-10 sm:px-8" aria-labelledby="como-title">
             <h2 id="como-title" className="font-display text-[32px] font-extrabold leading-tight">Como funciona</h2>
             <ol className="mt-5 flex flex-col gap-3">
