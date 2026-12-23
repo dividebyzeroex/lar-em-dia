@@ -1,5 +1,5 @@
 // Painel: personalizar (tipos de faxina, aviso no site, administradores).
-import { Megaphone, Plus, ShieldCheck, Trash2 } from "lucide-react";
+import { Mail, Megaphone, Plus, ShieldCheck, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { ServiceIcon } from "@/components/lar/ServiceIcon";
@@ -7,7 +7,7 @@ import { adminCall, dateBR } from "@/lib/admin";
 import { clearServiceTypesCache } from "@/lib/market";
 import { SERVICE_ICONS, type ServiceIconName } from "@/lib/model";
 import { loadAppSettings } from "@/lib/settings";
-import { supabase } from "@/lib/supabase";
+import { callApi, supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 
 const input = "min-h-12 w-full rounded-2xl border-2 border-mist bg-card px-3 text-[17px] focus:border-primary focus:outline-none";
@@ -367,6 +367,131 @@ export function NoticeAdmin() {
             </div>
           ))
         : null}
+    </Section>
+  );
+}
+
+// ---------- E-mail personalizado ----------
+
+type MailAudience = "clientes" | "diaristas" | "um";
+
+const MAIL_AUDIENCES: [MailAudience, string][] = [
+  ["clientes", "Clientes com conta"],
+  ["diaristas", "Diaristas"],
+  ["um", "Uma pessoa só"],
+];
+
+interface MailResult {
+  total: number;
+  sent?: number;
+  failed?: string[];
+  next?: number | null;
+}
+
+export function EmailAdmin() {
+  const [audience, setAudience] = useState<MailAudience>("clientes");
+  const [to, setTo] = useState("");
+  const [subject, setSubject] = useState("");
+  const [body, setBody] = useState("Olá, {primeiro_nome}!\n\n");
+  const [total, setTotal] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState("");
+
+  useEffect(() => {
+    if (audience === "um") return void setTotal(null);
+    setTotal(null);
+    void callApi<MailResult>("/api/email", { method: "POST", body: JSON.stringify({ audience, count: true }) }).then((result) => {
+      if (result.ok) setTotal(result.data.total);
+    });
+  }, [audience]);
+
+  const send = async (test: boolean) => {
+    if (busy) return;
+    if (!test) {
+      const who = audience === "um" ? to.trim() : `${total ?? 0} ${audience === "clientes" ? "clientes" : "diaristas"}`;
+      if (!window.confirm(`Enviar "${subject.trim()}" para ${who}?`)) return;
+    }
+    setBusy(true);
+    let offset: number | null = 0;
+    let sent = 0;
+    const failed: string[] = [];
+    while (offset !== null) {
+      setProgress(test ? "Enviando o teste…" : `Enviando… ${sent}${total ? ` de ${total}` : ""}`);
+      const result: Awaited<ReturnType<typeof callApi<MailResult>>> = await callApi<MailResult>("/api/email", {
+        method: "POST",
+        body: JSON.stringify({ audience: test ? "teste" : audience, to, subject, body, offset }),
+      });
+      if (!result.ok) {
+        toast.error(result.error);
+        break;
+      }
+      sent += result.data.sent ?? 0;
+      failed.push(...(result.data.failed ?? []));
+      offset = result.data.next ?? null;
+    }
+    setBusy(false);
+    setProgress("");
+    if (sent) toast.success(test ? "Teste enviado para o seu e-mail" : `${sent} e-mail${sent === 1 ? "" : "s"} enviado${sent === 1 ? "" : "s"}`);
+    if (failed.length) toast.error(`Não foi para: ${failed.slice(0, 5).join(", ")}${failed.length > 5 ? "…" : ""}`);
+  };
+
+  const ready = subject.trim().length >= 3 && body.trim().length >= 10 && (audience !== "um" || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to.trim()));
+
+  return (
+    <Section
+      id="adm-email"
+      title="E-mail personalizado"
+      intro="Sai de contato@lustrei.com.br, com o nome de cada pessoa. Use {primeiro_nome} ou {nome} no texto. Todo e-mail leva um link para a pessoa sair da lista."
+    >
+      <div className="card-lar flex flex-col gap-3 p-4">
+        <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Para quem">
+          {MAIL_AUDIENCES.map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              role="radio"
+              aria-checked={audience === value}
+              onClick={() => setAudience(value)}
+              className={cn(
+                "min-h-11 rounded-full border-2 px-4 text-[15px] font-extrabold",
+                audience === value ? "border-primary bg-primary text-primary-foreground" : "border-mist bg-card",
+              )}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        {audience === "um" ? (
+          <input className={input} type="email" inputMode="email" placeholder="email@exemplo.com" value={to} onChange={(event) => setTo(event.target.value)} />
+        ) : (
+          <p className="text-[15px] text-stone">
+            {total === null ? "Contando…" : total === 0 ? "Ninguém com e-mail nesse grupo ainda." : `${total} pessoa${total === 1 ? "" : "s"} vão receber (quem pediu para sair fica de fora).`}
+          </p>
+        )}
+        <label className="flex flex-col gap-1 text-[15px] font-bold">
+          Assunto
+          <input className={input} maxLength={150} value={subject} placeholder="Ex.: {primeiro_nome}, sua próxima faxina com desconto" onChange={(event) => setSubject(event.target.value)} />
+        </label>
+        <label className="flex flex-col gap-1 text-[15px] font-bold">
+          Mensagem
+          <textarea className={cn(input, "min-h-48 py-2")} maxLength={10000} value={body} onChange={(event) => setBody(event.target.value)} />
+        </label>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" disabled={!subject.trim() || body.trim().length < 10 || busy} onClick={() => void send(true)} className="min-h-12 rounded-full border-2 border-primary px-5 text-[15px] font-extrabold text-primary disabled:opacity-50">
+            Mandar teste para mim
+          </button>
+          <button
+            type="button"
+            disabled={!ready || busy || (audience !== "um" && !total)}
+            onClick={() => void send(false)}
+            className="flex min-h-12 items-center gap-2 rounded-full bg-primary px-5 text-[15px] font-extrabold text-primary-foreground disabled:opacity-50"
+          >
+            <Mail className="size-5" aria-hidden="true" />
+            Enviar
+          </button>
+        </div>
+        {progress ? <p className="text-[15px] font-bold" role="status">{progress}</p> : null}
+      </div>
     </Section>
   );
 }
