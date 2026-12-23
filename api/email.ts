@@ -1,6 +1,6 @@
 // E-mail personalizado enviado pelo painel (contato@lustrei.com.br, pela Hostinger).
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { env, fail, getUser, json, supabaseRest } from "./_lib.js";
+import { env, fail, getUser, isAdmin, json, supabaseRest } from "./_lib.js";
 import { Mailer, renderMail, SITE, SMTP_PASSWORD } from "./_mail.js";
 const BATCH = 25;
 
@@ -38,11 +38,6 @@ function render(subject: string, body: string, unsubscribe: string): { html: str
     `Você recebeu este e-mail porque tem conta no Lustrei. <a href="${unsubscribe}" style="color:#8a8077">Não quero mais receber e-mails</a>.`,
   );
   return { html: mail.html, text: `${mail.text}\n\nNão quer mais receber? ${unsubscribe}` };
-}
-
-async function isAdmin(userId: string): Promise<boolean> {
-  const rows = await supabaseRest<{ email: string }[]>(`admins?select=email&user_id=eq.${userId}`);
-  return rows.length > 0;
 }
 
 async function audience(kind: "clientes" | "diaristas"): Promise<Person[]> {

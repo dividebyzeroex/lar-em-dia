@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { NewProPanel } from "@/components/lar/AdminNewPro";
 import { isPhoneLogin, loginLabel, loginLink, loginToEmail } from "@/lib/loginId";
 import { adminCall, adminError, dateTimeBR } from "@/lib/admin";
-import { formatBRL, whatsappLink } from "@/lib/model";
+import { formatBRL, onlyDigits, whatsappLink } from "@/lib/model";
 import { supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 
@@ -598,7 +598,15 @@ export function PinHelp() {
     if (!window.confirm(`Criar um PIN provisório para ${loginLabel(value)}? O PIN antigo deixa de funcionar.`)) return;
     setSending(true);
     setError("");
-    const { data, error: rpcError } = (await supabase?.rpc("admin_reset_pin", { p_email: loginLabel(value) })) ?? { data: null, error: null };
+    // Celular: vale para quem entra com ele e também para a diarista que tem e-mail.
+    let login = value;
+    if (isPhoneLogin(value)) {
+      const { data: pros } = (await supabase?.rpc("admin_pros")) ?? { data: null };
+      const tail = value.split("@")[0]!.slice(-9);
+      const same = ((pros as ProRow[] | null) ?? []).filter((row) => row.email && onlyDigits(row.phone).slice(-9) === tail);
+      if (same.length === 1) login = same[0]!.email!;
+    }
+    const { data, error: rpcError } = (await supabase?.rpc("admin_reset_pin", { p_email: login })) ?? { data: null, error: null };
     setSending(false);
     if (rpcError) return setError(rpcError.message.includes("nao_achei") ? "Não achamos conta com esse e-mail ou celular." : "Não deu certo. Tente de novo.");
     setResult(data as PinReset);

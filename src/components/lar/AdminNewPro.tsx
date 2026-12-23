@@ -10,7 +10,7 @@ import { isPhoneLogin, loginLabel, loginLink } from "@/lib/loginId";
 import { getServiceTypes } from "@/lib/market";
 import { firstName, maskPhone, normalizeServices, serviceType, slugify, validPhone, validPixKey, validSlug, whatsappLink, type PixKeyType } from "@/lib/model";
 import { placeKey } from "@/lib/places";
-import { supabase } from "@/lib/supabase";
+import { callApi } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 
 const input = "min-h-12 w-full rounded-2xl border-2 border-mist bg-card px-3 text-[17px] focus:border-primary focus:outline-none";
@@ -125,8 +125,9 @@ function NewProForm({ onCancel, onCreated }: { onCancel: () => void; onCreated: 
     const value = Math.round(price * 100) / 100;
     const base = slugify(name);
     setSaving(true);
-    const { data, error: rpcError } = await supabase!.rpc("admin_create_pro", {
-      p_data: {
+    const result = await callApi<Created>("/api/cadastro", {
+      method: "POST",
+      body: JSON.stringify({
         name: name.trim(),
         phone,
         email: email.trim(),
@@ -139,16 +140,16 @@ function NewProForm({ onCancel, onCreated }: { onCancel: () => void; onCreated: 
         pix_key_type: pixType === "depois" ? "celular" : pixType,
         slug: validSlug(base) ? base : `${base.slice(0, 29)}-diarista`.replace(/^-+/, ""),
         consent,
-      },
-      p_use_existing: useExisting,
+        use_existing: useExisting,
+      }),
     });
     setSaving(false);
-    if (rpcError?.message.includes("conta_sem_cadastro")) {
+    if (!result.ok && result.error === "conta_sem_cadastro") {
       if (window.confirm("Já existe uma conta com esse login, mas o cadastro de diarista não foi terminado. Completar essa conta? O PIN antigo deixa de funcionar.")) await save(true);
       return;
     }
-    if (rpcError) return setError(adminError(rpcError.message));
-    onCreated(data as Created);
+    if (!result.ok) return setError(result.error.startsWith("Sem conexão") ? result.error : adminError(result.error));
+    onCreated(result.data);
   };
 
   return (

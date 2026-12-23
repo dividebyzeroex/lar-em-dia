@@ -95,6 +95,25 @@ export async function supabaseRest<T>(path: string, init: RequestInit = {}): Pro
   return (text ? JSON.parse(text) : null) as T;
 }
 
+export async function isAdmin(userId: string): Promise<boolean> {
+  const rows = await supabaseRest<{ email: string }[]>(`admins?select=email&user_id=eq.${userId}`);
+  return rows.length > 0;
+}
+
+export class AuthAdminError extends Error {
+  constructor(message: string, readonly code: string) {
+    super(message);
+  }
+}
+
+/** API de contas do Supabase (criar, achar e mudar login) com a chave de serviço. */
+export async function authAdmin<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const response = await fetch(`${env.supabaseUrl}/auth/v1/admin/${path}`, { ...init, headers: adminHeaders() });
+  const body = (await response.json().catch(() => ({}))) as T & { error_code?: string; code?: string | number; msg?: string };
+  if (!response.ok) throw new AuthAdminError(`supabase auth ${response.status}: ${body.msg ?? ""}`, String(body.error_code ?? body.code ?? ""));
+  return body;
+}
+
 export async function deleteAuthUser(id: string): Promise<void> {
   const response = await fetch(`${env.supabaseUrl}/auth/v1/admin/users/${encodeURIComponent(id)}`, {
     method: "DELETE",
