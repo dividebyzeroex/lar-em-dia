@@ -20,6 +20,7 @@ export function createSeed(): AppData {
     phone: "(11) 90000-0000",
     slug: DEMO_SLUG,
     neighborhoods: ["Jardim", "Vila Nova"],
+    extraCities: [],
     dailyRate: 180,
     pixKey: "maria.exemplo@lustrei.test",
     pixKeyType: "email",

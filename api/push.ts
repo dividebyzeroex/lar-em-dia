@@ -4,7 +4,7 @@
 // O app só avisa "aconteceu tal coisa"; o servidor confere no banco se aconteceu mesmo,
 // escolhe quem recebe e o texto, e manda cada aviso uma vez só.
 import webpush from "web-push";
-import { env, fail, getUser, json, supabaseRest } from "./_lib.js";
+import { env, fail, getUser, json, supabaseRest, validHook } from "./_lib.js";
 
 interface Keys {
   publicKey: string;
@@ -128,6 +128,11 @@ async function requestWithToken(id: unknown, token: unknown): Promise<RequestRow
   return rows[0] ?? null;
 }
 
+async function waveTargets(id: string, wave: 0 | 1 | 2): Promise<string[]> {
+  const rows = await supabaseRest<string[]>("rpc/push_targets_for_request", { method: "POST", body: JSON.stringify({ p_request: id, p_wave: wave }) });
+  return rows ?? [];
+}
+
 function dayLabel(date: string): string {
   const [y, m, d] = date.split("-").map(Number);
   const value = new Date(Date.UTC(y!, m! - 1, d!, 12));
@@ -182,17 +187,43 @@ async function notify(request: Request, body: Record<string, unknown>): Promise<
     const row = await requestWithToken(body.id, body.token);
     if (!row || row.status !== "aberto" || minutesSince(row.created_at) > 60) return json({ ok: true, sent: 0 });
     if (!(await firstTime("novo_pedido", row.id))) return json({ ok: true, sent: 0 });
-    const targets = await supabaseRest<string[]>("rpc/push_targets_for_request", {
-      method: "POST",
-      body: JSON.stringify({ p_request: row.id }),
-    });
     const direct = Boolean(row.direct_to);
-    const sent = await send(await subsOfProfiles(targets ?? []), {
-      title: direct ? `${row.name.trim().split(/\s+/)[0] || "Uma cliente"} pediu faxina direto para você` : "Nova solicitação de faxina",
+    // Primeiro quem atende o bairro; as outras da cidade recebem uns minutos depois (segunda_onda).
+    // Se ninguém atende o bairro, avisa todas já.
+    let targets = await waveTargets(row.id, direct ? 0 : 1);
+    const nearby = !direct && targets.length > 0;
+    if (!direct && !nearby) {
+      targets = await waveTargets(row.id, 0);
+      await firstTime("segunda_onda", row.id);
+    }
+    const sent = await send(await subsOfProfiles(targets), {
+      title: direct ? `${row.name.trim().split(/\s+/)[0] || "Uma cliente"} pediu faxina direto para você` : nearby ? "Pedido de faxina no seu bairro" : "Nova solicitação de faxina",
       body: `${row.neighborhood ? `${row.neighborhood}, ` : ""}${dayLabel(row.date)}. Toque para ver e responder${direct ? " com o seu preço" : ""}.`,
       url: direct ? `/diarista/pedido/${row.id}` : "/diarista/pedidos",
       tag: `pedido-${row.id}`,
     });
+    return json({ ok: true, sent });
+  }
+
+  // Segunda leva (chamada pelo banco a cada 5 min): avisa as outras diaristas da cidade
+  // dos pedidos abertos há mais de 10 minutos.
+  if (kind === "segunda_onda") {
+    if (!(await validHook(request))) return fail("Sem acesso.", 403);
+    const from = new Date(Date.now() - 70 * 60_000).toISOString();
+    const to = new Date(Date.now() - 10 * 60_000).toISOString();
+    const rows = await supabaseRest<RequestRow[]>(
+      `booking_requests?status=eq.aberto&direct_to=is.null&created_at=gte.${from}&created_at=lte.${to}&select=id,client_token,status,neighborhood,city,date,created_at,name,direct_to,direct_opened_at&limit=50`,
+    );
+    let sent = 0;
+    for (const row of rows) {
+      if (!(await firstTime("segunda_onda", row.id))) continue;
+      sent += await send(await subsOfProfiles(await waveTargets(row.id, 2)), {
+        title: "Nova solicitação de faxina",
+        body: `${row.neighborhood ? `${row.neighborhood}, ` : ""}${dayLabel(row.date)}. Toque para ver e responder.`,
+        url: "/diarista/pedidos",
+        tag: `pedido-${row.id}`,
+      });
+    }
     return json({ ok: true, sent });
   }
 

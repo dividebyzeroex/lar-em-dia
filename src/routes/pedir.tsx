@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { ChoiceRow, ProSummary, Section, Shell, StepTop } from "@/components/lar/ClientShell";
 import { HousePicker } from "@/components/lar/HouseDetails";
+import { CepField, CityPicker, NeighborhoodSelect } from "@/components/lar/PlaceFields";
 import { Waitlist } from "@/components/lar/Waitlist";
 import { ServiceIcon } from "@/components/lar/ServiceIcon";
 import { Button, Field, inputClass } from "@/components/lar/ui";
@@ -12,6 +13,7 @@ import { getClientAccount } from "@/lib/clientAccount";
 import { findPrelaunch, prelaunchCities, type PrelaunchCity } from "@/lib/launch";
 import { createOpenRequest, getClientMemory, getPublicProfile, getServiceTypes, isDemoMarket, type PublicProfile } from "@/lib/market";
 import { addDays, dayInfo, DEFAULT_HOUSE, FREQUENCIES, formatBRLShort, hour, houseRooms, houseSize, MAX_PER_CLIENT_WEEK, SERVICE_TYPES, START_TIMES, todayKey, validPhone, maskPhone, type ServiceType } from "@/lib/model";
+import { findHood, neighborhoodsOf } from "@/lib/places";
 import { runTransition } from "@/lib/transitions";
 import { useTitle } from "@/lib/useTitle";
 import { cn } from "@/lib/utils";
@@ -98,7 +100,7 @@ function Pedir() {
 
   const submit = async () => {
     const next: Record<string, string> = {};
-    if (city.trim().length < 2) next.city = "Escreva sua cidade.";
+    if (city.trim().length < 2) next.city = "Escreva e toque na sua cidade na lista.";
     if (neighborhood.trim().length < 2) next.neighborhood = "Escreva seu bairro.";
     if (name.trim().length < 2) next.name = "Escreva seu nome.";
     if (!validPhone(phone)) next.phone = "Confira o celular com DDD.";
@@ -284,14 +286,16 @@ function Pedir() {
               ) : null}
               <div className="card-lar flex flex-col gap-3 p-4">
                 <p className="text-[15px] font-extrabold text-stone">Onde é a faxina?</p>
-                <div className="grid grid-cols-2 gap-2">
-                  <Field label="Cidade" error={errors.city}>
-                    <input className={cn(inputClass, "min-h-12 text-[17px]")} value={city} onChange={(event) => setCity(event.target.value)} autoComplete="address-level2" maxLength={60} placeholder="São Paulo" />
-                  </Field>
-                  <Field label="Bairro" error={errors.neighborhood}>
-                    <input className={cn(inputClass, "min-h-12 text-[17px]")} value={neighborhood} onChange={(event) => setNeighborhood(event.target.value)} maxLength={60} placeholder="Jardim" />
-                  </Field>
-                </div>
+                <CepField
+                  inputClassName="min-h-12 text-[17px]"
+                  onFound={(info) => {
+                    setCity(info.city);
+                    void neighborhoodsOf(info.city).then((list) => setNeighborhood(findHood(list, info.neighborhood)?.name ?? info.neighborhood));
+                    if (info.street && !address.trim()) setAddress(`${info.street}, `);
+                  }}
+                />
+                <CityPicker value={city} onChange={setCity} error={errors.city} inputClassName="min-h-12 text-[17px]" />
+                <NeighborhoodSelect city={city} value={neighborhood} onChange={setNeighborhood} error={errors.neighborhood} inputClassName="min-h-12 text-[17px]" />
                 <Field label="Endereço (só a escolhida vê)">
                   <input className={cn(inputClass, "min-h-12 text-[17px]")} value={address} onChange={(event) => setAddress(event.target.value)} autoComplete="street-address" maxLength={200} placeholder="Rua, número, apto" />
                 </Field>

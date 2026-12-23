@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { CityPicker, NeighborhoodSelect } from "@/components/lar/PlaceFields";
 import { InviteProCard } from "@/components/lar/InvitePro";
 import { CalendarDays, ChevronRight, ClipboardList, KeyRound, Loader2, LogOut, Pencil, Plus, Star, Trash2, UserRound } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
@@ -285,14 +286,8 @@ function DadosForm({ initial, onSaved }: { initial: ClientAccount | null; onSave
       <Field label="Seu celular (WhatsApp)" error={errors.phone}>
         <input className={small} value={phone} onChange={(event) => setPhone(maskPhone(event.target.value))} inputMode="tel" autoComplete="tel" placeholder="(11) 91234-5678" />
       </Field>
-      <div className="grid grid-cols-2 gap-2">
-        <Field label="Cidade">
-          <input className={small} value={city} onChange={(event) => setCity(event.target.value)} autoComplete="address-level2" maxLength={60} />
-        </Field>
-        <Field label="Bairro">
-          <input className={small} value={neighborhood} onChange={(event) => setNeighborhood(event.target.value)} maxLength={60} />
-        </Field>
-      </div>
+      <CityPicker value={city} onChange={setCity} inputClassName="min-h-12 text-[17px]" />
+      <NeighborhoodSelect city={city} value={neighborhood} onChange={setNeighborhood} inputClassName="min-h-12 text-[17px]" />
       <Field label="Endereço (só a diarista escolhida vê)">
         <input className={small} value={address} onChange={(event) => setAddress(event.target.value)} autoComplete="street-address" maxLength={200} placeholder="Rua, número, apto" />
       </Field>

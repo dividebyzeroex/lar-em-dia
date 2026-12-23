@@ -1,9 +1,12 @@
-import { Plus, Trash2, X } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { onlyDigits, validSlug, type PixKeyType, type Slot } from "@/lib/model";
 import { isDemoMode, supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
+import { CityPicker } from "./PlaceFields";
 import { Field, inputClass } from "./ui";
+
+export { ExtraCitiesPicker, NeighborhoodPicker } from "./PlaceFields";
 
 export function ChipToggle({ selected, onClick, children }: { selected: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
@@ -19,54 +22,6 @@ export function ChipToggle({ selected, onClick, children }: { selected: boolean;
       {selected ? "✓ " : ""}
       {children}
     </button>
-  );
-}
-
-export function NeighborhoodPicker({ value, onChange }: { value: string[]; onChange: (value: string[]) => void }) {
-  const [draft, setDraft] = useState("");
-  const add = () => {
-    const name = draft.trim().replace(/\s+/g, " ");
-    if (!name || value.some((item) => item.toLowerCase() === name.toLowerCase()) || value.length >= 12) return;
-    onChange([...value, name.slice(0, 40)]);
-    setDraft("");
-  };
-  return (
-    <fieldset className="flex flex-col gap-2">
-      <legend className="mb-2 text-[17px] font-bold">Bairros onde você atende</legend>
-      {value.length > 0 ? (
-        <div className="flex flex-wrap gap-2">
-          {value.map((item) => (
-            <button
-              key={item}
-              type="button"
-              onClick={() => onChange(value.filter((entry) => entry !== item))}
-              className="flex min-h-11 items-center gap-1 rounded-full bg-primary px-4 text-[16px] font-extrabold text-primary-foreground"
-              aria-label={`Tirar ${item}`}
-            >
-              {item} <X className="size-4" aria-hidden="true" />
-            </button>
-          ))}
-        </div>
-      ) : null}
-      <div className="flex gap-2">
-        <input
-          className={inputClass}
-          value={draft}
-          onChange={(event) => setDraft(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") {
-              event.preventDefault();
-              add();
-            }
-          }}
-          placeholder="Ex.: Vila Mariana"
-          aria-label="Nome do bairro"
-        />
-        <button type="button" onClick={add} className="flex min-h-14 min-w-14 items-center justify-center rounded-2xl bg-brand-pale text-primary" aria-label="Adicionar bairro">
-          <Plus className="size-6" aria-hidden="true" />
-        </button>
-      </div>
-    </fieldset>
   );
 }
 
@@ -253,23 +208,7 @@ export function phoneDigitsOk(value: string): boolean {
   return d.length === 10 || d.length === 11;
 }
 
-const CITIES = [
-  "São Paulo", "Rio de Janeiro", "Belo Horizonte", "Brasília", "Salvador", "Fortaleza", "Recife", "Curitiba", "Porto Alegre", "Manaus", "Belém", "Goiânia",
-  "Campinas", "Guarulhos", "São Bernardo do Campo", "Santo André", "Osasco", "Niterói", "São Gonçalo", "Florianópolis", "Vitória", "Natal", "João Pessoa",
-  "Maceió", "Teresina", "São Luís", "Campo Grande", "Cuiabá", "Aracaju", "Ribeirão Preto", "Sorocaba", "Uberlândia", "Contagem", "Joinville", "Londrina",
-];
-
-/** Cidade onde a diarista trabalha: é por ela que os pedidos do leilão chegam. */
+/** Cidade onde a diarista trabalha: é por ela que os pedidos chegam. */
 export function CityField({ value, onChange, error }: { value: string; onChange: (value: string) => void; error?: string | undefined }) {
-  return (
-    <Field label="Cidade onde você trabalha" error={error}>
-      <input className={inputClass} value={value} onChange={(event) => onChange(event.target.value)} list="lustrei-cidades" autoComplete="address-level2" maxLength={60} placeholder="Ex.: São Paulo" />
-      <datalist id="lustrei-cidades">
-        {CITIES.map((city) => (
-          <option key={city} value={city} />
-        ))}
-      </datalist>
-      <span className="text-[15px] font-bold text-stone">Você recebe os pedidos de faxina desta cidade.</span>
-    </Field>
-  );
+  return <CityPicker label="Cidade onde você trabalha" value={value} onChange={onChange} error={error} help="Escolha na lista. Você recebe os pedidos de faxina desta cidade." />;
 }

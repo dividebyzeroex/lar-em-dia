@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { areaSummary } from "@/lib/places";
 import { ClipboardList, Loader2, MapPin, ShieldCheck, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
 import { ProSummary, Shell } from "@/components/lar/ClientShell";
@@ -60,7 +61,7 @@ function PublicPro() {
 
   const first = firstName(profile.fullName);
   const since = sinceLabel(profile.since);
-  const area = [profile.neighborhoods.join(" · "), profile.city].filter(Boolean).join(" — ");
+  const area = areaSummary(profile.neighborhoods, profile.city, profile.extraCities ?? []);
 
   return (
     <Shell demo={demo}>

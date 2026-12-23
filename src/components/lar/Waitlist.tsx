@@ -1,5 +1,6 @@
 // Lista de espera das clientes enquanto a cidade está em pré-lançamento.
 import { Bell, Check, ChevronRight, Sparkles } from "lucide-react";
+import { CityPicker, NeighborhoodSelect } from "./PlaceFields";
 import { InviteProCard } from "@/components/lar/InvitePro";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -31,7 +32,7 @@ export function Waitlist({ cities, initial, serviceId, onOpenCity }: Props) {
     const next: Record<string, string> = {};
     if (name.trim().length < 2) next.name = "Escreva seu nome.";
     if (!validPhone(phone)) next.phone = "Confira o celular com DDD.";
-    if (city.trim().length < 2) next.city = "Escreva sua cidade.";
+    if (city.trim().length < 2) next.city = "Escreva e toque na sua cidade na lista.";
     setErrors(next);
     if (Object.keys(next).length > 0) return;
     if (!findPrelaunch(cities, city)) return onOpenCity(city.trim());
@@ -77,14 +78,8 @@ export function Waitlist({ cities, initial, serviceId, onOpenCity }: Props) {
           <Field label="Seu celular (WhatsApp)" error={errors.phone}>
             <input className={cn(inputClass, "min-h-12 text-[17px]")} value={phone} onChange={(event) => setPhone(maskPhone(event.target.value))} inputMode="tel" autoComplete="tel" placeholder="(11) 91234-5678" />
           </Field>
-          <div className="grid grid-cols-2 gap-2">
-            <Field label="Cidade" error={errors.city}>
-              <input className={cn(inputClass, "min-h-12 text-[17px]")} value={city} onChange={(event) => setCity(event.target.value)} autoComplete="address-level2" maxLength={60} />
-            </Field>
-            <Field label="Bairro">
-              <input className={cn(inputClass, "min-h-12 text-[17px]")} value={neighborhood} onChange={(event) => setNeighborhood(event.target.value)} maxLength={60} placeholder="Moema" />
-            </Field>
-          </div>
+          <CityPicker value={city} onChange={setCity} error={errors.city} inputClassName="min-h-12 text-[17px]" />
+          <NeighborhoodSelect city={city} value={neighborhood} onChange={setNeighborhood} inputClassName="min-h-12 text-[17px]" />
         </div>
         <Button variant="success" client className="min-h-14 text-[18px]" sending={sending} icon={<Bell className="size-5" aria-hidden="true" />} onClick={() => void submit()}>
           Me avise quando abrir

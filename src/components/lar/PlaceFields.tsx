@@ -1,0 +1,481 @@
+// Campos de cidade, bairro e CEP: a pessoa escolhe da lista, sem chance de escrever errado.
+import { Check, Loader2, MapPin, Plus, X } from "lucide-react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import {
+  findCity,
+  findHood,
+  loadCities,
+  lookupCep,
+  maskCep,
+  neighborhoodsOf,
+  placeKey,
+  regionsOf,
+  searchCities,
+  searchHoods,
+  WHOLE_CITY,
+  type CepInfo,
+  type City,
+  type Hood,
+} from "@/lib/places";
+import { cn } from "@/lib/utils";
+import { inputClass } from "./ui";
+
+const labelClass = "text-[17px] font-bold text-foreground";
+const optionClass =
+  "flex min-h-12 w-full items-center gap-2 border-b border-mist px-4 text-left text-[17px] font-bold last:border-b-0 active:bg-brand-pale";
+
+function useCities(): City[] {
+  const [cities, setCities] = useState<City[]>([]);
+  useEffect(() => {
+    let alive = true;
+    void loadCities().then((list) => alive && setCities(list));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return cities;
+}
+
+export function useHoods(city: string): Hood[] {
+  const [hoods, setHoods] = useState<Hood[]>([]);
+  useEffect(() => {
+    let alive = true;
+    setHoods([]);
+    if (city) void neighborhoodsOf(city).then((list) => alive && setHoods(list));
+    return () => {
+      alive = false;
+    };
+  }, [city]);
+  return hoods;
+}
+
+/** Cidade escolhida da lista oficial. onChange recebe o nome oficial, ou "" enquanto não escolheu. */
+export function CityPicker({
+  value,
+  onChange,
+  label = "Cidade",
+  help,
+  error,
+  placeholder = "Ex.: São Paulo",
+  inputClassName,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  label?: string;
+  help?: string;
+  error?: string | undefined;
+  placeholder?: string;
+  inputClassName?: string;
+}) {
+  const id = useId();
+  const cities = useCities();
+  const [text, setText] = useState(value);
+  const [open, setOpen] = useState(false);
+  const closer = useRef<number | undefined>(undefined);
+
+  useEffect(() => {
+    if (value && placeKey(value) !== placeKey(text)) setText(value);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value]);
+
+  // Valor antigo escrito de outro jeito ("Sao paulo"): troca pelo nome oficial.
+  useEffect(() => {
+    if (!value || cities.length === 0) return;
+    const found = findCity(cities, value);
+    if (found && found.name !== value) {
+      setText(found.name);
+      onChange(found.name);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cities]);
+
+  const exact = findCity(cities, text);
+  const options = open && !(exact && placeKey(exact.name) === placeKey(text)) ? searchCities(cities, text) : [];
+  const invalid = !open && text.trim().length > 0 && cities.length > 0 && !exact;
+
+  const pick = (city: City) => {
+    window.clearTimeout(closer.current);
+    setText(city.name);
+    onChange(city.name);
+    setOpen(false);
+  };
+
+  return (
+    <div className="flex flex-col gap-2">
+      <label htmlFor={id} className={labelClass}>
+        {label}
+      </label>
+      <div className="relative">
+        <input
+          id={id}
+          className={cn(inputClass, inputClassName)}
+          value={text}
+          onChange={(event) => {
+            const next = event.target.value;
+            setText(next);
+            setOpen(true);
+            const found = findCity(cities, next);
+            onChange(found ? found.name : "");
+          }}
+          onFocus={() => setOpen(true)}
+          onBlur={() => {
+            closer.current = window.setTimeout(() => {
+              setOpen(false);
+              if (exact) setText(exact.name);
+            }, 150);
+          }}
+          autoComplete="off"
+          maxLength={60}
+          placeholder={placeholder}
+          role="combobox"
+          aria-expanded={options.length > 0}
+          aria-autocomplete="list"
+        />
+        {exact && !open ? <Check className="pointer-events-none absolute right-4 top-1/2 size-5 -translate-y-1/2 text-primary" aria-hidden="true" /> : null}
+      </div>
+      {options.length > 0 ? (
+        <div className="overflow-hidden rounded-2xl border-2 border-mist bg-card shadow-sm" role="listbox">
+          {options.map((city) => (
+            <button key={`${city.name}-${city.uf}`} type="button" role="option" aria-selected={false} className={optionClass} onMouseDown={(event) => event.preventDefault()} onClick={() => pick(city)}>
+              <MapPin className="size-5 shrink-0 text-primary" aria-hidden="true" />
+              <span className="flex-1">{city.name}</span>
+              <span className="text-[15px] text-stone">{city.uf}</span>
+            </button>
+          ))}
+        </div>
+      ) : null}
+      {error ? <span className="text-[17px] font-bold text-error">{error}</span> : invalid ? <span className="text-[17px] font-bold text-error">Escolha a cidade na lista.</span> : null}
+      {help && !error && !invalid ? <span className="text-[15px] font-bold text-stone">{help}</span> : null}
+    </div>
+  );
+}
+
+/** Bairros onde a diarista atende: busca na lista, regiões de uma vez ou a cidade toda. */
+export function NeighborhoodPicker({ city, value, onChange }: { city: string; value: string[]; onChange: (value: string[]) => void }) {
+  const id = useId();
+  const hoods = useHoods(city);
+  const [text, setText] = useState("");
+  const [showAll, setShowAll] = useState(false);
+  const whole = value.some((item) => placeKey(item) === placeKey(WHOLE_CITY));
+  const chosen = value.filter((item) => placeKey(item) !== placeKey(WHOLE_CITY));
+  const chosenKeys = useMemo(() => new Set(chosen.map(placeKey)), [chosen]);
+  const regions = regionsOf(hoods);
+  const options = searchHoods(hoods, text).filter((hood) => !chosenKeys.has(placeKey(hood.name)));
+  const typed = text.trim().replace(/\s+/g, " ");
+  const exact = findHood(hoods, typed);
+  const canAddTyped = typed.length >= 2 && !exact && !chosenKeys.has(placeKey(typed));
+
+  const add = (name: string) => {
+    if (chosenKeys.has(placeKey(name)) || chosen.length >= 150) return;
+    onChange([...chosen, name.slice(0, 60)]);
+    setText("");
+  };
+  const remove = (name: string) => onChange(chosen.filter((item) => item !== name));
+  const toggleRegion = (region: string) => {
+    const names = hoods.filter((hood) => hood.region === region).map((hood) => hood.name);
+    const all = names.every((name) => chosenKeys.has(placeKey(name)));
+    if (all) onChange(chosen.filter((item) => !names.some((name) => placeKey(name) === placeKey(item))));
+    else onChange([...chosen, ...names.filter((name) => !chosenKeys.has(placeKey(name)))].slice(0, 150));
+  };
+
+  const shown = showAll ? chosen : chosen.slice(0, 12);
+
+  return (
+    <div className="flex flex-col gap-4">
+      <button
+        type="button"
+        aria-pressed={whole}
+        onClick={() => onChange(whole ? chosen : [WHOLE_CITY])}
+        className={cn(
+          "flex min-h-14 items-center gap-3 rounded-2xl border-2 px-4 text-left text-[17px] font-extrabold",
+          whole ? "border-primary bg-primary text-primary-foreground" : "border-mist bg-card",
+        )}
+      >
+        <span className={cn("flex size-7 shrink-0 items-center justify-center rounded-lg border-2", whole ? "border-primary-foreground" : "border-mist")}>
+          {whole ? <Check className="size-5" aria-hidden="true" /> : null}
+        </span>
+        Atendo {city ? `${city} toda` : "a cidade toda"}
+      </button>
+
+      {whole ? null : (
+        <>
+          {regions.length > 0 ? (
+            <div className="flex flex-col gap-2">
+              <p className={labelClass}>Marque uma região inteira</p>
+              <div className="flex flex-wrap gap-2">
+                {regions.map((region) => {
+                  const names = hoods.filter((hood) => hood.region === region);
+                  const count = names.filter((hood) => chosenKeys.has(placeKey(hood.name))).length;
+                  const all = count === names.length;
+                  return (
+                    <button
+                      key={region}
+                      type="button"
+                      aria-pressed={all}
+                      onClick={() => toggleRegion(region)}
+                      className={cn(
+                        "min-h-12 rounded-full border-2 px-4 text-[16px] font-extrabold",
+                        all ? "border-primary bg-primary text-primary-foreground" : count > 0 ? "border-primary bg-brand-pale" : "border-mist bg-card",
+                      )}
+                    >
+                      {all ? "✓ " : ""}
+                      {region}
+                      {count > 0 && !all ? ` (${count})` : ""}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ) : null}
+
+          <div className="flex flex-col gap-2">
+            <label htmlFor={id} className={labelClass}>
+              {regions.length > 0 ? "Ou procure bairro por bairro" : "Escreva o bairro"}
+            </label>
+            <input
+              id={id}
+              className={inputClass}
+              value={text}
+              onChange={(event) => setText(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key !== "Enter") return;
+                event.preventDefault();
+                if (exact) add(exact.name);
+                else if (options[0]) add(options[0].name);
+                else if (canAddTyped && hoods.length === 0) add(typed);
+              }}
+              autoComplete="off"
+              placeholder="Ex.: Vila Mariana"
+              enterKeyHint="done"
+            />
+            {options.length > 0 || canAddTyped ? (
+              <div className="overflow-hidden rounded-2xl border-2 border-mist bg-card shadow-sm">
+                {options.map((hood) => (
+                  <button key={hood.name} type="button" className={optionClass} onClick={() => add(hood.name)}>
+                    <Plus className="size-5 shrink-0 text-primary" aria-hidden="true" />
+                    <span className="flex-1">{hood.name}</span>
+                    {hood.region ? <span className="text-[14px] text-stone">{hood.region}</span> : null}
+                  </button>
+                ))}
+                {canAddTyped ? (
+                  <button type="button" className={cn(optionClass, "text-stone")} onClick={() => add(typed)}>
+                    <Plus className="size-5 shrink-0" aria-hidden="true" />
+                    <span className="flex-1">
+                      {hoods.length > 0 ? "Não achei. Adicionar " : "Adicionar "}“{typed}”
+                    </span>
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
+            {canAddTyped && hoods.length > 0 ? (
+              <span className="text-[15px] font-bold text-stone">Confira se o nome não está na lista acima. Bairro novo a equipe do Lustrei confere.</span>
+            ) : null}
+          </div>
+
+          {chosen.length > 0 ? (
+            <div className="flex flex-col gap-2">
+              <p className={labelClass}>
+                {chosen.length === 1 ? "1 bairro escolhido" : `${chosen.length} bairros escolhidos`}
+                <span className="font-semibold text-stone"> · toque para tirar</span>
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {shown.map((item) => (
+                  <button
+                    key={item}
+                    type="button"
+                    onClick={() => remove(item)}
+                    className="flex min-h-11 items-center gap-1 rounded-full bg-primary px-4 text-[16px] font-extrabold text-primary-foreground"
+                    aria-label={`Tirar ${item}`}
+                  >
+                    {item} <X className="size-4" aria-hidden="true" />
+                  </button>
+                ))}
+                {chosen.length > shown.length ? (
+                  <button type="button" onClick={() => setShowAll(true)} className="min-h-11 rounded-full border-2 border-mist px-4 text-[16px] font-extrabold">
+                    Ver todos ({chosen.length})
+                  </button>
+                ) : null}
+              </div>
+            </div>
+          ) : null}
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Outras cidades que a diarista atende (cada uma inteira). */
+export function ExtraCitiesPicker({ city, value, onChange }: { city: string; value: string[]; onChange: (value: string[]) => void }) {
+  const [round, setRound] = useState(0);
+  return (
+    <div className="flex flex-col gap-2">
+      <CityPicker
+        key={round}
+        value=""
+        label="Atende também outra cidade? (opcional)"
+        placeholder="Ex.: Osasco"
+        onChange={(name) => {
+          if (!name) return;
+          if (placeKey(name) !== placeKey(city) && !value.some((item) => placeKey(item) === placeKey(name)) && value.length < 20) onChange([...value, name]);
+          setRound((n) => n + 1);
+        }}
+      />
+      {value.length > 0 ? (
+        <div className="flex flex-wrap gap-2">
+          {value.map((item) => (
+            <button
+              key={item}
+              type="button"
+              onClick={() => onChange(value.filter((entry) => entry !== item))}
+              className="flex min-h-11 items-center gap-1 rounded-full bg-primary px-4 text-[16px] font-extrabold text-primary-foreground"
+              aria-label={`Tirar ${item}`}
+            >
+              {item} <X className="size-4" aria-hidden="true" />
+            </button>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** Bairro da cliente: sugere da lista enquanto digita. */
+export function NeighborhoodSelect({
+  city,
+  value,
+  onChange,
+  error,
+  label = "Bairro",
+  inputClassName,
+}: {
+  city: string;
+  value: string;
+  onChange: (value: string) => void;
+  error?: string | undefined;
+  label?: string;
+  inputClassName?: string;
+}) {
+  const id = useId();
+  const hoods = useHoods(city);
+  const [open, setOpen] = useState(false);
+  const closer = useRef<number | undefined>(undefined);
+  const exact = findHood(hoods, value);
+  const options = open && !(exact && placeKey(exact.name) === placeKey(value)) ? searchHoods(hoods, value, 6) : [];
+  const unknown = !open && hoods.length > 0 && value.trim().length >= 2 && !exact;
+
+  // Escrito de outro jeito ("jardins"): troca pelo nome da lista.
+  useEffect(() => {
+    if (exact && exact.name !== value && !open) onChange(exact.name);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [exact?.name, open]);
+
+  return (
+    <div className="flex flex-col gap-2">
+      <label htmlFor={id} className={labelClass}>
+        {label}
+      </label>
+      <div className="relative">
+        <input
+          id={id}
+          className={cn(inputClass, inputClassName)}
+          value={value}
+          onChange={(event) => {
+            onChange(event.target.value);
+            setOpen(true);
+          }}
+          onFocus={() => setOpen(true)}
+          onBlur={() => {
+            closer.current = window.setTimeout(() => setOpen(false), 150);
+          }}
+          autoComplete="off"
+          maxLength={60}
+          placeholder={city ? "Comece a escrever" : "Escolha a cidade antes"}
+        />
+        {exact && !open ? <Check className="pointer-events-none absolute right-4 top-1/2 size-5 -translate-y-1/2 text-primary" aria-hidden="true" /> : null}
+      </div>
+      {options.length > 0 ? (
+        <div className="overflow-hidden rounded-2xl border-2 border-mist bg-card shadow-sm" role="listbox">
+          {options.map((hood) => (
+            <button
+              key={hood.name}
+              type="button"
+              role="option"
+              aria-selected={false}
+              className={optionClass}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => {
+                window.clearTimeout(closer.current);
+                onChange(hood.name);
+                setOpen(false);
+              }}
+            >
+              <MapPin className="size-5 shrink-0 text-primary" aria-hidden="true" />
+              <span className="flex-1">{hood.name}</span>
+              {hood.region ? <span className="text-[14px] text-stone">{hood.region}</span> : null}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      {error ? (
+        <span className="text-[17px] font-bold text-error">{error}</span>
+      ) : unknown ? (
+        <span className="text-[15px] font-bold text-warning">Não achamos esse bairro na lista. Confira o nome ou escolha o mais perto.</span>
+      ) : null}
+    </div>
+  );
+}
+
+/** CEP: preenche cidade, bairro e rua com os nomes dos Correios. */
+export function CepField({ onFound, inputClassName }: { onFound: (info: CepInfo) => void; inputClassName?: string }) {
+  const id = useId();
+  const [cep, setCep] = useState("");
+  const [state, setState] = useState<"idle" | "loading" | "found" | "missing">("idle");
+  const [found, setFound] = useState<CepInfo | null>(null);
+
+  const change = async (raw: string) => {
+    const masked = maskCep(raw);
+    setCep(masked);
+    if (masked.replace(/\D/g, "").length !== 8) {
+      setState("idle");
+      return;
+    }
+    setState("loading");
+    const info = await lookupCep(masked);
+    if (!info) {
+      setState("missing");
+      return;
+    }
+    setFound(info);
+    setState("found");
+    onFound(info);
+  };
+
+  return (
+    <div className="flex flex-col gap-2">
+      <label htmlFor={id} className={labelClass}>
+        CEP
+      </label>
+      <div className="relative">
+        <input
+          id={id}
+          className={cn(inputClass, inputClassName)}
+          value={cep}
+          onChange={(event) => void change(event.target.value)}
+          inputMode="numeric"
+          autoComplete="postal-code"
+          placeholder="00000-000"
+        />
+        {state === "loading" ? <Loader2 className="absolute right-4 top-1/2 size-5 -translate-y-1/2 animate-spin text-stone" aria-hidden="true" /> : null}
+      </div>
+      {state === "found" && found ? (
+        <span className="text-[15px] font-bold text-primary">
+          ✓ {[found.street, found.neighborhood, found.city].filter(Boolean).join(", ")}
+        </span>
+      ) : state === "missing" ? (
+        <span className="text-[15px] font-bold text-warning">Não achamos esse CEP. Preencha a cidade e o bairro abaixo.</span>
+      ) : (
+        <span className="text-[15px] font-bold text-stone">Com o CEP, a cidade e o bairro saem certinhos. Não sabe? Preencha abaixo.</span>
+      )}
+    </div>
+  );
+}

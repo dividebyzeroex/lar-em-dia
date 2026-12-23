@@ -197,3 +197,17 @@ export function maxDate(...dates: (string | null | undefined)[]): string {
 export function onlyDigits(value: unknown): string {
   return String(value ?? "").replace(/\D/g, "");
 }
+
+/** Chamada do próprio banco (pg_net) com o segredo guardado em app_secrets. */
+let hookToken: string | null = null;
+
+export async function validHook(request: Request): Promise<boolean> {
+  const given = request.headers.get("x-lustrei-hook") ?? "";
+  if (!given) return false;
+  if (!hookToken) {
+    const rows = await supabaseRest<{ value: { token?: string } }[]>("app_secrets?name=eq.email_hook&select=value");
+    hookToken = rows[0]?.value?.token ?? null;
+  }
+  if (!hookToken) return false;
+  return timingSafeEqual(hookToken, given);
+}

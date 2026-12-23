@@ -7,7 +7,8 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import { toast } from "sonner";
 import { WelcomeIllustration } from "@/components/lar/illustrations";
 import { ServiceIcon } from "@/components/lar/ServiceIcon";
-import { ChipToggle, CityField, NeighborhoodPicker, SlugField } from "@/components/lar/ProfileFields";
+import { ChipToggle, CityField, ExtraCitiesPicker, NeighborhoodPicker, SlugField } from "@/components/lar/ProfileFields";
+import { areaSummary, placeKey } from "@/lib/places";
 import { Button, inputClass } from "@/components/lar/ui";
 import {
   DEFAULT_SLOTS,
@@ -53,6 +54,7 @@ interface Draft {
   phone?: string;
   city?: string;
   neighborhoods?: string[];
+  extraCities?: string[];
   dailyRate?: string;
   extras?: string[];
   pixType?: PixKeyType;
@@ -85,6 +87,14 @@ function Cadastro() {
   const [phone, setPhone] = useState(draft.phone ?? profile?.phone ?? "");
   const [city, setCity] = useState(draft.city ?? profile?.city ?? "");
   const [neighborhoods, setNeighborhoods] = useState<string[]>(draft.neighborhoods ?? profile?.neighborhoods ?? []);
+  const [extraCities, setExtraCities] = useState<string[]>(draft.extraCities ?? profile?.extraCities ?? []);
+  // Trocou de cidade: os bairros da outra cidade não valem mais.
+  const lastCity = useRef(city);
+  const changeCity = (next: string) => {
+    if (next && lastCity.current && placeKey(next) !== placeKey(lastCity.current)) setNeighborhoods([]);
+    if (next) lastCity.current = next;
+    setCity(next);
+  };
   const [dailyRate, setDailyRate] = useState(draft.dailyRate ?? (profile?.dailyRate ? String(profile.dailyRate) : ""));
   const [extras, setExtras] = useState<string[]>(
     () => draft.extras ?? baseServices.filter((service) => service.enabled && service.id !== "padrao").map((service) => service.id),
@@ -106,9 +116,9 @@ function Cadastro() {
   // Guarda o que já foi preenchido: se fechar o app no meio, continua de onde parou.
   useEffect(() => {
     if (step === "pronto") return;
-    const value: Draft = { step, name, phone, city, neighborhoods, dailyRate, extras, pixType, pixKey, slug: slugTouched ? slug : undefined };
+    const value: Draft = { step, name, phone, city, neighborhoods, extraCities, dailyRate, extras, pixType, pixKey, slug: slugTouched ? slug : undefined };
     window.localStorage.setItem(DRAFT_KEY, JSON.stringify(value));
-  }, [step, name, phone, city, neighborhoods, dailyRate, extras, pixType, pixKey, slug, slugTouched]);
+  }, [step, name, phone, city, neighborhoods, extraCities, dailyRate, extras, pixType, pixKey, slug, slugTouched]);
 
   // O link da página nasce do nome; só muda sozinho enquanto ela não mexer nele.
   useEffect(() => {
@@ -138,9 +148,9 @@ function Cadastro() {
       case "whatsapp":
         return validPhone(phone) ? "" : "Confira o número. Coloque o DDD, por exemplo (11) 91234-5678.";
       case "cidade":
-        return city.trim().length < 2 ? "Escreva o nome da cidade." : "";
+        return city.trim().length < 2 ? "Escreva e toque na sua cidade na lista." : "";
       case "bairros":
-        return neighborhoods.length === 0 ? "Escreva pelo menos um bairro e toque em +." : "";
+        return neighborhoods.length === 0 ? "Escolha pelo menos um bairro, uma região ou a cidade toda." : "";
       case "preco":
         if (!(price >= floor)) return `Coloque um valor a partir de R$ ${floor}.`;
         return price <= MAX_PRICE ? "" : `R$ ${price} é muito alto para uma faxina. Confira se não sobrou um zero.`;
@@ -165,6 +175,7 @@ function Cadastro() {
       slug,
       city: city.trim(),
       neighborhoods,
+      extraCities,
       dailyRate: padraoPrice,
       services,
       pixKey: pixKey.trim(),
@@ -304,12 +315,17 @@ function Cadastro() {
     cidade: {
       title: "Em qual cidade você trabalha?",
       help: "Você vai receber pedidos de faxina dessa cidade.",
-      body: <CityField value={city} onChange={setCity} />,
+      body: <CityField value={city} onChange={changeCity} />,
     },
     bairros: {
       title: "Em quais bairros?",
-      help: "Escreva um bairro e toque em +. Pode colocar vários.",
-      body: <NeighborhoodPicker value={neighborhoods} onChange={setNeighborhoods} />,
+      help: "Marque uma região inteira, procure bairro por bairro ou marque a cidade toda.",
+      body: (
+        <div className="flex flex-col gap-6">
+          <NeighborhoodPicker city={city} value={neighborhoods} onChange={setNeighborhoods} />
+          <ExtraCitiesPicker city={city} value={extraCities} onChange={setExtraCities} />
+        </div>
+      ),
     },
     preco: {
       title: "Quanto você cobra por uma faxina?",
@@ -421,7 +437,7 @@ function Cadastro() {
                 ["Nome", name.trim(), "nome"],
                 ["WhatsApp", phone, "whatsapp"],
                 ["Cidade", city.trim(), "cidade"],
-                ["Bairros", neighborhoods.join(", "), "bairros"],
+                ["Onde atende", areaSummary(neighborhoods, city.trim(), extraCities), "bairros"],
                 ["Faxina", price ? formatBRL(price) : "", "preco"],
                 [
                   "Também faz",

@@ -245,6 +245,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           phone: "",
           slug: "",
           neighborhoods: [],
+          extraCities: [],
           pixKey: "",
           colleagues: [],
           planStatus: "trial",

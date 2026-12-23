@@ -37,6 +37,8 @@ export interface Profile {
   phone: string;
   slug: string;
   neighborhoods: string[];
+  /** Outras cidades que ela atende (cada uma inteira). */
+  extraCities: string[];
   dailyRate: number;
   pixKey: string;
   pixKeyType: PixKeyType;
@@ -332,6 +334,8 @@ export interface ProCard {
   fullName: string;
   slug: string;
   neighborhoods: string[];
+  /** Outras cidades que ela atende. */
+  extraCities?: string[];
   rating: number | null;
   reviewCount: number;
   jobsDone: number;

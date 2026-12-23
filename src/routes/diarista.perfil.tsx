@@ -1,8 +1,9 @@
 import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { ArrowLeft, ChevronRight, Plus, Tags, Trash2 } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { ChipToggle, CityField, NeighborhoodPicker, PixFields, SlugField, WorkDaysPicker } from "@/components/lar/ProfileFields";
+import { ChipToggle, CityField, ExtraCitiesPicker, NeighborhoodPicker, PixFields, SlugField, WorkDaysPicker } from "@/components/lar/ProfileFields";
+import { placeKey } from "@/lib/places";
 import { Button, Field, inputClass } from "@/components/lar/ui";
 import { maskPhone, validPhone, validPixKey, type Colleague } from "@/lib/model";
 import { useStore } from "@/lib/store";
@@ -22,6 +23,13 @@ function Perfil() {
   const [slugOk, setSlugOk] = useState(true);
   const [city, setCity] = useState(profile.city);
   const [neighborhoods, setNeighborhoods] = useState(profile.neighborhoods);
+  const [extraCities, setExtraCities] = useState(profile.extraCities);
+  const lastCity = useRef(city);
+  const changeCity = (next: string) => {
+    if (next && lastCity.current && placeKey(next) !== placeKey(lastCity.current)) setNeighborhoods([]);
+    if (next) lastCity.current = next;
+    setCity(next);
+  };
   const [pixType, setPixType] = useState(profile.pixKeyType);
   const [pixKey, setPixKey] = useState(profile.pixKey);
   const [pixCity, setPixCity] = useState(profile.pixCity);
@@ -35,7 +43,8 @@ function Perfil() {
     if (name.trim().length < 2) return toast.error("Escreva seu nome.");
     if (!validPhone(phone)) return toast.error("Confira seu celular com DDD.");
     if (!slugOk) return toast.error("Escolha um endereço de página disponível.");
-    if (city.trim().length < 2) return toast.error("Escreva a cidade onde você trabalha.");
+    if (city.trim().length < 2) return toast.error("Escolha na lista a cidade onde você trabalha.");
+    if (neighborhoods.length === 0) return toast.error("Escolha pelo menos um bairro, uma região ou a cidade toda.");
     if (!validPixKey(pixKey, pixType)) return toast.error("Confira a chave Pix.");
     if (workDays.length === 0) return toast.error("Escolha pelo menos um dia de trabalho.");
     setSaving(true);
@@ -45,6 +54,7 @@ function Perfil() {
       slug,
       city: city.trim(),
       neighborhoods,
+      extraCities,
       pixKey: pixKey.trim(),
       pixKeyType: pixType,
       pixCity: pixCity.trim() || "São Paulo",
@@ -75,8 +85,9 @@ function Perfil() {
         </Field>
         <SlugField value={slug} onChange={setSlug} onValidity={setSlugOk} />
         {slug !== profile.slug ? <p className="text-[15px] font-bold text-warning">Atenção: o endereço antigo da sua página para de funcionar.</p> : null}
-        <CityField value={city} onChange={setCity} />
-        <NeighborhoodPicker value={neighborhoods} onChange={setNeighborhoods} />
+        <CityField value={city} onChange={changeCity} />
+        <NeighborhoodPicker city={city} value={neighborhoods} onChange={setNeighborhoods} />
+        <ExtraCitiesPicker city={city} value={extraCities} onChange={setExtraCities} />
         <Link to="/diarista/servicos" className="flex min-h-14 items-center gap-3 rounded-[18px] border-2 border-mist bg-card px-4 text-[17px] font-extrabold text-primary">
           <Tags className="size-5" aria-hidden="true" />
           <span className="flex-1">Serviços e preços</span>

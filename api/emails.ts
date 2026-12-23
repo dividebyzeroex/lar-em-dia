@@ -1,7 +1,6 @@
 // E-mails automáticos. O banco põe cada e-mail na fila (email_outbox) e chama esta rota;
 // ela pega os pendentes, monta o texto pelo tipo e envia pelo contato@lustrei.com.br.
-import { timingSafeEqual } from "node:crypto";
-import { env, fail, json, supabaseRest } from "./_lib.js";
+import { env, fail, json, supabaseRest, validHook } from "./_lib.js";
 import { Mailer, renderMail, SITE, SMTP_PASSWORD, type MailContent } from "./_mail.js";
 
 type Data = Record<string, unknown>;
@@ -377,21 +376,6 @@ export function renderOutbox(kind: string, data: Data): { subject: string; html:
     ? "Aviso automático do Lustrei para a equipe."
     : "Você recebe este e-mail porque tem conta no Lustrei. São só avisos sobre os seus pedidos e a sua conta.";
   return { subject: content.subject, ...renderMail(content, footer) };
-}
-
-let hookToken: string | null = null;
-
-async function validHook(request: Request): Promise<boolean> {
-  const given = request.headers.get("x-lustrei-hook") ?? "";
-  if (!given) return false;
-  if (!hookToken) {
-    const rows = await supabaseRest<{ value: { token?: string } }[]>("app_secrets?name=eq.email_hook&select=value");
-    hookToken = rows[0]?.value?.token ?? null;
-  }
-  if (!hookToken) return false;
-  const a = Buffer.from(hookToken);
-  const b = Buffer.from(given);
-  return a.length === b.length && timingSafeEqual(a, b);
 }
 
 async function done(id: number, ok: boolean, error?: string): Promise<void> {

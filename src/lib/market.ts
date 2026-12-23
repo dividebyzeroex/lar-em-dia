@@ -272,6 +272,7 @@ function proFromRow(row: Row | null | undefined): ProCard | null {
     fullName: text(row.full_name, text(row.name)),
     slug: text(row.slug),
     neighborhoods: Array.isArray(row.neighborhoods) ? (row.neighborhoods as string[]) : [],
+    extraCities: Array.isArray(row.extra_cities) ? (row.extra_cities as string[]) : [],
     rating: row.rating === null || row.rating === undefined ? null : Number(row.rating),
     reviewCount: Number(row.review_count ?? 0),
     jobsDone: Number(row.jobs_done ?? 0),
@@ -522,7 +523,7 @@ function demoFeed(): FeedItem[] {
         expiresAt: request.expiresAt,
         status: demoStatus(request),
         bidCount: visibleBids(request).filter((bid) => bid.status === "ativo").length,
-        inMyArea: profile.neighborhoods.some((item) => sameCity(item, request.neighborhood)),
+        inMyArea: profile.neighborhoods.some((item) => sameCity(item, request.neighborhood) || sameCity(item, "Cidade toda")),
         mine: mine ? { price: mine.price, message: mine.message, status: mine.status } : null,
         createdAt: request.createdAt,
       } satisfies FeedItem;

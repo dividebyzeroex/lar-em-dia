@@ -2,6 +2,9 @@
 import { supabase } from "@/lib/supabase";
 
 const ERRORS: Record<string, string> = {
+  bairro_nome_invalido: "Confira o nome do bairro (de 2 a 60 letras).",
+  bairro_destino_invalido: "Escolha um bairro da lista.",
+  bairro_nao_encontrado: "Esse bairro não existe mais. Atualize a página.",
   sem_acesso: "Esta conta não é de administrador.",
   dias_invalidos: "Escolha de 1 a 365 dias.",
   nao_encontrado: "Não encontrado.",
