@@ -3,16 +3,19 @@ import { Link } from "@tanstack/react-router";
 import { Award, MessageCircle, Rocket } from "lucide-react";
 import { Button } from "@/components/lar/ui";
 import { openExternal, whatsappLink, type LaunchInfo } from "@/lib/model";
+import { isWholeCity } from "@/lib/places";
 import { referralLink } from "@/lib/referral";
 
 export function PreLaunchCard({ launch, slug }: { launch: LaunchInfo; slug: string }) {
   const pilot = launch.pilot.length > 0;
+  const whole = isWholeCity(launch.pilot);
+  const goalText = whole ? "a abertura oficial" : pilot ? "abrirmos a cidade toda" : "abrirmos os pedidos";
   const missing = Math.max(0, launch.goal - launch.count);
   const percent = Math.min(100, Math.round((launch.count / Math.max(1, launch.goal)) * 100));
   const link = slug ? referralLink(slug) : `${window.location.origin}/sou-diarista?origem=convite-fundadora`;
   const message =
-    `Oi! O Lustrei vai abrir em ${launch.city} e está chamando diaristas. Quem se cadastra agora vira Fundadora: ` +
-    `${launch.founderDays} dias grátis depois da abertura e selo de Fundadora no perfil. Você escolhe o preço e não tem comissão. ${link}`;
+    `Oi! O Lustrei ${whole ? `já recebe pedidos de faxina em ${launch.city}` : `vai abrir em ${launch.city}`} e está chamando diaristas. Quem se cadastra agora vira Fundadora: ` +
+    `${launch.founderDays} dias grátis depois da abertura${whole ? " oficial" : ""} e selo de Fundadora no perfil. Você escolhe o preço e não tem comissão. ${link}`;
 
   return (
     <section className="card-lar flex flex-col gap-4 border-2 border-primary p-5" aria-labelledby="abertura-titulo">
@@ -21,11 +24,13 @@ export function PreLaunchCard({ launch, slug }: { launch: LaunchInfo; slug: stri
           <Rocket className="size-7" aria-hidden="true" />
         </span>
         <h2 id="abertura-titulo" className="font-display text-[23px] font-extrabold leading-tight">
-          {pilot ? `Os pedidos já começaram em alguns bairros` : `O Lustrei abre em ${launch.city} em breve`}
+          {whole ? `Os pedidos já começaram em toda ${launch.city}` : pilot ? "Os pedidos já começaram em alguns bairros" : `O Lustrei abre em ${launch.city} em breve`}
         </h2>
       </div>
 
-      {pilot ? (
+      {whole ? (
+        <p className="text-[17px] font-bold leading-6">Você vê os pedidos da cidade toda, mesmo fora dos seus bairros. Se der para ir, responda com o seu preço.</p>
+      ) : pilot ? (
         <p className="text-[17px] font-bold leading-6">
           {launch.pilot.join(", ")}. Quando chegar um pedido nos seus dias livres, avisamos você. O resto de {launch.city} abre depois.
         </p>
@@ -45,16 +50,16 @@ export function PreLaunchCard({ launch, slug }: { launch: LaunchInfo; slug: stri
         </div>
         <p className="mt-2 text-[17px] font-bold">
           {launch.count} de {launch.goal} diaristas.{" "}
-          {missing > 0 ? `Faltam ${missing} para abrirmos ${pilot ? "a cidade toda" : "os pedidos"}.` : "Meta batida! Vamos abrir em breve."}
+          {missing > 0 ? `Faltam ${missing} para ${goalText}.` : "Meta batida! Vamos abrir em breve."}
         </p>
       </div>
 
       <p className="flex items-start gap-2 rounded-2xl bg-brand-pale p-3 text-[16px] font-bold text-brand-deep">
         <Award className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
-        Você é Fundadora: nada é cobrado agora. Quando abrirmos {pilot ? "a cidade toda" : "os pedidos"}, são {launch.founderDays} dias grátis e o selo de Fundadora no seu perfil.
+        Você é Fundadora: nada é cobrado agora. {whole ? "Na abertura oficial" : pilot ? "Quando abrirmos a cidade toda" : "Quando abrirmos os pedidos"}, são {launch.founderDays} dias grátis e o selo de Fundadora no seu perfil.
       </p>
 
-      <p className="text-[16px] text-stone">{pilot ? "Quanto mais colegas entrarem, mais bairros abrimos." : "Quanto mais colegas entrarem, mais cedo os pedidos começam. Avisamos você no dia da abertura."}</p>
+      <p className="text-[16px] text-stone">{whole ? "Quanto mais colegas entrarem, mais clientes conseguimos atender." : pilot ? "Quanto mais colegas entrarem, mais bairros abrimos." : "Quanto mais colegas entrarem, mais cedo os pedidos começam. Avisamos você no dia da abertura."}</p>
       <Button icon={<MessageCircle className="size-5" aria-hidden="true" />} onClick={() => openExternal(whatsappLink(null, message))}>
         Chamar colegas pelo WhatsApp
       </Button>

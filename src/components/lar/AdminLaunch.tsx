@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { NeighborhoodSelect, useHoods } from "@/components/lar/PlaceFields";
 import { adminCall } from "@/lib/admin";
 import { SERVICE_TYPES, whatsappLink } from "@/lib/model";
-import { findHood, placeKey } from "@/lib/places";
+import { findHood, isWholeCity, placeKey, WHOLE_CITY } from "@/lib/places";
 import { callApi, supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 
@@ -93,7 +93,7 @@ function LaunchCard({ row, onChanged }: { row: Launch; onChanged: () => Promise<
 
   const openCity = async () => {
     const warning = reached ? "" : `\n\nAtenção: a meta ainda não foi batida (${row.pros_complete} de ${row.goal}).`;
-    if (!window.confirm(`Abrir ${row.city}?\n\nOs pedidos de faxina começam agora, as ${row.pros_complete} diaristas viram Fundadoras e ganham ${row.founder_days} dias grátis a partir de hoje. Não dá para desfazer.${warning}`)) return;
+    if (!window.confirm(`Fazer a abertura oficial de ${row.city}?\n\n${isWholeCity(row.pilot.map((item) => item.name)) ? "Os pedidos já estão abertos: isto só começa a contar o mês grátis. As" : "Os pedidos de faxina começam agora, as"} ${row.pros_complete} diaristas viram Fundadoras e ganham ${row.founder_days} dias grátis a partir de hoje. Não dá para desfazer.${warning}`)) return;
     setBusy("abrir");
     const { data, error } = (await supabase?.rpc("admin_open_launch", { p_city_key: row.city_key })) ?? { data: null, error: true };
     if (error) {
@@ -112,7 +112,7 @@ function LaunchCard({ row, onChanged }: { row: Launch; onChanged: () => Promise<
 
   const notify = async (person: Person) => {
     const first = person.name.split(" ")[0];
-    const message = `Oi, ${first}! Aqui é do Lustrei. ${open ? `Abrimos em ${row.city}` : `Já atendemos ${person.neighborhood}`}! Já dá para pedir sua faxina e escolher a diarista: ${site}/pedir?origem=lista-espera`;
+    const message = `Oi, ${first}! Aqui é do Lustrei. ${open ? `Abrimos em ${row.city}` : `Já atendemos ${person.neighborhood || row.city}`}! Já dá para pedir sua faxina e escolher a diarista: ${site}/pedir?origem=lista-espera`;
     window.open(whatsappLink(person.phone, message), "_blank", "noopener,noreferrer");
     await supabase?.rpc("admin_mark_waitlist", { p_id: person.id });
     await onChanged();
@@ -166,7 +166,7 @@ function LaunchCard({ row, onChanged }: { row: Launch; onChanged: () => Promise<
               reached ? "bg-success text-primary-foreground" : "border-2 border-mist bg-card text-stone",
             )}
           >
-            <Rocket className="size-5" aria-hidden="true" /> {busy === "abrir" ? "Abrindo…" : `Abrir ${row.city}`}
+            <Rocket className="size-5" aria-hidden="true" /> {busy === "abrir" ? "Abrindo…" : `Abertura oficial de ${row.city}`}
           </button>
         </>
       )}
@@ -238,6 +238,33 @@ function PilotAreas({ row, onChanged }: { row: Launch; onChanged: () => Promise<
     void save(names.filter((item) => item !== name), `${name} saiu do piloto.`);
   };
 
+  const openAll = () => {
+    if (!window.confirm(`Aceitar pedidos em todos os bairros de ${row.city}? Todas as diaristas da cidade veem os pedidos. O mês grátis não começa e ninguém é cobrado.`)) return;
+    void save([WHOLE_CITY], `${row.city} toda já aceita pedidos.`);
+  };
+
+  const closeAll = () => {
+    if (!window.confirm(`Parar de aceitar pedidos em ${row.city} toda? Novas clientes vão para a lista de espera até você escolher os bairros. Os pedidos que já chegaram continuam valendo.`)) return;
+    void save([], "Agora escolha os bairros que aceitam pedidos.");
+  };
+
+  if (isWholeCity(names)) {
+    const pros = row.pilot[0]!.pros;
+    return (
+      <div className="flex flex-col gap-3 rounded-2xl bg-brand-pale p-4">
+        <p className="flex items-center gap-2 text-[17px] font-extrabold">
+          <MapPin className="size-5 shrink-0 text-primary" aria-hidden="true" /> {row.city} toda já aceita pedidos
+        </p>
+        <p className="text-[15px] font-semibold text-stone">
+          {pros === 1 ? "1 diarista vê" : `${pros} diaristas veem`} os pedidos de todos os bairros. O mês grátis não começa e ninguém é cobrado até a abertura oficial.
+        </p>
+        <button type="button" disabled={busy} onClick={closeAll} className="min-h-12 rounded-full border-2 border-mist bg-card px-4 text-[16px] font-extrabold text-stone disabled:opacity-50">
+          Escolher só alguns bairros
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-3 rounded-2xl bg-brand-pale p-4">
       <div>
@@ -269,6 +296,9 @@ function PilotAreas({ row, onChanged }: { row: Launch; onChanged: () => Promise<
       <NeighborhoodSelect city={row.city} value={area} onChange={setArea} label="Adicionar bairro" inputClassName="min-h-12 text-[17px]" />
       <button type="button" disabled={busy || !picked} onClick={add} className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-primary px-4 text-[16px] font-extrabold text-primary-foreground disabled:opacity-50">
         <Plus className="size-5" aria-hidden="true" /> Adicionar ao piloto
+      </button>
+      <button type="button" disabled={busy} onClick={openAll} className="min-h-12 rounded-full border-2 border-primary bg-card px-4 text-[16px] font-extrabold text-primary disabled:opacity-50">
+        Aceitar na cidade toda
       </button>
     </div>
   );

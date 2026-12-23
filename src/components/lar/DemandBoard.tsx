@@ -218,7 +218,7 @@ export function DemandBoard({ tone = "light" }: { tone?: "light" | "plain" }) {
             {campaign ? (
               <p className="flex items-start gap-2 rounded-2xl bg-sol-tint p-3 text-[16px] font-extrabold text-night">
                 <Award className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
-                Lançamento em {campaign.city}: quem se cadastra agora é Fundadora. Nada é cobrado até abrirmos.
+                Lançamento em {campaign.city}: quem se cadastra agora é Fundadora. Nada é cobrado até a abertura oficial.
               </p>
             ) : (
               <p className="text-[16px] font-bold text-stone">{TRIAL_DAYS} dias grátis, sem cartão.</p>

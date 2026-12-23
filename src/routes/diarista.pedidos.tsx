@@ -5,6 +5,7 @@ import { Badge } from "@/components/lar/ui";
 import { HouseSummary } from "@/components/lar/HouseDetails";
 import { awaitingAnswer, bidLabel, closesIn } from "@/lib/feedLabels";
 import { MAX_PER_CLIENT_WEEK, formatBRLShort, hour, relativeDay, serviceType, type FeedItem } from "@/lib/model";
+import { isWholeCity } from "@/lib/places";
 import { useStore } from "@/lib/store";
 import { useDeclined } from "@/lib/useDeclined";
 import { useTitle } from "@/lib/useTitle";
@@ -95,7 +96,7 @@ function Pedidos() {
             <p className="text-[18px] font-bold">{data.profile?.launch && data.profile.launch.pilot.length === 0 ? `Os pedidos começam quando o Lustrei abrir em ${data.profile.launch.city}.` : "Nenhuma solicitação nova agora."}</p>
             <p className="text-[16px] text-stone">
               {data.profile?.launch && data.profile.launch.pilot.length > 0
-                ? `Já estamos recebendo pedidos em ${data.profile.launch.pilot.join(", ")}. Avisamos você quando chegar um. Deixe seus dias livres e seus preços em dia.`
+                ? `Já estamos recebendo pedidos em ${isWholeCity(data.profile.launch.pilot) ? `todos os bairros de ${data.profile.launch.city}. Você vê todos, mesmo fora dos seus bairros` : data.profile.launch.pilot.join(", ")}. Avisamos você quando chegar um. Deixe seus dias livres e seus preços em dia.`
                 : data.profile?.launch
                 ? "Estamos reunindo as diaristas. Avisamos no seu celular no dia da abertura. Enquanto isso, deixe seus serviços e preços prontos."
                 : "Avisamos aqui quando aparecer. Deixe seus dias livres e seus serviços em dia."}

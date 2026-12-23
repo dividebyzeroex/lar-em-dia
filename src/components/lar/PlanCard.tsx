@@ -165,7 +165,7 @@ export function PlanCard({ profile, plan, demo, onChanged }: { profile: Profile;
 
       {plan.prelaunch ? (
         <p className="text-[16px] font-semibold text-stone">
-          Nada é cobrado antes de o Lustrei abrir na sua cidade toda, mesmo que você já receba pedidos. No dia da abertura, você ganha {profile.launch?.founderDays ?? 30} dias grátis. Depois, {formatBRL(PLAN_PRICE)} por mês no
+          Nada é cobrado antes da abertura oficial na sua cidade, mesmo que você já receba pedidos. No dia da abertura, você ganha {profile.launch?.founderDays ?? 30} dias grátis. Depois, {formatBRL(PLAN_PRICE)} por mês no
           Pix ou no cartão, sem comissão sobre as faxinas.
         </p>
       ) : !hasSubscription ? (

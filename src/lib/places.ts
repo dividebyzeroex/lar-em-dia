@@ -15,6 +15,11 @@ export interface Hood {
 /** Marca de quem atende a cidade inteira, guardada na lista de bairros. */
 export const WHOLE_CITY = "Cidade toda";
 
+/** A lista de bairros vale para a cidade inteira? */
+export function isWholeCity(neighborhoods: string[]): boolean {
+  return neighborhoods.some((item) => placeKey(item) === placeKey(WHOLE_CITY));
+}
+
 export const placeKey = (value: string): string =>
   value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
 

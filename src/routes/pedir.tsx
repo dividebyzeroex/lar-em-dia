@@ -11,6 +11,7 @@ import { Waitlist } from "@/components/lar/Waitlist";
 import { ServiceIcon } from "@/components/lar/ServiceIcon";
 import { Button, Field, inputClass } from "@/components/lar/ui";
 import { getClientAccount } from "@/lib/clientAccount";
+import { isWholeCity } from "@/lib/places";
 import { findPrelaunch, notOpenYet, prelaunchCities, type PrelaunchCity } from "@/lib/launch";
 import { createOpenRequest, getClientMemory, getPublicProfile, getServiceTypes, isDemoMarket, type PublicProfile } from "@/lib/market";
 import { addDays, dayInfo, DEFAULT_HOUSE, FREQUENCIES, formatBRLShort, hour, houseRooms, houseSize, MAX_PER_CLIENT_WEEK, SERVICE_TYPES, START_TIMES, todayKey, validPhone, maskPhone, type ServiceType } from "@/lib/model";
@@ -75,7 +76,8 @@ function Pedir() {
   }, [diarista]);
 
   useEffect(() => {
-    void prelaunchCities().then(setPrelaunch);
+    // Cidade toda no piloto: a cliente pede normalmente, sem escolher bairro antes.
+    void prelaunchCities().then((list) => setPrelaunch(list.filter((item) => !isWholeCity(item.pilot))));
   }, []);
 
   // Já sabemos o bairro (pedido anterior, conta ou página do prédio) e ele é atendido: não pergunta de novo.

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 // Pré-lançamento: cidades onde as diaristas já se cadastram, mas os pedidos ainda não abriram.
 import { currentOrigin } from "./origin";
+import { isWholeCity } from "./places";
 import { liveEnabled, supabase } from "./supabase";
 
 export interface PrelaunchCity {
@@ -52,6 +53,7 @@ export function notOpenYet(cities: PrelaunchCity[], city: string, neighborhood: 
 }
 
 export function inPilot(city: PrelaunchCity, neighborhood: string): boolean {
+  if (isWholeCity(city.pilot)) return true;
   const key = norm(neighborhood);
   return key !== "" && city.pilot.some((name) => norm(name) === key);
 }

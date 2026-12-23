@@ -62,7 +62,7 @@ function SouDiarista() {
               <p className="flex items-start gap-3 rounded-[22px] bg-sol p-4 text-[18px] font-extrabold leading-7 text-night">
                 <Award className="mt-1 size-6 shrink-0" aria-hidden="true" />
                 <span>
-                  Lançamento em {campaign.city}: cadastre-se agora e seja Diarista Fundadora. Nada é cobrado até abrirmos. Na abertura, {campaign.founderDays} dias grátis
+                  Lançamento em {campaign.city}: cadastre-se agora e seja Diarista Fundadora. Nada é cobrado até a abertura oficial. Nela, {campaign.founderDays} dias grátis
                   e o selo de Fundadora no seu perfil.
                 </span>
               </p>

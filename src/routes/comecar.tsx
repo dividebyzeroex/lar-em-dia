@@ -129,7 +129,7 @@ function Jornada() {
           </ul>
           {campaign ? (
             <p className="mt-5 rounded-2xl bg-sol p-3 text-[17px] font-extrabold text-night">
-              Lançamento em {campaign.city}: quem se cadastra agora é Fundadora. Nada é cobrado até abrirmos. Na abertura, {campaign.founderDays} dias grátis e selo no perfil.
+              Lançamento em {campaign.city}: quem se cadastra agora é Fundadora. Nada é cobrado até a abertura oficial. Nela, {campaign.founderDays} dias grátis e selo no perfil.
             </p>
           ) : (
             <p className="mt-5 text-[17px] font-bold text-sol">
