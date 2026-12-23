@@ -1,34 +1,68 @@
+import { Link } from "@tanstack/react-router";
 import { Gift, MessageCircle } from "lucide-react";
 import { useAppSettings } from "@/lib/settings";
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { Badge, Button, CopyButton } from "@/components/lar/ui";
 import { PLAN_PRICE, formatBRL, openExternal, whatsappLink } from "@/lib/model";
-import { myReferrals, referralLink, type ReferralItem } from "@/lib/referral";
+import { referralInfo, referralLink, setReferralReward, type ReferralInfo, type ReferralInfoItem } from "@/lib/referral";
+import { cn } from "@/lib/utils";
 
-const DEMO_LIST: ReferralItem[] = [
-  { name: "Joana", createdAt: new Date(Date.now() - 40 * 86400000).toISOString(), rewarded: true },
-  { name: "Rita", createdAt: new Date(Date.now() - 5 * 86400000).toISOString(), rewarded: false },
-];
+const DEMO: ReferralInfo = {
+  reward: "pix",
+  pixKey: "maria@exemplo.com",
+  cash: 30,
+  items: [
+    { name: "Joana", createdAt: new Date(Date.now() - 40 * 86400000).toISOString(), rewarded: true, kind: "pix", amount: 30, status: "liberada", releaseAt: null },
+    { name: "Rita", createdAt: new Date(Date.now() - 5 * 86400000).toISOString(), rewarded: false, kind: null, amount: null, status: null, releaseAt: null },
+  ],
+};
 
-/** Indique uma colega: ela ganha 30 dias grátis, você ganha uma mensalidade quando ela assinar. */
+const shortDate = (iso: string) => new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit" }).format(new Date(iso));
+
+function statusOf(item: ReferralInfoItem): { label: string; tone: "paid" | "waiting" | "absence" } {
+  if (!item.rewarded) return { label: "No teste grátis", tone: "waiting" };
+  if (item.kind !== "pix") return { label: "Você ganhou 1 mês", tone: "paid" };
+  const value = formatBRL(item.amount ?? 0);
+  if (item.status === "paga") return { label: `${value} pago`, tone: "paid" };
+  if (item.status === "liberada") return { label: `${value} a receber`, tone: "paid" };
+  if (item.status === "cancelada") return { label: "Sem prêmio", tone: "absence" };
+  return { label: item.releaseAt ? `${value} a partir de ${shortDate(item.releaseAt)}` : `${value} em breve`, tone: "waiting" };
+}
+
+/** Indique uma colega: ela ganha dias grátis; você escolhe 1 mês grátis ou prêmio no Pix quando ela pagar. */
 export function ReferralCard({ slug, demo }: { slug: string; demo: boolean }) {
   const { referralTrialDays: REFERRAL_TRIAL_DAYS } = useAppSettings();
-  const [list, setList] = useState<ReferralItem[] | null>(demo ? DEMO_LIST : null);
+  const [info, setInfo] = useState<ReferralInfo | null>(demo ? DEMO : null);
+  const [saving, setSaving] = useState(false);
   const link = referralLink(slug);
-  const earned = (list ?? []).filter((item) => item.rewarded).length;
+  const cash = info?.cash ?? 30;
 
   useEffect(() => {
     if (demo) return;
     let alive = true;
-    void myReferrals().then((items) => {
-      if (alive) setList(items);
+    void referralInfo().then((value) => {
+      if (alive && value) setInfo(value);
     });
     return () => {
       alive = false;
     };
   }, [demo]);
 
+  const choose = async (kind: "mes" | "pix") => {
+    if (!info || info.reward === kind) return;
+    setSaving(true);
+    const ok = demo || (await setReferralReward(kind));
+    setSaving(false);
+    if (!ok) return void toast.error("Não deu para salvar. Tente de novo.");
+    setInfo({ ...info, reward: kind });
+    toast.success(kind === "pix" ? `Combinado: ${formatBRL(cash)} no Pix por colega que pagar.` : "Combinado: 1 mês grátis por colega que pagar.");
+  };
+
   const message = `Oi! Uso o Lustrei para receber pedidos de faxina e organizar minhas clientes. Pelo meu convite você ganha ${REFERRAL_TRIAL_DAYS} dias grátis: ${link}`;
+  const items = info?.items ?? [];
+  const toReceive = items.filter((item) => item.kind === "pix" && (item.status === "liberada" || item.status === "aguardando")).reduce((sum, item) => sum + (item.amount ?? 0), 0);
+  const months = items.filter((item) => item.rewarded && item.kind !== "pix").length;
 
   return (
     <section className="card-lar flex flex-col gap-3 p-5" aria-labelledby="indique-title">
@@ -39,25 +73,70 @@ export function ReferralCard({ slug, demo }: { slug: string; demo: boolean }) {
         </h2>
       </div>
       <p className="text-[17px]">
-        Ela ganha <strong>{REFERRAL_TRIAL_DAYS} dias grátis</strong>. Quando ela pagar a primeira mensalidade, você ganha <strong>1 mês grátis</strong> ({formatBRL(PLAN_PRICE)}), sem limite de indicações.
+        Ela ganha <strong>{REFERRAL_TRIAL_DAYS} dias grátis</strong>. Quando ela pagar a primeira mensalidade, você ganha um prêmio, sem limite de indicações.
       </p>
+
+      {info ? (
+        <div className="flex flex-col gap-2" role="radiogroup" aria-label="Qual prêmio você prefere?">
+          <p className="text-[16px] font-extrabold">Qual prêmio você prefere?</p>
+          {(
+            [
+              ["mes", "1 mês grátis", `Desconto de ${formatBRL(PLAN_PRICE)} na sua mensalidade`],
+              ["pix", `${formatBRL(cash)} no Pix`, "Depois que a colega passar o 1º mês e trabalhar pelo Lustrei"],
+            ] as const
+          ).map(([kind, title, text]) => (
+            <button
+              key={kind}
+              type="button"
+              role="radio"
+              aria-checked={info.reward === kind}
+              disabled={saving}
+              onClick={() => void choose(kind)}
+              className={cn(
+                "flex min-h-16 items-center gap-3 rounded-2xl border-2 px-4 py-2 text-left transition",
+                info.reward === kind ? "border-primary bg-brand-pale" : "border-mist bg-card",
+              )}
+            >
+              <span className={cn("size-5 shrink-0 rounded-full border-2", info.reward === kind ? "border-primary bg-primary shadow-[inset_0_0_0_3px_white]" : "border-stone")} aria-hidden="true" />
+              <span>
+                <span className="block text-[18px] font-extrabold">{title}</span>
+                <span className="block text-[15px] font-semibold text-stone">{text}</span>
+              </span>
+            </button>
+          ))}
+          {info.reward === "pix" ? (
+            info.pixKey ? (
+              <p className="text-[15px] font-semibold text-stone">O Pix vai para a chave do seu perfil: {info.pixKey}</p>
+            ) : (
+              <Link to="/diarista/perfil" className="text-[16px] font-extrabold text-goiaba underline">
+                Cadastre sua chave Pix no perfil para receber
+              </Link>
+            )
+          ) : null}
+        </div>
+      ) : null}
+
       <Button icon={<MessageCircle className="size-5" aria-hidden="true" />} onClick={() => openExternal(whatsappLink(null, message))}>
         Convidar pelo WhatsApp
       </Button>
       <CopyButton value={link} label="Copiar link do convite" client={false} />
-      {list && list.length > 0 ? (
+      {items.length > 0 ? (
         <div className="border-t-2 border-mist pt-3">
           <p className="text-[17px] font-extrabold">
-            {list.length} {list.length === 1 ? "colega entrou" : "colegas entraram"} pelo seu convite
-            {earned > 0 ? ` · ${earned} ${earned === 1 ? "mês ganho" : "meses ganhos"}` : ""}
+            {items.length} {items.length === 1 ? "colega entrou" : "colegas entraram"} pelo seu convite
+            {months > 0 ? ` · ${months} ${months === 1 ? "mês ganho" : "meses ganhos"}` : ""}
+            {toReceive > 0 ? ` · ${formatBRL(toReceive)} para receber` : ""}
           </p>
           <ul className="mt-2 flex flex-col gap-2">
-            {list.map((item) => (
-              <li key={`${item.name}-${item.createdAt}`} className="flex items-center justify-between gap-2">
-                <span className="text-[17px] font-bold">{item.name}</span>
-                <Badge tone={item.rewarded ? "paid" : "waiting"}>{item.rewarded ? "Você ganhou 1 mês" : "No teste grátis"}</Badge>
-              </li>
-            ))}
+            {items.map((item) => {
+              const status = statusOf(item);
+              return (
+                <li key={`${item.name}-${item.createdAt}`} className="flex items-center justify-between gap-2">
+                  <span className="text-[17px] font-bold">{item.name}</span>
+                  <Badge tone={status.tone}>{status.label}</Badge>
+                </li>
+              );
+            })}
           </ul>
         </div>
       ) : null}

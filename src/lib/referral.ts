@@ -51,3 +51,45 @@ export async function myReferrals(): Promise<ReferralItem[]> {
   if (error || !Array.isArray(data)) return [];
   return (data as { name: string; created_at: string; rewarded: boolean }[]).map((item) => ({ name: item.name, createdAt: item.created_at, rewarded: item.rewarded }));
 }
+
+export interface ReferralInfoItem extends ReferralItem {
+  kind: "mes" | "pix" | null;
+  amount: number | null;
+  status: "aguardando" | "liberada" | "paga" | "cancelada" | null;
+  releaseAt: string | null;
+}
+
+export interface ReferralInfo {
+  reward: "mes" | "pix";
+  pixKey: string;
+  cash: number;
+  items: ReferralInfoItem[];
+}
+
+/** Escolha do prêmio, chave Pix e a situação de cada colega indicada. */
+export async function referralInfo(): Promise<ReferralInfo | null> {
+  if (!supabase) return null;
+  const { data, error } = await supabase.rpc("my_referral_info");
+  if (error || !data) return null;
+  const row = data as { reward: "mes" | "pix"; pix_key: string | null; cash: number; items: Record<string, unknown>[] };
+  return {
+    reward: row.reward,
+    pixKey: row.pix_key ?? "",
+    cash: Number(row.cash),
+    items: row.items.map((item) => ({
+      name: String(item.name ?? ""),
+      createdAt: String(item.created_at),
+      rewarded: Boolean(item.rewarded),
+      kind: (item.kind as ReferralInfoItem["kind"]) ?? null,
+      amount: item.amount === null || item.amount === undefined ? null : Number(item.amount),
+      status: (item.status as ReferralInfoItem["status"]) ?? null,
+      releaseAt: (item.release_at as string | null) ?? null,
+    })),
+  };
+}
+
+export async function setReferralReward(kind: "mes" | "pix"): Promise<boolean> {
+  if (!supabase) return false;
+  const { error } = await supabase.rpc("set_referral_reward", { p_kind: kind });
+  return !error;
+}

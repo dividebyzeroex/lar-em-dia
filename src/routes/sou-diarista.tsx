@@ -33,7 +33,7 @@ const faqs = [
   { q: "Vocês ficam com parte do meu dinheiro?", a: "Não. A cliente paga a faxina direto na sua chave Pix." },
   { q: "Posso parar quando quiser?", a: "Sim. Você cancela pelo app, sem multa." },
   { q: "Quantas faxinas posso fazer na mesma casa?", a: `Até ${MAX_PER_CLIENT_WEEK} por semana na mesma casa. Em casas diferentes, quantas você quiser.` },
-  { q: "Ganho algo se indicar uma amiga?", a: "Sim. Ela ganha 30 dias grátis. Quando ela pagar o primeiro mês, você ganha um mês grátis." },
+  { q: "Ganho algo se indicar uma amiga?", a: "Sim. Ela ganha 30 dias grátis. Quando ela pagar o primeiro mês, você escolhe o prêmio: um mês grátis ou R$ 30 no Pix, sem limite de indicações." },
 ];
 
 function SouDiarista() {

@@ -73,6 +73,9 @@ async function rewardReferrer(referred: ProfileRow): Promise<void> {
   );
   const referrerId = rows[0]?.referrer;
   if (!referrerId) return;
+  // Quem escolheu o prêmio em Pix: fica em espera até o fim da garantia da amiga (o banco cuida).
+  const cash = await supabaseRest<boolean>("rpc/referral_take_cash", { method: "POST", body: JSON.stringify({ p_referred: referred.id }) });
+  if (cash === true) return;
   const referrer = await findProfile(`id=eq.${referrerId}`);
   if (!referrer) return;
   try {

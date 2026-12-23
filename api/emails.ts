@@ -187,6 +187,28 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
     button: { label: "Ver meu extrato", url: `${SITE}/parceiro` },
   }),
 
+  indicacao_premio_liberado: (d) => ({
+    subject: `${money(d.valor)} da sua indicação liberados`,
+    title: hello(s(d.primeiro)),
+    paragraphs: [
+      `${s(d.amiga) || "A colega"} que você indicou pagou a mensalidade e já está trabalhando pelo Lustrei. O seu prêmio foi liberado.`,
+      "O Pix sai no fechamento do mês, na chave Pix do seu perfil. Obrigado por indicar!",
+    ],
+    details: [["Prêmio", money(d.valor)]],
+    button: { label: "Ver minhas indicações", url: `${SITE}/diarista/eu` },
+  }),
+
+  indicacao_premio_pago: (d) => ({
+    subject: `Enviamos ${money(d.valor)} das suas indicações`,
+    title: hello(s(d.primeiro)),
+    paragraphs: ["Enviamos o Pix dos prêmios das colegas que você indicou. Continue indicando: cada amiga que pagar rende mais um prêmio."],
+    details: [
+      ["Valor", money(d.valor)],
+      ["Chave Pix", s(d.pix)],
+    ],
+    button: { label: "Indicar mais colegas", url: `${SITE}/diarista/eu` },
+  }),
+
   // ---------- Cadastro ----------
   boas_vindas_cliente: (d) => ({
     subject: `Boas-vindas ao Lustrei${s(d.primeiro) ? `, ${s(d.primeiro)}` : ""}!`,
