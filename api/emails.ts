@@ -465,6 +465,22 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
   }),
 
   // ---------- Plano da diarista ----------
+  gratis_comecou: (d) => {
+    const days = s(d.dias) || "30";
+    const until = dateBR(d.teste_ate);
+    return {
+      subject: `Seus ${days} dias grátis no Lustrei começaram`,
+      title: hello(s(d.primeiro)),
+      paragraphs: [
+        `Você já começou a responder pedidos ou fechou faxina pelo Lustrei. Por isso, seus ${days} dias grátis começaram a contar e vão até ${until}.`,
+        ...(d.mudou === true ? ["No seu cadastro, dissemos que esses dias só começariam na abertura oficial. A regra mudou: agora eles começam com o primeiro trabalho, com o prazo inteiro para você."] : []),
+        `Até ${until}, você recebe pedidos sem pagar nada. Depois, para continuar recebendo, o plano custa ${planPrice} por mês, no Pix ou no cartão. Se no primeiro mês pago não chegar nenhum pedido, devolvemos o dinheiro.`,
+        "Você não precisa fazer nada agora. Nada é cobrado se você não assinar, e avisamos 3 dias antes de acabar.",
+      ],
+      button: { label: "Ver meu plano", url: planLink },
+    };
+  },
+
   teste_acabando: (d) => ({
     subject: "Seu teste grátis acaba em 3 dias",
     title: hello(s(d.primeiro)),
