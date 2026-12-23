@@ -1,7 +1,7 @@
 import { ChevronDown, MapPin, MessageCircle, Search } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { adminError } from "@/lib/admin";
+import { adminCall, adminError, dateTimeBR } from "@/lib/admin";
 import { formatBRL, whatsappLink } from "@/lib/model";
 import { supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
@@ -188,6 +188,7 @@ export function ProsList() {
                           <MessageCircle className="size-5" aria-hidden="true" /> Chamar no WhatsApp
                         </a>
                       ) : null}
+                      <TermsHistory userId={row.id} />
                       <ProActions row={row} onDone={load} />
                     </div>
                   ) : null}
@@ -652,5 +653,34 @@ export function PinHelp() {
         ) : null}
       </div>
     </section>
+  );
+}
+
+interface TermsRow {
+  kind: string;
+  version: string;
+  accepted_at: string;
+  ip: string | null;
+  user_agent: string | null;
+}
+
+/** Histórico de aceites dos termos (prova de que a pessoa aceitou). */
+export function TermsHistory({ userId }: { userId: string }) {
+  const [rows, setRows] = useState<TermsRow[] | null>(null);
+  useEffect(() => {
+    void adminCall<TermsRow[]>("admin_terms_history", { p_user: userId }).then((result) => setRows(result.data ?? []));
+  }, [userId]);
+  return (
+    <div className="col-span-2 text-[14px] sm:col-span-4">
+      <p className="font-bold text-stone">Aceite dos termos</p>
+      {rows === null ? <p className="text-stone">Carregando…</p> : null}
+      {rows && rows.length === 0 ? <p className="font-semibold text-goiaba">Ainda não aceitou a versão registrada (vai ver o aviso ao abrir o app).</p> : null}
+      {(rows ?? []).map((row) => (
+        <p key={`${row.kind}-${row.version}-${row.accepted_at}`} className="font-semibold">
+          Versão {row.version} · {dateTimeBR(row.accepted_at)}
+          {row.ip ? ` · IP ${row.ip}` : ""}
+        </p>
+      ))}
+    </div>
   );
 }

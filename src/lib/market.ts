@@ -1,6 +1,7 @@
 // O leilão de faxinas: a cliente abre um pedido, as diaristas dão lance fechado e a cliente escolhe.
 // Funciona no Supabase (de verdade) ou no navegador (demonstração), com as mesmas regras.
 import { reviewFromRow } from "./backend";
+import { acceptTermsForRequest } from "./terms";
 import { readDemo, writeDemo } from "./demo";
 import {
   clientRepFromRow,
@@ -696,6 +697,7 @@ export async function createOpenRequest(input: OpenRequestInput): Promise<{ ok: 
   await tagResidentRequest(row.id, row.token, input.neighborhood).catch(() => undefined);
   pushNotify("novo_pedido", { id: row.id, token: row.token });
   void watchRequestIfSubscribed(row.id, row.token);
+  void acceptTermsForRequest(row.id, row.token).catch(() => undefined);
   return { ok: true, id: row.id };
 }
 

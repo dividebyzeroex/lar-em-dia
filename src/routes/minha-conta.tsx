@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { TermsGate } from "@/components/lar/TermsGate";
 import { CityPicker, NeighborhoodSelect } from "@/components/lar/PlaceFields";
 import { InviteProCard } from "@/components/lar/InvitePro";
 import { CalendarDays, ChevronRight, ClipboardList, KeyRound, Loader2, LogOut, Pencil, Plus, Star, Trash2, UserRound } from "lucide-react";
@@ -130,6 +131,7 @@ function ContaLogada() {
 
   return (
     <Shell demo={false}>
+      <TermsGate kind="cliente" />
       <div className="flex flex-col gap-5 px-5 pb-8 pt-6">
         <div>
           <p className="text-[16px] font-bold text-stone">Olá,</p>

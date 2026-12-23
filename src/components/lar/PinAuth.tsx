@@ -1,4 +1,5 @@
 import { Link, useNavigate } from "@tanstack/react-router";
+import { acceptTerms } from "@/lib/terms";
 import { ArrowLeft, KeyRound, LogIn, MessageCircle, UserPlus } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
@@ -107,6 +108,7 @@ export function PinAuth({ audience, initialStep, afterLogin }: { audience: Audie
       return setPinError("Não conseguimos criar a conta. Tente de novo.");
     }
     if (data.session) {
+      await acceptTerms(audience);
       toast.success("Conta criada! Guarde seu PIN.");
       return navigate({ to: after });
     }

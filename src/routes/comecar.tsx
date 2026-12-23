@@ -1,4 +1,5 @@
 import { Go } from "@/components/lar/Go";
+import { acceptTerms } from "@/lib/terms";
 import { useAppSettings } from "@/lib/settings";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, ChevronRight, ClipboardList, Mail, QrCode, Users } from "lucide-react";
@@ -80,6 +81,7 @@ function Jornada() {
     }
     markJourney();
     if (result.session) {
+      await acceptTerms("diarista");
       void navigate({ to: "/diarista/cadastro" });
       return;
     }

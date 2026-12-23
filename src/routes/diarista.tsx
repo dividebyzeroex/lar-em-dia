@@ -1,4 +1,5 @@
 import { Go } from "@/components/lar/Go";
+import { TermsGate } from "@/components/lar/TermsGate";
 import { createFileRoute, Link, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
 import { CalendarDays, ClipboardList, Home, Loader2, UserRound, Users } from "lucide-react";
 import { useEffect, useRef } from "react";
@@ -101,6 +102,7 @@ function DiaristaLayout() {
 
   return (
     <Frame>
+      {mode === "live" ? <TermsGate kind="diarista" /> : null}
       <main className="vt-screen flex-1 bg-foam">
         <div key={location.pathname} className="route-enter" data-speech>
           <Outlet />

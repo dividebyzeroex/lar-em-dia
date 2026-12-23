@@ -1,4 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { acceptTerms } from "@/lib/terms";
+import { TermsGate } from "@/components/lar/TermsGate";
 import {
   Building2,
   Copy,
@@ -98,7 +100,12 @@ function Parceiro() {
     );
   }
   if (state.kind === "new") return <Cadastro onDone={() => void load()} />;
-  return <Painel me={state.me} onChanged={() => void load()} />;
+  return (
+    <>
+      <TermsGate kind="parceiro" />
+      <Painel me={state.me} onChanged={() => void load()} />
+    </>
+  );
 }
 
 function Frame({
@@ -176,6 +183,7 @@ function Cadastro({ onDone }: { onDone: () => void }) {
     });
     setSending(false);
     if (problem) return setError(problem);
+    await acceptTerms("parceiro");
     toast.success("Cadastro enviado!");
     onDone();
   };
