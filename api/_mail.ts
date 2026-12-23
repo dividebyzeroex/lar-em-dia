@@ -1,4 +1,5 @@
 // Envio de e-mail pelo contato@lustrei.com.br (SMTP da Hostinger) e o visual comum dos e-mails.
+import { ImapFlow } from "imapflow";
 import nodemailer from "nodemailer";
 import { env } from "./_lib.js";
 
@@ -14,6 +15,57 @@ export function mailTransport() {
     secure: true,
     auth: { user: SMTP_USER, pass: SMTP_PASSWORD },
   });
+}
+
+export interface OutgoingMail {
+  to: string;
+  subject: string;
+  text: string;
+  html: string;
+  headers?: Record<string, string>;
+}
+
+/**
+ * Envia pelo SMTP e guarda uma cópia na pasta Enviados da caixa (IMAP), para a equipe ver
+ * no webmail tudo o que saiu. Se a cópia falhar, o e-mail já foi entregue: só fica o aviso no log.
+ */
+export class Mailer {
+  private smtp = mailTransport();
+  private builder = nodemailer.createTransport({ streamTransport: true, buffer: true, newline: "windows" });
+  private imap: ImapFlow | null = null;
+  private sentPath: string | null = null;
+  private copyBroken = false;
+
+  async send(mail: OutgoingMail): Promise<void> {
+    const built = await this.builder.sendMail({ from: { name: "Lustrei", address: SMTP_USER }, date: new Date(), ...mail });
+    const raw = built.message as Buffer;
+    await this.smtp.sendMail({ envelope: { from: SMTP_USER, to: [mail.to] }, raw });
+    await this.keepCopy(raw).catch((error: Error) => {
+      this.copyBroken = true;
+      console.warn("[mail] cópia em Enviados", error.message);
+    });
+  }
+
+  private async keepCopy(raw: Buffer): Promise<void> {
+    if (this.copyBroken) return;
+    if (!this.imap) {
+      this.imap = new ImapFlow({ host: "imap.hostinger.com", port: 993, secure: true, auth: { user: SMTP_USER, pass: SMTP_PASSWORD }, logger: false });
+      await this.imap.connect();
+    }
+    if (!this.sentPath) {
+      const boxes = await this.imap.list();
+      this.sentPath =
+        boxes.find((box) => box.specialUse === "\\Sent")?.path ??
+        boxes.find((box) => /^(inbox[./])?(sent|enviados|sent items|sent messages)$/i.test(box.path))?.path ??
+        "Sent";
+    }
+    await this.imap.append(this.sentPath, raw, ["\\Seen"]);
+  }
+
+  async close(): Promise<void> {
+    this.smtp.close();
+    if (this.imap) await this.imap.logout().catch(() => undefined);
+  }
 }
 
 export function escapeHtml(value: string): string {

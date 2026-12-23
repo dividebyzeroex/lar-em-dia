@@ -1,7 +1,7 @@
 // E-mail personalizado enviado pelo painel (contato@lustrei.com.br, pela Hostinger).
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { env, fail, getUser, json, supabaseRest } from "./_lib.js";
-import { mailTransport, renderMail, SITE, SMTP_PASSWORD, SMTP_USER } from "./_mail.js";
+import { Mailer, renderMail, SITE, SMTP_PASSWORD } from "./_mail.js";
 const BATCH = 25;
 
 type Audience = "clientes" | "diaristas" | "teste" | "um";
@@ -129,7 +129,7 @@ export async function POST(request: Request): Promise<Response> {
 
   const offset = Math.max(0, Math.floor(Number(input.offset) || 0));
   const batch = people.slice(offset, offset + BATCH);
-  const transport = mailTransport();
+  const mailer = new Mailer();
 
   let sent = 0;
   const failed: string[] = [];
@@ -138,8 +138,7 @@ export async function POST(request: Request): Promise<Response> {
     const finalSubject = personalize(subject, person);
     const mail = render(finalSubject, personalize(body, person), unsubscribe);
     try {
-      await transport.sendMail({
-        from: { name: "Lustrei", address: SMTP_USER },
+      await mailer.send({
         to: person.email,
         subject: finalSubject,
         text: mail.text,
@@ -155,7 +154,7 @@ export async function POST(request: Request): Promise<Response> {
       failed.push(person.email);
     }
   }
-  transport.close();
+  await mailer.close();
   const next = offset + batch.length;
   return json({ total: people.length, sent, failed, next: next < people.length ? next : null });
 }

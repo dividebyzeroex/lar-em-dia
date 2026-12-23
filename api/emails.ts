@@ -2,7 +2,7 @@
 // ela pega os pendentes, monta o texto pelo tipo e envia pelo contato@lustrei.com.br.
 import { timingSafeEqual } from "node:crypto";
 import { env, fail, json, supabaseRest } from "./_lib.js";
-import { mailTransport, renderMail, SITE, SMTP_PASSWORD, SMTP_USER, type MailContent } from "./_mail.js";
+import { Mailer, renderMail, SITE, SMTP_PASSWORD, type MailContent } from "./_mail.js";
 
 type Data = Record<string, unknown>;
 
@@ -404,7 +404,7 @@ export async function POST(request: Request): Promise<Response> {
   if (!SMTP_PASSWORD) return fail("Senha do e-mail não configurada.", 503);
 
   const started = Date.now();
-  const transport = mailTransport();
+  const mailer = new Mailer();
   let sent = 0;
   let failed = 0;
   try {
@@ -419,8 +419,7 @@ export async function POST(request: Request): Promise<Response> {
           continue;
         }
         try {
-          await transport.sendMail({
-            from: { name: "Lustrei", address: SMTP_USER },
+          await mailer.send({
             to: row.to_email,
             subject: mail.subject,
             text: mail.text,
@@ -436,7 +435,7 @@ export async function POST(request: Request): Promise<Response> {
       }
     }
   } finally {
-    transport.close();
+    await mailer.close();
   }
   return json({ ok: true, sent, failed });
 }
