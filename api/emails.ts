@@ -65,6 +65,26 @@ function jobDetails(d: Data, who: "cliente" | "diarista"): [string, string][] {
 
 /** O texto de cada tipo de e-mail. */
 const TEMPLATES: Record<string, (d: Data) => MailContent> = {
+  // E-mail avulso escrito pela equipe (o texto vem pronto na fila).
+  personalizado: (d) => {
+    const list = (value: unknown): string[] => (Array.isArray(value) ? value.map(s).filter(Boolean) : []);
+    const pairs = Array.isArray(d.details)
+      ? (d.details as unknown[]).filter((pair): pair is [string, string] => Array.isArray(pair) && pair.length === 2).map(([k, v]) => [s(k), s(v)] as [string, string])
+      : [];
+    const button = d.button as { label?: unknown; url?: unknown } | undefined;
+    const url = s(button?.url);
+    return {
+      subject: s(d.subject) || "Lustrei",
+      preview: s(d.preview) || undefined,
+      title: s(d.title),
+      paragraphs: list(d.paragraphs),
+      details: pairs,
+      quote: s(d.quote) || undefined,
+      button: url.startsWith("https://") && s(button?.label) ? { label: s(button?.label), url } : undefined,
+      after: list(d.after),
+    };
+  },
+
   // ---------- Cadastro ----------
   boas_vindas_cliente: (d) => ({
     subject: `Boas-vindas ao Lustrei${s(d.primeiro) ? `, ${s(d.primeiro)}` : ""}!`,
