@@ -7,7 +7,7 @@ import { PickFriendSheet } from "@/components/lar/Friends";
 import { HouseSummary } from "@/components/lar/HouseDetails";
 import { arrivedMessage, confirmMessage, statusInfo } from "@/components/lar/jobs";
 import { Avatar, Badge, Button, IconChip } from "@/components/lar/ui";
-import { firstName, formatBRLShort, hour, initialOf, openExternal, relativeDay, todayKey, whatsappLink } from "@/lib/model";
+import { addDays, firstName, formatBRLShort, hour, initialOf, openExternal, relativeDay, todayKey, whatsappLink } from "@/lib/model";
 import { cancelOffer, offerJob } from "@/lib/friends";
 import { useStore } from "@/lib/store";
 import { useFriends } from "@/lib/useFriends";
@@ -18,7 +18,7 @@ export const Route = createFileRoute("/diarista/faxina/$id")({ component: Faxina
 
 function FaxinaDetalhe() {
   const { id } = Route.useParams();
-  const { data, markArrived, confirmJob, cancelJob } = useStore();
+  const { data, markArrived, confirmJob, cancelJob, notifyAbsence } = useStore();
   const navigate = useNavigate();
   const router = useRouter();
   const job = data.jobs.find((item) => item.id === id);
@@ -49,6 +49,19 @@ function FaxinaDetalhe() {
   const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(fullAddress)}`;
   const back = () => (window.history.length > 1 ? router.history.back() : navigate({ to: "/diarista/agenda" }));
   const open = job.status !== "paga" && job.status !== "falta" && job.status !== "cancelada";
+  const clientFirst = firstName(job.clientName);
+  const soon = job.date <= addDays(today, 1);
+
+  const didNotHappen = async (why: "cliente" | "eu") => {
+    const text =
+      why === "cliente"
+        ? `A faxina de ${clientFirst} não aconteceu porque ela cancelou ou não estava em casa?`
+        : `Você não conseguiu ir à faxina de ${clientFirst}?`;
+    if (!window.confirm(text)) return;
+    if (why === "cliente") await cancelJob(job.id);
+    else await notifyAbsence(job.id, null);
+    toast.success("Anotado. Obrigada por avisar.");
+  };
 
   const confirm = async () => {
     await confirmJob(job.id);
@@ -124,7 +137,25 @@ function FaxinaDetalhe() {
           </Button>
         </div>
 
-        {job.status === "esperando" ? (
+        {job.requestId && open ? (
+          job.clientReport === "nao_veio" ? (
+            <p className="rounded-3xl bg-error-bg p-4 text-[17px] font-bold text-error-deep">
+              {clientFirst} disse no app que você não foi. Se você foi, fale com ela e com o suporte do Lustrei.
+            </p>
+          ) : job.clientReport === "feita" ? (
+            <p className="flex items-center gap-2 rounded-3xl bg-success-bg p-4 text-[17px] font-bold text-success-deep">
+              <Check className="size-6 shrink-0" aria-hidden="true" /> {clientFirst} confirmou no app que a faxina foi feita.
+            </p>
+          ) : job.clientConfirmedAt ? (
+            <p className="flex items-center gap-2 rounded-3xl bg-success-bg p-4 text-[17px] font-bold text-success-deep">
+              <Check className="size-6 shrink-0" aria-hidden="true" /> {clientFirst} confirmou que vai estar em casa.
+            </p>
+          ) : soon && !isPast ? (
+            <p className="rounded-3xl bg-brand-pale p-4 text-[16px] font-bold text-brand-deep">{clientFirst} ainda não confirmou pelo app. Na dúvida, mande uma mensagem.</p>
+          ) : null
+        ) : null}
+
+        {job.status === "esperando" && job.date > today ? (
           <div className="grid grid-cols-2 gap-3">
             <Button variant="success" icon={<Check className="size-5" aria-hidden="true" />} onClick={() => void confirm()}>
               Confirmo
@@ -144,9 +175,22 @@ function FaxinaDetalhe() {
           </>
         ) : isToday || isPast ? (
           job.arrivedAt || isPast ? (
-            <Button variant="manga" className="min-h-16 text-[20px]" onClick={() => navigate({ to: "/diarista/cobrar", search: { id: job.id } })}>
-              Terminei, cobrar
-            </Button>
+            <>
+              <Button variant="manga" className="min-h-16 text-[20px]" onClick={() => navigate({ to: "/diarista/cobrar", search: { id: job.id } })}>
+                Terminei, cobrar
+              </Button>
+              {isPast ? (
+                <div className="flex flex-col gap-2 rounded-3xl border-2 border-mist p-4">
+                  <p className="text-[17px] font-extrabold">A faxina não aconteceu?</p>
+                  <Button variant="secondary" onClick={() => void didNotHappen("cliente")}>
+                    {clientFirst} cancelou ou não estava
+                  </Button>
+                  <Button variant="secondary" onClick={() => void didNotHappen("eu")}>
+                    Eu não consegui ir
+                  </Button>
+                </div>
+              ) : null}
+            </>
           ) : (
             <Button
               variant="success"

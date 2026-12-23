@@ -226,6 +226,11 @@ function Hoje() {
                 <span className="block text-[17px] font-semibold text-stone">
                   {job.status === "esperando" ? `Confirme com ${job.clientName} hoje` : "Você já confirmou esta faxina"}
                 </span>
+                {job.clientConfirmedAt ? (
+                  <span className="mt-1 flex items-center gap-1 text-[16px] font-extrabold text-success-deep">
+                    <Check className="size-4" aria-hidden="true" /> {job.clientName} confirmou que vai estar em casa
+                  </span>
+                ) : null}
               </span>
               <ChevronRight className="mt-3 size-6 shrink-0 text-stone" aria-hidden="true" />
             </Link>

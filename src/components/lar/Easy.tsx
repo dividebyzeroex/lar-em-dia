@@ -94,16 +94,17 @@ function laterActive(): boolean {
  * Convite para ligar os avisos no celular. Diarista: faxinas novas e amigas.
  * Cliente (com watch): quando uma diarista responder ao pedido.
  */
-export function NotifyCard({ who, watch }: { who: "diarista" | "cliente"; watch?: { requestId: string; token: string } }) {
+export function NotifyCard({ who, watch, heading, message }: { who: "diarista" | "cliente"; watch?: { requestId: string; token: string }; heading?: string; message?: string }) {
   const push = usePush(watch);
   const [hidden, setHidden] = useState(() => typeof window !== "undefined" && laterActive());
   if (hidden || push.state === "carregando" || push.state === "sem-suporte" || push.state === "ligado" || push.state === "bloqueado") return null;
 
-  const title = who === "diarista" ? "Quer ser avisada de faxinas novas?" : "Quer um aviso quando uma diarista responder?";
+  const title = heading ?? (who === "diarista" ? "Quer ser avisada de faxinas novas?" : "Quer um aviso quando uma diarista responder?");
   const text =
-    who === "diarista"
+    message ??
+    (who === "diarista"
       ? "O celular toca quando chegar uma solicitação na sua cidade ou quando uma cliente escolher você, mesmo com o Lustrei fechado."
-      : "O celular avisa assim que chegar a primeira resposta. Não precisa ficar abrindo a página.";
+      : "O celular avisa assim que chegar a primeira resposta. Não precisa ficar abrindo a página.");
 
   return (
     <section className="card-lar flex flex-col gap-3 border-2 border-sol/40 p-5" aria-labelledby="avisos-titulo">

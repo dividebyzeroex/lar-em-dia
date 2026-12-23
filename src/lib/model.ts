@@ -102,6 +102,10 @@ export interface Job {
   service: string | null;
   notes: string;
   house?: HouseDetails | null;
+  /** A cliente confirmou pelo app que vai estar em casa. */
+  clientConfirmedAt?: string | null;
+  /** Depois do dia, a cliente disse se a faxina aconteceu. */
+  clientReport?: "feita" | "nao_veio" | null;
 }
 
 export interface BookingRequest {

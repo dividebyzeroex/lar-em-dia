@@ -52,7 +52,7 @@ function siteSubject(): string {
 }
 
 /** Marca que o aviso saiu. Devolve false se ele já tinha saído antes. */
-async function firstTime(kind: string, ref: string): Promise<boolean> {
+export async function firstTime(kind: string, ref: string): Promise<boolean> {
   const rows = await supabaseRest<unknown[]>("push_log?on_conflict=kind,ref", {
     method: "POST",
     headers: { Prefer: "resolution=ignore-duplicates,return=representation" },
@@ -61,7 +61,7 @@ async function firstTime(kind: string, ref: string): Promise<boolean> {
   return Array.isArray(rows) && rows.length > 0;
 }
 
-async function send(subs: Sub[], payload: Payload): Promise<number> {
+export async function send(subs: Sub[], payload: Payload): Promise<number> {
   if (subs.length === 0) return 0;
   const keys = await vapidKeys();
   webpush.setVapidDetails(siteSubject(), keys.publicKey, keys.privateKey);
@@ -94,13 +94,13 @@ async function send(subs: Sub[], payload: Payload): Promise<number> {
   return sent;
 }
 
-async function subsOfProfiles(ids: string[]): Promise<Sub[]> {
+export async function subsOfProfiles(ids: string[]): Promise<Sub[]> {
   const clean = ids.filter((id) => uuid.test(id));
   if (clean.length === 0) return [];
   return supabaseRest<Sub[]>(`push_subscriptions?profile_id=in.(${clean.join(",")})&select=${SUB_COLUMNS}`);
 }
 
-async function subsWatching(requestId: string): Promise<Sub[]> {
+export async function subsWatching(requestId: string): Promise<Sub[]> {
   const rows = await supabaseRest<{ push_subscriptions: Sub | null }[]>(
     `push_watch?request_id=eq.${requestId}&select=push_subscriptions(${SUB_COLUMNS})`,
   );

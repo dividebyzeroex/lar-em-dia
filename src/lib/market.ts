@@ -95,6 +95,9 @@ export interface RequestView {
   colleague: string | null;
   passedBy: string | null;
   reviewed: boolean;
+  clientConfirmed?: boolean;
+  proConfirmed?: boolean;
+  clientReport?: "feita" | "nao_veio" | null;
 }
 
 export interface PublicProfile extends ProCard {
@@ -110,6 +113,7 @@ export type Result = { ok: true } | { ok: false; error: string };
 
 const ERRORS: Record<string, string> = {
   sem_conta: "Complete seus dados para guardar os pedidos.",
+  faxina_fechada: "Esta faxina já foi encerrada.",
   pre_lancamento: "Ainda estamos chamando as diaristas da sua cidade. Entre na lista de espera e avisamos você no WhatsApp.",
   cedo_demais: "Você poderá avaliar depois do dia da faxina.",
   abaixo_do_piso: "O preço não pode ficar abaixo do valor mínimo desse tipo de faxina.",
@@ -740,6 +744,9 @@ export async function getRequest(id: string): Promise<RequestView | null> {
     colleague: (row.colleague as string | null) ?? null,
     passedBy: (row.passed_by as string | null) ?? null,
     reviewed: Boolean(row.reviewed),
+    clientConfirmed: Boolean(row.client_confirmed),
+    proConfirmed: Boolean(row.pro_confirmed),
+    clientReport: (row.client_report as "feita" | "nao_veio" | null) ?? null,
   };
 }
 
@@ -775,6 +782,24 @@ export async function cancelRequest(id: string): Promise<Result> {
     return { ok: true };
   }
   const { error } = await supabase!.rpc("cancel_request", { p_id: id, p_token: token });
+  return error ? { ok: false, error: errorMessage(error.message) } : { ok: true };
+}
+
+/** A cliente confirma que vai estar em casa no dia. */
+export async function confirmAtHome(id: string): Promise<Result> {
+  const token = tokenFor(id);
+  if (!token) return { ok: false, error: ERRORS.nao_encontrado! };
+  if (isDemoMarket()) return { ok: true };
+  const { error } = await supabase!.rpc("client_confirm_job", { p_id: id, p_token: token });
+  return error ? { ok: false, error: errorMessage(error.message) } : { ok: true };
+}
+
+/** Depois do dia, a cliente diz se a faxina aconteceu. */
+export async function reportJob(id: string, report: "feita" | "nao_veio"): Promise<Result> {
+  const token = tokenFor(id);
+  if (!token) return { ok: false, error: ERRORS.nao_encontrado! };
+  if (isDemoMarket()) return { ok: true };
+  const { error } = await supabase!.rpc("client_report_job", { p_id: id, p_token: token, p_report: report });
   return error ? { ok: false, error: errorMessage(error.message) } : { ok: true };
 }
 

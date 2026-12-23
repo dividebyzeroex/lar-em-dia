@@ -75,6 +75,10 @@
     {
       "path": "/api/garantia",
       "schedule": "17 13 * * *"
+    },
+    {
+      "path": "/api/lembretes",
+      "schedule": "7 21 * * *"
     }
   ]
 }

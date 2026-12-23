@@ -1,6 +1,6 @@
 import { InstallCard, NotifyCard } from "@/components/lar/Easy";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ChevronRight, ClipboardList, Heart, Loader2, MessageCircle, Quote, X } from "lucide-react";
+import { Check, ChevronRight, ClipboardList, Heart, Home, Loader2, MessageCircle, Quote, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Celebration, ProSummary, Shell, StatusLine } from "@/components/lar/ClientShell";
@@ -8,8 +8,9 @@ import { JobDoneIllustration, SentIllustration } from "@/components/lar/illustra
 import { PixPaymentCard } from "@/components/lar/PixCode";
 import { Button, inputClass, Sheet, Stars } from "@/components/lar/ui";
 import { getClientAccount } from "@/lib/clientAccount";
-import { acceptBid, cancelRequest, getRequest, isDemoMarket, submitReview, tokenFor, type BidView, type RequestView } from "@/lib/market";
-import { dayInfo, extraLabels, firstName, formatBRLShort, hour, houseSummary, openExternal, relativeDay, REVIEW_TAGS, todayKey, whatsappLink } from "@/lib/model";
+import { acceptBid, cancelRequest, confirmAtHome, getRequest, isDemoMarket, reportJob, submitReview, tokenFor, type BidView, type RequestView } from "@/lib/market";
+import { SUPPORT_WHATSAPP } from "@/lib/config";
+import { addDays, dayInfo, extraLabels, firstName, formatBRLShort, hour, houseSummary, openExternal, relativeDay, REVIEW_TAGS, todayKey, whatsappLink } from "@/lib/model";
 import { useTitle } from "@/lib/useTitle";
 import { cn } from "@/lib/utils";
 
@@ -87,7 +88,32 @@ function PedidoCliente() {
   const today = todayKey();
   const due = request.status === "aceito" && request.date <= today && request.jobStatus !== "falta" && request.jobStatus !== "cancelada";
   const paid = request.jobStatus === "paga";
-  const canReview = (due || paid) && !request.reviewed;
+  const noShow = request.clientReport === "nao_veio";
+  const canReview = (due || paid) && !request.reviewed && !noShow;
+  const now = new Date();
+  const nowHM = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+  const ended = request.date < today || (request.date === today && nowHM >= request.end);
+  const soon = request.date <= addDays(today, 1);
+  const upcoming = request.status === "aceito" && !due && !paid && request.jobStatus !== "falta" && request.jobStatus !== "cancelada";
+
+  const confirmHome = async () => {
+    setBusy(true);
+    const result = await confirmAtHome(id);
+    setBusy(false);
+    if (!result.ok) return toast.error(result.error);
+    toast.success(`Confirmado! ${pro} fica sabendo.`);
+    void load();
+  };
+
+  const answer = async (report: "feita" | "nao_veio") => {
+    if (report === "nao_veio" && !window.confirm(`${pro} não veio fazer a faxina?`)) return;
+    setBusy(true);
+    const result = await reportJob(id, report);
+    setBusy(false);
+    if (!result.ok) return toast.error(result.error);
+    if (report === "feita") toast.success("Obrigado por responder!");
+    void load();
+  };
   const cheapest = request.bids.length ? Math.min(...request.bids.map((bid) => bid.price)) : 0;
   const best = request.bids.length ? [...request.bids].sort((a, b) => (b.pro.rating ?? 0) - (a.pro.rating ?? 0) || b.pro.jobsDone - a.pro.jobsDone)[0] : null;
 
@@ -137,6 +163,14 @@ function PedidoCliente() {
 
         <InstallCard who="cliente" />
         {request.status === "aberto" && requestToken ? <NotifyCard who="cliente" watch={{ requestId: request.id, token: requestToken }} /> : null}
+        {upcoming && requestToken ? (
+          <NotifyCard
+            who="cliente"
+            watch={{ requestId: request.id, token: requestToken }}
+            heading="Quer um lembrete na véspera?"
+            message="O celular avisa um dia antes da faxina, para você confirmar que vai estar em casa."
+          />
+        ) : null}
 
         {!hasAccount ? (
           <Link to="/minha-conta" className="flex items-center gap-3 rounded-3xl border-2 border-primary bg-brand-pale p-4 text-brand-deep">
@@ -227,8 +261,32 @@ function PedidoCliente() {
           </Celebration>
         ) : paid ? (
           <Celebration art={<JobDoneIllustration className="w-full max-w-[240px]" />} title="Faxina feita e paga!" text={`Obrigado por chamar ${pro}.`} />
+        ) : due && noShow ? (
+          <Celebration art={<SentIllustration className="w-full max-w-[200px]" />} title="Sentimos muito" text={`Você contou que ${pro} não veio. A equipe do Lustrei vai olhar o que aconteceu. Solicite de novo para ver outras diaristas.`}>
+            <Button client className="min-h-14 text-[18px]" onClick={newRequest}>
+              Pedir de novo
+            </Button>
+            {SUPPORT_WHATSAPP ? (
+              <Button client variant="secondary" icon={<MessageCircle className="size-5" aria-hidden="true" />} onClick={() => openExternal(whatsappLink(SUPPORT_WHATSAPP, `Oi! A diarista ${pro} não veio fazer a minha faxina de ${when.toLowerCase()}.`))}>
+                Falar com o suporte
+              </Button>
+            ) : null}
+          </Celebration>
         ) : due ? (
           <>
+            {ended && !request.clientReport ? (
+              <section className="card-lar flex flex-col gap-3 p-5" aria-labelledby="aconteceu">
+                <h2 id="aconteceu" className="font-display text-[24px] font-extrabold">A faxina com {pro} aconteceu?</h2>
+                <div className="grid grid-cols-2 gap-3">
+                  <Button client variant="success" disabled={busy} icon={<Check className="size-5" aria-hidden="true" />} onClick={() => void answer("feita")}>
+                    Sim, foi feita
+                  </Button>
+                  <Button client variant="secondary" className="px-3 text-[17px] leading-tight" disabled={busy} onClick={() => void answer("nao_veio")}>
+                    {pro} não veio
+                  </Button>
+                </div>
+              </section>
+            ) : null}
             <div className="text-center">
               <JobDoneIllustration className="mx-auto h-28 w-full max-w-[240px]" />
               <h1 className="mt-2 font-display text-[28px] font-extrabold leading-tight">
@@ -242,8 +300,29 @@ function PedidoCliente() {
         ) : (
           <>
             <Celebration art={<JobDoneIllustration className="w-full max-w-[220px]" />} title={`${pro} vai fazer sua faxina!`} text={`${dayInfo(request.date).long}, das ${hour(request.start)} às ${hour(request.end)}. ${formatBRLShort(request.value ?? 0)} no Pix, depois da faxina.`}>
-              <StatusLine tone="ok">Combinado. {pro} manda uma mensagem na véspera.</StatusLine>
+              {soon ? (
+                <StatusLine tone="ok">{request.proConfirmed ? `${pro} confirmou que vai.` : `${pro} confirma na véspera.`}</StatusLine>
+              ) : (
+                <StatusLine tone="ok">Combinado. Na véspera, você e {pro} confirmam por aqui.</StatusLine>
+              )}
             </Celebration>
+            {soon ? (
+              request.clientConfirmed ? (
+                <p className="flex items-center gap-2 rounded-3xl bg-success-bg p-4 text-[17px] font-extrabold text-success-deep">
+                  <Check className="size-6 shrink-0" aria-hidden="true" /> Você confirmou que vai estar em casa.
+                </p>
+              ) : (
+                <section className="card-lar flex flex-col gap-3 p-5" aria-labelledby="em-casa">
+                  <h2 id="em-casa" className="font-display text-[22px] font-extrabold leading-tight">
+                    Você vai estar em casa {relativeDay(request.date).toLowerCase()}, às {hour(request.start)}?
+                  </h2>
+                  <p className="text-[16px] text-stone">Confirme para {pro} saber que pode ir. Se não puder, fale com ela no WhatsApp para remarcar.</p>
+                  <Button client variant="success" sending={busy} icon={<Home className="size-5" aria-hidden="true" />} onClick={() => void confirmHome()}>
+                    Sim, vou estar em casa
+                  </Button>
+                </section>
+              )
+            ) : null}
             {request.passedBy ? (
               <p className="rounded-3xl bg-brand-pale p-4 text-[16px] font-bold text-brand-deep">
                 {request.passedBy} não ia conseguir ir e passou sua faxina para {pro}, uma amiga de confiança. O dia, o horário e o valor continuam os mesmos.
