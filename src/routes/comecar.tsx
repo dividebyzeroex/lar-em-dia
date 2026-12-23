@@ -1,4 +1,5 @@
 import { Go } from "@/components/lar/Go";
+import { useAppSettings } from "@/lib/settings";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, ChevronRight, ClipboardList, Mail, QrCode, Users } from "lucide-react";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
@@ -6,8 +7,8 @@ import { WelcomeIllustration } from "@/components/lar/illustrations";
 import { PinInput, PIN_LENGTH, weakPin } from "@/components/lar/PinInput";
 import { HelpButton } from "@/components/lar/Easy";
 import { Button, inputClass, SpeechButton } from "@/components/lar/ui";
-import { formatBRL, PLAN_PRICE, TRIAL_DAYS } from "@/lib/model";
-import { pendingReferral, REFERRAL_TRIAL_DAYS } from "@/lib/referral";
+import { formatBRL, PLAN_PRICE } from "@/lib/model";
+import { pendingReferral } from "@/lib/referral";
 import { ACCOUNT_STEPS, markJourney } from "@/lib/signupJourney";
 import { leaveDemo, useStore } from "@/lib/store";
 import { demoChosen, liveEnabled, supabase } from "@/lib/supabase";
@@ -40,6 +41,7 @@ function Comecar() {
 }
 
 function Jornada() {
+  const { trialDays: TRIAL_DAYS, referralTrialDays: REFERRAL_TRIAL_DAYS } = useAppSettings();
   const campaign = useFounderCampaign();
   const navigate = useNavigate();
   const invited = Boolean(pendingReferral());

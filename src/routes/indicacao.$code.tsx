@@ -1,10 +1,11 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useAppSettings } from "@/lib/settings";
 import { BadgeCheck, ChevronRight, ClipboardList, Gift, QrCode, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/lar/ui";
 import { getPublicProfile } from "@/lib/market";
 import { PLAN_PRICE, firstName, formatBRL } from "@/lib/model";
-import { REFERRAL_TRIAL_DAYS, rememberReferral } from "@/lib/referral";
+import { rememberReferral } from "@/lib/referral";
 import { liveEnabled } from "@/lib/supabase";
 import { useTitle } from "@/lib/useTitle";
 
@@ -12,6 +13,7 @@ export const Route = createFileRoute("/indicacao/$code")({ component: Convite })
 
 // Página que a diarista recebe quando uma colega indica o Lustrei.
 function Convite() {
+  const { referralTrialDays: REFERRAL_TRIAL_DAYS } = useAppSettings();
   const { code } = Route.useParams();
   const navigate = useNavigate();
   const [inviter, setInviter] = useState<string | null>(null);

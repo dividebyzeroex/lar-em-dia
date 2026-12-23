@@ -1,8 +1,9 @@
 import { Gift, MessageCircle } from "lucide-react";
+import { useAppSettings } from "@/lib/settings";
 import { useEffect, useState } from "react";
 import { Badge, Button, CopyButton } from "@/components/lar/ui";
 import { PLAN_PRICE, formatBRL, openExternal, whatsappLink } from "@/lib/model";
-import { myReferrals, REFERRAL_TRIAL_DAYS, referralLink, type ReferralItem } from "@/lib/referral";
+import { myReferrals, referralLink, type ReferralItem } from "@/lib/referral";
 
 const DEMO_LIST: ReferralItem[] = [
   { name: "Joana", createdAt: new Date(Date.now() - 40 * 86400000).toISOString(), rewarded: true },
@@ -11,6 +12,7 @@ const DEMO_LIST: ReferralItem[] = [
 
 /** Indique uma colega: ela ganha 30 dias grátis, você ganha uma mensalidade quando ela assinar. */
 export function ReferralCard({ slug, demo }: { slug: string; demo: boolean }) {
+  const { referralTrialDays: REFERRAL_TRIAL_DAYS } = useAppSettings();
   const [list, setList] = useState<ReferralItem[] | null>(demo ? DEMO_LIST : null);
   const link = referralLink(slug);
   const earned = (list ?? []).filter((item) => item.rewarded).length;

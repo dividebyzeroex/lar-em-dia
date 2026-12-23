@@ -6,6 +6,7 @@ import { ServiceIcon } from "@/components/lar/ServiceIcon";
 import { adminCall, dateBR } from "@/lib/admin";
 import { clearServiceTypesCache } from "@/lib/market";
 import { SERVICE_ICONS, type ServiceIconName } from "@/lib/model";
+import { loadAppSettings } from "@/lib/settings";
 import { supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 
@@ -234,6 +235,74 @@ function TypeEditor({ row, onSaved }: { row: TypeRow; onSaved: () => void }) {
         ) : null}
       </div>
     </div>
+  );
+}
+
+// ---------- Teste grátis ----------
+
+export function TrialAdmin() {
+  const [values, setValues] = useState<{ trial: string; referral: string } | null>(null);
+  const [saved, setSaved] = useState<{ trial: string; referral: string }>({ trial: "", referral: "" });
+
+  useEffect(() => {
+    void loadAppSettings(true).then((settings) => {
+      const next = { trial: String(settings.trialDays), referral: String(settings.referralTrialDays) };
+      setValues(next);
+      setSaved(next);
+    });
+  }, []);
+
+  const save = async (field: "trial" | "referral") => {
+    if (!values) return;
+    const result = await adminCall<boolean>("admin_set_setting", {
+      p_key: field === "trial" ? "trial_days" : "referral_trial_days",
+      p_value: Number(values[field]),
+    });
+    if (result.error) return void toast.error(result.error);
+    setSaved((current) => ({ ...current, [field]: values[field] }));
+    void loadAppSettings(true);
+    toast.success("Salvo", { description: "Vale para quem se cadastrar daqui em diante. Quem já está no teste continua com a data que tem." });
+  };
+
+  return (
+    <Section
+      id="adm-teste"
+      title="Teste grátis das diaristas"
+      intro="Quantos dias a diarista usa sem pagar depois de se cadastrar. Os textos do site mudam junto. Quem já se cadastrou mantém a data que tem; para dar mais dias a alguém, use Pessoas → Dar dias grátis."
+    >
+      {values ? (
+        <div className="card-lar flex flex-col gap-4 p-4">
+          {(
+            [
+              ["trial", "Teste grátis", "de 1 a 90 dias"],
+              ["referral", "Teste com convite de uma colega", "de 1 a 120 dias"],
+            ] as const
+          ).map(([field, label, hint]) => (
+            <div key={field} className="flex flex-wrap items-end gap-2">
+              <label className="flex flex-col gap-1 text-[15px] font-bold">
+                {label}
+                <span className="flex items-center gap-2">
+                  <input
+                    className={cn(input, "w-24 text-center font-extrabold")}
+                    inputMode="numeric"
+                    value={values[field]}
+                    onChange={(event) => setValues({ ...values, [field]: event.target.value.replace(/\D/g, "").slice(0, 3) })}
+                  />
+                  <span className="text-[16px]">dias</span>
+                </span>
+                <span className="text-[13px] font-semibold text-stone">{hint}</span>
+              </label>
+              {values[field] !== saved[field] ? (
+                <button type="button" onClick={() => void save(field)} disabled={!Number(values[field])} className="mb-6 min-h-12 rounded-full bg-primary px-5 text-[15px] font-extrabold text-primary-foreground disabled:opacity-50">
+                  Salvar
+                </button>
+              ) : null}
+            </div>
+          ))}
+          <p className="text-[14px] text-stone">Na cidade em pré-lançamento as Fundadoras seguem a regra delas (grátis até a abertura e mais os dias de Fundadora).</p>
+        </div>
+      ) : null}
+    </Section>
   );
 }
 

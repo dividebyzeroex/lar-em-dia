@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useAppSettings } from "@/lib/settings";
 import { tagMyClientInvite } from "@/lib/clientInvite";
 import { ArrowLeft, Bell, CalendarDays, Check, ChevronRight, ClipboardList, PartyPopper, QrCode, Users } from "lucide-react";
 import { HIGH_PRICE, MAX_PRICE } from "@/components/lar/PriceStepper";
@@ -18,13 +19,12 @@ import {
   PLAN_PRICE,
   serviceType,
   slugify,
-  TRIAL_DAYS,
   validPhone,
   validPixKey,
   type PixKeyType,
 } from "@/lib/model";
 import { tagMyProfile } from "@/lib/origin";
-import { claimPendingReferral, pendingReferral, REFERRAL_TRIAL_DAYS } from "@/lib/referral";
+import { claimPendingReferral, pendingReferral } from "@/lib/referral";
 import { useStore } from "@/lib/store";
 import { runTransition } from "@/lib/transitions";
 import { ACCOUNT_STEPS, endJourney, inJourney } from "@/lib/signupJourney";
@@ -69,6 +69,7 @@ function readDraft(): Draft {
 }
 
 function Cadastro() {
+  const { trialDays: TRIAL_DAYS, referralTrialDays: REFERRAL_TRIAL_DAYS } = useAppSettings();
   useTitle("Cadastro · Lustrei");
   const { data, mode, saveProfile, refresh } = useStore();
   const invited = Boolean(pendingReferral());

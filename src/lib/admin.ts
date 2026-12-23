@@ -12,6 +12,8 @@ const ERRORS: Record<string, string> = {
   telefone_invalido: "Confira o celular com DDD.",
   email_invalido: "Confira o e-mail.",
   icone_invalido: "Escolha um dos ícones.",
+  dias_teste_invalidos: "O teste grátis vai de 1 a 90 dias.",
+  dias_convite_invalidos: "O teste com convite vai de 1 a 120 dias.",
   nao_pode_se_remover: "Você não pode tirar a si mesmo. Peça a outro administrador.",
 };
 

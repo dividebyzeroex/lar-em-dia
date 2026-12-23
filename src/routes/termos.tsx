@@ -1,12 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useAppSettings } from "@/lib/settings";
 import { LegalPage } from "@/components/lar/LegalPage";
 import { COMPANY_DOC, COMPANY_NAME, SUPPORT_EMAIL } from "@/lib/config";
-import { MAX_PER_CLIENT_WEEK, PLAN_PRICE, TRIAL_DAYS, formatBRL } from "@/lib/model";
+import { MAX_PER_CLIENT_WEEK, PLAN_PRICE, formatBRL } from "@/lib/model";
 import { useTitle } from "@/lib/useTitle";
 
 export const Route = createFileRoute("/termos")({ component: Termos });
 
 function Termos() {
+  const { trialDays: TRIAL_DAYS } = useAppSettings();
   useTitle("Termos de uso · Lustrei");
   return (
     <LegalPage title="Termos de uso">

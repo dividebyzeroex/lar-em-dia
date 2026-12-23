@@ -1,13 +1,14 @@
 // Vitrine de procura por faxina, por cidade. Só pedidos abertos e listas de espera reais,
 // sem nome, telefone ou endereço da cliente.
 import { useNavigate } from "@tanstack/react-router";
+import { useAppSettings } from "@/lib/settings";
 import { Award, ClipboardList, MapPin, Search } from "lucide-react";
 import { useEffect, useState } from "react";
 import { ServiceIcon } from "@/components/lar/ServiceIcon";
 import { Button, Sheet } from "@/components/lar/ui";
 import { useFounderCampaign } from "@/lib/launch";
 import { getClientMemory } from "@/lib/market";
-import { dayInfo, hour, serviceType, TRIAL_DAYS } from "@/lib/model";
+import { dayInfo, hour, serviceType } from "@/lib/model";
 import { rememberOrigin } from "@/lib/origin";
 import { useStore } from "@/lib/store";
 import { liveEnabled, supabase } from "@/lib/supabase";
@@ -49,6 +50,7 @@ function ago(iso: string): string {
 }
 
 export function DemandBoard({ tone = "light" }: { tone?: "light" | "plain" }) {
+  const { trialDays: TRIAL_DAYS } = useAppSettings();
   const navigate = useNavigate();
   const { status, data } = useStore();
   const campaign = useFounderCampaign();

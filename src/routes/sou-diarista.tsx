@@ -1,10 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useAppSettings } from "@/lib/settings";
 import { SiteNotice } from "@/components/lar/SiteNotice";
 import { ArrowRight, CalendarCheck2, Check, ChevronRight, ClipboardList, HandCoins, HeartHandshake, Scale, Star, Award } from "lucide-react";
 import { HelpButton } from "@/components/lar/Easy";
 import { PhoneShot, SiteTop } from "@/components/lar/SiteTop";
 import { SiteFooter } from "@/components/lar/SiteFooter";
-import { MAX_PER_CLIENT_WEEK, PLAN_PRICE, TRIAL_DAYS, formatBRL } from "@/lib/model";
+import { MAX_PER_CLIENT_WEEK, PLAN_PRICE, formatBRL } from "@/lib/model";
 import { liveEnabled } from "@/lib/supabase";
 import { useFounderCampaign } from "@/lib/launch";
 import { DemandBoard } from "@/components/lar/DemandBoard";
@@ -24,7 +25,7 @@ const good = [
 ];
 
 const faqs = [
-  { q: "Preciso pagar para testar?", a: `Não. São ${TRIAL_DAYS} dias grátis e não precisa de cartão.` },
+  { q: "Preciso pagar para testar?", a: "TRIAL_ANSWER" },
   { q: "Posso pagar com Pix?", a: `Pode. Cada Pix de ${formatBRL(PLAN_PRICE)} vale um mês. Se preferir, assine no cartão e ele renova sozinho.` },
   { q: "E se não chegar pedido?", a: `Você não perde nada. Se no seu primeiro mês pago nenhum pedido de faxina chegar para você, devolvemos os ${formatBRL(PLAN_PRICE)}.` },
   { q: "Vocês ficam com parte do meu dinheiro?", a: "Não. A cliente paga a faxina direto na sua chave Pix." },
@@ -34,6 +35,7 @@ const faqs = [
 ];
 
 function SouDiarista() {
+  const { trialDays: TRIAL_DAYS } = useAppSettings();
   useTitle("Sou diarista · Lustrei");
   const startTo = liveEnabled ? "/comecar" : "/demo";
   const enterTo = liveEnabled ? "/entrar" : "/demo";
@@ -130,7 +132,7 @@ function SouDiarista() {
           <section className="mx-auto max-w-3xl px-5 py-10 sm:px-8" aria-labelledby="duvidas-title">
             <h2 id="duvidas-title" className="font-display text-[32px] font-extrabold">Dúvidas</h2>
             <div className="mt-4 flex flex-col gap-3">
-              {faqs.map(({ q, a }) => (
+              {faqs.map(({ q, a: text }) => ({ q, a: text === "TRIAL_ANSWER" ? `Não. São ${TRIAL_DAYS} dias grátis e não precisa de cartão.` : text })).map(({ q, a }) => (
                 <details key={q} className="group rounded-2xl border-2 border-mist bg-card p-5">
                   <summary className="cursor-pointer list-none text-[20px] font-extrabold marker:hidden">
                     <span className="flex items-center justify-between gap-3">
