@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { SiteNotice } from "@/components/lar/SiteNotice";
 import { useEffect, useState } from "react";
-import { ArrowRight, CalendarDays, ChevronRight, HandCoins, LogIn, QrCode, Sparkles, Star, UserRound, Users } from "lucide-react";
+import { ArrowRight, Building2, CalendarDays, ChevronRight, HandCoins, LogIn, QrCode, Sparkles, Star, UserRound, Users } from "lucide-react";
 import { DemandBoard } from "@/components/lar/DemandBoard";
 import { HelpButton } from "@/components/lar/Easy";
 import { ServiceIcon } from "@/components/lar/ServiceIcon";
@@ -57,6 +57,7 @@ function Landing() {
               <p className="text-[19px] font-extrabold text-sol">O que você quer fazer?</p>
               <Choice to="/pedir" icon={<Sparkles className="size-8" aria-hidden="true" />} title="Quero uma faxina" text="Para a minha casa" tone="manga" />
               <Choice to="/sou-diarista" icon={<UserRound className="size-8" aria-hidden="true" />} title="Sou diarista" text="Quero receber pedidos" />
+              <Choice to="/empresas" icon={<Building2 className="size-8" aria-hidden="true" />} title="Sou condomínio ou empresa" text="Quero ser parceiro do Lustrei" />
               <button
                 type="button"
                 aria-expanded={entering}
@@ -80,6 +81,9 @@ function Landing() {
                   </Link>
                   <Link to={enterTo} className="flex min-h-16 items-center justify-center rounded-2xl bg-card px-3 text-center text-[19px] font-extrabold text-primary">
                     Diarista
+                  </Link>
+                  <Link to="/parceiro" className="col-span-2 flex min-h-14 items-center justify-center rounded-2xl bg-card px-3 text-center text-[18px] font-extrabold text-primary">
+                    Empresa ou condomínio parceiro
                   </Link>
                 </div>
               ) : null}
@@ -150,6 +154,25 @@ function Landing() {
             >
               Quero uma faxina <ArrowRight className="size-6" aria-hidden="true" />
             </Link>
+          </section>
+
+          <section className="mx-auto max-w-3xl px-5 pt-10 sm:px-8" aria-labelledby="empresas-title">
+            <div className="card-lar flex flex-col gap-3 border-2 border-primary p-6">
+              <h2 id="empresas-title" className="flex items-center gap-2 font-display text-[28px] font-extrabold leading-tight">
+                <Building2 className="size-7 shrink-0 text-primary" aria-hidden="true" /> Para condomínios e empresas
+              </h2>
+              <p className="text-[19px] font-semibold">
+                Condomínios, imobiliárias e administradoras ganham uma página para os moradores pedirem faxina com diaristas do prédio e do bairro, e recebem por cada diarista indicada que assinar o Lustrei.
+              </p>
+              <div className="grid gap-2 sm:grid-cols-2">
+                <Link to="/empresas" className="flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-primary px-4 text-[18px] font-extrabold text-primary-foreground">
+                  Conhecer a parceria <ArrowRight className="size-5" aria-hidden="true" />
+                </Link>
+                <Link to="/parceiro" className="flex min-h-14 items-center justify-center rounded-2xl border-2 border-mist bg-card px-4 text-[18px] font-extrabold text-primary">
+                  Já sou parceiro: entrar
+                </Link>
+              </div>
+            </div>
           </section>
 
           <section className="mx-auto max-w-3xl px-5 py-10 sm:px-8" aria-labelledby="duvidas-title">
