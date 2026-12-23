@@ -45,6 +45,7 @@ export const isDemoMarket = (): boolean => !liveEnabled;
 export interface OpenRequestInput {
   name: string;
   phone: string;
+  email: string;
   city: string;
   neighborhood: string;
   address: string;
@@ -143,6 +144,8 @@ const ERRORS: Record<string, string> = {
   servico_indisponivel: "Esse tipo de faxina não está disponível.",
   limite: "Você já tem solicitações abertas. Escolha uma diarista ou espere fechar.",
   nao_encontrado: "Pedido não encontrado.",
+  email_invalido: "Confira o e-mail, por exemplo nome@gmail.com.",
+  muitas_trocas: "Você já trocou o contato várias vezes. Fale com o suporte do Lustrei.",
   telefone_bloqueado: "Não conseguimos registrar o pedido com este celular. Fale com o suporte do Lustrei.",
   diarista_indisponivel: "Essa diarista não está recebendo pedidos agora. Peça para todas as diaristas da região.",
   diarista_outra_cidade: "Essa diarista atende em outra cidade. Confira a cidade ou peça para todas as diaristas da região.",
@@ -212,6 +215,7 @@ export interface SavedRequest {
 export interface ClientMemory {
   name: string;
   phone: string;
+  email?: string;
   city: string;
   neighborhood: string;
   address: string;
@@ -233,6 +237,7 @@ function rememberRequest(input: OpenRequestInput, saved: SavedRequest): void {
   const next: ClientMemory = {
     name: input.name,
     phone: input.phone,
+    email: input.email,
     city: input.city,
     neighborhood: input.neighborhood,
     address: input.address,
@@ -254,6 +259,7 @@ export function mergeSavedRequests(items: SavedRequest[], profile?: Partial<Omit
     city: previous?.city ?? "",
     neighborhood: previous?.neighborhood ?? "",
     address: previous?.address ?? "",
+    ...(previous?.email ? { email: previous.email } : {}),
     ...(previous?.house ? { house: previous.house } : {}),
     ...profile,
     requests,
@@ -380,6 +386,7 @@ function seedMarket(): DemoRequest[] {
     token: uid(),
     name,
     phone,
+    email: "",
     city: "São Paulo",
     neighborhood,
     address: "",
@@ -702,7 +709,43 @@ export async function createOpenRequest(input: OpenRequestInput): Promise<{ ok: 
   pushNotify("novo_pedido", { id: row.id, token: row.token });
   void watchRequestIfSubscribed(row.id, row.token);
   void acceptTermsForRequest(row.id, row.token).catch(() => undefined);
+  // O pedido já valeu. Se o e-mail não for salvo, a tela de espera pede de novo.
+  await setRequestContact(row.id, input.phone, input.email).catch(() => undefined);
   return { ok: true, id: row.id };
+}
+
+export interface RequestContact {
+  phone: string;
+  email: string;
+}
+
+/** Para onde vão os avisos deste pedido. */
+export async function getRequestContact(id: string): Promise<RequestContact | null> {
+  const token = tokenFor(id);
+  if (!token) return null;
+  if (isDemoMarket()) {
+    const request = readMarket().find((item) => item.id === id && item.token === token);
+    return request ? { phone: request.phone, email: request.email ?? "" } : null;
+  }
+  const { data, error } = await supabase!.rpc("request_contact", { p_id: id, p_token: token });
+  if (error || !data) return null;
+  const row = data as Partial<RequestContact>;
+  return { phone: row.phone ?? "", email: row.email ?? "" };
+}
+
+/** Corrige o WhatsApp e o e-mail do pedido. A diarista escolhida passa a ver o número novo. */
+export async function setRequestContact(id: string, phone: string, email: string): Promise<Result> {
+  const token = tokenFor(id);
+  if (!token) return { ok: false, error: ERRORS.nao_encontrado! };
+  const clean = email.trim().toLowerCase();
+  if (isDemoMarket()) {
+    writeMarket(readMarket().map((item) => (item.id === id && item.token === token ? { ...item, phone, email: clean } : item)));
+  } else {
+    const { error } = await supabase!.rpc("set_request_contact", { p_id: id, p_token: token, p_phone: phone, p_email: clean });
+    if (error) return { ok: false, error: errorMessage(error.message) };
+  }
+  mergeSavedRequests([], { phone, email: clean });
+  return { ok: true };
 }
 
 export async function getRequest(id: string): Promise<RequestView | null> {

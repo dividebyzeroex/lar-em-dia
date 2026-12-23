@@ -11,6 +11,8 @@ import { CepField, CityPicker, NeighborhoodSelect } from "@/components/lar/Place
 import { Waitlist } from "@/components/lar/Waitlist";
 import { ServiceIcon } from "@/components/lar/ServiceIcon";
 import { Button, Field, inputClass, Sheet } from "@/components/lar/ui";
+import { EmailField } from "@/components/lar/ContactCard";
+import { cleanEmail, emailProblem, emailSuggestion } from "@/lib/email";
 import { getClientAccount } from "@/lib/clientAccount";
 import { isServedCity, ONLY_HERE } from "@/lib/coverage";
 import { isWholeCity } from "@/lib/places";
@@ -91,6 +93,7 @@ function Pedir() {
   const [address, setAddress] = useState(sameBuilding || !resident ? (memory?.address ?? "") : resident.street ? `${resident.street}, apto ` : "");
   const [name, setName] = useState(memory?.name ?? "");
   const [phone, setPhone] = useState(memory?.phone ?? "");
+  const [email, setEmail] = useState(memory?.email ?? "");
   const [message, setMessage] = useState(draft.message ?? "");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [sending, setSending] = useState(false);
@@ -136,6 +139,7 @@ function Pedir() {
       if (!account) return;
       setName((value) => value || account.name);
       setPhone((value) => value || account.phone);
+      setEmail((value) => value || account.email);
       setCity((value) => value || account.city);
       setNeighborhood((value) => value || account.neighborhood);
       setAddress((value) => value || account.address);
@@ -197,27 +201,28 @@ function Pedir() {
   if (neighborhood.trim().length < 2) contactErrors.neighborhood = "Escreva seu bairro.";
   if (name.trim().length < 2) contactErrors.name = "Escreva seu nome.";
   if (mobileProblem(phone)) contactErrors.phone = mobileProblem(phone);
+  if (emailProblem(email)) contactErrors.email = emailProblem(email);
 
   // O aviso some assim que a resposta fica certa.
   const shownError = (key: string) => (errors[key] ? (detailErrors[key] ?? contactErrors[key]) : undefined);
   const requestHouse = houseFor(guide, house);
   const requestNotes = buildNotes(guide, answers, message);
 
-  // Número já usado num pedido deste aparelho: não pergunta de novo.
-  const phoneKnown = Boolean(memory?.requests.length) && onlyDigits(memory?.phone ?? "") === onlyDigits(phone);
+  // Contato já usado num pedido deste aparelho: não pergunta de novo.
+  const contactKnown = Boolean(memory?.requests.length) && onlyDigits(memory?.phone ?? "") === onlyDigits(phone) && memory?.email === cleanEmail(email);
 
   const review = () => {
     if (Object.keys(contactErrors).length > 0) return showErrors(contactErrors);
-    if (phoneKnown) return void submit();
+    if (contactKnown) return void submit();
     setChecking(true);
   };
 
-  const fixPhone = () => {
+  const fixContact = (field: "phone" | "email") => {
     setChecking(false);
     window.setTimeout(() => {
-      const field = document.querySelector<HTMLInputElement>("#campo-phone input");
-      field?.scrollIntoView({ block: "center" });
-      field?.focus();
+      const input = document.querySelector<HTMLInputElement>(`#campo-${field} input`);
+      input?.scrollIntoView({ block: "center" });
+      input?.focus();
     }, 50);
   };
 
@@ -234,6 +239,7 @@ function Pedir() {
     const result = await createOpenRequest({
       name: name.trim(),
       phone,
+      email: cleanEmail(email),
       city: city.trim(),
       neighborhood: neighborhood.trim(),
       address: address.trim(),
@@ -510,6 +516,10 @@ function Pedir() {
                     <input className={cn(inputClass, "min-h-12 text-[17px]")} value={phone} onChange={(event) => setPhone(maskPhone(event.target.value))} inputMode="tel" autoComplete="tel" placeholder="(11) 91234-5678" />
                   </Field>
                 </div>
+                <div id="campo-email">
+                  <EmailField value={email} onChange={setEmail} error={shownError("email")} />
+                  <p className="mt-2 text-[15px] font-bold text-stone">Avisamos neste e-mail quando chegar orçamento. Sem propaganda.</p>
+                </div>
               </div>
               <section className="card-lar flex flex-col gap-3 p-4" aria-labelledby="resumo-titulo">
                 <h2 id="resumo-titulo" className="text-[18px] font-extrabold">Confira seu pedido</h2>
@@ -541,19 +551,35 @@ function Pedir() {
           </>
         )}
       </div>
-      <Sheet open={checking} title="Este é o seu WhatsApp?" onClose={() => setChecking(false)}>
+      <Sheet open={checking} title="Seu contato está certo?" onClose={() => setChecking(false)}>
         <div className="flex flex-col gap-4">
-          <p className="whitespace-nowrap rounded-3xl bg-brand-pale px-3 py-5 text-center font-display text-[28px] font-extrabold text-brand-deep">{maskPhone(phone)}</p>
-          <p className="text-[17px]">Confira número por número. A diarista fala com você por ele. Se estiver errado, ela não consegue combinar a faxina.</p>
+          <ContactCheck label="WhatsApp" text="Confira número por número. A diarista fala com você por ele." onFix={() => fixContact("phone")}>
+            <span className="whitespace-nowrap text-[27px]">{maskPhone(phone)}</span>
+          </ContactCheck>
+          <ContactCheck label="E-mail" text={emailSuggestion(email) ? `Não seria ${emailSuggestion(email)}?` : "Os avisos do pedido chegam nele."} warn={Boolean(emailSuggestion(email))} onFix={() => fixContact("email")}>
+            <span className="break-all text-[20px]">{cleanEmail(email)}</span>
+          </ContactCheck>
           <Button client variant="success" className="min-h-14 text-[18px]" sending={sending} icon={<Check className="size-5" aria-hidden="true" />} onClick={() => void submit()}>
             Está certo, enviar pedido
-          </Button>
-          <Button client variant="secondary" onClick={fixPhone}>
-            Corrigir o número
           </Button>
         </div>
       </Sheet>
     </Shell>
+  );
+}
+
+function ContactCheck({ label, text, warn, onFix, children }: { label: string; text: string; warn?: boolean; onFix: () => void; children: ReactNode }) {
+  return (
+    <div className="rounded-3xl bg-brand-pale p-4 text-brand-deep">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[15px] font-extrabold">{label}</span>
+        <button type="button" onClick={onFix} aria-label={`Corrigir ${label}`} className="min-h-11 px-2 text-[16px] font-extrabold text-primary underline underline-offset-4">
+          Corrigir
+        </button>
+      </div>
+      <p className="font-display font-extrabold leading-tight">{children}</p>
+      <p className={cn("mt-1 text-[15px] font-bold", warn && "break-all text-error-deep")}>{text}</p>
+    </div>
   );
 }
 

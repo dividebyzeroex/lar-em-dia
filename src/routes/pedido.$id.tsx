@@ -1,4 +1,5 @@
 import { InstallCard, NotifyCard } from "@/components/lar/Easy";
+import { ContactCard } from "@/components/lar/ContactCard";
 import { InviteProCard } from "@/components/lar/InvitePro";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Check, ChevronRight, ClipboardList, Heart, Home, Loader2, MessageCircle, Quote, X } from "lucide-react";
@@ -173,6 +174,7 @@ function PedidoCliente() {
   // Avisos e atalhos. Enquanto o pedido está aberto, vêm depois da espera, que é o que interessa agora.
   const extras = (
     <>
+        {request.status === "aberto" || upcoming ? <ContactCard requestId={request.id} waiting={request.status === "aberto" && request.bids.length === 0} /> : null}
         {request.status === "aberto" && requestToken ? <NotifyCard who="cliente" watch={{ requestId: request.id, token: requestToken }} /> : null}
         {upcoming && requestToken ? (
           <NotifyCard
@@ -494,7 +496,7 @@ function PedidoCliente() {
 function WaitSteps() {
   const steps = [
     { title: "Pedido enviado", text: "As diaristas da região já podem ver.", state: "ok" },
-    { title: "Orçamentos chegando", text: "Pode fechar esta tela. O pedido fica guardado neste celular.", state: "now" },
+    { title: "Orçamentos chegando", text: "Pode fechar esta tela. O pedido fica guardado, e avisamos no seu e-mail.", state: "now" },
     { title: "Você escolhe quem vai", text: "Depois é só combinar com ela pelo WhatsApp.", state: "next" },
   ] as const;
   return (

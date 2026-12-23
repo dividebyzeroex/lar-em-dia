@@ -42,6 +42,8 @@ const ERRORS: Record<string, string> = {
   preco_invalido: "O preço mínimo vai de R$ 20 a R$ 5.000.",
   ultimo_tipo: "Deixe pelo menos um tipo de faxina ligado.",
   telefone_invalido: "Confira o celular com DDD.",
+  telefone_bloqueado: "Este celular está na lista de bloqueados.",
+  limite_semana: "Este número já tem o máximo de faxinas da semana com esta diarista.",
   email_invalido: "Confira o e-mail.",
   bairro_invalido: "Escolha o bairro da lista.",
   bairros_demais: "No máximo 60 bairros no piloto.",

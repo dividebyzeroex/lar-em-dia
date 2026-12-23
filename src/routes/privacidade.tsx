@@ -16,7 +16,7 @@ function Privacidade() {
       <h2>Quais dados usamos</h2>
       <ul>
         <li><strong>Da diarista:</strong> e-mail (se tiver), nome, celular, bairros de atendimento, preço, chave Pix, agenda e, para emitir a cobrança do plano, CPF. Se ela pedir ajuda, a equipe do Lustrei preenche o cadastro com ela.</li>
-        <li><strong>Da cliente:</strong> nome, celular, cidade, bairro, endereço e recados informados no pedido ou cadastrados pela diarista, e a avaliação, se a cliente enviar. Se a cliente criar uma conta, também o e-mail e a descrição da casa, para guardar o histórico de pedidos. Depois de cada faxina, a diarista pode dar uma nota à cliente, com marcações e um comentário curto.</li>
+        <li><strong>Da cliente:</strong> nome, celular, e-mail, cidade, bairro, endereço e recados informados no pedido ou cadastrados pela diarista, e a avaliação, se a cliente enviar. A diarista não vê o e-mail da cliente. Se a cliente criar uma conta, também a descrição da casa, para guardar o histórico de pedidos. Depois de cada faxina, a diarista pode dar uma nota à cliente, com marcações e um comentário curto.</li>
         <li><strong>Da empresa parceira:</strong> nome da empresa, CNPJ (quando informado), nome e telefone do responsável, e-mail, cidade, bairro e rua do prédio (quando liga a página dos moradores) e chave Pix para receber os valores.</li>
         <li><strong>Das indicações:</strong> quem indicou quem, o prêmio escolhido e a situação de cada prêmio. Para pagar o prêmio em Pix usamos a chave Pix do perfil da diarista.</li>
         <li><strong>Das respostas:</strong> preço e recado que cada diarista manda para uma solicitação.</li>

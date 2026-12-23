@@ -7,6 +7,8 @@ import { supabase } from "./supabase";
 
 export interface ClientAccount {
   id: string;
+  /** E-mail do login. Vazio para quem entra com o celular. */
+  email: string;
   name: string;
   phone: string;
   city: string;
@@ -32,6 +34,8 @@ export interface MyRequest {
 type Row = Record<string, unknown>;
 const text = (value: unknown) => (typeof value === "string" ? value : "");
 
+const accountEmail = (value: string | undefined): string => (value && !value.endsWith("@lustrei.local") ? value : "");
+
 export async function getClientAccount(): Promise<ClientAccount | null> {
   if (isDemoMarket() || !supabase) return null;
   const { data: session } = await supabase.auth.getSession();
@@ -42,6 +46,7 @@ export async function getClientAccount(): Promise<ClientAccount | null> {
   const row = data as Row;
   return {
     id: uid,
+    email: accountEmail(session.session?.user.email),
     name: text(row.name),
     phone: text(row.phone),
     city: text(row.city),
@@ -51,7 +56,7 @@ export async function getClientAccount(): Promise<ClientAccount | null> {
   };
 }
 
-export async function saveClientAccount(input: Omit<ClientAccount, "id">): Promise<string | null> {
+export async function saveClientAccount(input: Omit<ClientAccount, "id" | "email">): Promise<string | null> {
   const { data: session } = await supabase!.auth.getSession();
   const uid = session.session?.user.id;
   if (!uid) return "Entre na sua conta de novo.";

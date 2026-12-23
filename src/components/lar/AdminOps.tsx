@@ -2,6 +2,7 @@
 import { Ban, BellRing, Check, ChevronDown, MessageCircle, RotateCcw, Search, Star, Trash2, XCircle } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
+import { FixContact } from "@/components/lar/AdminContact";
 import { AssignPro, DealContacts, ReleaseButton, ReleasedNotice, whenText, type Released } from "@/components/lar/AdminAssign";
 import { adminCall, dateBR, dateTimeBR } from "@/lib/admin";
 import { formatBRLShort, todayKey, whatsappLink } from "@/lib/model";
@@ -275,6 +276,7 @@ export function RequestsAdmin() {
                 >
                   <MessageCircle className="size-4" aria-hidden="true" /> {row.phone}
                 </a>
+                {row.date >= todayKey() && (row.status === "aceito" || (row.status === "aberto" && row.is_open)) ? <FixContact row={row} onSaved={() => void load(query)} /> : null}
                 {row.status === "aceito" && row.job_status !== "paga" && !row.client_report && row.date > todayKey() ? (
                   <ReleaseButton row={row} pro={row.chosen_pro ?? ""} onReleased={reopened} />
                 ) : null}
