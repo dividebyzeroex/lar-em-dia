@@ -524,6 +524,12 @@ const EMAIL_KIND_LABEL: Record<string, string> = {
   garantia_devolvida: "Garantia devolvida",
   conta_suspensa: "Conta suspensa",
   conta_reativada: "Conta reativada",
+  admin_novo_parceiro: "Equipe: empresa quer ser parceira",
+  parceiro_recebido: "Empresa: cadastro recebido",
+  parceiro_aprovado: "Empresa: parceria aprovada",
+  parceiro_nova_indicada: "Empresa: diarista pelo link",
+  parceiro_comissao_liberada: "Empresa: valor liberado",
+  parceiro_pagamento: "Empresa: pagamento feito",
   personalizado: "E-mail avulso",
 };
 

@@ -24,15 +24,21 @@ const TITLES_CLIENT: Record<Step, [string, string]> = {
   esqueci: ["Esqueci meu PIN", "Sem problema! O suporte cria um PIN provisório para você entrar."],
 };
 
-export type Audience = "diarista" | "cliente";
+export type Audience = "diarista" | "cliente" | "parceiro";
+
+const TITLES_PARTNER: Record<Step, [string, string]> = {
+  entrar: ["Área de empresas", "Entre com o e-mail e o PIN de 6 números da sua empresa."],
+  criar: ["Cadastrar minha empresa", "Crie um PIN de 6 números. Com ele você entra no painel de parceiro."],
+  esqueci: ["Esqueci meu PIN", "Sem problema! O suporte cria um PIN provisório para você entrar."],
+};
 
 const validEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 
 /** Entrar, criar conta e recuperar o PIN. Serve para a diarista e para quem pede faxina. */
 export function PinAuth({ audience, initialStep, afterLogin }: { audience: Audience; initialStep?: Step; afterLogin?: "/admin" }) {
   const navigate = useNavigate();
-  const after = afterLogin ?? (audience === "diarista" ? "/diarista" : "/minha-conta");
-  const TITLES = audience === "diarista" ? TITLES_PRO : TITLES_CLIENT;
+  const after = afterLogin ?? (audience === "diarista" ? "/diarista" : audience === "parceiro" ? "/parceiro" : "/minha-conta");
+  const TITLES = audience === "diarista" ? TITLES_PRO : audience === "parceiro" ? TITLES_PARTNER : TITLES_CLIENT;
   const [step, setStep] = useState<Step>(() => initialStep ?? "entrar");
   const [email, setEmail] = useState("");
   const [pin, setPin] = useState("");

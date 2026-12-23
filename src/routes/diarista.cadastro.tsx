@@ -25,6 +25,7 @@ import {
   type PixKeyType,
 } from "@/lib/model";
 import { tagMyProfile } from "@/lib/origin";
+import { claimPendingPartner, pendingPartner } from "@/lib/partners";
 import { claimPendingReferral, pendingReferral } from "@/lib/referral";
 import { useStore } from "@/lib/store";
 import { runTransition } from "@/lib/transitions";
@@ -74,7 +75,7 @@ function Cadastro() {
   const { trialDays: TRIAL_DAYS, referralTrialDays: REFERRAL_TRIAL_DAYS } = useAppSettings();
   useTitle("Cadastro · Lustrei");
   const { data, mode, saveProfile, refresh } = useStore();
-  const invited = Boolean(pendingReferral());
+  const invited = Boolean(pendingReferral() || pendingPartner());
   const profile = data.profile;
   const navigate = useNavigate();
   const draft = useRef<Draft>(typeof window === "undefined" ? {} : readDraft()).current;
@@ -189,13 +190,15 @@ function Cadastro() {
       setError(problem);
       return;
     }
-    const who = mode === "live" ? await claimPendingReferral(slug) : null;
+    const colleague = mode === "live" ? await claimPendingReferral(slug) : null;
+    const partner = mode === "live" && !colleague ? await claimPendingPartner() : null;
+    const who = colleague ?? partner;
     if (mode === "live") {
       void tagMyProfile();
       void tagMyClientInvite();
     }
     if (who) await refresh();
-    setInviter(who);
+    setInviter(colleague ? `da ${colleague}` : partner ? `de ${partner}` : null);
     window.localStorage.removeItem(DRAFT_KEY);
     endJourney();
     setSaving(false);
@@ -255,7 +258,7 @@ function Cadastro() {
         </span>
         <h1 className="mt-5 text-center font-display text-[36px] font-extrabold leading-tight">Tudo pronto, {firstName(name)}!</h1>
         <p className="mt-2 text-center text-[19px] text-brand-soft">
-          {inviter ? `Com o convite da ${inviter}, você tem ${trial} dias grátis.` : `Você tem ${trial} dias grátis para experimentar.`}
+          {inviter ? `Com o convite ${inviter}, você tem ${trial} dias grátis.` : `Você tem ${trial} dias grátis para experimentar.`}
         </p>
         <ol className="mb-6 mt-6 flex flex-col gap-3">
           {[

@@ -2,6 +2,10 @@
 import { supabase } from "@/lib/supabase";
 
 const ERRORS: Record<string, string> = {
+  parceiro_status_invalido: "Situação inválida.",
+  parceiro_taxa_invalida: "A porcentagem vai de 0 a 200.",
+  parceiro_nao_encontrado: "Parceiro não encontrado. Atualize a página.",
+  parceiro_nada_a_pagar: "Não há valor liberado para pagar.",
   bairro_nome_invalido: "Confira o nome do bairro (de 2 a 60 letras).",
   bairro_destino_invalido: "Escolha um bairro da lista.",
   bairro_nao_encontrado: "Esse bairro não existe mais. Atualize a página.",

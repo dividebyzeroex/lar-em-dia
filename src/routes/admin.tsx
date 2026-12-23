@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { BarChart3, Rocket, Settings, Users, Wrench } from "lucide-react";
 import { PhoneBlocks, RequestsAdmin, ReviewsAdmin } from "@/components/lar/AdminOps";
+import { PartnersAdmin } from "@/components/lar/AdminPartners";
 import { NeighborhoodsAdmin } from "@/components/lar/AdminPlaces";
 import { AdminsAdmin, EmailAdmin, EmailLogAdmin, NoticeAdmin, ServiceTypesAdmin, TrialAdmin } from "@/components/lar/AdminSettings";
 import { Link2, LogOut, RefreshCw } from "lucide-react";
@@ -199,6 +200,7 @@ function Admin() {
           {tab === "crescer" ? (
             <>
               <LaunchPanel />
+              <PartnersAdmin />
               <PlacesList />
               <ClientInvites />
               <EmailAdmin />

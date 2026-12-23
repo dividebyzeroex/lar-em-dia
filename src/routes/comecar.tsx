@@ -9,6 +9,7 @@ import { HelpButton } from "@/components/lar/Easy";
 import { Button, inputClass, SpeechButton } from "@/components/lar/ui";
 import { formatBRL, PLAN_PRICE } from "@/lib/model";
 import { pendingReferral } from "@/lib/referral";
+import { pendingPartner } from "@/lib/partners";
 import { ACCOUNT_STEPS, markJourney } from "@/lib/signupJourney";
 import { leaveDemo, useStore } from "@/lib/store";
 import { demoChosen, liveEnabled, supabase } from "@/lib/supabase";
@@ -44,7 +45,7 @@ function Jornada() {
   const { trialDays: TRIAL_DAYS, referralTrialDays: REFERRAL_TRIAL_DAYS } = useAppSettings();
   const campaign = useFounderCampaign();
   const navigate = useNavigate();
-  const invited = Boolean(pendingReferral());
+  const invited = Boolean(pendingReferral() || pendingPartner());
   const [step, setStep] = useState<Step>("inicio");
   const [email, setEmail] = useState("");
   const [pin, setPin] = useState("");

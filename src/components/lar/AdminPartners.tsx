@@ -1,0 +1,214 @@
+// Painel: empresas parceiras (condomínios, imobiliárias...), aprovação, % e pagamentos.
+import { Building2, Copy, HandCoins, MessageCircle } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { toast } from "sonner";
+import { adminCall, dateBR } from "@/lib/admin";
+import { formatBRL, whatsappLink } from "@/lib/model";
+import { STAGE_LABEL, kindLabel, partnerLink, type PartnerStage } from "@/lib/partners";
+import { cn } from "@/lib/utils";
+
+const input = "min-h-11 w-full rounded-2xl border-2 border-mist bg-card px-3 text-[16px] focus:border-primary focus:outline-none";
+const smallButton = "flex min-h-11 items-center justify-center gap-1 rounded-full border-2 px-4 text-[15px] font-extrabold";
+
+type Status = "pendente" | "aprovado" | "recusado" | "pausado";
+
+interface PartnerRow {
+  id: string;
+  code: string;
+  kind: string;
+  company_name: string;
+  cnpj: string;
+  contact_name: string;
+  phone: string;
+  email: string;
+  city: string;
+  pix_key: string;
+  status: Status;
+  rate: number;
+  rate_after10: number;
+  notes: string;
+  created_at: string;
+  approved_at: string | null;
+  pros: number;
+  paying: number;
+  waiting: number;
+  to_pay: number;
+  paid: number;
+  list: { name: string; slug: string; since: string | null; stage: PartnerStage; amount: number | null; reason: string | null }[];
+}
+
+const STATUS_LABEL: Record<Status, string> = { pendente: "Para aprovar", aprovado: "Aprovada", recusado: "Recusada", pausado: "Pausada" };
+const STATUS_TONE: Record<Status, string> = {
+  pendente: "bg-warning-bg text-warning",
+  aprovado: "bg-success/15 text-success",
+  recusado: "bg-mist text-stone",
+  pausado: "bg-mist text-stone",
+};
+
+function PartnerCard({ row, onChanged }: { row: PartnerRow; onChanged: () => void }) {
+  const [rate, setRate] = useState(String(row.rate));
+  const [rate10, setRate10] = useState(String(row.rate_after10));
+  const [notes, setNotes] = useState(row.notes);
+  const [busy, setBusy] = useState(false);
+
+  const save = async (status: Status) => {
+    setBusy(true);
+    const result = await adminCall("admin_partner_set", {
+      p_id: row.id,
+      p_status: status,
+      p_rate: Number(rate.replace(",", ".")),
+      p_rate_after10: Number(rate10.replace(",", ".")),
+      p_notes: notes,
+    });
+    setBusy(false);
+    if (result.error) return toast.error(result.error);
+    toast.success(status === "aprovado" && row.status !== "aprovado" ? "Aprovada! A empresa recebe o link por e-mail." : "Salvo.");
+    onChanged();
+  };
+
+  const pay = async () => {
+    if (!window.confirm(`Você já fez o Pix de ${formatBRL(Number(row.to_pay))} para a chave ${row.pix_key}? Isso marca como pago e avisa a empresa por e-mail.`)) return;
+    setBusy(true);
+    const result = await adminCall<number>("admin_partner_pay", { p_id: row.id, p_note: "" });
+    setBusy(false);
+    if (result.error) return toast.error(result.error);
+    toast.success("Pagamento registrado.");
+    onChanged();
+  };
+
+  const copyPix = async () => {
+    await navigator.clipboard.writeText(row.pix_key);
+    toast.success("Chave Pix copiada.");
+  };
+
+  return (
+    <details className="card-lar p-4" open={row.status === "pendente" || Number(row.to_pay) > 0}>
+      <summary className="flex cursor-pointer flex-wrap items-center gap-2">
+        <span className="flex-1 text-[18px] font-extrabold">{row.company_name}</span>
+        <span className={cn("rounded-full px-3 py-1 text-[13px] font-extrabold", STATUS_TONE[row.status])}>{STATUS_LABEL[row.status]}</span>
+        {Number(row.to_pay) > 0 ? <span className="rounded-full bg-manga px-3 py-1 text-[13px] font-extrabold text-night">Pagar {formatBRL(Number(row.to_pay))}</span> : null}
+      </summary>
+      <div className="mt-3 flex flex-col gap-3 text-[15px]">
+        <p className="font-semibold text-stone">
+          {kindLabel(row.kind)}
+          {row.city ? ` · ${row.city}` : ""} · desde {dateBR(row.created_at)}
+          {row.cnpj ? ` · CNPJ ${row.cnpj}` : ""}
+        </p>
+        <p className="font-bold">
+          {row.contact_name} · {row.phone} · {row.email}
+        </p>
+        <div className="flex flex-wrap gap-2">
+          {row.phone ? (
+            <a href={whatsappLink(row.phone, `Oi, ${row.contact_name.split(" ")[0]}! Aqui é do Lustrei, sobre a parceria de ${row.company_name}.`)} target="_blank" rel="noopener noreferrer" className={cn(smallButton, "border-success text-success")}>
+              <MessageCircle className="size-4" aria-hidden="true" /> WhatsApp
+            </a>
+          ) : null}
+          <button type="button" onClick={() => void copyPix()} className={cn(smallButton, "border-mist")}>
+            <Copy className="size-4" aria-hidden="true" /> Pix: {row.pix_key}
+          </button>
+        </div>
+        <p className="break-all font-bold text-primary">{partnerLink(row.code)}</p>
+
+        <div className="grid grid-cols-3 gap-2 text-center">
+          <span className="rounded-xl bg-brand-pale p-2"><b className="block text-[20px]">{row.pros}</b>cadastros</span>
+          <span className="rounded-xl bg-brand-pale p-2"><b className="block text-[20px]">{row.paying}</b>pagaram</span>
+          <span className="rounded-xl bg-brand-pale p-2"><b className="block text-[18px]">{formatBRL(Number(row.paid))}</b>já pago</span>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2">
+          <label className="flex flex-col gap-1 font-bold">
+            % da 1ª mensalidade
+            <input className={input} inputMode="decimal" value={rate} onChange={(event) => setRate(event.target.value)} />
+          </label>
+          <label className="flex flex-col gap-1 font-bold">
+            % a partir da 10ª
+            <input className={input} inputMode="decimal" value={rate10} onChange={(event) => setRate10(event.target.value)} />
+          </label>
+        </div>
+        <label className="flex flex-col gap-1 font-bold">
+          Anotações (só a equipe vê)
+          <textarea className={cn(input, "min-h-16 py-2")} value={notes} maxLength={500} onChange={(event) => setNotes(event.target.value)} />
+        </label>
+        <div className="flex flex-wrap gap-2">
+          {row.status !== "aprovado" ? (
+            <button type="button" disabled={busy} onClick={() => void save("aprovado")} className={cn(smallButton, "border-success bg-success text-primary-foreground")}>
+              Aprovar
+            </button>
+          ) : (
+            <button type="button" disabled={busy} onClick={() => void save("aprovado")} className={cn(smallButton, "border-primary text-primary")}>
+              Salvar
+            </button>
+          )}
+          {row.status === "pendente" ? (
+            <button type="button" disabled={busy} onClick={() => void save("recusado")} className={cn(smallButton, "border-error text-error")}>
+              Recusar
+            </button>
+          ) : null}
+          {row.status === "aprovado" ? (
+            <button type="button" disabled={busy} onClick={() => void save("pausado")} className={cn(smallButton, "border-mist text-stone")}>
+              Pausar
+            </button>
+          ) : null}
+          {Number(row.to_pay) > 0 ? (
+            <button type="button" disabled={busy} onClick={() => void pay()} className={cn(smallButton, "border-manga bg-manga text-night")}>
+              <HandCoins className="size-4" aria-hidden="true" /> Marcar {formatBRL(Number(row.to_pay))} como pago
+            </button>
+          ) : null}
+        </div>
+
+        {row.list.length > 0 ? (
+          <ul className="flex flex-col divide-y divide-mist rounded-xl bg-background p-2">
+            {row.list.map((pro, index) => (
+              <li key={`${pro.slug}-${index}`} className="flex items-center justify-between gap-2 py-2">
+                <span className="font-bold">{pro.name || "(sem nome)"}</span>
+                <span className="text-right text-stone">
+                  {STAGE_LABEL[pro.stage] ?? pro.stage}
+                  {pro.reason ? ` (${pro.reason.replace("_", " ")})` : ""}
+                  {pro.amount ? ` · ${formatBRL(Number(pro.amount))}` : ""}
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
+    </details>
+  );
+}
+
+export function PartnersAdmin() {
+  const [rows, setRows] = useState<PartnerRow[] | null>(null);
+
+  const reload = useCallback(() => {
+    void adminCall<PartnerRow[]>("admin_partners").then((result) => {
+      if (result.error) toast.error(result.error);
+      else setRows(result.data ?? []);
+    });
+  }, []);
+
+  useEffect(() => reload(), [reload]);
+
+  const toPay = (rows ?? []).reduce((sum, row) => sum + Number(row.to_pay), 0);
+  const pending = (rows ?? []).filter((row) => row.status === "pendente").length;
+
+  return (
+    <section className="flex flex-col gap-3" aria-labelledby="adm-parceiros">
+      <h2 id="adm-parceiros" className="flex items-center gap-2 font-display text-[24px] font-extrabold">
+        <Building2 className="size-6 text-primary" aria-hidden="true" /> Empresas parceiras
+      </h2>
+      <p className="text-[15px] font-semibold text-stone">
+        Condomínios, imobiliárias e outras empresas indicam diaristas pelo link /p/código. Página de divulgação: lustrei.com.br/empresas. O valor é liberado sozinho 30 dias depois do 1º pagamento da diarista (se ela não pediu a
+        devolução da garantia e tem atividade). Faça o Pix no dia 5 e marque como pago.
+      </p>
+      {rows === null ? <p className="text-stone">Carregando…</p> : null}
+      {rows && rows.length === 0 ? <p className="rounded-2xl bg-card p-4 font-semibold text-stone">Nenhuma empresa cadastrada ainda.</p> : null}
+      {rows && rows.length > 0 ? (
+        <p className="text-[15px] font-bold">
+          {rows.length} empresa(s) · {pending} para aprovar · {formatBRL(toPay)} para pagar
+        </p>
+      ) : null}
+      {(rows ?? []).map((row) => (
+        <PartnerCard key={`${row.id}-${row.status}-${row.rate}-${row.to_pay}`} row={row} onChanged={reload} />
+      ))}
+    </section>
+  );
+}

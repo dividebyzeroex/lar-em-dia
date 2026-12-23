@@ -49,6 +49,16 @@ const place = (d: Data) => [s(d.bairro), s(d.cidade)].filter(Boolean).join(", ")
 const hello = (name: string) => (name ? `Olá, ${name}!` : "Olá!");
 const requestLink = (d: Data) => `${SITE}/pedido/${s(d.request_id)}${s(d.token) ? `?t=${s(d.token)}` : ""}`;
 const planLink = `${SITE}/diarista/eu#plano`;
+const KIND_LABEL: Record<string, string> = {
+  condominio: "Condomínio",
+  administradora: "Administradora de condomínios",
+  imobiliaria: "Imobiliária",
+  construtora: "Construtora",
+  curso: "Curso ou escola",
+  associacao: "Associação, igreja ou ONG",
+  loja: "Loja",
+  outro: "Outro",
+};
 const planPrice = money(env.planPrice);
 
 function jobDetails(d: Data, who: "cliente" | "diarista"): [string, string][] {
@@ -83,6 +93,88 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
       after: list(d.after),
     };
   },
+
+  // ---------- Parceiros (empresas) ----------
+  admin_novo_parceiro: (d) => ({
+    subject: `Nova empresa parceira para aprovar: ${s(d.empresa)}`,
+    title: "Uma empresa quer ser parceira",
+    paragraphs: ["Confira os dados e aprove (ou recuse) no painel, em Crescer → Empresas parceiras."],
+    details: [
+      ["Empresa", s(d.empresa)],
+      ["Tipo", KIND_LABEL[s(d.tipo)] ?? s(d.tipo)],
+      ["CNPJ", s(d.cnpj)],
+      ["Responsável", s(d.nome_contato)],
+      ["Telefone", s(d.telefone)],
+      ["E-mail", s(d.email)],
+      ["Cidade", s(d.cidade)],
+    ],
+    button: { label: "Abrir o painel", url: `${SITE}/admin#crescer` },
+  }),
+
+  parceiro_recebido: (d) => ({
+    subject: "Recebemos o cadastro da sua empresa no Lustrei",
+    preview: "Em até 1 dia útil você recebe a resposta.",
+    title: `Olá, ${s(d.contato) || "tudo bem"}!`,
+    paragraphs: [
+      `Recebemos o cadastro de ${s(d.empresa)} como parceira do Lustrei. A nossa equipe confere os dados e responde em até 1 dia útil.`,
+      "Assim que aprovarmos, você recebe o seu link, o QR code e o cartaz para divulgar.",
+    ],
+    button: { label: "Ver meu painel de parceiro", url: `${SITE}/parceiro` },
+  }),
+
+  parceiro_aprovado: (d) => {
+    const price = Number(d.preco) || env.planPrice;
+    const rate = Number(d.taxa) || 0;
+    const rate10 = Number(d.taxa10) || rate;
+    return {
+      subject: `${s(d.empresa)} agora é parceira do Lustrei`,
+      preview: "Seu link e o cartaz já estão prontos.",
+      title: "Parceria aprovada!",
+      paragraphs: [
+        `${s(d.contato) || "Olá"}, ${s(d.empresa)} já pode indicar diaristas para o Lustrei.`,
+        "Divulgue o seu link ou o cartaz com QR code. A diarista que se cadastrar por ele ganha 30 dias grátis, e você ganha uma parte da primeira mensalidade dela.",
+      ],
+      details: [
+        ["Seu link", `lustrei.com.br/p/${s(d.codigo)}`],
+        ["Por diarista", `${money((price * rate) / 100)} (${rate}% da 1ª mensalidade)`],
+        ["A partir da 10ª", `${money((price * rate10) / 100)} (${rate10}%)`],
+        ["Quando libera", "Depois de 30 dias do primeiro pagamento dela"],
+      ],
+      button: { label: "Pegar meu link e o cartaz", url: `${SITE}/parceiro` },
+    };
+  },
+
+  parceiro_nova_indicada: (d) => ({
+    subject: `${s(d.diarista) || "Uma diarista"} se cadastrou pelo seu link`,
+    title: "Nova diarista pelo seu link",
+    paragraphs: [
+      `${s(d.contato) || "Olá"}, ${s(d.diarista) || "uma diarista"} criou a conta no Lustrei pelo link de ${s(d.empresa)}.`,
+      "Ela começa com 30 dias grátis. Quando ela pagar a primeira mensalidade e passarem 30 dias, a sua parte é liberada.",
+    ],
+    button: { label: "Acompanhar no painel", url: `${SITE}/parceiro` },
+  }),
+
+  parceiro_comissao_liberada: (d) => ({
+    subject: `${money(d.valor)} liberados para ${s(d.empresa)}`,
+    title: "Valor liberado",
+    paragraphs: [
+      `${s(d.contato) || "Olá"}, a parte da primeira mensalidade de ${s(d.diarista) || "uma diarista"} foi liberada.`,
+      "O pagamento sai por Pix no fechamento do mês (dia 5), quando o total liberado passa de R$ 50.",
+    ],
+    details: [["Valor", money(d.valor)]],
+    button: { label: "Ver meu extrato", url: `${SITE}/parceiro` },
+  }),
+
+  parceiro_pagamento: (d) => ({
+    subject: `Pagamos ${money(d.valor)} para ${s(d.empresa)}`,
+    title: "Pagamento feito",
+    paragraphs: [`${s(d.contato) || "Olá"}, enviamos o Pix da sua parte das indicações. Obrigado pela parceria!`],
+    details: [
+      ["Valor", money(d.valor)],
+      ["Chave Pix", s(d.pix)],
+    ],
+    button: { label: "Ver meu extrato", url: `${SITE}/parceiro` },
+  }),
 
   // ---------- Cadastro ----------
   boas_vindas_cliente: (d) => ({

@@ -18,6 +18,7 @@ export function SiteFooter() {
           </div>
         </div>
         <nav className="flex flex-wrap gap-x-6 gap-y-3 text-[16px] font-bold" aria-label="Rodapé">
+          <Link to="/empresas" className="underline-offset-4 hover:underline">Para empresas</Link>
           <Link to="/termos" className="underline-offset-4 hover:underline">Termos de uso</Link>
           <Link to="/privacidade" className="underline-offset-4 hover:underline">Privacidade</Link>
           <a href={`mailto:${SUPPORT_EMAIL}`} className="underline-offset-4 hover:underline">{SUPPORT_EMAIL}</a>

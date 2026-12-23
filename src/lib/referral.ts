@@ -19,7 +19,10 @@ export function referralLink(slug: string): string {
 /** Guarda o código neste aparelho até a conta ser criada. */
 export function rememberReferral(code: string): void {
   const clean = code.trim().toLowerCase();
-  if (/^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(clean)) window.localStorage.setItem(KEY, clean);
+  if (!/^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(clean)) return;
+  window.localStorage.setItem(KEY, clean);
+  // Vale o último link: a indicação de colega tira a de empresa parceira.
+  window.localStorage.removeItem("lustrei-parceiro");
 }
 
 export function pendingReferral(): string | null {
