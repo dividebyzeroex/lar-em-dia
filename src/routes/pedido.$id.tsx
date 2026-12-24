@@ -1,5 +1,6 @@
 import { InstallCard, NotifyCard } from "@/components/lar/Easy";
 import { AddressField, MissingAddressCard } from "@/components/lar/AddressCard";
+import { FreeWatchCard } from "@/components/lar/FreeDay";
 import { ReceiverCard } from "@/components/lar/Receiver";
 import { ArrivalCard, CallTodayButton } from "@/components/lar/ArrivalCard";
 import { FixedCard } from "@/components/lar/FixedCard";
@@ -238,6 +239,7 @@ function PedidoCliente() {
           <ChevronRight className="size-6 shrink-0 text-stone" aria-hidden="true" />
         </a>
       ) : null}
+      {requestToken && !demo ? <FreeWatchCard requestId={request.id} neighborhood={request.neighborhood} /> : null}
       <InstallCard who="cliente" />
     </>
   );

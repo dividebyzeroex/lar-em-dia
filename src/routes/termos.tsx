@@ -68,6 +68,10 @@ function Termos() {
           A diarista é responsável pelos próprios tributos e contribuições, como o INSS. Recomendamos que se formalize, por exemplo como MEI, para ter acesso a aposentadoria e auxílio em caso de
           doença ou acidente.
         </li>
+        <li>
+          <strong>Comprovante de trabalho:</strong> a diarista pode gerar um PDF com as faxinas que ela marcou como pagas. Os valores são informados por ela, e as faxinas que ela mesma anotou aparecem separadas. O
+          Lustrei não confere cada pagamento. O papel não é holerite, recibo, nota fiscal, declaração de imposto nem prova de vínculo, e a diarista responde pela verdade do que marcou.
+        </li>
         <li>Os prêmios de indicação (seção 8) são bonificação por divulgação, pagos uma vez por colega indicada, e não são salário, comissão por faxina nem remuneração por trabalho.</li>
       </ul>
 
@@ -109,6 +113,17 @@ function Termos() {
           <strong>Fotos do antes e depois:</strong> só existem se a cliente permitir, e a diarista manda se quiser. Devem mostrar apenas o que foi limpo, sem pessoas, documentos ou objetos de valor. Só a cliente e
           a diarista daquela faxina veem, e não podem publicar nem repassar sem a autorização da outra. Qualquer uma pode apagar, e elas são apagadas depois de 30 dias.
         </li>
+        <li>
+          <strong>Faxina na casa de outra pessoa:</strong> a cliente pode pedir para a casa dos pais ou de outra pessoa. Quem pede é a cliente: ela paga a diarista e responde pelo combinado. Ela deve ter a
+          autorização de quem vai receber e avisar essa pessoa de que passou o nome e o telefone dela. Os avisos de chegada e de fim dependem de a diarista marcar no app.
+        </li>
+        <li>
+          <strong>Dia livre:</strong> a diarista pode avisar que está livre num dia. O Lustrei manda o aviso às clientes da região que escolheram receber, e elas desligam quando quiserem. O aviso não garante que
+          alguém vai pedir nem que a diarista ainda estará livre.
+        </li>
+        <li>
+          <strong>Referências:</strong> a diarista só pode pedir referência a quem já foi cliente dela de verdade. Referência falsa, combinada ou dada pela própria diarista é apagada e pode levar às medidas da seção 11.
+        </li>
         <li>Depois da faxina, a cliente pode avaliar a diarista e a diarista pode avaliar a cliente. A avaliação da cliente só aparece para diaristas que recebem pedidos dela e para a própria cliente.</li>
       </ul>
 
@@ -136,6 +151,10 @@ function Termos() {
         <li>
           Se houver um problema grave, avise o Lustrei pelo {SUPPORT_EMAIL}. Podemos suspender ou encerrar contas, guardar registros e, quando a lei exigir ou houver ordem de autoridade, fornecer os
           dados que tivermos às partes envolvidas, à polícia ou à Justiça.
+        </li>
+        <li>
+          <strong>Pessoa de confiança e pedido de ajuda:</strong> a diarista pode escolher alguém para acompanhar as faxinas do dia e tocar em "Preciso de ajuda". O botão avisa a equipe do Lustrei e essa pessoa,
+          depende de internet e não aciona a polícia nem o socorro. <strong>O Lustrei não é serviço de emergência.</strong> Em perigo, ligue 190 (polícia) ou 192 (SAMU).
         </li>
         <li>Nada nesta seção exclui a responsabilidade do Lustrei por falha do próprio aplicativo, na forma do Código de Defesa do Consumidor.</li>
       </ul>

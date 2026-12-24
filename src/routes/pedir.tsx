@@ -75,13 +75,15 @@ function saveJson(storage: "localStorage" | "sessionStorage", key: string, value
 }
 
 export const Route = createFileRoute("/pedir")({
-  validateSearch: (search: Record<string, unknown>): { tipo?: string; diarista?: string; passo?: Step; equipe?: boolean; para?: "outra" } => ({
+  validateSearch: (search: Record<string, unknown>): { tipo?: string; diarista?: string; passo?: Step; equipe?: boolean; para?: "outra"; dia?: string } => ({
     ...(typeof search.tipo === "string" ? { tipo: search.tipo } : {}),
     ...(typeof search.diarista === "string" && /^[a-z0-9-]{2,40}$/.test(search.diarista) ? { diarista: search.diarista } : {}),
     // O painel pede no lugar da cliente: nada deste aparelho entra no pedido nem fica guardado.
     ...(search.equipe === true || search.equipe === "true" ? { equipe: true } : {}),
     // Faxina na casa de outra pessoa (os pais, por exemplo), já marcada.
     ...(search.para === "outra" ? { para: "outra" as const } : {}),
+    // Dia livre que a diarista avisou: já sai escolhido.
+    ...(typeof search.dia === "string" && /^\d{4}-\d{2}-\d{2}$/.test(search.dia) ? { dia: search.dia } : {}),
     // O passo fica no endereço: o botão voltar do celular volta um passo, sem sair do pedido.
     ...(STEPS.includes(search.passo as Step) ? { passo: search.passo as Step } : {}),
   }),
@@ -96,7 +98,7 @@ function PedirPage() {
 
 function Pedir() {
   useTitle("Solicitar faxina · Lustrei");
-  const { tipo, diarista, passo, equipe, para } = Route.useSearch();
+  const { tipo, diarista, passo, equipe, para, dia } = Route.useSearch();
   const demo = isDemoMarket();
   const team = Boolean(equipe) && !demo;
   const navigate = useNavigate();
@@ -110,7 +112,7 @@ function Pedir() {
   const [draft] = useState<Draft>(() =>
     team ? { ...fromChat, house: { ...EMPTY_HOUSE, ...fromChat?.house } } : readJson<Draft>("sessionStorage", DRAFT_KEY),
   );
-  const [date, setDate] = useState(draft.date && draft.date > todayKey() ? draft.date : "");
+  const [date, setDate] = useState(dia && dia > todayKey() && dia <= addDays(todayKey(), DAYS_AHEAD) ? dia : draft.date && draft.date > todayKey() ? draft.date : "");
   const [start, setStart] = useState(draft.start ?? "");
   // Na casa de outra pessoa, nada da casa de quem pede entra no pedido.
   const [other, setOther] = useState(para === "outra" || draft.other === true);

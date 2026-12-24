@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Ban, Check, ChevronRight, ClipboardList, Clock3, LockOpen, Plus } from "lucide-react";
+import { FreeDayCard } from "@/components/lar/FreeDay";
 import { EmptyAgendaIllustration } from "@/components/lar/illustrations";
 import { confirmMessage, statusInfo } from "@/components/lar/jobs";
 import { Badge, Button } from "@/components/lar/ui";
@@ -97,7 +98,9 @@ function Agenda() {
             ) : null}
           </div>
         ) : jobs.length === 0 ? (
-          <div key={`livre-${selected}`} className="screen-enter card-lar flex flex-col items-center gap-4 p-5 text-center">
+          <div key={`livre-${selected}`} className="flex flex-col gap-4">
+          <FreeDayCard key={selected} date={selected} />
+          <div className="screen-enter card-lar flex flex-col items-center gap-4 p-5 text-center">
             <EmptyAgendaIllustration className="w-full max-w-[280px]" />
             <h3 className="font-display text-[26px] font-bold">Dia livre</h3>
             <p className="text-[18px] font-semibold text-stone">Veja as solicitações abertas ou feche o dia se não for trabalhar.</p>
@@ -109,6 +112,7 @@ function Agenda() {
                 Fechar este dia
               </Button>
             ) : null}
+          </div>
           </div>
         ) : (
           <div className="flex flex-col gap-4">

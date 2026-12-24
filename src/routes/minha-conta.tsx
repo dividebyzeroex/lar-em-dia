@@ -6,6 +6,7 @@ import { InviteProCard } from "@/components/lar/InvitePro";
 import { CalendarDays, ChevronRight, ClipboardList, KeyRound, Loader2, LogOut, Pencil, Plus, Star, Trash2, UserRound } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
+import { FreeWatchCard } from "@/components/lar/FreeDay";
 import { Shell } from "@/components/lar/ClientShell";
 import { FixedCard } from "@/components/lar/FixedCard";
 import { HousePicker } from "@/components/lar/HouseDetails";
@@ -178,6 +179,8 @@ function ContaLogada() {
         <RequestList title="Em andamento" items={single} empty="Nenhum pedido em andamento." />
         <InviteProCard name={account.name} neighborhood={account.neighborhood} city={account.city} />
         <RequestList title="Histórico de faxinas" items={past} empty="Suas faxinas feitas aparecem aqui." />
+
+        <FreeWatchCard key={account.neighborhood} neighborhood={account.neighborhood} />
 
         <section className="card-lar flex flex-col px-4 py-1">
           <MenuRow icon={Pencil} label="Meus dados e minha casa" onClick={() => setEditing(true)} />

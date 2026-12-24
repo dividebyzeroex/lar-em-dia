@@ -6,6 +6,7 @@ import { BuildingsNudge } from "@/components/lar/BuildingsNudge";
 import { FixedInvites } from "@/components/lar/FixedInvites";
 import { ReferencesNudge } from "@/components/lar/References";
 import { SafetyBar } from "@/components/lar/Safety";
+import { FreeDayCard } from "@/components/lar/FreeDay";
 import { MonthSummary } from "@/components/lar/MonthSummary";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { CalendarClock, CalendarDays, Check, ChevronRight, ClipboardList, HandCoins, HeartHandshake, MapPin } from "lucide-react";
@@ -266,6 +267,8 @@ function Hoje() {
             )}
           </section>
         ))}
+
+        <FreeDayCard />
 
         {todayJobs.length === 0 && tomorrowJobs.length === 0 && openFeed.length === 0 ? (
           <section className="card-lar flex flex-col gap-3 p-5">

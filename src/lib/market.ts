@@ -215,6 +215,13 @@ const ERRORS: Record<string, string> = {
   telefone_bloqueado: "Não conseguimos registrar o pedido com este celular. Fale com o suporte do Lustrei.",
   diarista_indisponivel: "Essa diarista não está recebendo pedidos agora. Peça para todas as diaristas da região.",
   diarista_outra_cidade: "Essa diarista atende em outra cidade. Confira a cidade ou peça para todas as diaristas da região.",
+  dia_ja_avisado: "Você já avisou esse dia.",
+  dia_com_faxina: "Você já tem faxina nesse dia ou ele está fechado na agenda.",
+  dia_livre_invalido: "Escolha um dia de amanhã até a semana que vem.",
+  muitos_dias_livres: "Você já avisou três dias livres nesta semana. Mande para as suas clientes no WhatsApp.",
+  falta_bairro: "Complete a cidade e o bairro em Meus dados para receber avisos.",
+  sem_faxinas_pagas: "Não achamos faxina paga nesse período. Marque como pagas as que você já recebeu.",
+  muitos_comprovantes: "Você já fez vários hoje. Tente de novo amanhã.",
   diarista_ocupada: "A agenda dela está cheia nesse dia. Escolha outro dia.",
   pedido_direto: "A cliente pediu direto para você. Se não puder, toque em Não posso.",
 };

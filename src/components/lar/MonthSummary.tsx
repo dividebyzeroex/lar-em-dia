@@ -56,6 +56,9 @@ export function MonthSummary({ jobs }: { jobs: Job[] }) {
         <CalendarPlus className="size-5" aria-hidden="true" /> Anotar faxina de cliente sua
       </Link>
       <p className="-mt-1 text-center text-[15px] font-semibold text-stone">Combinou direto? Anote aqui e fica tudo na sua agenda, com lembrete e cobrança no Pix.</p>
+      <Link to="/diarista/comprovante" className="flex min-h-11 items-center justify-center text-[16px] font-extrabold text-primary underline underline-offset-4">
+        Fazer comprovante de trabalho
+      </Link>
     </section>
   );
 }

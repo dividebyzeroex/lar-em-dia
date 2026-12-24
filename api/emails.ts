@@ -928,6 +928,18 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
     };
   },
 
+  dia_livre: (d) => {
+    const pro = s(d.diarista) || "Uma diarista";
+    return {
+      subject: `${pro} está livre ${day(d.data)}`,
+      title: `${pro} tem um dia livre`,
+      greeting: hello(s(d.primeiro)),
+      paragraphs: [`${pro} está livre ${day(d.data)} e atende${s(d.bairro) ? ` ${s(d.bairro)}` : " o seu bairro"}. Quer uma faxina nesse dia? Conte como é a casa, e ${pro} responde com o preço.`],
+      button: { label: `Pedir para ${pro}`, url: `${SITE}/pedir?diarista=${s(d.slug)}&dia=${s(d.data)}` },
+      after: [`Veja as avaliações: ${SITE}/${s(d.slug)}`],
+    };
+  },
+
   atraso_trocada: (d) => {
     const client = s(d.cliente_primeiro) || "A cliente";
     return {
@@ -1129,8 +1141,13 @@ export function renderOutbox(kind: string, data: Data): { subject: string; html:
     ? "Aviso automático para a equipe."
     : kind.startsWith("seguranca_") && kind !== "seguranca_pergunta"
     ? "Você recebe porque ligou os avisos na página de acompanhamento. Para desligar, abra a mesma página."
+    : kind === "dia_livre"
+    ? `Você recebe porque ligou os avisos de dia livre. <a href="${SITE}/avisos/${encodeURIComponent(s(data.codigo))}" style="color:inherit">Desligar os avisos</a>`
     : "Mensagem automática sobre os seus pedidos e a sua conta no Lustrei.";
-  return { subject: content.subject, ...renderMail(content, footer) };
+  const mail = renderMail(content, footer);
+  // A versão só de texto não tem rodapé: o link para desligar vai no fim.
+  if (kind === "dia_livre") mail.text += `\nDesligar os avisos: ${SITE}/avisos/${s(data.codigo)}`;
+  return { subject: content.subject, ...mail };
 }
 
 async function done(id: number, ok: boolean, error?: string): Promise<void> {
