@@ -47,6 +47,8 @@ function money(value: unknown): string {
 const hours = (d: Data) => [s(d.hora), s(d.fim)].filter(Boolean).join(" às ");
 const place = (d: Data) => [s(d.bairro), s(d.cidade)].filter(Boolean).join(", ");
 const hello = (name: string) => (name ? `Olá, ${name}!` : "Olá!");
+/** "amanhã" ou "hoje", como o banco mandou. */
+const dayWord = (d: Data) => (s(d.quando) === "dia" ? "hoje" : "amanhã");
 const requestLink = (d: Data) => `${SITE}/pedido/${s(d.request_id)}${s(d.token) ? `?t=${s(d.token)}` : ""}`;
 const planLink = `${SITE}/diarista/eu#plano`;
 const KIND_LABEL: Record<string, string> = {
@@ -369,6 +371,45 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
     button: { label: "Ver as respostas", url: requestLink(d) },
   }),
 
+  lembrete_escolha: (d) => ({
+    subject: Number(d.vez) === 2 ? `Falta escolher a diarista para ${day(d.data)}` : `Já tem diarista para a sua faxina de ${day(d.data)}`,
+    title: hello(s(d.cliente_primeiro)),
+    paragraphs: [
+      Number(d.vez) === 2
+        ? `Sua ${s(d.servico).toLowerCase() || "faxina"} de ${day(d.data)} ainda não está marcada. Ela só fica certa quando você escolhe a diarista.`
+        : `Tem diarista disponível para a sua ${s(d.servico).toLowerCase() || "faxina"} de ${day(d.data)}. Veja o preço, as estrelas e as avaliações e escolha quem vai.`,
+      "Se ficou com dúvida ou mudou de ideia, responda este e-mail.",
+    ],
+    button: { label: "Ver e escolher", url: requestLink(d) },
+  }),
+
+  pedido_lembrete: (d) => ({
+    subject: `Ainda dá tempo: faxina${s(d.bairro) ? ` em ${s(d.bairro)}` : ""}, ${day(d.data)}`,
+    title: hello(s(d.primeiro)),
+    paragraphs: ["Este pedido de faxina ainda está aberto. Se quiser fazer, responda com o seu preço."],
+    details: [
+      ["Serviço", s(d.servico)],
+      ["Dia", day(d.data)],
+      ["Horário", hours(d)],
+      ["Local", place(d)],
+    ],
+    button: { label: "Ver e responder", url: `${SITE}/diarista/pedido/${s(d.request_id)}` },
+    after: ["Para saber na hora, ligue os avisos no celular: abra o Lustrei e toque em \"Quero ser avisada\"."],
+  }),
+
+  direto_lembrete: (d) => ({
+    subject: `${s(d.cliente_primeiro) || "Uma cliente"} espera a sua resposta`,
+    title: hello(s(d.diarista_primeiro)),
+    paragraphs: [`${s(d.cliente_primeiro) || "Uma cliente"} pediu faxina direto para você. Responda com o seu preço ou avise que não pode nesse dia.`],
+    details: [
+      ["Serviço", s(d.servico)],
+      ["Dia", day(d.data)],
+      ["Horário", hours(d)],
+      ["Local", place(d)],
+    ],
+    button: { label: "Responder", url: `${SITE}/diarista/pedido/${s(d.request_id)}` },
+  }),
+
   pedido_cancelado: (d) => ({
     subject: "Seu pedido de faxina foi cancelado",
     title: hello(s(d.cliente_primeiro)),
@@ -471,6 +512,59 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
     details: jobDetails(d, "diarista"),
     button: { label: "Confirmar que vou", url: `${SITE}/diarista/faxina/${s(d.job_id)}` },
   }),
+
+  // Segundo lembrete: às 20h da véspera e às 6h30 do dia, só para quem não confirmou.
+  confirma_diarista: (d) => ({
+    subject: `Você vai? Faxina ${dayWord(d)}${s(d.hora) ? ` às ${s(d.hora)}` : ""}`,
+    title: hello(s(d.diarista_primeiro)),
+    paragraphs: [`A faxina de ${dayWord(d)} na casa de ${s(d.cliente_primeiro) || "sua cliente"} ainda está sem a sua confirmação. Toque no botão e confirme que você vai.`, "Se não puder ir, avise agora pelo app, para dar tempo de achar outra diarista."],
+    details: jobDetails(d, "diarista"),
+    button: { label: "Confirmar que vou", url: `${SITE}/diarista/faxina/${s(d.job_id)}` },
+  }),
+
+  confirma_cliente: (d) => ({
+    subject: `Você vai estar em casa ${dayWord(d)}${s(d.hora) ? ` às ${s(d.hora)}` : ""}?`,
+    title: hello(s(d.cliente_primeiro)),
+    paragraphs: [`${s(d.diarista_primeiro) || "Sua diarista"} vai ${dayWord(d)}${s(d.hora) ? `, às ${s(d.hora)}` : ""}. Confirme que você vai estar em casa. Leva um segundo.`],
+    details: jobDetails(d, "cliente"),
+    button: { label: "Confirmar", url: requestLink(d) },
+  }),
+
+  falta_endereco: (d) => ({
+    subject: `Falta o endereço da sua faxina de ${day(d.data)}`,
+    title: hello(s(d.cliente_primeiro)),
+    paragraphs: [
+      `${s(d.diarista_primeiro) || "Sua diarista"} precisa do endereço para chegar. Toque no botão e escreva a rua, o número e, se for prédio, o apartamento.`,
+      "Só ela vê o seu endereço. Se preferir, responda este e-mail com ele.",
+    ],
+    details: jobDetails(d, "cliente"),
+    button: { label: "Informar o endereço", url: requestLink(d) },
+  }),
+
+  admin_precisa_voce: (d) => {
+    const items = (Array.isArray(d.itens) ? d.itens : []) as Data[];
+    const what = (item: Data): string => {
+      const client = s(item.cliente) || "cliente";
+      const pro = s(item.diarista) || "a diarista";
+      switch (s(item.tipo)) {
+        case "sem_resposta":
+          return `nenhuma diarista respondeu para ${client}`;
+        case "sem_escolha":
+          return `${client} ainda não escolheu a diarista`;
+        case "sem_endereco":
+          return `falta o endereço da faxina de ${client} com ${pro}`;
+        default:
+          return `${pro} não confirmou a faxina de ${client}`;
+      }
+    };
+    return {
+      subject: items.length === 1 ? `Precisa de você: ${what(items[0]!)}` : `Precisa de você: ${items.length} pendências`,
+      title: "O sistema já lembrou e não resolveu",
+      paragraphs: ["No painel, cada pendência já tem o WhatsApp com a mensagem pronta."],
+      details: items.map((item): [string, string] => [`${day(item.data)}${s(item.hora) ? `, ${s(item.hora)}` : ""}`, `${what(item)}${s(item.bairro) ? ` (${s(item.bairro)})` : ""}`]),
+      button: { label: "Abrir o painel", url: `${SITE}/admin#operar` },
+    };
+  },
 
   // ---------- Plano da diarista ----------
   gratis_comecou: (d) => {

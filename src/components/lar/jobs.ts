@@ -1,11 +1,11 @@
 import type { BadgeTone } from "./ui";
-import { formatBRL, hour, relativeDay, type Job } from "@/lib/model";
+import { formatBRL, hour, relativeDay, todayKey, type Job } from "@/lib/model";
 
 export function statusInfo(job: Job): { tone: BadgeTone; label: string } {
   if (job.status === "paga") return { tone: "paid", label: "Paga" };
   if (job.status === "falta") return { tone: "absence", label: "Falta avisada" };
   if (job.status === "cancelada") return { tone: "absence", label: "Cancelada" };
-  if (job.status === "esperando") return { tone: "waiting", label: "Confirmar na véspera" };
+  if (job.status === "esperando") return { tone: "waiting", label: job.date > todayKey() ? "Confirmar na véspera" : "Falta confirmar" };
   return { tone: "confirmed", label: "Confirmada" };
 }
 

@@ -48,6 +48,8 @@ interface RequestRow {
   client_report: string | null;
 }
 
+export type NotifyRow = Pick<RequestRow, "id" | "date" | "start_time" | "neighborhood" | "city" | "service" | "direct_pro" | "answers">;
+
 interface RequestPro {
   id: string;
   name: string;
@@ -60,7 +62,7 @@ interface RequestPro {
   nudged_at: string | null;
 }
 
-function nudgeMessage(row: RequestRow, pro: RequestPro): string {
+function nudgeMessage(row: NotifyRow, pro: RequestPro): string {
   const first = pro.name.split(" ")[0];
   const link = `${window.location.origin}/diarista/pedido/${row.id}`;
   const when = whenText(row.date, row.start_time);
@@ -71,8 +73,8 @@ function nudgeMessage(row: RequestRow, pro: RequestPro): string {
 }
 
 /** Diaristas que podem atender o pedido, com o WhatsApp pronto para cada uma. */
-function NotifyPros({ row }: { row: RequestRow }) {
-  const [open, setOpen] = useState(row.answers === 0);
+export function NotifyPros({ row, startOpen = row.answers === 0 }: { row: NotifyRow; startOpen?: boolean }) {
+  const [open, setOpen] = useState(startOpen);
   const [pros, setPros] = useState<RequestPro[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 

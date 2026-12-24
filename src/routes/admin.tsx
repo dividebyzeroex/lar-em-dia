@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { BarChart3, Rocket, Settings, Users, Wrench } from "lucide-react";
 import { PhoneBlocks, RequestsAdmin, ReviewsAdmin } from "@/components/lar/AdminOps";
+import { PendingAdmin } from "@/components/lar/AdminPending";
 import { PartnersAdmin } from "@/components/lar/AdminPartners";
 import { ReferralCashAdmin, RetentionAdmin } from "@/components/lar/AdminReferrals";
 import { NeighborhoodsAdmin } from "@/components/lar/AdminPlaces";
@@ -183,6 +184,7 @@ function Admin() {
               </button>
             ))}
           </nav>
+          {tab === "resumo" || tab === "operar" ? <PendingAdmin /> : null}
           {tab === "resumo" ? <Dashboard data={state.data} days={days} onDays={setDays} onRefresh={() => void load()} /> : null}
           {tab === "operar" ? (
             <>

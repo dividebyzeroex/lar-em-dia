@@ -107,6 +107,16 @@ export async function subsWatching(requestId: string): Promise<Sub[]> {
   return rows.map((row) => row.push_subscriptions).filter((sub): sub is Sub => Boolean(sub));
 }
 
+interface QueuedPush {
+  id: number;
+  profile_id: string | null;
+  request_id: string | null;
+  title: string;
+  body: string;
+  url: string;
+  tag: string;
+}
+
 interface RequestRow {
   id: string;
   client_token: string;
@@ -249,6 +259,30 @@ async function notify(request: Request, body: Record<string, unknown>): Promise<
         url: "/diarista/pedidos",
         tag: `pedido-${row.id}`,
       });
+    }
+    return json({ ok: true, sent });
+  }
+
+  // Avisos que o banco deixou prontos (automation_tick, a cada 5 min): lembretes e segunda chamada.
+  if (kind === "fila") {
+    if (!(await validHook(request))) return fail("Sem acesso.", 403);
+    let sent = 0;
+    for (let round = 0; round < 5; round += 1) {
+      const rows = await supabaseRest<QueuedPush[]>("rpc/push_claim", { method: "POST", body: JSON.stringify({ p_limit: 50 }) });
+      if (rows.length === 0) break;
+      const results = await Promise.all(
+        rows.map(async (row) => {
+          try {
+            const subs = row.profile_id ? await subsOfProfiles([row.profile_id]) : row.request_id ? await subsWatching(row.request_id) : [];
+            return await send(subs, { title: row.title, body: row.body, url: row.url, tag: row.tag });
+          } catch (error) {
+            console.error("[push] fila", row.id, error);
+            return 0;
+          }
+        }),
+      );
+      sent += results.reduce((total, count) => total + count, 0);
+      if (rows.length < 50) break;
     }
     return json({ ok: true, sent });
   }

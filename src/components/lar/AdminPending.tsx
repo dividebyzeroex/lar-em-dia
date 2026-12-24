@@ -1,0 +1,247 @@
+// Painel: "Precisa de você", só o que está parado, com o WhatsApp já escrito para resolver.
+import { AlertTriangle, Check, MessageCircle, RefreshCw } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { toast } from "sonner";
+import { whenText } from "@/components/lar/AdminAssign";
+import { RequestAddress } from "@/components/lar/AdminContact";
+import { NotifyPros } from "@/components/lar/AdminOps";
+import { adminCall } from "@/lib/admin";
+import { firstName, whatsappLink } from "@/lib/model";
+import { cn } from "@/lib/utils";
+
+interface Pending {
+  kind: "sem_resposta" | "sem_escolha" | "sem_endereco" | "sem_confirmacao";
+  request_id: string;
+  job_id: string | null;
+  since: string;
+  answers: number;
+  urgent: boolean;
+  client_name: string;
+  client_phone: string;
+  client_path: string;
+  pro_name: string | null;
+  pro_phone: string | null;
+  direct: boolean;
+  declined: boolean;
+  service: string;
+  neighborhood: string;
+  city: string;
+  address: string;
+  date: string;
+  start_time: string;
+  pro_ok: boolean | null;
+  client_ok: boolean;
+}
+
+function waited(since: string): string {
+  const minutes = Math.max(0, Math.round((Date.now() - new Date(since).getTime()) / 60000));
+  if (minutes < 60) return `há ${minutes} min`;
+  if (minutes < 48 * 60) return `há ${Math.round(minutes / 60)} h`;
+  return `há ${Math.round(minutes / 1440)} dias`;
+}
+
+function title(item: Pending): string {
+  const client = firstName(item.client_name);
+  const pro = firstName(item.pro_name ?? "") || "a diarista";
+  switch (item.kind) {
+    case "sem_resposta":
+      if (item.declined) return `${pro} não pode ir. ${client} precisa abrir o pedido para as outras`;
+      if (item.direct) return `${pro} ainda não respondeu para ${client}`;
+      return `Nenhuma diarista respondeu para ${client}`;
+    case "sem_escolha":
+      return `${client} ainda não escolheu (${item.answers === 1 ? "1 orçamento" : `${item.answers} orçamentos`})`;
+    case "sem_endereco":
+      return `Falta o endereço de ${client}`;
+    default:
+      if (item.pro_ok) return `Falta ${client} confirmar que vai estar em casa`;
+      return item.client_ok ? `Falta ${pro} confirmar que vai` : `Falta ${pro} e ${client} confirmarem`;
+  }
+}
+
+function clientMessage(item: Pending): string {
+  const link = `${window.location.origin}${item.client_path}`;
+  const hello = `Oi, ${firstName(item.client_name)}! Aqui é do Lustrei.`;
+  const when = whenText(item.date, item.start_time);
+  const pro = firstName(item.pro_name ?? "") || "a diarista";
+  switch (item.kind) {
+    case "sem_resposta":
+      return item.declined
+        ? `${hello} ${pro} não pode ir ${when}. Toque aqui para abrir o seu pedido para outras diaristas: ${link}`
+        : `${hello} Ainda estamos procurando diarista para a sua faxina ${when}. Você poderia fazer em outro dia ou horário? Assim fica mais fácil achar.`;
+    case "sem_escolha":
+      return `${hello} Já tem diarista disponível para a sua faxina ${when}. Toque aqui para ver o preço e escolher: ${link}`;
+    case "sem_endereco":
+      return `${hello} Falta o endereço da sua faxina com ${pro}, ${when}. Toque aqui e escreva a rua, o número e o apartamento: ${link}`;
+    default:
+      return `${hello} Sua faxina com ${pro} é ${when}. Toque aqui para confirmar que você vai estar em casa: ${link}`;
+  }
+}
+
+function proMessage(item: Pending): string {
+  const hello = `Oi, ${firstName(item.pro_name ?? "")}! Aqui é do Lustrei.`;
+  const when = whenText(item.date, item.start_time);
+  const client = firstName(item.client_name);
+  return item.kind === "sem_resposta"
+    ? `${hello} ${client} pediu faxina direto para você ${when}. Toque aqui para responder com o seu preço ou avisar que não pode: ${window.location.origin}/diarista/pedido/${item.request_id}`
+    : `${hello} Você confirma a faxina na casa de ${client} ${when}? Toque aqui e confirme: ${window.location.origin}/diarista/faxina/${item.job_id}`;
+}
+
+function WhatsApp({ phone, text, children, quiet = false }: { phone: string; text: string; children: React.ReactNode; quiet?: boolean }) {
+  return (
+    <a
+      href={whatsappLink(phone, text)}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={cn(
+        "flex min-h-12 items-center justify-center gap-2 rounded-full px-4 text-center text-[16px] font-extrabold",
+        quiet ? "border-2 border-mist bg-card text-success-deep" : "bg-success text-primary-foreground",
+      )}
+    >
+      <MessageCircle className="size-5 shrink-0" aria-hidden="true" /> {children}
+    </a>
+  );
+}
+
+function Item({ item, onChanged }: { item: Pending; onChanged: () => void }) {
+  const client = firstName(item.client_name);
+  const pro = firstName(item.pro_name ?? "");
+
+  const confirmFor = async (who: "diarista" | "cliente") => {
+    const name = who === "diarista" ? pro : client;
+    if (!window.confirm(`${name} já confirmou com você? Vamos marcar como confirmado.`)) return;
+    const result = await adminCall<boolean>("admin_confirm_job", { p_job: item.job_id, p_who: who });
+    if (result.error) return void toast.error(result.error);
+    toast.success(`${name}: confirmado`);
+    onChanged();
+  };
+  const already = (who: "diarista" | "cliente") => (
+    <button type="button" onClick={() => void confirmFor(who)} className="flex min-h-11 items-center justify-center gap-1 text-[15px] font-extrabold text-primary underline underline-offset-4">
+      <Check className="size-4 shrink-0" aria-hidden="true" /> {who === "diarista" ? pro : client} já confirmou comigo
+    </button>
+  );
+
+  return (
+    <li className={cn("card-lar flex flex-col gap-3 p-4", item.urgent && "border-2 border-error")}>
+      <div>
+        {item.urgent ? <span className="mb-1 inline-block rounded-xl bg-error-bg px-3 py-1 text-[13px] font-extrabold text-error-deep">Urgente</span> : null}
+        <p className="text-[18px] font-extrabold leading-snug">{title(item)}</p>
+        <p className="text-[15px] font-bold text-stone">
+          {item.service} {whenText(item.date, item.start_time)}
+          {item.neighborhood ? ` · ${item.neighborhood}` : ""}
+          {item.kind === "sem_resposta" || item.kind === "sem_escolha" ? ` · ${waited(item.since)}` : ""}
+        </p>
+      </div>
+
+      {item.kind === "sem_resposta" ? (
+        <>
+          {item.direct ? (
+            item.declined || !item.pro_phone ? null : (
+              <WhatsApp phone={item.pro_phone} text={proMessage(item)}>
+                Cobrar {pro}
+              </WhatsApp>
+            )
+          ) : (
+            <NotifyPros
+              startOpen={false}
+              row={{ id: item.request_id, date: item.date, start_time: item.start_time, neighborhood: item.neighborhood, city: item.city, service: item.service, direct_pro: null, answers: 0 }}
+            />
+          )}
+          <WhatsApp phone={item.client_phone} text={clientMessage(item)} quiet={!item.declined}>
+            Falar com {client}
+          </WhatsApp>
+        </>
+      ) : null}
+
+      {item.kind === "sem_escolha" ? (
+        <WhatsApp phone={item.client_phone} text={clientMessage(item)}>
+          Lembrar {client} de escolher
+        </WhatsApp>
+      ) : null}
+
+      {item.kind === "sem_endereco" ? (
+        <>
+          <WhatsApp phone={item.client_phone} text={clientMessage(item)}>
+            Pedir o endereço para {client}
+          </WhatsApp>
+          <RequestAddress row={{ id: item.request_id, name: item.client_name, address: item.address, neighborhood: item.neighborhood, status: "aceito" }} editable onSaved={onChanged} />
+        </>
+      ) : null}
+
+      {item.kind === "sem_confirmacao" ? (
+        <>
+          {!item.pro_ok && item.pro_phone ? (
+            <div className="flex flex-col">
+              <WhatsApp phone={item.pro_phone} text={proMessage(item)}>
+                Cobrar {pro} (diarista)
+              </WhatsApp>
+              {already("diarista")}
+            </div>
+          ) : null}
+          {!item.client_ok ? (
+            <div className="flex flex-col">
+              <WhatsApp phone={item.client_phone} text={clientMessage(item)} quiet={!item.pro_ok}>
+                Cobrar {client} (cliente)
+              </WhatsApp>
+              {already("cliente")}
+            </div>
+          ) : null}
+        </>
+      ) : null}
+    </li>
+  );
+}
+
+export function PendingAdmin() {
+  const [items, setItems] = useState<Pending[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    const result = await adminCall<Pending[]>("admin_pending");
+    setError(result.error);
+    if (result.data) setItems(result.data);
+  }, []);
+
+  // Fica aberto o dia todo: atualiza sozinho a cada 2 minutos e quando o painel volta para a frente.
+  useEffect(() => {
+    void load();
+    const refresh = () => {
+      if (document.visibilityState === "visible") void load();
+    };
+    const timer = window.setInterval(refresh, 120_000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [load]);
+
+  return (
+    <section className="flex flex-col gap-3" aria-labelledby="adm-pendente">
+      <div className="flex items-center justify-between gap-2">
+        <h2 id="adm-pendente" className="flex items-center gap-2 font-display text-[24px] font-extrabold">
+          {items?.length ? <AlertTriangle className="size-6 shrink-0 text-warning" aria-hidden="true" /> : null}
+          Precisa de você{items?.length ? ` (${items.length})` : ""}
+        </h2>
+        <button type="button" onClick={() => void load()} aria-label="Atualizar a lista" className="flex size-12 items-center justify-center rounded-full text-primary">
+          <RefreshCw className="size-5" aria-hidden="true" />
+        </button>
+      </div>
+      {error ? <p role="alert" className="text-[17px] font-bold text-error-deep">Não conseguimos carregar as pendências. {error}</p> : null}
+      {items === null ? (
+        error ? null : <p className="text-stone">Carregando…</p>
+      ) : items.length === 0 ? (
+        error ? null : (
+          <p className="card-lar flex items-center gap-2 p-4 text-[17px] font-bold text-success-deep">
+            <Check className="size-5 shrink-0" aria-hidden="true" /> Nada parado agora.
+          </p>
+        )
+      ) : (
+        <ul className="flex flex-col gap-3">
+          {items.map((item) => (
+            <Item key={`${item.kind}-${item.job_id ?? item.request_id}`} item={item} onChanged={() => void load()} />
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}

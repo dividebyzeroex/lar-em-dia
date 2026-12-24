@@ -35,6 +35,7 @@ const ERRORS: Record<string, string> = {
   liberar_ja_feita: "Esta faxina já começou ou já foi feita. Não dá para liberar.",
   liberar_mudou: "A situação mudou agora há pouco. Atualize a página e veja como ficou.",
   pedido_fechado: "Este pedido já foi fechado, cancelado ou venceu. Atualize a página.",
+  faxina_fechada: "Esta faxina já foi feita, cancelada ou passou. Atualize a página.",
   sem_acesso: "Esta conta não é de administrador.",
   dias_invalidos: "Escolha de 1 a 365 dias.",
   nao_encontrado: "Não encontrado.",

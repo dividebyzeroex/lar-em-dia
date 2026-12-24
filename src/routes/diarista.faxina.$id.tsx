@@ -156,7 +156,8 @@ function FaxinaDetalhe() {
           ) : null
         ) : null}
 
-        {job.status === "esperando" && job.date > today ? (
+        {/* Quem não confirmou na véspera ainda confirma (ou desiste) no próprio dia. */}
+        {job.status === "esperando" && !isPast && !job.arrivedAt ? (
           <div className="grid grid-cols-2 gap-3">
             <Button variant="success" icon={<Check className="size-5" aria-hidden="true" />} onClick={() => void confirm()}>
               Confirmo
@@ -165,7 +166,8 @@ function FaxinaDetalhe() {
               Não vou conseguir
             </Button>
           </div>
-        ) : job.status === "falta" ? (
+        ) : null}
+        {job.status === "esperando" && job.date > today ? null : job.status === "falta" ? (
           <div className="rounded-3xl bg-error-bg p-5 text-[18px] font-bold text-error-deep">Falta avisada.{job.colleague ? ` ${job.colleague} foi indicada no seu lugar.` : ""}</div>
         ) : job.status === "cancelada" ? (
           <div className="rounded-3xl bg-error-bg p-5 text-[18px] font-bold text-error-deep">Faxina cancelada.</div>
