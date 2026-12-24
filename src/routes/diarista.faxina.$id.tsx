@@ -70,10 +70,11 @@ function FaxinaDetalhe() {
   };
 
   const cancel = async () => {
-    if (!window.confirm(`Cancelar a faxina de ${job.clientName}? O dia volta a ficar livre para novos pedidos.`)) return;
+    const fromLustrei = Boolean(job.requestId);
+    if (!window.confirm(fromLustrei ? `${job.clientName} desmarcou com você? A faxina sai da sua agenda. Se é você que não pode ir, toque em "Não vou conseguir ir".` : `Cancelar a faxina de ${job.clientName}? O dia volta a ficar livre para novos pedidos.`)) return;
     await cancelJob(job.id);
     toast.success("Faxina cancelada.");
-    if (job.clientPhone) openExternal(whatsappLink(job.clientPhone, `Oi ${job.clientName}! Aqui é a ${proName}. Preciso cancelar a faxina de ${relativeDay(job.date).toLowerCase()}, às ${hour(job.start)}. Podemos remarcar?`));
+    if (job.clientPhone) openExternal(whatsappLink(job.clientPhone, `Oi ${job.clientName}! Aqui é a ${proName}. ${fromLustrei ? "Como combinamos, cancelei" : "Preciso cancelar"} a faxina de ${relativeDay(job.date).toLowerCase()}, às ${hour(job.start)}. Podemos remarcar?`));
   };
 
   return (
@@ -233,7 +234,7 @@ function FaxinaDetalhe() {
         ) : null}
         {open && !isPast ? (
           <Button variant="ghost" icon={<XCircle className="size-5" aria-hidden="true" />} onClick={() => void cancel()}>
-            Cancelar esta faxina
+            {job.requestId ? "A cliente desmarcou" : "Cancelar esta faxina"}
           </Button>
         ) : null}
       </div>

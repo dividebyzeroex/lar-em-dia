@@ -110,6 +110,8 @@ export interface RequestView {
   clientReport?: "feita" | "nao_veio" | null;
   directPro?: ProCard | null;
   directDeclined?: boolean;
+  /** Primeiro nome da diarista que desistiu, enquanto o pedido está aberto de novo. */
+  leftPro?: string;
 }
 
 export interface PublicProfile extends ProCard {
@@ -147,6 +149,7 @@ const ERRORS: Record<string, string> = {
   nao_encontrado: "Pedido não encontrado.",
   email_invalido: "Confira o e-mail, por exemplo nome@gmail.com.",
   endereco_incompleto: "Falta o endereço da faxina. Escreva a rua e o número.",
+  muitas_datas: "Você já trocou o dia várias vezes. Fale com o suporte do Lustrei.",
   muitas_trocas: "Você já trocou o contato várias vezes. Fale com o suporte do Lustrei.",
   telefone_bloqueado: "Não conseguimos registrar o pedido com este celular. Fale com o suporte do Lustrei.",
   diarista_indisponivel: "Essa diarista não está recebendo pedidos agora. Peça para todas as diaristas da região.",
@@ -864,6 +867,7 @@ export async function getRequest(id: string): Promise<RequestView | null> {
     clientReport: (row.client_report as "feita" | "nao_veio" | null) ?? null,
     directPro: proFromRow(row.direct_pro as Row | null),
     directDeclined: Boolean(row.direct_declined),
+    leftPro: text(row.left_pro),
   };
 }
 
@@ -911,6 +915,15 @@ export async function openToAll(id: string): Promise<Result> {
   if (error) return { ok: false, error: errorMessage(error.message) };
   pushNotify("aberto_todas", { id, token });
   return { ok: true };
+}
+
+/** A diarista desistiu e a cliente escolheu outro dia: o mesmo pedido reabre. O banco chama as diaristas. */
+export async function chooseNewDay(id: string, date: string, start: string): Promise<Result> {
+  const token = tokenFor(id);
+  if (!token) return { ok: false, error: ERRORS.nao_encontrado! };
+  if (isDemoMarket()) return { ok: false, error: "Na demonstração, faça um pedido novo." };
+  const { error } = await supabase!.rpc("choose_new_day", { p_id: id, p_token: token, p_date: date, p_start: start });
+  return error ? { ok: false, error: errorMessage(error.message) } : { ok: true };
 }
 
 /** A cliente confirma que vai estar em casa no dia. */

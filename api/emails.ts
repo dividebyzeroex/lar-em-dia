@@ -337,7 +337,11 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
   pedido_novo: (d) => ({
     subject: `Pedido de faxina${s(d.bairro) ? ` em ${s(d.bairro)}` : ""}: ${day(d.data)}`,
     title: hello(s(d.primeiro)),
-    paragraphs: ["Chegou um pedido de faxina que combina com você. Se quiser fazer, responda com o seu preço. A cliente escolhe quem vai."],
+    paragraphs: [
+      d.reaberto === true
+        ? "Uma cliente ficou sem diarista e o pedido abriu de novo. Se quiser fazer, responda com o seu preço. A cliente escolhe quem vai."
+        : "Chegou um pedido de faxina que combina com você. Se quiser fazer, responda com o seu preço. A cliente escolhe quem vai.",
+    ],
     details: [
       ["Serviço", s(d.servico)],
       ["Dia", day(d.data)],
@@ -467,6 +471,51 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
     button: { label: "Pedir de novo", url: `${SITE}/pedir` },
   }),
 
+  desistencia_cliente: (d) => {
+    const pro = s(d.diarista_primeiro) || "Sua diarista";
+    const answers = Number(d.respostas) || 0;
+    const next =
+      d.reaberto !== true
+        ? "Toque no botão para escolher outro dia. O mesmo pedido vai para as outras diaristas, sem preencher tudo de novo."
+        : answers > 0
+          ? "Seu pedido já está aberto de novo e já tem diarista disponível. Toque no botão para ver o preço e escolher."
+          : "Seu pedido já está aberto de novo e estamos chamando outras diaristas. Avisamos por aqui quando a primeira responder. Se preferir, escolha outro dia na mesma tela.";
+    return {
+      subject: `${pro} não vai conseguir ir: sua faxina de ${day(d.data)}`,
+      title: hello(s(d.cliente_primeiro)),
+      paragraphs: [
+        `${pro} avisou que não vai conseguir fazer a sua faxina de ${day(d.data)}${s(d.hora) ? `, às ${s(d.hora)}` : ""}. Sentimos muito.`,
+        ...(s(d.colega) ? [`Ela indicou ${s(d.colega)}. Se quiser, combine pelo WhatsApp.`] : []),
+        next,
+      ],
+      button: { label: d.reaberto !== true ? "Escolher outro dia" : answers > 0 ? "Ver e escolher" : "Acompanhar meu pedido", url: requestLink(d) },
+    };
+  },
+
+  admin_desistencia: (d) => {
+    const client = s(d.cliente) || "a cliente";
+    return {
+      subject: `${s(d.diarista) || "Uma diarista"} desistiu da faxina de ${client}`,
+      title: "Uma diarista desistiu",
+      paragraphs: [
+        d.reaberto === true
+          ? "O pedido já reabriu e as outras diaristas estão sendo chamadas."
+          : `A faxina é hoje, então o pedido só reabre quando ${client} escolher outro dia pelo link.`,
+        d.avisada === true
+          ? `${client} já recebeu o aviso. Se a faxina está perto, vale ligar.`
+          : `${client} não tem e-mail nem aviso no celular. No painel, em "Precisa de você", o WhatsApp já está pronto para você avisar.`,
+      ],
+      details: [
+        ["Cliente", client],
+        ["Diarista", s(d.diarista)],
+        ["Dia", day(d.data)],
+        ["Horário", hours(d)],
+        ["Bairro", s(d.bairro)],
+      ],
+      button: { label: "Abrir o painel", url: `${SITE}/admin#operar` },
+    };
+  },
+
   cancelado_diarista: (d) => ({
     subject: `Faxina cancelada: ${day(d.data)}`,
     title: hello(s(d.diarista_primeiro)),
@@ -555,6 +604,8 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
           return `falta o endereço da faxina de ${client} com ${pro}`;
         case "desistiu":
           return `${pro} não vai mais, e ${client} está sem diarista`;
+        case "avisar_cliente":
+          return `falta avisar ${client} que a diarista não vai mais`;
         default:
           return `${pro} não confirmou a faxina de ${client}`;
       }

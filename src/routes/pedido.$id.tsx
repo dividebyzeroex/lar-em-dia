@@ -1,5 +1,6 @@
 import { InstallCard, NotifyCard } from "@/components/lar/Easy";
 import { AddressField, MissingAddressCard } from "@/components/lar/AddressCard";
+import { NewDayCard } from "@/components/lar/NewDayCard";
 import { ContactCard } from "@/components/lar/ContactCard";
 import { InviteProCard } from "@/components/lar/InvitePro";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -48,6 +49,7 @@ function PedidoCliente() {
   const [tags, setTags] = useState<string[]>([]);
   const [quote, setQuote] = useState("");
   const [hasAccount, setHasAccount] = useState(true);
+  const [otherDay, setOtherDay] = useState(false);
 
   useEffect(() => {
     if (!demo) void getClientAccount().then((account) => setHasAccount(Boolean(account)));
@@ -253,6 +255,30 @@ function PedidoCliente() {
 
         {request.status === "aberto" ? (
           <>
+            {request.leftPro ? (
+              otherDay ? (
+                <NewDayCard
+                  requestId={request.id}
+                  start={request.start}
+                  answers={request.bids.length}
+                  onKeep={() => setOtherDay(false)}
+                  onSaved={() => {
+                    setOtherDay(false);
+                    void load();
+                  }}
+                />
+              ) : (
+                <section className="flex flex-col gap-2 rounded-3xl bg-sol-tint p-4">
+                  <h2 className="text-[19px] font-extrabold">{request.leftPro} não vai conseguir ir</h2>
+                  <p className="text-[16px]">
+                    Sentimos muito. {request.bids.length > 0 ? "Seu pedido abriu de novo e já tem diarista disponível. Escolha abaixo." : "Seu pedido já está aberto de novo e estamos chamando outras diaristas."}
+                  </p>
+                  <button type="button" onClick={() => setOtherDay(true)} className="min-h-11 self-start text-[16px] font-extrabold text-primary underline underline-offset-4">
+                    Prefiro outro dia
+                  </button>
+                </section>
+              )
+            ) : null}
             {request.directPro && request.directDeclined && request.bids.length === 0 ? (
               <section className="card-lar flex flex-col gap-3 p-5">
                 <h1 className="font-display text-[26px] font-extrabold leading-tight">{directName} não pode nesse dia</h1>
@@ -339,6 +365,11 @@ function PedidoCliente() {
               Cancelar solicitação
             </Button>
           </>
+        ) : request.status === "expirado" && request.leftPro ? (
+          <>
+            <Celebration art={<SentIllustration className="w-full max-w-[160px]" />} title="Ainda não achamos outra diarista" text={`${request.leftPro} não pôde ir e nenhuma outra foi escolhida a tempo. Com outro dia fica mais fácil.`} />
+            <NewDayCard requestId={request.id} start={request.start} onSaved={() => void load()} />
+          </>
         ) : request.status === "expirado" ? (
           <Celebration art={<SentIllustration className="w-full max-w-[200px]" />} title="A solicitação expirou" text="Nenhuma diarista foi escolhida a tempo. Solicite de novo, de preferência com um ou dois dias de antecedência.">
             <Button client className="min-h-14 text-[18px]" onClick={newRequest}>
@@ -352,11 +383,22 @@ function PedidoCliente() {
             </Button>
           </Celebration>
         ) : request.jobStatus === "falta" ? (
-          <Celebration art={<SentIllustration className="w-full max-w-[200px]" />} title={`${pro} não vai conseguir ir`} text={request.colleague ? `Ela indicou a ${request.colleague}. Combine pelo WhatsApp ou solicite de novo.` : "Solicite de novo para ver outras diaristas disponíveis."}>
-            <Button client className="min-h-14 text-[18px]" onClick={newRequest}>
-              Pedir de novo
-            </Button>
-          </Celebration>
+          demo ? (
+            <Celebration art={<SentIllustration className="w-full max-w-[200px]" />} title={`${pro} não vai conseguir ir`} text="Solicite de novo para ver outras diaristas disponíveis.">
+              <Button client className="min-h-14 text-[18px]" onClick={newRequest}>
+                Pedir de novo
+              </Button>
+            </Celebration>
+          ) : (
+            <>
+              <Celebration
+                art={<SentIllustration className="w-full max-w-[160px]" />}
+                title={`${pro} não vai conseguir ir`}
+                text={`Sentimos muito. ${request.colleague ? `Ela indicou a ${request.colleague}: combine pelo WhatsApp ou escolha` : "Escolha"} outro dia e chamamos outras diaristas.`}
+              />
+              <NewDayCard requestId={request.id} start={request.start} onSaved={() => void load()} />
+            </>
+          )
         ) : request.jobStatus === "cancelada" ? (
           <Celebration art={<SentIllustration className="w-full max-w-[200px]" />} title="Faxina cancelada" text="Solicite de novo para ver outras diaristas disponíveis.">
             <Button client className="min-h-14 text-[18px]" onClick={newRequest}>

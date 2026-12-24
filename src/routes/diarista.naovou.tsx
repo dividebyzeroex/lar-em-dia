@@ -39,7 +39,9 @@ function NaoVou() {
   const notify = async () => {
     await notifyAbsence(job.id, colleague?.name ?? null);
     const when = `${relativeDay(job.date).toLowerCase()}, às ${hour(job.start)}`;
-    const text = colleague
+    const text = job.requestId
+      ? `Oi ${job.clientName}! Aqui é a ${proName}. Infelizmente não vou conseguir ir ${when}.${colleague ? ` Indico a ${colleague.name}, de minha confiança${colleague.phone ? ` (${colleague.phone})` : ""}.` : ""} O Lustrei vai chamar outras diaristas para você. Desculpe!`
+      : colleague
       ? `Oi ${job.clientName}! Aqui é a ${proName}. Infelizmente não vou conseguir ir ${when}. Indico a ${colleague.name}, de minha confiança${colleague.phone ? ` (${colleague.phone})` : ""}. Se preferir, remarcamos. Desculpe!`
       : `Oi ${job.clientName}! Aqui é a ${proName}. Infelizmente não vou conseguir ir ${when}. Podemos remarcar? Desculpe!`;
     openExternal(whatsappLink(job.clientPhone, text));
@@ -91,7 +93,7 @@ function NaoVou() {
             >
               {item ? <Avatar initial={initialOf(item.name)} name={item.name} size="sm" recommended tone="goiaba" /> : null}
               <span className="min-w-0 flex-1">
-                <span className="block text-[19px] font-extrabold">{item ? item.name : "Ninguém, só avisar e remarcar"}</span>
+                <span className="block text-[19px] font-extrabold">{item ? item.name : job.requestId ? "Ninguém, o Lustrei chama outra" : "Ninguém, só avisar e remarcar"}</span>
                 {item?.note ? <span className="block text-[17px] font-semibold text-stone">{item.note}</span> : null}
               </span>
             </button>
@@ -105,12 +107,17 @@ function NaoVou() {
       </div>
       {notified ? (
         <div className="screen-enter rounded-3xl bg-success-bg p-5 text-[18px] font-bold text-success-deep">
-          Falta registrada. O dia voltou a ficar livre para novos pedidos.
+          Falta registrada. O dia voltou a ficar livre para novos pedidos.{job.requestId ? " O Lustrei cuida de achar outra diarista." : ""}
         </div>
       ) : (
-        <Button icon={<Check className="size-5" aria-hidden="true" />} onClick={() => void notify()}>
-          Avisar {job.clientName} no WhatsApp
-        </Button>
+        <>
+          {job.requestId ? (
+            <p className="rounded-3xl bg-sol-tint p-4 text-[17px] font-bold">Ao avisar, a faxina sai da sua agenda e o Lustrei chama outras diaristas. Não dá para voltar atrás.</p>
+          ) : null}
+          <Button icon={<Check className="size-5" aria-hidden="true" />} onClick={() => void notify()}>
+            Avisar {job.clientName} no WhatsApp
+          </Button>
+        </>
       )}
     </div>
   );

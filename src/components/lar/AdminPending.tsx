@@ -10,7 +10,7 @@ import { firstName, todayKey, whatsappLink } from "@/lib/model";
 import { cn } from "@/lib/utils";
 
 interface Pending {
-  kind: "sem_resposta" | "sem_escolha" | "sem_endereco" | "sem_confirmacao" | "desistiu";
+  kind: "sem_resposta" | "sem_escolha" | "sem_endereco" | "sem_confirmacao" | "desistiu" | "avisar_cliente";
   request_id: string;
   job_id: string | null;
   since: string;
@@ -54,6 +54,8 @@ function title(item: Pending): string {
       return `Falta o endereço de ${client}`;
     case "desistiu":
       return `${pro} não vai mais. ${client} está sem diarista`;
+    case "avisar_cliente":
+      return `Conte para ${client}: ${pro} não vai mais`;
     default:
       if (item.pro_ok) return `Falta ${client} confirmar que vai estar em casa`;
       return item.client_ok ? `Falta ${pro} confirmar que vai` : `Falta ${pro} e ${client} confirmarem`;
@@ -75,7 +77,9 @@ function clientMessage(item: Pending): string {
     case "sem_endereco":
       return `${hello} Falta o endereço da sua faxina com ${pro}, ${when}. Toque aqui e escreva a rua, o número e o apartamento: ${link}`;
     case "desistiu":
-      return `${hello} ${pro} não vai conseguir fazer a sua faxina ${when}. Sentimos muito! Estamos procurando outra diarista. Se não der tempo, pode ser em outro dia?`;
+      return `${hello} ${pro} não vai conseguir fazer a sua faxina ${when}. Sentimos muito! Toque aqui para escolher outro dia e chamamos outras diaristas: ${link}`;
+    case "avisar_cliente":
+      return `${hello} ${pro} não vai conseguir fazer a sua faxina ${when}. Sentimos muito! Seu pedido já está aberto de novo e estamos chamando outras diaristas. Acompanhe aqui: ${link}`;
     default:
       return `${hello} Sua faxina com ${pro} é ${when}. Toque aqui para confirmar que você vai estar em casa: ${link}`;
   }
@@ -126,6 +130,12 @@ function Item({ item, onChanged, onReleased }: { item: Pending; onChanged: () =>
     const result = await adminCall<boolean>("admin_confirm_job", { p_job: item.job_id, p_who: who });
     if (result.error) return void toast.error(result.error);
     toast.success(`${name}: confirmado`);
+    onChanged();
+  };
+  const told = async () => {
+    const result = await adminCall<boolean>("admin_client_told", { p_request: item.request_id });
+    if (result.error) return void toast.error(result.error);
+    toast.success(`${client}: aviso feito`);
     onChanged();
   };
   const already = (who: "diarista" | "cliente") => (
@@ -186,11 +196,23 @@ function Item({ item, onChanged, onReleased }: { item: Pending; onChanged: () =>
           <WhatsApp phone={item.client_phone} text={clientMessage(item)}>
             Avisar {client}
           </WhatsApp>
-          {item.date > todayKey() ? (
+          {item.job_id && item.date > todayKey() ? (
             <ReleaseButton row={releaseRow(item)} pro={item.pro_name ?? ""} onReleased={(value) => onReleased(item, value)} />
           ) : (
-            <p className="text-[15px] font-bold text-stone">A faxina é hoje e não dá para reabrir o pedido. Combine outro dia com {client} e faça um pedido novo.</p>
+            <p className="text-[15px] font-bold text-stone">Quando {client} escolher outro dia pelo link, o pedido reabre sozinho e chama as diaristas.</p>
           )}
+        </>
+      ) : null}
+
+      {item.kind === "avisar_cliente" ? (
+        <>
+          <p className="text-[15px] font-bold text-stone">O pedido já reabriu e as diaristas foram chamadas. {client} não tem e-mail nem aviso no celular.</p>
+          <WhatsApp phone={item.client_phone} text={clientMessage(item)}>
+            Avisar {client}
+          </WhatsApp>
+          <button type="button" onClick={() => void told()} className="flex min-h-11 items-center justify-center gap-1 text-[15px] font-extrabold text-primary underline underline-offset-4">
+            <Check className="size-4 shrink-0" aria-hidden="true" /> Já avisei {client}
+          </button>
         </>
       ) : null}
 

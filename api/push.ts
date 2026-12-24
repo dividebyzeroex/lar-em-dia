@@ -332,7 +332,10 @@ async function notify(request: Request, body: Record<string, unknown>): Promise<
     const requestId = body.requestId;
     if (typeof requestId !== "string" || !uuid.test(requestId)) return fail("Pedido inválido.");
     const bids = await supabaseRest<{ id: string }[]>(`bids?request_id=eq.${requestId}&owner=eq.${user.id}&status=eq.ativo&select=id`);
-    if (bids.length === 0 || !(await firstTime("resposta", requestId))) return json({ ok: true, sent: 0 });
+    if (bids.length === 0) return json({ ok: true, sent: 0 });
+    // Pedido reaberto é uma rodada nova: a cliente é avisada de novo na primeira resposta.
+    const opened = (await supabaseRest<{ direct_opened_at: string | null }[]>(`booking_requests?id=eq.${requestId}&select=direct_opened_at`))[0]?.direct_opened_at;
+    if (!(await firstTime("resposta", opened ? `${requestId}:${opened}` : requestId))) return json({ ok: true, sent: 0 });
     const sent = await send(await subsWatching(requestId), {
       title: "Uma diarista respondeu ao seu pedido",
       body: "Toque para ver o preço, as avaliações e escolher.",
