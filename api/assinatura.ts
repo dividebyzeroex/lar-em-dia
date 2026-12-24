@@ -69,7 +69,7 @@ function coveredUntil(profile: ProfileRow): number {
 async function portalUrl(customer: string, base: string, flow?: "payment_method_update"): Promise<string> {
   const session = await stripe<{ url: string }>("/billing_portal/sessions", {
     customer,
-    return_url: `${base}/diarista/eu#plano`,
+    return_url: `${base}/diarista/plano`,
     locale: "pt-BR",
     configuration: env.stripePortalConfig || undefined,
     flow_data: flow ? { type: flow } : undefined,
@@ -132,8 +132,8 @@ export async function POST(request: Request): Promise<Response> {
         metadata,
         payment_intent_data: { metadata, description: "Lustrei: 1 mês do plano" },
         invoice_creation: { enabled: true, invoice_data: { description: "1 mês do plano Lustrei, pago com Pix", metadata } },
-        success_url: `${base}/diarista/eu?assinatura=pix#plano`,
-        cancel_url: `${base}/diarista/eu#plano`,
+        success_url: `${base}/diarista/plano?assinatura=pix`,
+        cancel_url: `${base}/diarista/plano`,
       });
       return json({ url: session.url });
     }
@@ -166,8 +166,8 @@ export async function POST(request: Request): Promise<Response> {
       ],
       subscription_data: { metadata: { profile_id: profile.id }, trial_end: trialEnd },
       payment_method_collection: "always",
-      success_url: `${base}/diarista/eu?assinatura=ok#plano`,
-      cancel_url: `${base}/diarista/eu#plano`,
+      success_url: `${base}/diarista/plano?assinatura=ok`,
+      cancel_url: `${base}/diarista/plano`,
     });
     return json({ url: session.url, trialEnd: trialEnd ?? null });
   } catch (error) {

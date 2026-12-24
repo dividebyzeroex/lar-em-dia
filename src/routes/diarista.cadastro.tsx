@@ -393,7 +393,7 @@ function Cadastro() {
                 </button>
               );
             })}
-          <p className="text-[16px] font-bold text-stone">Os preços destes serviços você ajusta depois, em Eu.</p>
+          <p className="text-[16px] font-bold text-stone">Os preços destes serviços você ajusta depois, em Eu → Serviços e preços.</p>
         </div>
       ),
     },

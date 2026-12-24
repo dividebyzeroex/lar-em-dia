@@ -69,7 +69,7 @@ const hello = (name: string) => (name ? `Olá, ${name}!` : "Olá!");
 /** "amanhã" ou "hoje", como o banco mandou. */
 const dayWord = (d: Data) => (s(d.quando) === "dia" ? "hoje" : "amanhã");
 const requestLink = (d: Data) => `${SITE}/pedido/${s(d.request_id)}${s(d.token) ? `?t=${s(d.token)}` : ""}`;
-const planLink = `${SITE}/diarista/eu#plano`;
+const planLink = `${SITE}/diarista/plano`;
 const watchUrl = (d: Data): string => `${SITE}/acompanhar/${s(d.codigo)}`;
 const watchDetails = (d: Data): [string, string][] => [
   ["Bairro", s(d.bairro)],
@@ -269,7 +269,7 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
       "O Pix sai no fechamento do mês, na chave Pix do seu perfil. Obrigado por indicar!",
     ],
     details: [["Prêmio", money(d.valor)]],
-    button: { label: "Ver minhas indicações", url: `${SITE}/diarista/eu` },
+    button: { label: "Ver minhas indicações", url: `${SITE}/diarista/indicar` },
   }),
 
   indicacao_premio_pago: (d) => ({
@@ -281,7 +281,7 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
       ["Valor", money(d.valor)],
       ["Chave Pix", s(d.pix)],
     ],
-    button: { label: "Indicar mais colegas", url: `${SITE}/diarista/eu` },
+    button: { label: "Indicar mais colegas", url: `${SITE}/diarista/indicar` },
   }),
 
   // ---------- Cadastro ----------
@@ -626,7 +626,7 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
     greeting: hello(s(d.primeiro)),
     paragraphs: ["A referência já aparece no seu perfil. Quem pede faxina vê que clientes antigas confiam no seu trabalho.", "Quanto mais referências, mais fácil a primeira cliente do Lustrei escolher você."],
     quote: s(d.comentario) || undefined,
-    button: { label: "Pedir outra referência", url: `${SITE}/diarista/eu` },
+    button: { label: "Pedir outra referência", url: `${SITE}/diarista/referencias` },
   }),
 
   admin_referencia: (d) => ({

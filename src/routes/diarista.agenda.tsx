@@ -50,7 +50,7 @@ function Agenda() {
           search={{ dia: selected }}
           className="flex min-h-12 items-center gap-1 rounded-full bg-primary px-4 text-[16px] font-extrabold text-primary-foreground shadow-[0_3px_0_var(--turquesa-escura)]"
         >
-          <Plus className="size-5" aria-hidden="true" /> Faxina
+          <Plus className="size-5" aria-hidden="true" /> Anotar
         </Link>
       </div>
       <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 pb-2" aria-label="Escolha um dia">
@@ -89,7 +89,7 @@ function Agenda() {
             </span>
             <h3 className="font-display text-[26px] font-bold">Dia fechado</h3>
             <p className="text-[18px] font-semibold text-stone">
-              {offDay && !blocked ? "Você não trabalha neste dia da semana. Mude em Eu → Meus dados." : "Você não recebe solicitações para este dia."}
+              {offDay && !blocked ? "Você não trabalha neste dia da semana. Mude em Eu → Meus dias e bairros." : "Você não recebe solicitações para este dia."}
             </p>
             {blocked ? (
               <Button variant="secondary" icon={<LockOpen className="size-5" aria-hidden="true" />} onClick={() => void toggleBlockedDay(selected)}>

@@ -4,7 +4,7 @@ import { flushSync } from "react-dom";
 // trocar de aba só esmaece, comemoração sobe de baixo. Tudo em menos de 300 ms.
 export type NavDirection = "forward" | "back" | "tab" | "up" | "none";
 
-const TAB_PATHS = ["/diarista", "/diarista/agenda", "/diarista/clientes", "/diarista/eu"];
+const TAB_PATHS = ["/diarista", "/diarista/pedidos", "/diarista/agenda", "/diarista/clientes", "/diarista/eu"];
 
 type DocWithTransitions = Document & {
   startViewTransition?: (update: () => void) => { finished: Promise<void> };

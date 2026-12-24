@@ -66,7 +66,7 @@ function Privacidade() {
       </p>
       <h2>Seus direitos</h2>
       <p>
-        Você pode pedir acesso, correção, portabilidade ou exclusão dos seus dados e revogar consentimentos. A diarista exclui a conta direto no app, em Eu → Excluir minha conta.
+        Você pode pedir acesso, correção, portabilidade ou exclusão dos seus dados e revogar consentimentos. A diarista exclui a conta direto no app, em Eu → Avisos, PIN e sair → Excluir minha conta.
         Clientes de diaristas podem pedir a exclusão dos seus dados à própria diarista ou a nós. Fale com o encarregado de dados pelo e-mail {SUPPORT_EMAIL}.
       </p>
       <h2>Segurança</h2>

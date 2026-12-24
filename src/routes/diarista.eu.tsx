@@ -1,167 +1,113 @@
-import { NotifySetting } from "@/components/lar/Easy";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ChevronRight, ExternalLink, HeartHandshake, FileText, KeyRound, LifeBuoy, LogOut, ScrollText, MessageCircle, RotateCcw, Send, ShieldCheck, Tags, Trash2, UserRoundPen, Building2 } from "lucide-react";
-import { toast } from "sonner";
-import { ServiceIcon } from "@/components/lar/ServiceIcon";
-import { PlanCard } from "@/components/lar/PlanCard";
-import { AskReferences } from "@/components/lar/References";
-import { TrustedCard } from "@/components/lar/Safety";
-import { ReferralCard } from "@/components/lar/ReferralCard";
-import { Avatar, Badge, Button, CopyButton, Stars } from "@/components/lar/ui";
+import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
+import { Bell, Building2, CalendarDays, CalendarPlus, CreditCard, Diamond, FileText, Gift, HeartHandshake, MessageCircle, Quote, ShieldCheck, Star, Tags, Wallet, type LucideIcon } from "lucide-react";
+import { Avatar, Button } from "@/components/lar/ui";
 import { SUPPORT_EMAIL, SUPPORT_WHATSAPP } from "@/lib/config";
-import { firstName, enabledServices, formatBRLShort, getPublicLink, openExternal, ratingSummary, whatsappLink } from "@/lib/model";
-import { loginLabel } from "@/lib/loginId";
+import { ratingSummary, whatsappLink } from "@/lib/model";
 import { useStore } from "@/lib/store";
-import { callApi, liveEnabled } from "@/lib/supabase";
+import { liveEnabled } from "@/lib/supabase";
 import { useTitle } from "@/lib/useTitle";
+import { cn } from "@/lib/utils";
 
-export const Route = createFileRoute("/diarista/eu")({ component: Eu });
+/** Links antigos, de e-mails e do pagamento: cada assunto ganhou a própria tela. */
+const OLD_HASH: Record<string, string> = {
+  plano: "/diarista/plano",
+  referencias: "/diarista/referencias",
+  seguranca: "/diarista/seguranca",
+};
 
-function MenuRow({ icon: Icon, label, onClick, danger = false }: { icon: typeof LogOut; label: string; onClick: () => void; danger?: boolean }) {
+export const Route = createFileRoute("/diarista/eu")({
+  beforeLoad: ({ location }) => {
+    const target = OLD_HASH[location.hash] ?? ("assinatura" in location.search ? "/diarista/plano" : undefined);
+    if (target) throw redirect({ to: target, search: location.search as never, replace: true });
+  },
+  component: Eu,
+});
+
+const tones = {
+  green: "bg-mint text-primary",
+  sol: "bg-sol-tint text-brand-deep",
+  manga: "bg-manga-tint text-manga-dark",
+} as const;
+
+const tileClass = "card-lar relative flex min-h-[116px] flex-col items-start justify-between gap-2 p-4 text-left text-[18px] font-extrabold leading-tight transition last:odd:col-span-2 active:scale-[0.97]";
+
+function TileBody({ icon: Icon, label, note, tone, alert = false }: { icon: LucideIcon; label: string; note?: string | undefined; tone: keyof typeof tones; alert?: boolean }) {
   return (
-    <button type="button" onClick={onClick} className={`flex min-h-[60px] w-full items-center gap-3 border-t-2 border-mist px-1 text-left text-[18px] font-extrabold first:border-0 ${danger ? "text-error" : ""}`}>
-      <Icon className={`size-6 ${danger ? "text-error" : "text-primary"}`} aria-hidden="true" />
-      <span className="flex-1">{label}</span>
-      <ChevronRight className="size-5 text-stone" aria-hidden="true" />
-    </button>
+    <>
+      <span className={cn("flex size-12 items-center justify-center rounded-2xl", alert ? "bg-error-bg text-error" : tones[tone])}>
+        <Icon className="size-7" aria-hidden="true" />
+      </span>
+      <span>
+        <span className="block">{label}</span>
+        {note ? <span className={cn("block text-[15px] font-bold", alert ? "text-error" : "text-stone")}>{note}</span> : null}
+      </span>
+    </>
+  );
+}
+
+type Screen = "servicos" | "perfil" | "amigas" | "nova" | "ganhos" | "comprovante" | "plano" | "pagina" | "referencias" | "predios" | "indicar" | "seguranca" | "conta";
+
+function Tile({ to, hash, ...body }: { to: Screen; hash?: string } & Parameters<typeof TileBody>[0]) {
+  return (
+    <Link to={`/diarista/${to}` as const} {...(hash ? { hash } : {})} className={tileClass}>
+      <TileBody {...body} />
+    </Link>
+  );
+}
+
+function Group({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section aria-label={title}>
+      <h2 className="mb-2 px-1 font-display text-[22px] font-bold">{title}</h2>
+      <div className="grid grid-cols-2 gap-3">{children}</div>
+    </section>
   );
 }
 
 function Eu() {
   useTitle("Eu · Lustrei");
-  const { data, mode, plan, email, signOut, resetDemo, refresh } = useStore();
+  const { data, mode, plan } = useStore();
   const navigate = useNavigate();
   const profile = data.profile!;
-  const publicLink = getPublicLink(profile.slug);
-  const shareMessage = `Oi! Estas são minhas avaliações no Lustrei: ${publicLink} . Para marcar faxina comigo, toque em "Pedir faxina com" na página.`;
   const rating = ratingSummary(data.reviews);
   const demo = mode === "demo";
-
-  const deleteAccount = async () => {
-    const answer = window.prompt('Isso apaga para sempre sua página, clientes, agenda e avaliações. Para confirmar, escreva EXCLUIR.');
-    if (answer?.trim().toUpperCase() !== "EXCLUIR") return;
-    const result = await callApi<{ ok: boolean }>("/api/conta", { method: "DELETE" });
-    if (!result.ok) return toast.error(result.error);
-    await signOut();
-    toast.success("Conta excluída. Obrigada por ter usado o Lustrei.");
-    navigate({ to: "/" });
-  };
-
-  const exit = async () => {
-    await signOut();
-    navigate({ to: demo ? "/" : "/entrar" });
-  };
-
-  const support = () =>
-    SUPPORT_WHATSAPP ? openExternal(whatsappLink(SUPPORT_WHATSAPP, "Oi! Preciso de ajuda com o Lustrei.")) : (window.location.href = `mailto:${SUPPORT_EMAIL}`);
+  const planAlert = !plan.active || plan.status === "overdue";
 
   return (
     <div className="pb-8">
-      <section className="flex flex-col items-center gap-3 bg-linear-to-br from-night to-brand-deep px-5 pb-8 pt-28 text-center text-primary-foreground">
-        <Avatar initial={profile.name.slice(0, 1)} name={profile.name} size="lg" verified />
-        <h1 className="font-display text-[34px] font-extrabold">{profile.name}</h1>
-        <div className="flex flex-wrap justify-center gap-2">
-          <Badge tone="waiting">{rating.count > 0 ? `★ ${rating.average} · ${rating.count} avaliações` : "Ainda sem avaliações"}</Badge>
+      <section className="flex items-center gap-4 bg-linear-to-br from-night to-brand-deep px-5 pb-6 pt-24 text-primary-foreground">
+        <Avatar initial={profile.name.slice(0, 1)} name={profile.name} size="sm" verified />
+        <div className="min-w-0">
+          <h1 className="font-display text-[28px] font-extrabold leading-tight">{profile.name}</h1>
+          <p className="text-[17px] font-bold text-brand-soft">{rating.count > 0 ? `★ ${rating.average} · ${rating.count} ${rating.count === 1 ? "avaliação" : "avaliações"}` : "Ainda sem avaliações"}</p>
         </div>
-        {email ? <p className="text-[15px] text-brand-soft">{loginLabel(email)}</p> : null}
       </section>
-      <div className="flex flex-col gap-4 px-5 pt-5">
-        <section className="card-lar flex flex-col gap-3 p-5">
-          <div className="flex items-center gap-2 text-[17px] font-bold text-stone">
-            <Send className="size-5 text-primary" aria-hidden="true" />
-            Sua página de avaliações
-          </div>
-          <p className="break-all font-display text-[24px] font-extrabold text-primary">{publicLink.replace(/^https?:\/\//, "")}</p>
-          <p className="text-[17px]">Mostra suas estrelas e o que as clientes disseram. Quem abrir pode pedir faxina direto para você.</p>
-          <Button icon={<MessageCircle className="size-5" aria-hidden="true" />} onClick={() => openExternal(whatsappLink(null, shareMessage))}>
-            Mandar no WhatsApp
-          </Button>
-          <CopyButton value={publicLink} label="Copiar endereço" client={false} />
-          <Link to="/$slug" params={{ slug: profile.slug }} className="flex min-h-12 items-center justify-center gap-2 text-[17px] font-extrabold text-primary">
-            Ver como a cliente vê <ExternalLink className="size-5" aria-hidden="true" />
-          </Link>
-        </section>
-
-        {!demo ? <AskReferences proName={profile.name} /> : null}
-
-        {!demo ? <TrustedCard /> : null}
-
-        <section className="card-lar flex flex-col gap-3 p-5" aria-labelledby="servicos-title">
-          <div className="flex items-center gap-2">
-            <Tags className="size-6 text-primary" aria-hidden="true" />
-            <h2 id="servicos-title" className="font-display text-[26px] font-bold">Meus serviços</h2>
-          </div>
-          <ul className="flex flex-col gap-2">
-            {enabledServices(profile.services).map((service) => (
-              <li key={service.id} className="flex items-center gap-3">
-                <ServiceIcon icon={service.icon} className="size-10" />
-                <span className="min-w-0 flex-1 text-[18px] font-extrabold">{service.name}</span>
-                <span className="font-display text-[22px] font-extrabold text-primary">{formatBRLShort(service.price)}</span>
-              </li>
-            ))}
-          </ul>
-          <Link
-            to="/diarista/servicos"
-            className="flex min-h-14 items-center justify-center gap-2 rounded-[18px] bg-primary px-5 text-[18px] font-extrabold text-primary-foreground shadow-[0_4px_0_var(--turquesa-escura)] transition active:translate-y-[2px] active:scale-[0.97] active:shadow-none"
-          >
-            Mudar serviços e preços <ChevronRight className="size-5" aria-hidden="true" />
-          </Link>
-        </section>
-
-        <PlanCard profile={profile} plan={plan} demo={demo} onChanged={refresh} />
-
-        {profile.slug ? <ReferralCard slug={profile.slug} demo={demo} /> : null}
-
-        {data.reviews.length > 0 ? (
-          <section className="card-lar flex flex-col gap-4 p-5" aria-labelledby="avaliacoes-title">
-            <div className="flex items-center gap-2">
-              <ShieldCheck className="size-6 text-primary" aria-hidden="true" />
-              <h2 id="avaliacoes-title" className="font-display text-[26px] font-bold">
-                Quem já chamou
-              </h2>
-            </div>
-            {data.reviews.slice(0, 10).map((review) => (
-              <div key={review.id} className="border-t-2 border-mist pt-3 first:border-0 first:pt-0">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-[18px] font-extrabold">{firstName(review.name)}</h3>
-                  <Stars value={review.rating} />
-                </div>
-                {review.quote ? <p className="mt-2 text-[17px] italic text-stone">“{review.quote}”</p> : null}
-              </div>
-            ))}
-          </section>
-        ) : null}
-
-        {!demo ? <NotifySetting /> : null}
-
-        <section className="card-lar flex flex-col px-4 py-1">
-          <MenuRow icon={UserRoundPen} label="Meus dados, preço e horários" onClick={() => navigate({ to: "/diarista/perfil" })} />
-          <MenuRow icon={FileText} label="Comprovante de trabalho" onClick={() => navigate({ to: "/diarista/comprovante" })} />
-          <MenuRow icon={HeartHandshake} label="Amigas da faxina" onClick={() => navigate({ to: "/diarista/amigas" })} />
-          <MenuRow icon={Building2} label="Prédios com vagas" onClick={() => navigate({ to: "/diarista/predios" })} />
-          <MenuRow icon={LifeBuoy} label="Ajuda e suporte" onClick={support} />
-          <MenuRow icon={ScrollText} label="Termos e privacidade" onClick={() => navigate({ to: "/termos" })} />
-          {demo ? (
-            <>
-              <MenuRow
-                icon={RotateCcw}
-                label="Recomeçar demonstração"
-                onClick={() => {
-                  resetDemo();
-                  toast.success("Demonstração recomeçada.");
-                  navigate({ to: "/diarista" });
-                }}
-              />
-              <MenuRow icon={LogOut} label="Sair da demonstração" onClick={() => void exit()} />
-            </>
-          ) : (
-            <>
-              <MenuRow icon={KeyRound} label="Trocar meu PIN" onClick={() => navigate({ to: "/novo-pin" })} />
-              <MenuRow icon={LogOut} label="Sair" onClick={() => void exit()} />
-              <MenuRow icon={Trash2} label="Excluir minha conta" onClick={() => void deleteAccount()} danger />
-            </>
-          )}
-        </section>
+      <div className="flex flex-col gap-6 px-5 pt-5">
+        <Group title="Meu trabalho">
+          <Tile to="servicos" icon={Tags} label="Serviços e preços" tone="green" />
+          <Tile to="perfil" icon={CalendarDays} label="Meus dias e bairros" tone="green" />
+          <Tile to="nova" icon={CalendarPlus} label="Anotar uma faxina" tone="green" />
+          <Tile to="amigas" icon={HeartHandshake} label="Amigas da faxina" tone="green" />
+        </Group>
+        <Group title="Meu dinheiro">
+          <Tile to="ganhos" icon={Wallet} label="Meus ganhos" tone="sol" />
+          <Tile to="perfil" hash="pix" icon={Diamond} label="Minha chave Pix" tone="sol" />
+          <Tile to="comprovante" icon={FileText} label="Comprovante de trabalho" tone="sol" />
+          <Tile to="plano" icon={CreditCard} label="Meu plano" note={planAlert ? "Precisa pagar" : undefined} alert={planAlert} tone="sol" />
+        </Group>
+        <Group title="Ter mais clientes">
+          <Tile to="pagina" icon={Star} label="Minha página" tone="manga" />
+          <Tile to="referencias" icon={Quote} label="Pedir referência" tone="manga" />
+          <Tile to="predios" icon={Building2} label="Prédios com vagas" tone="manga" />
+          <Tile to="indicar" icon={Gift} label="Convidar colega" note="Ganhe prêmio" tone="manga" />
+        </Group>
+        <Group title="Ajuda e conta">
+          <a href={SUPPORT_WHATSAPP ? whatsappLink(SUPPORT_WHATSAPP, "Oi! Preciso de ajuda com o Lustrei.") : `mailto:${SUPPORT_EMAIL}`} target="_blank" rel="noopener noreferrer" className={tileClass}>
+            <TileBody icon={MessageCircle} label="Falar com o Lustrei" tone="green" />
+          </a>
+          <Tile to="seguranca" icon={ShieldCheck} label="Minha segurança" tone="green" />
+          <Tile to="conta" icon={Bell} label="Avisos, PIN e sair" tone="green" />
+        </Group>
 
         {demo && liveEnabled ? (
           <Button variant="manga" onClick={() => navigate({ to: "/entrar" })}>
@@ -169,7 +115,6 @@ function Eu() {
           </Button>
         ) : null}
       </div>
-
     </div>
   );
 }

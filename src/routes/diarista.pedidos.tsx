@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/diarista/pedidos")({ component: Pedidos });
 
 function FeedCard({ item }: { item: FeedItem }) {
+  const { plan } = useStore();
   const label = bidLabel(item);
   const open = item.status === "aberto";
   return (
@@ -48,7 +49,7 @@ function FeedCard({ item }: { item: FeedItem }) {
           ) : null}
         </span>
         <span className="mt-2 flex flex-wrap gap-2">
-          <Badge tone={label.tone}>{label.text}</Badge>
+          {open && !item.mine && plan.active ? <span className="rounded-full bg-primary px-4 py-2 text-[16px] font-extrabold text-primary-foreground">Dar meu preço</span> : <Badge tone={label.tone}>{label.text}</Badge>}
           {open && !item.mine ? <span className="self-center text-[15px] font-bold text-stone">a partir de {formatBRLShort(item.minPrice)}</span> : null}
         </span>
       </span>
@@ -71,7 +72,7 @@ function Pedidos() {
       <div>
         <h1 className="font-display text-[34px] font-extrabold leading-tight">Solicitações</h1>
         <p className="mt-1 text-[18px] text-stone">
-          Faxinas solicitadas em {profile.city || "sua cidade"} nos dias em que você está livre. Responda com seu preço; a cliente escolhe.
+          Toque numa faxina e diga o seu preço. A cliente escolhe.
         </p>
       </div>
 
@@ -81,7 +82,7 @@ function Pedidos() {
         </Link>
       ) : null}
       {!plan.active ? (
-        <Link to="/diarista/eu" hash="plano" className="rounded-3xl bg-error-bg p-5 text-[17px] font-bold text-error-deep">
+        <Link to="/diarista/plano" className="rounded-3xl bg-error-bg p-5 text-[17px] font-bold text-error-deep">
           Seu plano está pausado: você vê as solicitações, mas só responde com o plano ativo. Toque aqui.
         </Link>
       ) : null}

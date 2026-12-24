@@ -36,12 +36,19 @@ import { Route as DiaristaCadastroRouteImport } from './routes/diarista.cadastro
 import { Route as DiaristaClientesRouteImport } from './routes/diarista.clientes'
 import { Route as DiaristaCobrarRouteImport } from './routes/diarista.cobrar'
 import { Route as DiaristaComprovanteRouteImport } from './routes/diarista.comprovante'
+import { Route as DiaristaContaRouteImport } from './routes/diarista.conta'
 import { Route as DiaristaEuRouteImport } from './routes/diarista.eu'
+import { Route as DiaristaGanhosRouteImport } from './routes/diarista.ganhos'
+import { Route as DiaristaIndicarRouteImport } from './routes/diarista.indicar'
 import { Route as DiaristaNaovouRouteImport } from './routes/diarista.naovou'
 import { Route as DiaristaNovaRouteImport } from './routes/diarista.nova'
+import { Route as DiaristaPaginaRouteImport } from './routes/diarista.pagina'
 import { Route as DiaristaPedidosRouteImport } from './routes/diarista.pedidos'
 import { Route as DiaristaPerfilRouteImport } from './routes/diarista.perfil'
+import { Route as DiaristaPlanoRouteImport } from './routes/diarista.plano'
 import { Route as DiaristaPrediosRouteImport } from './routes/diarista.predios'
+import { Route as DiaristaReferenciasRouteImport } from './routes/diarista.referencias'
+import { Route as DiaristaSegurancaRouteImport } from './routes/diarista.seguranca'
 import { Route as DiaristaServicosRouteImport } from './routes/diarista.servicos'
 import { Route as IndicacaoCodeRouteImport } from './routes/indicacao.$code'
 import { Route as PCodeRouteImport } from './routes/p.$code'
@@ -186,9 +193,24 @@ const DiaristaComprovanteRoute = DiaristaComprovanteRouteImport.update({
   path: '/comprovante',
   getParentRoute: () => DiaristaRoute,
 } as any)
+const DiaristaContaRoute = DiaristaContaRouteImport.update({
+  id: '/conta',
+  path: '/conta',
+  getParentRoute: () => DiaristaRoute,
+} as any)
 const DiaristaEuRoute = DiaristaEuRouteImport.update({
   id: '/eu',
   path: '/eu',
+  getParentRoute: () => DiaristaRoute,
+} as any)
+const DiaristaGanhosRoute = DiaristaGanhosRouteImport.update({
+  id: '/ganhos',
+  path: '/ganhos',
+  getParentRoute: () => DiaristaRoute,
+} as any)
+const DiaristaIndicarRoute = DiaristaIndicarRouteImport.update({
+  id: '/indicar',
+  path: '/indicar',
   getParentRoute: () => DiaristaRoute,
 } as any)
 const DiaristaNaovouRoute = DiaristaNaovouRouteImport.update({
@@ -201,6 +223,11 @@ const DiaristaNovaRoute = DiaristaNovaRouteImport.update({
   path: '/nova',
   getParentRoute: () => DiaristaRoute,
 } as any)
+const DiaristaPaginaRoute = DiaristaPaginaRouteImport.update({
+  id: '/pagina',
+  path: '/pagina',
+  getParentRoute: () => DiaristaRoute,
+} as any)
 const DiaristaPedidosRoute = DiaristaPedidosRouteImport.update({
   id: '/pedidos',
   path: '/pedidos',
@@ -211,9 +238,24 @@ const DiaristaPerfilRoute = DiaristaPerfilRouteImport.update({
   path: '/perfil',
   getParentRoute: () => DiaristaRoute,
 } as any)
+const DiaristaPlanoRoute = DiaristaPlanoRouteImport.update({
+  id: '/plano',
+  path: '/plano',
+  getParentRoute: () => DiaristaRoute,
+} as any)
 const DiaristaPrediosRoute = DiaristaPrediosRouteImport.update({
   id: '/predios',
   path: '/predios',
+  getParentRoute: () => DiaristaRoute,
+} as any)
+const DiaristaReferenciasRoute = DiaristaReferenciasRouteImport.update({
+  id: '/referencias',
+  path: '/referencias',
+  getParentRoute: () => DiaristaRoute,
+} as any)
+const DiaristaSegurancaRoute = DiaristaSegurancaRouteImport.update({
+  id: '/seguranca',
+  path: '/seguranca',
   getParentRoute: () => DiaristaRoute,
 } as any)
 const DiaristaServicosRoute = DiaristaServicosRouteImport.update({
@@ -284,12 +326,19 @@ export interface FileRoutesByFullPath {
   '/diarista/clientes': typeof DiaristaClientesRoute
   '/diarista/cobrar': typeof DiaristaCobrarRoute
   '/diarista/comprovante': typeof DiaristaComprovanteRoute
+  '/diarista/conta': typeof DiaristaContaRoute
   '/diarista/eu': typeof DiaristaEuRoute
+  '/diarista/ganhos': typeof DiaristaGanhosRoute
+  '/diarista/indicar': typeof DiaristaIndicarRoute
   '/diarista/naovou': typeof DiaristaNaovouRoute
   '/diarista/nova': typeof DiaristaNovaRoute
+  '/diarista/pagina': typeof DiaristaPaginaRoute
   '/diarista/pedidos': typeof DiaristaPedidosRoute
   '/diarista/perfil': typeof DiaristaPerfilRoute
+  '/diarista/plano': typeof DiaristaPlanoRoute
   '/diarista/predios': typeof DiaristaPrediosRoute
+  '/diarista/referencias': typeof DiaristaReferenciasRoute
+  '/diarista/seguranca': typeof DiaristaSegurancaRoute
   '/diarista/servicos': typeof DiaristaServicosRoute
   '/indicacao/$code': typeof IndicacaoCodeRoute
   '/p/$code': typeof PCodeRoute
@@ -326,12 +375,19 @@ export interface FileRoutesByTo {
   '/diarista/clientes': typeof DiaristaClientesRoute
   '/diarista/cobrar': typeof DiaristaCobrarRoute
   '/diarista/comprovante': typeof DiaristaComprovanteRoute
+  '/diarista/conta': typeof DiaristaContaRoute
   '/diarista/eu': typeof DiaristaEuRoute
+  '/diarista/ganhos': typeof DiaristaGanhosRoute
+  '/diarista/indicar': typeof DiaristaIndicarRoute
   '/diarista/naovou': typeof DiaristaNaovouRoute
   '/diarista/nova': typeof DiaristaNovaRoute
+  '/diarista/pagina': typeof DiaristaPaginaRoute
   '/diarista/pedidos': typeof DiaristaPedidosRoute
   '/diarista/perfil': typeof DiaristaPerfilRoute
+  '/diarista/plano': typeof DiaristaPlanoRoute
   '/diarista/predios': typeof DiaristaPrediosRoute
+  '/diarista/referencias': typeof DiaristaReferenciasRoute
+  '/diarista/seguranca': typeof DiaristaSegurancaRoute
   '/diarista/servicos': typeof DiaristaServicosRoute
   '/indicacao/$code': typeof IndicacaoCodeRoute
   '/p/$code': typeof PCodeRoute
@@ -370,12 +426,19 @@ export interface FileRoutesById {
   '/diarista/clientes': typeof DiaristaClientesRoute
   '/diarista/cobrar': typeof DiaristaCobrarRoute
   '/diarista/comprovante': typeof DiaristaComprovanteRoute
+  '/diarista/conta': typeof DiaristaContaRoute
   '/diarista/eu': typeof DiaristaEuRoute
+  '/diarista/ganhos': typeof DiaristaGanhosRoute
+  '/diarista/indicar': typeof DiaristaIndicarRoute
   '/diarista/naovou': typeof DiaristaNaovouRoute
   '/diarista/nova': typeof DiaristaNovaRoute
+  '/diarista/pagina': typeof DiaristaPaginaRoute
   '/diarista/pedidos': typeof DiaristaPedidosRoute
   '/diarista/perfil': typeof DiaristaPerfilRoute
+  '/diarista/plano': typeof DiaristaPlanoRoute
   '/diarista/predios': typeof DiaristaPrediosRoute
+  '/diarista/referencias': typeof DiaristaReferenciasRoute
+  '/diarista/seguranca': typeof DiaristaSegurancaRoute
   '/diarista/servicos': typeof DiaristaServicosRoute
   '/indicacao/$code': typeof IndicacaoCodeRoute
   '/p/$code': typeof PCodeRoute
@@ -415,12 +478,19 @@ export interface FileRouteTypes {
     | '/diarista/clientes'
     | '/diarista/cobrar'
     | '/diarista/comprovante'
+    | '/diarista/conta'
     | '/diarista/eu'
+    | '/diarista/ganhos'
+    | '/diarista/indicar'
     | '/diarista/naovou'
     | '/diarista/nova'
+    | '/diarista/pagina'
     | '/diarista/pedidos'
     | '/diarista/perfil'
+    | '/diarista/plano'
     | '/diarista/predios'
+    | '/diarista/referencias'
+    | '/diarista/seguranca'
     | '/diarista/servicos'
     | '/indicacao/$code'
     | '/p/$code'
@@ -457,12 +527,19 @@ export interface FileRouteTypes {
     | '/diarista/clientes'
     | '/diarista/cobrar'
     | '/diarista/comprovante'
+    | '/diarista/conta'
     | '/diarista/eu'
+    | '/diarista/ganhos'
+    | '/diarista/indicar'
     | '/diarista/naovou'
     | '/diarista/nova'
+    | '/diarista/pagina'
     | '/diarista/pedidos'
     | '/diarista/perfil'
+    | '/diarista/plano'
     | '/diarista/predios'
+    | '/diarista/referencias'
+    | '/diarista/seguranca'
     | '/diarista/servicos'
     | '/indicacao/$code'
     | '/p/$code'
@@ -500,12 +577,19 @@ export interface FileRouteTypes {
     | '/diarista/clientes'
     | '/diarista/cobrar'
     | '/diarista/comprovante'
+    | '/diarista/conta'
     | '/diarista/eu'
+    | '/diarista/ganhos'
+    | '/diarista/indicar'
     | '/diarista/naovou'
     | '/diarista/nova'
+    | '/diarista/pagina'
     | '/diarista/pedidos'
     | '/diarista/perfil'
+    | '/diarista/plano'
     | '/diarista/predios'
+    | '/diarista/referencias'
+    | '/diarista/seguranca'
     | '/diarista/servicos'
     | '/indicacao/$code'
     | '/p/$code'
@@ -735,11 +819,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DiaristaComprovanteRouteImport
       parentRoute: typeof DiaristaRoute
     }
+    '/diarista/conta': {
+      id: '/diarista/conta'
+      path: '/conta'
+      fullPath: '/diarista/conta'
+      preLoaderRoute: typeof DiaristaContaRouteImport
+      parentRoute: typeof DiaristaRoute
+    }
     '/diarista/eu': {
       id: '/diarista/eu'
       path: '/eu'
       fullPath: '/diarista/eu'
       preLoaderRoute: typeof DiaristaEuRouteImport
+      parentRoute: typeof DiaristaRoute
+    }
+    '/diarista/ganhos': {
+      id: '/diarista/ganhos'
+      path: '/ganhos'
+      fullPath: '/diarista/ganhos'
+      preLoaderRoute: typeof DiaristaGanhosRouteImport
+      parentRoute: typeof DiaristaRoute
+    }
+    '/diarista/indicar': {
+      id: '/diarista/indicar'
+      path: '/indicar'
+      fullPath: '/diarista/indicar'
+      preLoaderRoute: typeof DiaristaIndicarRouteImport
       parentRoute: typeof DiaristaRoute
     }
     '/diarista/naovou': {
@@ -756,6 +861,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DiaristaNovaRouteImport
       parentRoute: typeof DiaristaRoute
     }
+    '/diarista/pagina': {
+      id: '/diarista/pagina'
+      path: '/pagina'
+      fullPath: '/diarista/pagina'
+      preLoaderRoute: typeof DiaristaPaginaRouteImport
+      parentRoute: typeof DiaristaRoute
+    }
     '/diarista/pedidos': {
       id: '/diarista/pedidos'
       path: '/pedidos'
@@ -770,11 +882,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DiaristaPerfilRouteImport
       parentRoute: typeof DiaristaRoute
     }
+    '/diarista/plano': {
+      id: '/diarista/plano'
+      path: '/plano'
+      fullPath: '/diarista/plano'
+      preLoaderRoute: typeof DiaristaPlanoRouteImport
+      parentRoute: typeof DiaristaRoute
+    }
     '/diarista/predios': {
       id: '/diarista/predios'
       path: '/predios'
       fullPath: '/diarista/predios'
       preLoaderRoute: typeof DiaristaPrediosRouteImport
+      parentRoute: typeof DiaristaRoute
+    }
+    '/diarista/referencias': {
+      id: '/diarista/referencias'
+      path: '/referencias'
+      fullPath: '/diarista/referencias'
+      preLoaderRoute: typeof DiaristaReferenciasRouteImport
+      parentRoute: typeof DiaristaRoute
+    }
+    '/diarista/seguranca': {
+      id: '/diarista/seguranca'
+      path: '/seguranca'
+      fullPath: '/diarista/seguranca'
+      preLoaderRoute: typeof DiaristaSegurancaRouteImport
       parentRoute: typeof DiaristaRoute
     }
     '/diarista/servicos': {
@@ -843,12 +976,19 @@ interface DiaristaRouteChildren {
   DiaristaClientesRoute: typeof DiaristaClientesRoute
   DiaristaCobrarRoute: typeof DiaristaCobrarRoute
   DiaristaComprovanteRoute: typeof DiaristaComprovanteRoute
+  DiaristaContaRoute: typeof DiaristaContaRoute
   DiaristaEuRoute: typeof DiaristaEuRoute
+  DiaristaGanhosRoute: typeof DiaristaGanhosRoute
+  DiaristaIndicarRoute: typeof DiaristaIndicarRoute
   DiaristaNaovouRoute: typeof DiaristaNaovouRoute
   DiaristaNovaRoute: typeof DiaristaNovaRoute
+  DiaristaPaginaRoute: typeof DiaristaPaginaRoute
   DiaristaPedidosRoute: typeof DiaristaPedidosRoute
   DiaristaPerfilRoute: typeof DiaristaPerfilRoute
+  DiaristaPlanoRoute: typeof DiaristaPlanoRoute
   DiaristaPrediosRoute: typeof DiaristaPrediosRoute
+  DiaristaReferenciasRoute: typeof DiaristaReferenciasRoute
+  DiaristaSegurancaRoute: typeof DiaristaSegurancaRoute
   DiaristaServicosRoute: typeof DiaristaServicosRoute
   DiaristaIndexRoute: typeof DiaristaIndexRoute
   DiaristaClientesIdRoute: typeof DiaristaClientesIdRoute
@@ -863,12 +1003,19 @@ const DiaristaRouteChildren: DiaristaRouteChildren = {
   DiaristaClientesRoute: DiaristaClientesRoute,
   DiaristaCobrarRoute: DiaristaCobrarRoute,
   DiaristaComprovanteRoute: DiaristaComprovanteRoute,
+  DiaristaContaRoute: DiaristaContaRoute,
   DiaristaEuRoute: DiaristaEuRoute,
+  DiaristaGanhosRoute: DiaristaGanhosRoute,
+  DiaristaIndicarRoute: DiaristaIndicarRoute,
   DiaristaNaovouRoute: DiaristaNaovouRoute,
   DiaristaNovaRoute: DiaristaNovaRoute,
+  DiaristaPaginaRoute: DiaristaPaginaRoute,
   DiaristaPedidosRoute: DiaristaPedidosRoute,
   DiaristaPerfilRoute: DiaristaPerfilRoute,
+  DiaristaPlanoRoute: DiaristaPlanoRoute,
   DiaristaPrediosRoute: DiaristaPrediosRoute,
+  DiaristaReferenciasRoute: DiaristaReferenciasRoute,
+  DiaristaSegurancaRoute: DiaristaSegurancaRoute,
   DiaristaServicosRoute: DiaristaServicosRoute,
   DiaristaIndexRoute: DiaristaIndexRoute,
   DiaristaClientesIdRoute: DiaristaClientesIdRoute,

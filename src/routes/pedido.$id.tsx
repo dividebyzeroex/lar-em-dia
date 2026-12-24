@@ -9,7 +9,7 @@ import { NewDayCard } from "@/components/lar/NewDayCard";
 import { ContactCard, ContactCheckCard } from "@/components/lar/ContactCard";
 import { InviteProCard } from "@/components/lar/InvitePro";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Check, ChevronRight, ClipboardList, Heart, Home, Loader2, MessageCircle, Quote, X } from "lucide-react";
+import { Check, ChevronRight, ClipboardList, Heart, Home, Loader2, MessageCircle, Quote, UserRound, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Celebration, ProSummary, Shell, StatusLine } from "@/components/lar/ClientShell";
@@ -215,30 +215,30 @@ function PedidoCliente() {
           />
         ) : null}
 
-        {!hasAccount ? (
-          <Link to="/minha-conta" className="flex items-center gap-3 rounded-3xl border-2 border-primary bg-brand-pale p-4 text-brand-deep">
-            <span className="flex-1">
-              <span className="block text-[17px] font-extrabold">Guarde seus pedidos</span>
-              <span className="block text-[15px] font-bold">Crie sua conta com e-mail e PIN e acompanhe tudo de qualquer celular.</span>
-            </span>
-            <ChevronRight className="size-6 shrink-0" aria-hidden="true" />
-          </Link>
+        {!hasAccount || (request.status === "aberto" && trackLink) ? (
+          <section className="card-lar px-4 py-2" aria-label="Para achar este pedido depois">
+            <h2 className="pt-2 text-[17px] font-extrabold">Para achar este pedido depois</h2>
+            {request.status === "aberto" && trackLink ? (
+              <a
+                href={whatsappLink(request.phone, `Meu pedido no Lustrei (${request.service}, ${dayInfo(request.date).short}). Os orçamentos aparecem aqui: ${trackLink}`)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex min-h-14 items-center gap-3 text-[17px] font-bold"
+              >
+                <MessageCircle className="size-6 shrink-0 text-success" aria-hidden="true" />
+                <span className="flex-1">Guardar o link no meu WhatsApp</span>
+                <ChevronRight className="size-5 shrink-0 text-stone" aria-hidden="true" />
+              </a>
+            ) : null}
+            {!hasAccount ? (
+              <Link to="/minha-conta" className="flex min-h-14 items-center gap-3 border-t-2 border-mist text-[17px] font-bold first-of-type:border-0">
+                <UserRound className="size-6 shrink-0 text-primary" aria-hidden="true" />
+                <span className="flex-1">Criar minha conta com PIN</span>
+                <ChevronRight className="size-5 shrink-0 text-stone" aria-hidden="true" />
+              </Link>
+            ) : null}
+          </section>
         ) : null}
-      {request.status === "aberto" && trackLink ? (
-        <a
-          href={whatsappLink(request.phone, `Meu pedido no Lustrei (${request.service}, ${dayInfo(request.date).short}). Os orçamentos aparecem aqui: ${trackLink}`)}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center gap-3 rounded-3xl border-2 border-mist bg-card p-4"
-        >
-          <MessageCircle className="size-7 shrink-0 text-success" aria-hidden="true" />
-          <span className="flex-1">
-            <span className="block text-[17px] font-extrabold">Guardar o link no meu WhatsApp</span>
-            <span className="block text-[15px] font-bold text-stone">Para voltar a esta tela quando quiser.</span>
-          </span>
-          <ChevronRight className="size-6 shrink-0 text-stone" aria-hidden="true" />
-        </a>
-      ) : null}
       {requestToken && !demo ? <FreeWatchCard requestId={request.id} neighborhood={request.neighborhood} /> : null}
       <InstallCard who="cliente" />
     </>

@@ -309,7 +309,7 @@ function Termos() {
 
       <h2 id="encerramento">14. Encerramento da conta</h2>
       <p>
-        A diarista pode excluir a conta a qualquer momento em Eu → Excluir minha conta; clientes e parceiros, pelo {SUPPORT_EMAIL}. Isso apaga os dados como descrito na política de privacidade. Prêmios e
+        A diarista pode excluir a conta a qualquer momento em Eu → Avisos, PIN e sair → Excluir minha conta; clientes e parceiros, pelo {SUPPORT_EMAIL}. Isso apaga os dados como descrito na política de privacidade. Prêmios e
         valores de parceiro ainda em espera são cancelados com a exclusão da conta de quem receberia.
       </p>
 

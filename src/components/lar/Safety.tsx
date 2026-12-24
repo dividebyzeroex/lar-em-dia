@@ -1,7 +1,7 @@
 // Segurança da diarista: escolher quem acompanha (Eu), avisar que saiu bem e pedir ajuda (dia da faxina).
 import { Link } from "@tanstack/react-router";
 import { Check, HandHelping, MessageCircle, ShieldCheck, Siren } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { Button, Field, inputClass, Sheet } from "@/components/lar/ui";
 import { SUPPORT_WHATSAPP } from "@/lib/config";
@@ -21,10 +21,6 @@ export function TrustedCard() {
   const [phone, setPhone] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    // O cartão aparece depois da página: rola até ele quando o link veio com #seguranca.
-    if (loaded && window.location.hash === "#seguranca") document.getElementById("seguranca")?.scrollIntoView({ block: "start" });
-  }, [loaded]);
   if (!loaded) return null;
 
   const save = async () => {
@@ -170,7 +166,7 @@ export function SafetyBar({ job }: { job: Job }) {
           </p>
         )
       ) : (
-        <Link to="/diarista/eu" hash="seguranca" className="flex min-h-12 items-center gap-2 text-[17px] font-extrabold text-primary underline underline-offset-4">
+        <Link to="/diarista/seguranca" className="flex min-h-12 items-center gap-2 text-[17px] font-extrabold text-primary underline underline-offset-4">
           <ShieldCheck className="size-5 shrink-0" aria-hidden="true" /> Escolher quem acompanha você
         </Link>
       )}

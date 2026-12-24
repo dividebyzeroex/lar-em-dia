@@ -1,3 +1,4 @@
+import { BackButton } from "@/components/lar/SubPage";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Building2, Check, Loader2, LogOut, MapPin, Users } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
@@ -45,6 +46,7 @@ function Predios() {
 
   return (
     <div className="flex flex-col gap-5 px-5 pb-8 pt-28">
+      <BackButton />
       <div>
         <p className="text-[17px] font-bold text-stone">Mais faxinas no mesmo lugar</p>
         <h1 className="font-display text-[34px] font-extrabold leading-tight">Prédios com vagas</h1>

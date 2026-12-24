@@ -186,8 +186,9 @@ export function SpeechButton() {
       setSpeaking(false);
       return;
     }
-    const target = document.querySelector("[data-speech]") ?? document.querySelector("main");
-    const text = target?.textContent?.replace(/\s+/g, " ").trim();
+    const target = document.querySelector<HTMLElement>("[data-speech]") ?? document.querySelector<HTMLElement>("main");
+    // innerText lê só o que está à vista e separa os botões, para a voz não emendar um no outro.
+    const text = target?.innerText.replace(/([.!?:])?\s*\n\s*/g, (_, mark: string | undefined) => `${mark ?? "."} `).replace(/\s+/g, " ").trim();
     if (!text) return;
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = "pt-BR";

@@ -4,7 +4,7 @@ import { formatBRLShort, PLAN_PRICE, todayKey, type Job } from "@/lib/model";
 
 const COUNTED = new Set(["esperando", "confirmada", "paga"]);
 
-/** Resumo do mês na tela Hoje: quanto veio pelo Lustrei e quanto das clientes dela. */
+/** Resumo do mês em Meus ganhos: quanto veio pelo Lustrei e quanto das clientes dela. */
 export function MonthSummary({ jobs }: { jobs: Job[] }) {
   const today = todayKey();
   const month = today.slice(0, 7);

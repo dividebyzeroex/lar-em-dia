@@ -110,7 +110,7 @@ function Perfil() {
         </fieldset>
       </section>
 
-      <section className="card-lar flex flex-col gap-4 p-5">
+      <section id="pix" className="card-lar flex scroll-mt-28 flex-col gap-4 p-5">
         <h2 className="font-display text-[22px] font-bold">Pix</h2>
         <PixFields type={pixType} value={pixKey} city={pixCity} onType={setPixType} onValue={setPixKey} onCity={setPixCity} />
       </section>

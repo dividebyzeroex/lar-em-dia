@@ -1,3 +1,4 @@
+import { BackButton } from "@/components/lar/SubPage";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Check, Download, FileText, Share2 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -46,6 +47,7 @@ function Comprovante() {
 
   return (
     <div className="flex flex-col gap-5 px-5 pb-8 pt-28">
+      <BackButton />
       <div>
         <h1 className="font-display text-[32px] font-extrabold leading-tight">Comprovante de trabalho</h1>
         <p className="mt-2 text-[18px] text-stone">Um PDF com as faxinas que você marcou como pagas. Ajuda a mostrar quanto você ganha, para alugar casa ou abrir uma conta.</p>

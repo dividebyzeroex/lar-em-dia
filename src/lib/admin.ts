@@ -16,7 +16,7 @@ const ERRORS: Record<string, string> = {
   email_de_admin: "Esse e-mail é de um administrador. Use outro.",
   referencia_nao_recomenda: "Esta pessoa não recomendou. Não dá para publicar.",
   premio_invalido: "O prêmio precisa ficar abaixo da mensalidade.",
-  indicacao_sem_pix: "Ela ainda não tem chave Pix no perfil. Peça para ela cadastrar em Eu → Meu perfil.",
+  indicacao_sem_pix: "Ela ainda não tem chave Pix no perfil. Peça para ela cadastrar em Eu → Minha chave Pix.",
   indicacao_nada_a_pagar: "Não há prêmio liberado para pagar.",
   parceiro_status_invalido: "Situação inválida.",
   parceiro_taxa_invalida: "A porcentagem vai de 0 a 200.",

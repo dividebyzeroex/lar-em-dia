@@ -181,7 +181,7 @@ function PedidoLance() {
         ) : !open ? (
           <div className="rounded-3xl bg-warning-bg p-5 text-[18px] font-bold text-warning">Esta solicitação foi encerrada.</div>
         ) : !plan.active ? (
-          <Link to="/diarista/eu" hash="plano" className="rounded-3xl bg-error-bg p-5 text-[18px] font-bold text-error-deep">
+          <Link to="/diarista/plano" className="rounded-3xl bg-error-bg p-5 text-[18px] font-bold text-error-deep">
             Seu plano está pausado. Para responder, ative o plano. Toque aqui.
           </Link>
         ) : null}

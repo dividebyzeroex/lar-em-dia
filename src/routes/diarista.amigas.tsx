@@ -1,3 +1,4 @@
+import { BackButton } from "@/components/lar/SubPage";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { CalendarDays, Check, Copy, HeartHandshake, MapPin, Send, Trash2, UserPlus, X } from "lucide-react";
 import { useState, type FormEvent } from "react";
@@ -51,6 +52,7 @@ function Amigas() {
 
   return (
     <div className="flex flex-col gap-5 px-5 pb-8 pt-28">
+      <BackButton />
       <div>
         <p className="text-[17px] font-bold text-stone">Uma ajuda a outra</p>
         <h1 className="font-display text-[34px] font-extrabold leading-tight">Amigas da faxina</h1>

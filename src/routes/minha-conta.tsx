@@ -3,7 +3,7 @@ import { TermsGate } from "@/components/lar/TermsGate";
 import { CityPicker, NeighborhoodSelect } from "@/components/lar/PlaceFields";
 import { isServedCity } from "@/lib/coverage";
 import { InviteProCard } from "@/components/lar/InvitePro";
-import { CalendarDays, ChevronRight, ClipboardList, KeyRound, Loader2, LogOut, Pencil, Plus, Star, Trash2, UserRound } from "lucide-react";
+import { CalendarDays, ChevronRight, ClipboardList, KeyRound, Loader2, LogOut, MessageCircle, Pencil, Plus, Star, Trash2, UserRound } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { FreeWatchCard } from "@/components/lar/FreeDay";
@@ -23,7 +23,8 @@ import {
   type MyRequest,
 } from "@/lib/clientAccount";
 import { getClientMemory, isDemoMarket } from "@/lib/market";
-import { DEFAULT_HOUSE, dayInfo, formatBRLShort, hour, houseSummary, maskPhone, mobileProblem, type HouseDetails } from "@/lib/model";
+import { SUPPORT_WHATSAPP } from "@/lib/config";
+import { DEFAULT_HOUSE, dayInfo, formatBRLShort, hour, houseSummary, maskPhone, mobileProblem, openExternal, whatsappLink, type HouseDetails } from "@/lib/model";
 import { useStore } from "@/lib/store";
 import { callApi, supabase } from "@/lib/supabase";
 import { useTitle } from "@/lib/useTitle";
@@ -148,6 +149,12 @@ function ContaLogada() {
           Solicitar faxina
         </Button>
 
+        {plans.map(([planId, requestId]) => (
+          <FixedCard key={planId} requestId={requestId} />
+        ))}
+        <RequestList title="Em andamento" items={single} empty="Nenhum pedido em andamento." />
+        <RequestList title="Histórico de faxinas" items={past} empty="Suas faxinas feitas aparecem aqui." />
+
         <section className="card-lar flex flex-col gap-3 p-5" aria-labelledby="nota-title">
           <h2 id="nota-title" className="flex items-center gap-2 text-[19px] font-extrabold">
             <Star className="size-5 fill-sol text-sol" aria-hidden="true" /> Sua nota com as diaristas
@@ -173,17 +180,12 @@ function ContaLogada() {
           <p className="text-[14px] font-bold text-stone">Só as diaristas do Lustrei veem sua nota, quando você pede uma faxina.</p>
         </section>
 
-        {plans.map(([planId, requestId]) => (
-          <FixedCard key={planId} requestId={requestId} />
-        ))}
-        <RequestList title="Em andamento" items={single} empty="Nenhum pedido em andamento." />
-        <InviteProCard name={account.name} neighborhood={account.neighborhood} city={account.city} />
-        <RequestList title="Histórico de faxinas" items={past} empty="Suas faxinas feitas aparecem aqui." />
-
         <FreeWatchCard key={account.neighborhood} neighborhood={account.neighborhood} />
+        <InviteProCard name={account.name} neighborhood={account.neighborhood} city={account.city} />
 
         <section className="card-lar flex flex-col px-4 py-1">
           <MenuRow icon={Pencil} label="Meus dados e minha casa" onClick={() => setEditing(true)} />
+          {SUPPORT_WHATSAPP ? <MenuRow icon={MessageCircle} label="Falar com o Lustrei" onClick={() => openExternal(whatsappLink(SUPPORT_WHATSAPP, "Oi! Preciso de ajuda com o Lustrei."))} /> : null}
           <MenuRow icon={KeyRound} label="Trocar meu PIN" onClick={() => navigate({ to: "/novo-pin", search: { para: "cliente" } })} />
           <MenuRow icon={LogOut} label="Sair" onClick={() => void exit()} />
           <MenuRow icon={Trash2} label="Excluir minha conta" onClick={() => void remove()} danger />

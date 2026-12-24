@@ -141,20 +141,20 @@ function DiaristaLayout() {
           Isto é só uma demonstração: nada fica salvo. <span className="underline">Toque para criar sua conta de verdade.</span>
         </button>
       ) : registered && !plan.active && !isCadastro ? (
-        <Link to="/diarista/eu" hash="plano" className="vt-badge absolute inset-x-4 top-[76px] z-20 rounded-2xl bg-error px-4 py-2 text-[15px] font-extrabold text-primary-foreground shadow-float">
+        <Link to="/diarista/plano" className="vt-badge absolute inset-x-4 top-[76px] z-20 rounded-2xl bg-error px-4 py-2 text-[15px] font-extrabold text-primary-foreground shadow-float">
           Suas solicitações estão pausadas. Toque para pagar o plano.
         </Link>
       ) : registered && plan.status === "overdue" && !isCadastro ? (
-        <Link to="/diarista/eu" hash="plano" className="vt-badge absolute inset-x-4 top-[76px] z-20 rounded-2xl bg-warning px-4 py-2 text-[15px] font-extrabold text-primary-foreground shadow-float">
+        <Link to="/diarista/plano" className="vt-badge absolute inset-x-4 top-[76px] z-20 rounded-2xl bg-warning px-4 py-2 text-[15px] font-extrabold text-primary-foreground shadow-float">
           A renovação do plano não passou. Toque para resolver.
         </Link>
       ) : registered && plan.status === "trial" && plan.daysLeft <= 3 && !isCadastro ? (
-        <Link to="/diarista/eu" hash="plano" className="vt-badge absolute left-4 top-[76px] z-20 rounded-full bg-sol-tint px-3 py-1 text-[14px] font-extrabold text-warning">
+        <Link to="/diarista/plano" className="vt-badge absolute left-4 top-[76px] z-20 rounded-full bg-sol-tint px-3 py-1 text-[14px] font-extrabold text-warning">
           {plan.label}
         </Link>
       ) : null}
       {!isCadastro ? (
-        <nav className="vt-tabbar sticky bottom-0 z-30 flex border-t-2 border-mist bg-card px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2" aria-label="Seções do app">
+        <nav className="vt-tabbar sticky bottom-0 z-30 flex border-t-2 border-mist bg-card px-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2" aria-label="Seções do app">
           {tabs.map((tab) => {
             const active = tab.to === "/diarista" ? location.pathname === "/diarista" || location.pathname === "/diarista/" : location.pathname.startsWith(tab.to);
             const Icon = tab.icon;
@@ -165,7 +165,7 @@ function DiaristaLayout() {
                 to={tab.to}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "relative flex min-h-[68px] min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-2xl text-[15px] font-extrabold transition active:scale-[0.97]",
+                  "relative flex min-h-[68px] min-w-[54px] flex-auto flex-col items-center justify-center gap-1 rounded-2xl text-[15px] font-extrabold transition active:scale-[0.97]",
                   active ? "text-primary" : "text-stone",
                 )}
               >
