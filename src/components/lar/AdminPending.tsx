@@ -2,15 +2,15 @@
 import { AlertTriangle, Check, MessageCircle, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
-import { whenText } from "@/components/lar/AdminAssign";
+import { ReleaseButton, ReleasedNotice, whenText, type Released } from "@/components/lar/AdminAssign";
 import { RequestAddress } from "@/components/lar/AdminContact";
 import { NotifyPros } from "@/components/lar/AdminOps";
 import { adminCall } from "@/lib/admin";
-import { firstName, whatsappLink } from "@/lib/model";
+import { firstName, todayKey, whatsappLink } from "@/lib/model";
 import { cn } from "@/lib/utils";
 
 interface Pending {
-  kind: "sem_resposta" | "sem_escolha" | "sem_endereco" | "sem_confirmacao";
+  kind: "sem_resposta" | "sem_escolha" | "sem_endereco" | "sem_confirmacao" | "desistiu";
   request_id: string;
   job_id: string | null;
   since: string;
@@ -52,6 +52,8 @@ function title(item: Pending): string {
       return `${client} ainda não escolheu (${item.answers === 1 ? "1 orçamento" : `${item.answers} orçamentos`})`;
     case "sem_endereco":
       return `Falta o endereço de ${client}`;
+    case "desistiu":
+      return `${pro} não vai mais. ${client} está sem diarista`;
     default:
       if (item.pro_ok) return `Falta ${client} confirmar que vai estar em casa`;
       return item.client_ok ? `Falta ${pro} confirmar que vai` : `Falta ${pro} e ${client} confirmarem`;
@@ -72,6 +74,8 @@ function clientMessage(item: Pending): string {
       return `${hello} Já tem diarista disponível para a sua faxina ${when}. Toque aqui para ver o preço e escolher: ${link}`;
     case "sem_endereco":
       return `${hello} Falta o endereço da sua faxina com ${pro}, ${when}. Toque aqui e escreva a rua, o número e o apartamento: ${link}`;
+    case "desistiu":
+      return `${hello} ${pro} não vai conseguir fazer a sua faxina ${when}. Sentimos muito! Estamos procurando outra diarista. Se não der tempo, pode ser em outro dia?`;
     default:
       return `${hello} Sua faxina com ${pro} é ${when}. Toque aqui para confirmar que você vai estar em casa: ${link}`;
   }
@@ -85,6 +89,16 @@ function proMessage(item: Pending): string {
     ? `${hello} ${client} pediu faxina direto para você ${when}. Toque aqui para responder com o seu preço ou avisar que não pode: ${window.location.origin}/diarista/pedido/${item.request_id}`
     : `${hello} Você confirma a faxina na casa de ${client} ${when}? Toque aqui e confirme: ${window.location.origin}/diarista/faxina/${item.job_id}`;
 }
+
+const releaseRow = (item: Pending) => ({
+  id: item.request_id,
+  name: item.client_name,
+  service: item.service,
+  date: item.date,
+  start_time: item.start_time,
+  address: item.address,
+  neighborhood: item.neighborhood,
+});
 
 function WhatsApp({ phone, text, children, quiet = false }: { phone: string; text: string; children: React.ReactNode; quiet?: boolean }) {
   return (
@@ -102,7 +116,7 @@ function WhatsApp({ phone, text, children, quiet = false }: { phone: string; tex
   );
 }
 
-function Item({ item, onChanged }: { item: Pending; onChanged: () => void }) {
+function Item({ item, onChanged, onReleased }: { item: Pending; onChanged: () => void; onReleased: (item: Pending, value: Released) => void }) {
   const client = firstName(item.client_name);
   const pro = firstName(item.pro_name ?? "");
 
@@ -167,6 +181,19 @@ function Item({ item, onChanged }: { item: Pending; onChanged: () => void }) {
         </>
       ) : null}
 
+      {item.kind === "desistiu" ? (
+        <>
+          <WhatsApp phone={item.client_phone} text={clientMessage(item)}>
+            Avisar {client}
+          </WhatsApp>
+          {item.date > todayKey() ? (
+            <ReleaseButton row={releaseRow(item)} pro={item.pro_name ?? ""} onReleased={(value) => onReleased(item, value)} />
+          ) : (
+            <p className="text-[15px] font-bold text-stone">A faxina é hoje e não dá para reabrir o pedido. Combine outro dia com {client} e faça um pedido novo.</p>
+          )}
+        </>
+      ) : null}
+
       {item.kind === "sem_confirmacao" ? (
         <>
           {!item.pro_ok && item.pro_phone ? (
@@ -194,6 +221,7 @@ function Item({ item, onChanged }: { item: Pending; onChanged: () => void }) {
 export function PendingAdmin() {
   const [items, setItems] = useState<Pending[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [released, setReleased] = useState<{ item: Pending; value: Released } | null>(null);
 
   const load = useCallback(async () => {
     const result = await adminCall<Pending[]>("admin_pending");
@@ -227,6 +255,7 @@ export function PendingAdmin() {
         </button>
       </div>
       {error ? <p role="alert" className="text-[17px] font-bold text-error-deep">Não conseguimos carregar as pendências. {error}</p> : null}
+      {released ? <ReleasedNotice row={releaseRow(released.item)} released={released.value} /> : null}
       {items === null ? (
         error ? null : <p className="text-stone">Carregando…</p>
       ) : items.length === 0 ? (
@@ -238,7 +267,10 @@ export function PendingAdmin() {
       ) : (
         <ul className="flex flex-col gap-3">
           {items.map((item) => (
-            <Item key={`${item.kind}-${item.job_id ?? item.request_id}`} item={item} onChanged={() => void load()} />
+            <Item key={`${item.kind}-${item.job_id ?? item.request_id}`} item={item} onChanged={() => void load()} onReleased={(done, value) => {
+              setReleased({ item: done, value });
+              void load();
+            }} />
           ))}
         </ul>
       )}

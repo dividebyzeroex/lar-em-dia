@@ -553,13 +553,15 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
           return `${client} ainda não escolheu a diarista`;
         case "sem_endereco":
           return `falta o endereço da faxina de ${client} com ${pro}`;
+        case "desistiu":
+          return `${pro} não vai mais, e ${client} está sem diarista`;
         default:
           return `${pro} não confirmou a faxina de ${client}`;
       }
     };
     return {
       subject: items.length === 1 ? `Precisa de você: ${what(items[0]!)}` : `Precisa de você: ${items.length} pendências`,
-      title: "O sistema já lembrou e não resolveu",
+      title: "Tem coisa parada no Lustrei",
       paragraphs: ["No painel, cada pendência já tem o WhatsApp com a mensagem pronta."],
       details: items.map((item): [string, string] => [`${day(item.data)}${s(item.hora) ? `, ${s(item.hora)}` : ""}`, `${what(item)}${s(item.bairro) ? ` (${s(item.bairro)})` : ""}`]),
       button: { label: "Abrir o painel", url: `${SITE}/admin#operar` },

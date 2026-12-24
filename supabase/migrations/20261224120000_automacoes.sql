@@ -89,6 +89,11 @@ language sql stable security definer set search_path = public as $$
          (j.date <= j.loc::date + 1 and j.created_at <= p_now - interval '30 minutes') or j.created_at <= p_now - interval '1 day'
   from next_jobs j where not public.address_ok(j.address)
   union all
+  -- A diarista avisou no app que não vai e a cliente ficou sem ninguém.
+  select 'desistiu', j.request_id, j.id, j.id || ':' || j.owner, j.created_at, 0, true
+  from public.jobs j cross join t join public.booking_requests r on r.id = j.request_id
+  where j.status = 'falta' and r.status = 'aceito' and j.client_report is null and (j.date + j.start_time::time) > t.loc
+  union all
   select 'sem_confirmacao', j.request_id, j.id, j.id || ':' || j.owner || ':' || case when j.date = j.loc::date then 'dia' else 'vespera' end, j.created_at, 0,
          j.status = 'esperando' and j.loc::time >= case when j.date = j.loc::date then time '07:00' else time '21:00' end
            and j.created_at <= p_now - interval '40 minutes'
