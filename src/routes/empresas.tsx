@@ -17,7 +17,7 @@ const steps = [
   { icon: Building2, title: "Cadastre a empresa", text: "Leva 2 minutos. A nossa equipe aprova em até 1 dia útil." },
   { icon: QrCode, title: "Divulgue seu link", text: "Você recebe um link, um QR code e um cartaz pronto para imprimir." },
   { icon: Users, title: "Diaristas se cadastram", text: "Quem entra pelo seu link ganha 30 dias grátis no Lustrei." },
-  { icon: HandCoins, title: "Você recebe por Pix", text: "Quando ela paga a primeira mensalidade, uma parte é sua." },
+  { icon: HandCoins, title: "Você recebe por Pix", text: "Quando ela paga a primeira mensalidade, você recebe um valor único por ela." },
 ];
 
 const who = [
@@ -31,8 +31,9 @@ const who = [
 ];
 
 const faqs = [
-  { q: "Quanto a empresa ganha?", a: `${RATE}% da primeira mensalidade de cada diarista (${formatBRL((PLAN_PRICE * RATE) / 100)}). A partir da 10ª diarista que pagar, ${RATE10}% (${formatBRL((PLAN_PRICE * RATE10) / 100)}).` },
-  { q: "Quando o valor é liberado?", a: "30 dias depois do primeiro pagamento da diarista, se ela seguir usando o Lustrei. O Pix sai no dia 5 de cada mês, quando o total liberado passa de R$ 50." },
+  { q: "Quanto a empresa ganha?", a: `${formatBRL((PLAN_PRICE * RATE) / 100)} por diarista, uma única vez (${RATE}% da primeira mensalidade dela). A partir da 10ª diarista que pagar, ${formatBRL((PLAN_PRICE * RATE10) / 100)} (${RATE10}%).` },
+  { q: "É um valor por mês?", a: "Não. Cada diarista gera um pagamento só, mesmo que ela continue assinando o Lustrei. As próximas mensalidades dela não geram outro valor." },
+  { q: "Quando o valor é liberado?", a: "30 dias depois do primeiro pagamento da diarista, se ela não pediu o dinheiro de volta e está usando o Lustrei (respondeu algum pedido ou anotou alguma faxina). O Pix sai no dia 5 de cada mês, quando o total liberado passa de R$ 50." },
   { q: "Tem algum custo para a empresa?", a: "Não. A parceria é gratuita e você pode parar quando quiser." },
   { q: "O que eu vejo das diaristas?", a: "O primeiro nome e em que etapa ela está. Telefone, e-mail e endereço ficam protegidos (LGPD)." },
   { q: "E os condomínios?", a: "O valor é pago na chave Pix da empresa ou do condomínio, nunca na conta pessoal do síndico. Converse com a sua contabilidade sobre a nota fiscal." },
@@ -51,7 +52,7 @@ function Empresas() {
             <p className="text-[19px] font-extrabold text-sol">Lustrei para empresas</p>
             <h1 className="mt-1 font-display text-[38px] font-extrabold leading-[1.05] sm:text-[52px]">Indique diaristas e ganhe a cada cadastro pago.</h1>
             <p className="mt-3 text-[20px] font-bold leading-8 text-white">
-              Condomínios, imobiliárias e administradoras conhecem muitas diaristas. Ajude-as a conseguir mais faxinas e receba {RATE}% da primeira mensalidade de cada uma.
+              Condomínios, imobiliárias e administradoras conhecem muitas diaristas. Ajude-as a conseguir mais faxinas e receba {formatBRL((PLAN_PRICE * RATE) / 100)} por cada uma que assinar.
             </p>
             <p className="mt-2 text-[18px] font-extrabold text-sol">{ONLY_HERE}</p>
           </div>
@@ -89,12 +90,13 @@ function Empresas() {
 
         <section className="mx-auto max-w-3xl px-5 pt-10 sm:px-8" aria-labelledby="valor-title">
           <div className="card-lar flex flex-col gap-3 border-2 border-primary p-6 text-center">
-            <h2 id="valor-title" className="text-[20px] font-extrabold">Por diarista que pagar</h2>
+            <h2 id="valor-title" className="text-[20px] font-extrabold">Valor único por diarista que assinar</h2>
             <p className="font-display text-[52px] font-extrabold leading-none text-primary">{formatBRL((PLAN_PRICE * RATE) / 100)}</p>
+            <p className="text-[18px] font-extrabold">Pago uma vez por diarista. Não é mensal.</p>
             <p className="text-[19px] font-bold">
               A partir da 10ª: <span className="text-primary">{formatBRL((PLAN_PRICE * RATE10) / 100)}</span> cada
             </p>
-            <p className="text-[16px] font-semibold text-stone">Exemplo: 20 diaristas pagantes = {formatBRL(9 * (PLAN_PRICE * RATE) / 100 + 11 * (PLAN_PRICE * RATE10) / 100)}</p>
+            <p className="text-[16px] font-semibold text-stone">Exemplo: 20 diaristas que assinaram = {formatBRL(9 * (PLAN_PRICE * RATE) / 100 + 11 * (PLAN_PRICE * RATE10) / 100)} no total</p>
           </div>
         </section>
 

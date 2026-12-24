@@ -166,7 +166,7 @@ function Landing() {
                 <Building2 className="size-7 shrink-0 text-primary" aria-hidden="true" /> Para condomínios e empresas
               </h2>
               <p className="text-[19px] font-semibold">
-                Condomínios, imobiliárias e administradoras ganham uma página para os moradores pedirem faxina com diaristas do prédio e do bairro, e recebem por cada diarista indicada que assinar o Lustrei.
+                Condomínios, imobiliárias e administradoras ganham uma página para os moradores pedirem faxina com diaristas do prédio e do bairro, e recebem um valor único por diarista indicada que assinar o Lustrei.
               </p>
               <div className="grid gap-2 sm:grid-cols-2">
                 <Link to="/empresas" className="flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-primary px-4 text-[18px] font-extrabold text-primary-foreground">

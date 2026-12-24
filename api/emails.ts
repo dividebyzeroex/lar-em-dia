@@ -192,11 +192,11 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
       title: "Parceria aprovada!",
       paragraphs: [
         `${s(d.contato) || "Olá"}, ${s(d.empresa)} já pode indicar diaristas para o Lustrei.`,
-        "Divulgue o seu link ou o cartaz com QR code. A diarista que se cadastrar por ele ganha 30 dias grátis, e você ganha uma parte da primeira mensalidade dela.",
+        "Divulgue o seu link ou o cartaz com QR code. A diarista que se cadastrar por ele ganha 30 dias grátis, e você recebe um valor único quando ela pagar a primeira mensalidade. O pagamento é feito uma vez por diarista, não é mensal.",
       ],
       details: [
         ["Seu link", `lustrei.com.br/p/${s(d.codigo)}`],
-        ["Por diarista", `${money((price * rate) / 100)} (${rate}% da 1ª mensalidade)`],
+        ["Por diarista, uma vez", `${money((price * rate) / 100)} (${rate}% da 1ª mensalidade)`],
         ["A partir da 10ª", `${money((price * rate10) / 100)} (${rate10}%)`],
         ["Quando libera", "Depois de 30 dias do primeiro pagamento dela"],
       ],
@@ -209,7 +209,7 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
     title: "Nova diarista pelo seu link",
     paragraphs: [
       `${s(d.contato) || "Olá"}, ${s(d.diarista) || "uma diarista"} criou a conta no Lustrei pelo link de ${s(d.empresa)}.`,
-      "Ela começa com 30 dias grátis. Quando ela pagar a primeira mensalidade e passarem 30 dias, a sua parte é liberada.",
+      "Ela começa com 30 dias grátis. Quando ela pagar a primeira mensalidade e passarem 30 dias, o seu valor é liberado, se ela estiver usando o Lustrei. É um pagamento único por diarista.",
     ],
     button: { label: "Acompanhar no painel", url: `${SITE}/parceiro` },
   }),
@@ -229,7 +229,7 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
     subject: `${money(d.valor)} liberados para ${s(d.empresa)}`,
     title: "Valor liberado",
     paragraphs: [
-      `${s(d.contato) || "Olá"}, a parte da primeira mensalidade de ${s(d.diarista) || "uma diarista"} foi liberada.`,
+      `${s(d.contato) || "Olá"}, o valor pela indicação de ${s(d.diarista) || "uma diarista"} foi liberado. É um pagamento único por diarista.`,
       "O pagamento sai por Pix no fechamento do mês (dia 5), quando o total liberado passa de R$ 50.",
     ],
     details: [["Valor", money(d.valor)]],

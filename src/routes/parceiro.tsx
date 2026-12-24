@@ -275,7 +275,8 @@ function Cadastro({ onDone }: { onDone: () => void }) {
             onChange={(event) => setAgree(event.target.checked)}
           />
           <span>
-            Li e aceito as regras: o valor é liberado 30 dias após o primeiro
+            Li e aceito as regras: cada diarista gera um valor único, pago uma
+            vez só (não é mensal); ele é liberado 30 dias após o primeiro
             pagamento da diarista, se ela seguir ativa; pagamento por Pix no dia
             5, a partir de R$ 50; vale o último link que a diarista usou; não é
             permitido se cadastrar como diarista pelo próprio link nem oferecer
@@ -449,8 +450,8 @@ function Painel({ me, onChanged }: { me: PartnerMe; onChanged: () => void }) {
       <section className="card-lar flex flex-col gap-2 p-5">
         <h2 className="text-[20px] font-extrabold">Quanto você ganha</h2>
         <p className="text-[17px] font-semibold">
-          {formatBRL((price * rate) / 100)} por diarista que pagar a primeira
-          mensalidade ({rate}%). A partir da 10ª:{" "}
+          {formatBRL((price * rate) / 100)} por diarista, uma única vez, quando
+          ela pagar a primeira mensalidade ({rate}%). Não é mensal. A partir da 10ª:{" "}
           {formatBRL((price * rate10) / 100)} ({rate10}%).
         </p>
         <p className="text-[15px] font-semibold text-stone">

@@ -483,7 +483,8 @@ export function PartnersAdmin() {
         Condomínios, imobiliárias e outras empresas indicam diaristas pelo link
         /p/código. Página de divulgação: lustrei.com.br/empresas. Cada parceira
         pode ligar a página dos moradores (/c/código), com as diaristas do
-        bairro. O valor é liberado sozinho 30 dias depois do 1º pagamento da
+        bairro. Cada diarista gera um pagamento só, não mensal. O valor é
+        liberado sozinho 30 dias depois do 1º pagamento da
         diarista (se ela não pediu a devolução da garantia e tem atividade).
         Faça o Pix no dia 5 e marque como pago.
       </p>
