@@ -7,6 +7,7 @@ import { CalendarDays, ChevronRight, ClipboardList, KeyRound, Loader2, LogOut, P
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Shell } from "@/components/lar/ClientShell";
+import { FixedCard } from "@/components/lar/FixedCard";
 import { HousePicker } from "@/components/lar/HouseDetails";
 import { PinAuth } from "@/components/lar/PinAuth";
 import { Badge, Button, Field, inputClass, Sheet } from "@/components/lar/ui";
@@ -128,7 +129,10 @@ function ContaLogada() {
   if (account === null) return <CompletarDados email={email} onSaved={() => void load()} />;
 
   const upcoming = requests.filter((item) => item.status === "aberto" || (item.status === "aceito" && item.jobStatus !== "paga" && item.jobStatus !== "cancelada"));
-  const past = requests.filter((item) => !upcoming.includes(item));
+  const past = requests.filter((item) => !upcoming.includes(item) && !(item.planId && item.jobStatus === "cancelada"));
+  // Datas da diarista fixa aparecem juntas, num cartão só.
+  const plans = [...new Map(upcoming.filter((item) => item.planId).map((item) => [item.planId!, item.id])).entries()];
+  const single = upcoming.filter((item) => !item.planId || item.status === "aberto");
 
   return (
     <Shell demo={false}>
@@ -168,7 +172,10 @@ function ContaLogada() {
           <p className="text-[14px] font-bold text-stone">Só as diaristas do Lustrei veem sua nota, quando você pede uma faxina.</p>
         </section>
 
-        <RequestList title="Em andamento" items={upcoming} empty="Nenhum pedido em andamento." />
+        {plans.map(([planId, requestId]) => (
+          <FixedCard key={planId} requestId={requestId} />
+        ))}
+        <RequestList title="Em andamento" items={single} empty="Nenhum pedido em andamento." />
         <InviteProCard name={account.name} neighborhood={account.neighborhood} city={account.city} />
         <RequestList title="Histórico de faxinas" items={past} empty="Suas faxinas feitas aparecem aqui." />
 

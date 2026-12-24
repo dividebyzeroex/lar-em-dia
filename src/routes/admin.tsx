@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { BarChart3, Rocket, Settings, Users, Wrench } from "lucide-react";
 import { PhoneBlocks, RequestsAdmin, ReviewsAdmin } from "@/components/lar/AdminOps";
 import { ChatRequestAdmin } from "@/components/lar/AdminChatRequest";
+import { FixedAdmin } from "@/components/lar/AdminFixed";
 import { PendingAdmin } from "@/components/lar/AdminPending";
 import { PartnersAdmin } from "@/components/lar/AdminPartners";
 import { ReferralCashAdmin, RetentionAdmin } from "@/components/lar/AdminReferrals";
@@ -191,6 +192,7 @@ function Admin() {
             <>
               <ChatRequestAdmin />
               <RequestsAdmin />
+              <FixedAdmin />
               <PinHelp />
               <PhoneBlocks />
             </>

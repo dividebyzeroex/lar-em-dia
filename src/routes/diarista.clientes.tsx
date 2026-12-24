@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ChevronRight, MessageCircle, Plus, Search, Star } from "lucide-react";
 import { useState } from "react";
 import { bondWarning, clientRating, jobsOf, toneFor } from "@/components/lar/clients";
+import { FixedClients } from "@/components/lar/FixedInvites";
 import { Avatar, Button, inputClass, WarningBox } from "@/components/lar/ui";
 import { getPublicLink, initialOf, openExternal, relativeDay, todayKey, whatsappLink } from "@/lib/model";
 import { useStore } from "@/lib/store";
@@ -38,6 +39,7 @@ function Clientes() {
       {warnings.slice(0, 1).map((item) => (
         <WarningBox key={item.client.id}>{item.warning}</WarningBox>
       ))}
+      <FixedClients />
       {data.clients.length > 6 ? (
         <label className="relative">
           <span className="sr-only">Buscar cliente</span>

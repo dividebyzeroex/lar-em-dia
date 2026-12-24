@@ -92,6 +92,21 @@ function jobDetails(d: Data, who: "cliente" | "diarista"): [string, string][] {
   ];
 }
 
+/** Próximas datas da diarista fixa, por extenso. */
+const dates = (d: Data) => (Array.isArray(d.datas) ? d.datas.map((item) => day(item)).filter(Boolean).join("; ") : "");
+
+function fixedDetails(d: Data, who: "cliente" | "diarista"): [string, string][] {
+  return [
+    ["Serviço", s(d.servico)],
+    ["Frequência", s(d.cada)],
+    ["Horário", [s(d.hora), s(d.fim)].filter(Boolean).join(" às ")],
+    who === "cliente" ? ["Diarista", s(d.diarista)] : ["Cliente", s(d.cliente_primeiro)],
+    ["Bairro", s(d.bairro)],
+    ["Valor por faxina", money(d.valor)],
+    dates(d) ? ["Próximas datas", dates(d)] : ["Primeiro dia", day(d.dia)],
+  ];
+}
+
 /** Pedido novo, para a equipe: leva ao painel, onde dá para avisar as diaristas no WhatsApp. */
 function adminRequest(d: Data, subject: string, title: string): MailContent {
   const pros = Number(d.diaristas);
@@ -576,7 +591,9 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
       `Conte como foi a faxina com ${s(d.diarista_primeiro) || "a diarista"}. Leva menos de um minuto e ajuda outras clientes a escolher.`,
     ],
     button: { label: "Avaliar a faxina", url: requestLink(d) },
-    after: s(d.slug) ? [`Gostou? Para pedir de novo direto com ela: ${SITE}/pedir?diarista=${s(d.slug)}`] : [],
+    after: s(d.slug)
+      ? ['Gostou? Na mesma tela, toque em "Quero sempre ela" para deixar as próximas faxinas marcadas, toda semana ou a cada 15 dias.', `Para pedir só mais uma direto com ela: ${SITE}/pedir?diarista=${s(d.slug)}`]
+      : [],
   }),
 
   nova_avaliacao: (d) => {
@@ -589,6 +606,96 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
       button: s(d.slug) ? { label: "Ver meu perfil", url: `${SITE}/${s(d.slug)}` } : undefined,
     };
   },
+
+  // ---------- Diarista fixa ----------
+  fixa_convite: (d) => ({
+    subject: Number(d.vez) === 2 ? `${s(d.cliente_primeiro)} ainda espera a sua resposta` : `${s(d.cliente_primeiro)} quer você ${s(d.cada)}`,
+    preview: `Faxina garantida na sua agenda, por ${money(d.valor)}.`,
+    title: `${s(d.cliente_primeiro)} quer você ${s(d.cada)}`,
+    greeting: hello(s(d.diarista_primeiro)),
+    paragraphs: [
+      `${s(d.cliente_primeiro)} gostou do seu trabalho e quer que você seja a diarista fixa da casa.`,
+      "Se você aceitar, os dias entram sozinhos na sua agenda. Você pode parar quando quiser.",
+    ],
+    details: fixedDetails(d, "diarista"),
+    button: { label: "Responder", url: `${SITE}/diarista` },
+    after: ["O convite vale por 3 dias."],
+  }),
+
+  fixa_aceita_cliente: (d) => ({
+    subject: `${s(d.diarista_primeiro)} agora é sua diarista fixa`,
+    title: "Suas próximas faxinas estão marcadas",
+    greeting: hello(s(d.cliente_primeiro)),
+    paragraphs: [`${s(d.diarista_primeiro)} aceitou o seu convite. Os dias já estão reservados na agenda dela, e você não precisa pedir de novo.`],
+    details: fixedDetails(d, "cliente"),
+    button: { label: "Ver as datas", url: requestLink(d) },
+    after: ["Avisamos na véspera de cada faxina. Na mesma tela você pode pular um dia, até dois dias antes, ou parar quando quiser.", "O pagamento continua direto para ela, no Pix, depois de cada faxina."],
+  }),
+
+  fixa_aceita_diarista: (d) => ({
+    subject: `${s(d.cliente_primeiro)} agora é sua cliente fixa`,
+    title: "As faxinas já estão na sua agenda",
+    greeting: hello(s(d.diarista_primeiro)),
+    paragraphs: [`Você vai à casa de ${s(d.cliente_primeiro)} ${s(d.cada)}. As próximas datas entram sozinhas na sua agenda.`],
+    details: fixedDetails(d, "diarista"),
+    button: { label: "Ver minha agenda", url: `${SITE}/diarista/agenda` },
+    after: ["Na véspera de cada faxina, confirme pelo app que você vai. Se um dia não puder, avise naquela faxina, e a gente ajuda a cliente."],
+  }),
+
+  fixa_recusada: (d) => ({
+    subject: `${s(d.diarista_primeiro)} não pode ser sua diarista fixa agora`,
+    title: d.sem_resposta === true ? `${s(d.diarista_primeiro)} não respondeu ao convite` : `${s(d.diarista_primeiro)} não pode ser fixa agora`,
+    greeting: hello(s(d.cliente_primeiro)),
+    paragraphs: [
+      d.sem_resposta === true ? `O convite para ${s(d.diarista_primeiro)} venceu sem resposta.` : `${s(d.diarista_primeiro)} viu o seu convite, mas não consegue assumir dias fixos neste momento.`,
+      "Você pode pedir uma faxina para o dia que precisar. Outras diaristas também respondem com o preço delas.",
+    ],
+    button: { label: "Solicitar faxina", url: `${SITE}/pedir` },
+  }),
+
+  fixa_pulada: (d) => ({
+    subject: d.voltou === true ? `${s(d.cliente_primeiro)} vai precisar, sim, em ${day(d.dia)}` : `${s(d.cliente_primeiro)} não vai precisar em ${day(d.dia)}`,
+    title: d.voltou === true ? "O dia voltou para a sua agenda" : "Um dia ficou livre na sua agenda",
+    greeting: hello(s(d.diarista_primeiro)),
+    paragraphs: [
+      d.voltou === true
+        ? `${s(d.cliente_primeiro)} marcou de novo a faxina de ${day(d.dia)}, às ${s(d.hora)}.`
+        : `${s(d.cliente_primeiro)} não vai precisar da faxina de ${day(d.dia)}. As outras datas continuam marcadas.`,
+    ],
+    button: { label: "Ver minha agenda", url: `${SITE}/diarista/agenda` },
+  }),
+
+  fixa_sem_vaga: (d) => ({
+    subject: `${s(d.diarista_primeiro)} não pode em ${day(d.dia)}`,
+    title: "Um dia ficou sem faxina",
+    greeting: hello(s(d.cliente_primeiro)),
+    paragraphs: [`${s(d.diarista_primeiro)}, sua diarista fixa, não está livre em ${day(d.dia)}. As outras datas continuam normais.`, "Se quiser, peça outra diarista só para esse dia. Não precisa preencher nada de novo."],
+    button: { label: "Pedir outra nesse dia", url: requestLink(d) },
+  }),
+
+  fixa_encerrada_cliente: (d) => ({
+    subject: `As faxinas fixas com ${s(d.diarista_primeiro)} foram encerradas`,
+    title: "Suas faxinas fixas foram encerradas",
+    greeting: hello(s(d.cliente_primeiro)),
+    paragraphs: [
+      s(d.quem) === "diarista" ? `${s(d.diarista_primeiro)} avisou que não vai continuar como sua diarista fixa.` : `A equipe do Lustrei encerrou as faxinas fixas com ${s(d.diarista_primeiro)}.`,
+      dates(d) ? `Continuam marcadas: ${dates(d)}.` : "Não ficou nenhuma data marcada.",
+      "Quando quiser, peça uma faxina. Outras diaristas da região respondem com o preço.",
+    ],
+    button: { label: "Solicitar faxina", url: `${SITE}/pedir` },
+  }),
+
+  fixa_encerrada_diarista: (d) => ({
+    subject: `As faxinas fixas com ${s(d.cliente_primeiro)} foram encerradas`,
+    title: "Os dias voltaram a ficar livres",
+    greeting: hello(s(d.diarista_primeiro)),
+    paragraphs: [
+      s(d.quem) === "cliente" ? `${s(d.cliente_primeiro)} encerrou as faxinas fixas com você.` : `A equipe do Lustrei encerrou as faxinas fixas com ${s(d.cliente_primeiro)}.`,
+      dates(d) ? `Continuam na sua agenda: ${dates(d)}.` : "Não ficou nenhuma data marcada.",
+      "Os outros dias já estão livres para novas faxinas.",
+    ],
+    button: { label: "Ver solicitações", url: `${SITE}/diarista/pedidos` },
+  }),
 
   // ---------- Véspera ----------
   vespera_cliente: (d) => ({
@@ -604,7 +711,7 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
     subject: `Amanhã: faxina${s(d.hora) ? ` às ${s(d.hora)}` : ""} com ${s(d.cliente_primeiro) || "sua cliente"}`,
     title: "Você tem faxina amanhã",
     greeting: hello(s(d.diarista_primeiro)),
-    paragraphs: ["Você tem faxina amanhã. Confirme pelo app que você vai."],
+    paragraphs: ["Você tem faxina amanhã. Confirme pelo app que você vai.", ...(d.combinado === true ? ["A cliente deixou o combinado da casa: o que fazer em cada cômodo e os cuidados. Leia no app antes de ir."] : [])],
     details: jobDetails(d, "diarista"),
     button: { label: "Confirmar que vou", url: `${SITE}/diarista/faxina/${s(d.job_id)}` },
   }),

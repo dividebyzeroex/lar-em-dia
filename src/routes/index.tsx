@@ -21,7 +21,7 @@ export const Route = createFileRoute("/")({ component: Landing });
 const steps = [
   { icon: CalendarDays, title: "Diga o dia e a faxina", text: "Leva 2 minutos. Não precisa baixar nada." },
   { icon: Users, title: "Veja as diaristas livres", text: "Cada uma mostra o preço e as estrelas." },
-  { icon: QrCode, title: "Escolha e pague no Pix", text: "Você paga direto para ela, depois da faxina." },
+  { icon: QrCode, title: "Escolha e pague no Pix", text: "Você paga direto para ela, depois da faxina. Gostou? Deixe ela como sua diarista fixa." },
 ];
 
 const faqs = [

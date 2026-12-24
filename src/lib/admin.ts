@@ -39,6 +39,7 @@ const ERRORS: Record<string, string> = {
   tarde_para_hoje: "Já ficou tarde para chamar outra hoje. Combine outro dia com a cliente.",
   espere_um_pouco: "Ainda não dá para trocar. Espere passar o horário da faxina.",
   faxina_fechada: "Esta faxina já foi feita, cancelada ou passou. Atualize a página.",
+  plano_encerrado: "Isso já mudou. Atualize a página.",
   sem_acesso: "Esta conta não é de administrador.",
   dias_invalidos: "Escolha de 1 a 365 dias.",
   nao_encontrado: "Não encontrado.",

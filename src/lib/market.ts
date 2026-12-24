@@ -34,6 +34,7 @@ import {
   type ServiceIconName,
   type ServiceType,
 } from "./model";
+import { carryHome } from "./home";
 import { tagRequest } from "./origin";
 import { tagResidentRequest } from "./partners";
 import { pushNotify, watchRequestIfSubscribed } from "./push";
@@ -141,6 +142,12 @@ export type Result = { ok: true } | { ok: false; error: string };
 // ---------- Mensagens de erro ----------
 
 const ERRORS: Record<string, string> = {
+  cedo_para_fixa: "Você pode deixar a diarista fixa depois que ela fizer a primeira faxina.",
+  ja_fixa: "Essa diarista já é sua fixa, ou o convite ainda espera resposta.",
+  fixa_recusada: "Ela respondeu há pouco que não pode. Tente de novo na semana que vem.",
+  plano_encerrado: "Isso já mudou. Atualize a página para ver como ficou.",
+  tarde_para_pular: "Já está muito perto do dia. Fale com a diarista pelo WhatsApp.",
+  outra_diarista: "Nesse dia quem vai é outra diarista. Para mudar, fale com ela pelo WhatsApp.",
   sem_conta: "Complete seus dados para guardar os pedidos.",
   faxina_fechada: "Esta faxina já foi encerrada.",
   pre_lancamento: "Ainda não atendemos o seu bairro. Entre na lista de espera e avisamos você no WhatsApp.",
@@ -740,6 +747,7 @@ export async function createOpenRequest(input: OpenRequestInput): Promise<{ ok: 
   await tagResidentRequest(row.id, row.token, input.neighborhood).catch(() => undefined);
   pushNotify("novo_pedido", { id: row.id, token: row.token });
   void watchRequestIfSubscribed(row.id, row.token);
+  void carryHome(row.id, row.token).catch(() => undefined);
   void acceptTermsForRequest(row.id, row.token).catch(() => undefined);
   // O pedido já valeu. Se o e-mail não for salvo, a tela de espera pede de novo.
   await setRequestContact(row.id, input.phone, input.email).catch(() => undefined);

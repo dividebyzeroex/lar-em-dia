@@ -17,6 +17,7 @@ function Privacidade() {
       <ul>
         <li><strong>Da diarista:</strong> e-mail (se tiver), nome, celular, bairros de atendimento, preço, chave Pix, agenda e, para emitir a cobrança do plano, CPF. Se ela pedir ajuda, a equipe do Lustrei preenche o cadastro com ela.</li>
         <li><strong>Da cliente:</strong> nome, celular, e-mail, cidade, bairro, endereço e recados informados no pedido ou cadastrados pela diarista, e a avaliação, se a cliente enviar. A diarista não vê o e-mail da cliente. Se a cliente criar uma conta, também a descrição da casa, para guardar o histórico de pedidos. Depois de cada faxina, a diarista pode dar uma nota à cliente, com marcações e um comentário curto.</li>
+        <li><strong>Da casa:</strong> se a cliente escrever o combinado da casa, as tarefas de cada cômodo, os cuidados e o modo de entrar. Se ela permitir, também as fotos do antes e depois que a diarista enviar. O app tira das fotos a localização e os outros dados da câmera.</li>
         <li><strong>Da empresa parceira:</strong> nome da empresa, CNPJ (quando informado), nome e telefone do responsável, e-mail, cidade, bairro e rua do prédio (quando liga a página dos moradores) e chave Pix para receber os valores.</li>
         <li><strong>Das indicações:</strong> quem indicou quem, o prêmio escolhido e a situação de cada prêmio. Para pagar o prêmio em Pix usamos a chave Pix do perfil da diarista.</li>
         <li><strong>Das respostas:</strong> preço e recado que cada diarista manda para uma solicitação.</li>
@@ -38,7 +39,7 @@ function Privacidade() {
       <p>Não vendemos dados e não usamos os dados dos clientes da diarista para publicidade.</p>
       <h2>Quem mais acessa</h2>
       <ul>
-        <li>Supabase: hospedagem do banco de dados e do login.</li>
+        <li>Supabase: hospedagem do banco de dados, do login e das fotos da faxina.</li>
         <li>Vercel: hospedagem do site e contagem de visitas.</li>
         <li>Stripe: cobrança e recebimento da mensalidade do plano.</li>
         <li>Anthropic (Estados Unidos): inteligência artificial que lê o texto do pedido, já sem os dados acima, quando a cliente ou a equipe usa esse recurso. O texto pode ficar guardado lá por até 30 dias, por segurança.</li>
@@ -48,7 +49,7 @@ function Privacidade() {
       </ul>
       <p>
         Na página pública da diarista aparecem só o nome, a cidade, os bairros, os serviços, as avaliações e o primeiro nome de quem avaliou. As diaristas veem as solicitações
-        sem o telefone e o endereço da cliente, que só aparecem para a diarista escolhida. A nota que as diaristas dão à cliente não é pública: só as diaristas veem, ao receber uma solicitação dela, sem saber quem escreveu
+        sem o telefone e o endereço da cliente, que só aparecem para a diarista escolhida. O combinado da casa também só aparece para a diarista escolhida, e o modo de entrar, só da véspera até o dia da faxina. As fotos da faxina só aparecem para a cliente e para a diarista que fez aquela faxina. A nota que as diaristas dão à cliente não é pública: só as diaristas veem, ao receber uma solicitação dela, sem saber quem escreveu
         cada avaliação, e a própria cliente vê a sua na conta. A chave Pix e o celular da diarista só aparecem para a cliente depois que ela escolhe a diarista.
         Na página dos moradores de um prédio parceiro aparecem o primeiro nome, as avaliações e os dias livres das diaristas do grupo do prédio. A empresa parceira vê no painel o primeiro nome das
         diaristas que vieram pelo link dela, em que etapa cada uma está e os valores a receber, e o primeiro nome das diaristas do grupo do prédio; não vê telefone, e-mail nem dados de pagamento delas.
@@ -56,7 +57,7 @@ function Privacidade() {
       <h2>Por quanto tempo guardamos</h2>
       <p>
         Enquanto a conta existir. Ao excluir a conta, apagamos perfil, clientes, agenda, pedidos e avaliações em até 30 dias, exceto o que a lei mandar guardar
-        (por exemplo, registros de cobrança).
+        (por exemplo, registros de cobrança). As fotos da faxina são apagadas depois de 30 dias, ou antes, se a cliente ou a diarista apagar.
       </p>
       <h2>Seus direitos</h2>
       <p>

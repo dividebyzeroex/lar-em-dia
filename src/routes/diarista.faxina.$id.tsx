@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { toneFor } from "@/components/lar/clients";
 import { RateClient } from "@/components/lar/ClientRep";
 import { PickFriendSheet } from "@/components/lar/Friends";
+import { ProHomeCard } from "@/components/lar/HomeCards";
 import { HouseSummary } from "@/components/lar/HouseDetails";
 import { RequestNotes } from "@/components/lar/RequestDetails";
 import { arrivedMessage, confirmMessage, statusInfo } from "@/components/lar/jobs";
@@ -121,6 +122,8 @@ function FaxinaDetalhe() {
             </div>
           ) : null}
         </section>
+
+        {job.requestId && job.status !== "falta" && job.status !== "cancelada" ? <ProHomeCard job={job} /> : null}
 
         <div className="grid grid-cols-2 gap-3">
           {client ? (

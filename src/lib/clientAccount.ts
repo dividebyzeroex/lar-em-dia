@@ -29,6 +29,8 @@ export interface MyRequest {
   jobStatus: string | null;
   reviewed: boolean;
   createdAt: string;
+  /** Faz parte das faxinas com a diarista fixa. */
+  planId: string | null;
 }
 
 type Row = Record<string, unknown>;
@@ -99,6 +101,7 @@ export async function myRequests(): Promise<MyRequest[]> {
     jobStatus: (row.job_status as string | null) ?? null,
     reviewed: Boolean(row.reviewed),
     createdAt: text(row.created_at),
+    planId: text(row.plan_id) || null,
   }));
 }
 

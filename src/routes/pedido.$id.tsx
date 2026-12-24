@@ -1,6 +1,8 @@
 import { InstallCard, NotifyCard } from "@/components/lar/Easy";
 import { AddressField, MissingAddressCard } from "@/components/lar/AddressCard";
 import { ArrivalCard, CallTodayButton } from "@/components/lar/ArrivalCard";
+import { FixedCard } from "@/components/lar/FixedCard";
+import { ClientHomeCard } from "@/components/lar/HomeCards";
 import { NewDayCard } from "@/components/lar/NewDayCard";
 import { ContactCard, ContactCheckCard } from "@/components/lar/ContactCard";
 import { InviteProCard } from "@/components/lar/InvitePro";
@@ -503,6 +505,10 @@ function PedidoCliente() {
           </>
         )}
 
+        {!demo && request.status === "aceito" && request.jobStatus !== "falta" && request.jobStatus !== "cancelada" && !noShow ? (
+          <ClientHomeCard requestId={request.id} house={request.house ?? null} pro={pro} open={upcomingOrToday && !ended} />
+        ) : null}
+
         {canReview ? (
           <div className="card-lar flex flex-col items-center gap-3 p-5 text-center">
             <h2 className="font-display text-[24px] font-bold">Como foi a faxina?</h2>
@@ -539,9 +545,11 @@ function PedidoCliente() {
           </div>
         ) : null}
 
+        {!demo && request.status === "aceito" && !noShow ? <FixedCard requestId={request.id} refreshKey={`${request.jobStatus}|${request.clientReport}|${request.arrivedAt}`} /> : null}
+
         {(paid || request.clientReport === "feita") && request.pro?.slug ? (
           <Link to="/pedir" search={{ diarista: request.pro.slug }} className="block">
-            <Button client variant="success" icon={<Heart className="size-5" aria-hidden="true" />}>
+            <Button client variant={demo ? "success" : "secondary"} icon={<Heart className="size-5" aria-hidden="true" />}>
               Pedir de novo com {pro}
             </Button>
           </Link>

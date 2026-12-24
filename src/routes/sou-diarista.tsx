@@ -3,7 +3,7 @@ import { useTopColor } from "@/lib/useTopColor";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useAppSettings } from "@/lib/settings";
 import { SiteNotice } from "@/components/lar/SiteNotice";
-import { ArrowRight, CalendarCheck2, Check, ChevronRight, ClipboardList, HandCoins, HeartHandshake, Scale, Star, Award } from "lucide-react";
+import { ArrowRight, CalendarCheck2, Check, ChevronRight, ClipboardList, HandCoins, HeartHandshake, Repeat2, Scale, Star, Award } from "lucide-react";
 import { HelpButton } from "@/components/lar/Easy";
 import { PhoneShot, SiteTop } from "@/components/lar/SiteTop";
 import { SiteFooter } from "@/components/lar/SiteFooter";
@@ -22,6 +22,7 @@ const good = [
   { icon: ClipboardList, title: "Pedidos de faxina em São Paulo", text: "Chegam só nos dias em que você está livre." },
   { icon: HandCoins, title: "O dinheiro é todo seu", text: "A cliente paga no Pix, direto para você. O Lustrei não fica com nada da faxina." },
   { icon: Scale, title: "Ninguém cobra barato demais", text: "Cada faxina tem um preço mínimo. Ninguém derruba o seu preço." },
+  { icon: Repeat2, title: "Clientes fixas", text: "Quem gosta do seu trabalho pode querer você toda semana ou a cada 15 dias. Você decide se aceita." },
   { icon: Star, title: "Suas estrelas ajudam", text: "Cliente feliz dá estrelas. Com mais estrelas, você é mais escolhida." },
   { icon: CalendarCheck2, title: "Agenda pronta", text: "Faxina marcada já entra na agenda, com endereço e telefone." },
   { icon: HeartHandshake, title: "Teve um imprevisto?", text: "Você pode passar a faxina para uma amiga de confiança." },

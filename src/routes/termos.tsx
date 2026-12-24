@@ -94,6 +94,21 @@ function Termos() {
           A cliente pode contar o que precisa com as próprias palavras, e um programa de inteligência artificial preenche o pedido. Ele só preenche: não define preço, não escolhe diarista e não envia nada.
           Quem pede deve conferir tudo antes de enviar.
         </li>
+        <li>
+          <strong>Diarista fixa:</strong> depois de uma faxina feita, a cliente pode convidar a mesma diarista para toda semana ou a cada 15 dias, pelo valor da última faxina. A diarista aceita ou recusa
+          livremente. Se aceitar, o Lustrei marca as datas das próximas semanas na agenda dela, e cada data é uma faxina separada, com as mesmas regras das outras. A cliente pode pular um dia até dois dias
+          antes, e as duas podem parar quando quiserem, sem multa. Se a cliente parar, as faxinas de hoje e de amanhã continuam marcadas; se a diarista parar, continuam as dos próximos 7 dias. Se a diarista
+          não puder ir num dia, a cliente pode pedir outra. Ser fixa não cria exclusividade, garantia de quantidade de faxinas nem vínculo de emprego (seção 3), e o limite semanal por cliente continua valendo.
+        </li>
+        <li>
+          <strong>Combinado da casa:</strong> a cliente pode escrever o que fazer em cada cômodo, os cuidados da casa e como entrar. A lista fica guardada para as próximas faxinas e aparece só para a diarista
+          escolhida; o modo de entrar, só da véspera até o dia. O combinado organiza a faxina que já foi pedida: tarefa a mais deve ser combinada, com o preço, antes de ser feita. A diarista marca o que
+          terminou, e essa marcação é uma informação dela, não uma conferência do Lustrei.
+        </li>
+        <li>
+          <strong>Fotos do antes e depois:</strong> só existem se a cliente permitir, e a diarista manda se quiser. Devem mostrar apenas o que foi limpo, sem pessoas, documentos ou objetos de valor. Só a cliente e
+          a diarista daquela faxina veem, e não podem publicar nem repassar sem a autorização da outra. Qualquer uma pode apagar, e elas são apagadas depois de 30 dias.
+        </li>
         <li>Depois da faxina, a cliente pode avaliar a diarista e a diarista pode avaliar a cliente. A avaliação da cliente só aparece para diaristas que recebem pedidos dela e para a própria cliente.</li>
       </ul>
 

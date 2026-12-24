@@ -3,6 +3,7 @@
 // - depois da faxina: diarista marca se recebeu o Pix e a cliente diz se a faxina aconteceu.
 // Cada aviso sai uma vez só (push_log), então pode rodar de novo sem repetir.
 import { env, fail, json, supabaseRest } from "./_lib.js";
+import { sweepPhotos } from "./fotos.js";
 import { firstTime, send, subsOfProfiles, subsWatching } from "./push.js";
 
 interface Tomorrow {
@@ -83,5 +84,11 @@ export async function GET(request: Request): Promise<Response> {
     }
   }
 
-  return json({ faxinas_amanha: data.tomorrow?.length ?? 0, sem_pagamento: data.unpaid?.length ?? 0, ...result });
+  // Fotos com mais de 30 dias saem do armazenamento.
+  const fotos = await sweepPhotos().catch((error) => {
+    console.error("[lembretes] fotos", error);
+    return 0;
+  });
+
+  return json({ fotos_apagadas: fotos, faxinas_amanha: data.tomorrow?.length ?? 0, sem_pagamento: data.unpaid?.length ?? 0, ...result });
 }
