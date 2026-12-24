@@ -3,6 +3,7 @@ import { BarChart3, Rocket, Settings, Users, Wrench } from "lucide-react";
 import { PhoneBlocks, RequestsAdmin, ReviewsAdmin } from "@/components/lar/AdminOps";
 import { ChatRequestAdmin } from "@/components/lar/AdminChatRequest";
 import { ReferencesAdmin } from "@/components/lar/AdminReferences";
+import { SafetyAdmin } from "@/components/lar/AdminSafety";
 import { FixedAdmin } from "@/components/lar/AdminFixed";
 import { PendingAdmin } from "@/components/lar/AdminPending";
 import { PartnersAdmin } from "@/components/lar/AdminPartners";
@@ -187,6 +188,7 @@ function Admin() {
               </button>
             ))}
           </nav>
+          <SafetyAdmin />
           {tab === "resumo" || tab === "operar" ? <PendingAdmin /> : null}
           {tab === "resumo" ? <Dashboard data={state.data} days={days} onDays={setDays} onRefresh={() => void load()} /> : null}
           {tab === "operar" ? (

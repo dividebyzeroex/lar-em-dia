@@ -552,7 +552,7 @@ export function slugify(value: string): string {
 }
 
 export const RESERVED_SLUGS = new Set([
-  "api", "diarista", "entrar", "sair", "demo", "guia", "termos", "privacidade", "precos", "ajuda", "admin", "app", "assets", "static", "login", "cadastro", "conta", "lustrei", "suporte", "contato", "blog", "indicacao", "pedir", "pedido", "novo-pin", "pin", "minha-conta", "amigas", "sou-diarista", "diaristas", "comecar", "empresas", "parceiro", "parceiros", "referencia",
+  "api", "diarista", "entrar", "sair", "demo", "guia", "termos", "privacidade", "precos", "ajuda", "admin", "app", "assets", "static", "login", "cadastro", "conta", "lustrei", "suporte", "contato", "blog", "indicacao", "pedir", "pedido", "novo-pin", "pin", "minha-conta", "amigas", "sou-diarista", "diaristas", "comecar", "empresas", "parceiro", "parceiros", "referencia", "acompanhar",
 ]);
 
 export function validSlug(slug: string): boolean {

@@ -68,6 +68,11 @@ const hello = (name: string) => (name ? `Olá, ${name}!` : "Olá!");
 const dayWord = (d: Data) => (s(d.quando) === "dia" ? "hoje" : "amanhã");
 const requestLink = (d: Data) => `${SITE}/pedido/${s(d.request_id)}${s(d.token) ? `?t=${s(d.token)}` : ""}`;
 const planLink = `${SITE}/diarista/eu#plano`;
+const watchUrl = (d: Data): string => `${SITE}/acompanhar/${s(d.codigo)}`;
+const watchDetails = (d: Data): [string, string][] => [
+  ["Bairro", s(d.bairro)],
+  ["Horário", s(d.inicio) ? `${s(d.inicio)} até perto das ${s(d.fim)}` : ""],
+];
 const REFERENCE_REASON: Record<string, string> = {
   outra_diarista: "O WhatsApp é de outra diarista do Lustrei",
   muitas_diaristas: "O mesmo WhatsApp já respondeu para outras diaristas",
@@ -633,6 +638,87 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
     button: { label: "Abrir o painel", url: `${SITE}/admin#pessoas` },
   }),
 
+  // ---------- Segurança da diarista ----------
+  seguranca_ligada: (d) => ({
+    subject: `Você acompanha as faxinas de ${s(d.diarista)}`,
+    title: "Avisos ligados",
+    greeting: hello(s(d.primeiro)),
+    paragraphs: [`Vamos avisar você por e-mail quando ${s(d.diarista)} chegar a uma faxina, sair bem ou pedir ajuda.`, "O Lustrei não é serviço de emergência. Em perigo, ligue 190."],
+    button: { label: "Ver as faxinas de hoje", url: watchUrl(d) },
+  }),
+
+  seguranca_chegou: (d) => ({
+    subject: `${s(d.diarista)} chegou à faxina às ${s(d.hora)}`,
+    title: `${s(d.diarista)} chegou`,
+    greeting: hello(s(d.primeiro)),
+    paragraphs: ["Vamos avisar quando a saída for marcada."],
+    details: watchDetails(d),
+    button: { label: "Acompanhar", url: watchUrl(d) },
+  }),
+
+  seguranca_saiu: (d) => ({
+    subject: `${s(d.diarista)} saiu bem da faxina às ${s(d.hora)}`,
+    title: `${s(d.diarista)} saiu bem`,
+    greeting: hello(s(d.primeiro)),
+    paragraphs: [`${s(d.diarista)} marcou que saiu bem da faxina às ${s(d.hora)}.`],
+    details: watchDetails(d),
+    button: { label: "Ver as faxinas de hoje", url: watchUrl(d) },
+  }),
+
+  seguranca_sem_saida: (d) => ({
+    subject: `${s(d.diarista)} ainda não marcou a saída da faxina`,
+    title: "A saída ainda não foi marcada",
+    greeting: hello(s(d.primeiro)),
+    paragraphs: [
+      `A faxina de ${s(d.diarista)} já devia ter terminado, e a saída não foi marcada. Pode ser só esquecimento ou uma faxina mais longa.`,
+      "Que tal ligar para saber se está tudo bem?",
+    ],
+    details: [...watchDetails(d), ["Telefone", s(d.telefone)]],
+    button: { label: "Acompanhar", url: watchUrl(d) },
+  }),
+
+  seguranca_ajuda: (d) => ({
+    subject: `URGENTE: ${s(d.diarista)} pediu ajuda`,
+    title: `${s(d.diarista)} pediu ajuda às ${s(d.hora)}`,
+    greeting: hello(s(d.primeiro)),
+    paragraphs: ["Ligue agora. Se ninguém atender ou houver perigo, ligue 190 e passe o endereço abaixo."],
+    details: [
+      ["Telefone", s(d.telefone)],
+      ["Endereço da faxina", s(d.endereco)],
+      ["Bairro", s(d.bairro)],
+    ],
+    button: { label: "Abrir agora", url: watchUrl(d) },
+  }),
+
+  seguranca_tudo_bem: (d) => ({
+    subject: `Está tudo bem com ${s(d.diarista)}`,
+    title: "Está tudo bem",
+    greeting: hello(s(d.primeiro)),
+    paragraphs: [d.por === "equipe" ? `A equipe do Lustrei falou com ${s(d.diarista)} às ${s(d.hora)}, e está tudo bem.` : `${s(d.diarista)} avisou às ${s(d.hora)} que está tudo bem agora.`],
+    button: { label: "Acompanhar", url: watchUrl(d) },
+  }),
+
+  seguranca_pergunta: (d) => ({
+    subject: "Já saiu bem da faxina?",
+    title: "Já saiu bem da faxina?",
+    greeting: hello(s(d.primeiro)),
+    paragraphs: [`Abra a faxina e toque em "Saí bem". Se você não marcar, avisamos ${s(d.confianca)} daqui a cerca de uma hora.`],
+    button: { label: "Marcar que saí bem", url: `${SITE}/diarista/faxina/${s(d.faxina)}` },
+  }),
+
+  admin_ajuda: (d) => ({
+    subject: `URGENTE: ${s(d.diarista)} pediu ajuda`,
+    title: `${s(d.diarista)} pediu ajuda às ${s(d.hora)}`,
+    paragraphs: ["Ligue agora. Se não atender ou houver perigo, ligue 190 e passe o endereço."],
+    details: [
+      ["Telefone da diarista", s(d.telefone)],
+      ["Endereço da faxina", s(d.endereco)],
+      ["Cliente", s(d.cliente)],
+      ["Telefone da cliente", s(d.telefone_cliente)],
+    ],
+    button: { label: "Abrir o painel", url: `${SITE}/admin#operar` },
+  }),
+
   // ---------- Diarista fixa ----------
   fixa_convite: (d) => ({
     subject: Number(d.vez) === 2 ? `${s(d.cliente_primeiro)} ainda espera a sua resposta` : `${s(d.cliente_primeiro)} quer você ${s(d.cada)}`,
@@ -1015,6 +1101,8 @@ export function renderOutbox(kind: string, data: Data): { subject: string; html:
   const content = template(data);
   const footer = kind.startsWith("admin_")
     ? "Aviso automático para a equipe."
+    : kind.startsWith("seguranca_") && kind !== "seguranca_pergunta"
+    ? "Você recebe porque ligou os avisos na página de acompanhamento. Para desligar, abra a mesma página."
     : "Mensagem automática sobre os seus pedidos e a sua conta no Lustrei.";
   return { subject: content.subject, ...renderMail(content, footer) };
 }

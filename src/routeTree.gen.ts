@@ -25,6 +25,7 @@ import { Route as PedirRouteImport } from './routes/pedir'
 import { Route as PrivacidadeRouteImport } from './routes/privacidade'
 import { Route as SouDiaristaRouteImport } from './routes/sou-diarista'
 import { Route as TermosRouteImport } from './routes/termos'
+import { Route as AcompanharCodeRouteImport } from './routes/acompanhar.$code'
 import { Route as CCodeRouteImport } from './routes/c.$code'
 import { Route as DiaristaIndexRouteImport } from './routes/diarista.index'
 import { Route as DiaristaAgendaRouteImport } from './routes/diarista.agenda'
@@ -125,6 +126,11 @@ const SouDiaristaRoute = SouDiaristaRouteImport.update({
 const TermosRoute = TermosRouteImport.update({
   id: '/termos',
   path: '/termos',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AcompanharCodeRoute = AcompanharCodeRouteImport.update({
+  id: '/acompanhar/$code',
+  path: '/acompanhar/$code',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CCodeRoute = CCodeRouteImport.update({
@@ -250,6 +256,7 @@ export interface FileRoutesByFullPath {
   '/privacidade': typeof PrivacidadeRoute
   '/sou-diarista': typeof SouDiaristaRoute
   '/termos': typeof TermosRoute
+  '/acompanhar/$code': typeof AcompanharCodeRoute
   '/c/$code': typeof CCodeRoute
   '/diarista/agenda': typeof DiaristaAgendaRoute
   '/diarista/amigas': typeof DiaristaAmigasRoute
@@ -288,6 +295,7 @@ export interface FileRoutesByTo {
   '/privacidade': typeof PrivacidadeRoute
   '/sou-diarista': typeof SouDiaristaRoute
   '/termos': typeof TermosRoute
+  '/acompanhar/$code': typeof AcompanharCodeRoute
   '/c/$code': typeof CCodeRoute
   '/diarista/agenda': typeof DiaristaAgendaRoute
   '/diarista/amigas': typeof DiaristaAmigasRoute
@@ -328,6 +336,7 @@ export interface FileRoutesById {
   '/privacidade': typeof PrivacidadeRoute
   '/sou-diarista': typeof SouDiaristaRoute
   '/termos': typeof TermosRoute
+  '/acompanhar/$code': typeof AcompanharCodeRoute
   '/c/$code': typeof CCodeRoute
   '/diarista/agenda': typeof DiaristaAgendaRoute
   '/diarista/amigas': typeof DiaristaAmigasRoute
@@ -369,6 +378,7 @@ export interface FileRouteTypes {
     | '/privacidade'
     | '/sou-diarista'
     | '/termos'
+    | '/acompanhar/$code'
     | '/c/$code'
     | '/diarista/agenda'
     | '/diarista/amigas'
@@ -407,6 +417,7 @@ export interface FileRouteTypes {
     | '/privacidade'
     | '/sou-diarista'
     | '/termos'
+    | '/acompanhar/$code'
     | '/c/$code'
     | '/diarista/agenda'
     | '/diarista/amigas'
@@ -446,6 +457,7 @@ export interface FileRouteTypes {
     | '/privacidade'
     | '/sou-diarista'
     | '/termos'
+    | '/acompanhar/$code'
     | '/c/$code'
     | '/diarista/agenda'
     | '/diarista/amigas'
@@ -486,6 +498,7 @@ export interface RootRouteChildren {
   PrivacidadeRoute: typeof PrivacidadeRoute
   SouDiaristaRoute: typeof SouDiaristaRoute
   TermosRoute: typeof TermosRoute
+  AcompanharCodeRoute: typeof AcompanharCodeRoute
   CCodeRoute: typeof CCodeRoute
   IndicacaoCodeRoute: typeof IndicacaoCodeRoute
   PCodeRoute: typeof PCodeRoute
@@ -605,6 +618,13 @@ declare module '@tanstack/react-router' {
       path: '/termos'
       fullPath: '/termos'
       preLoaderRoute: typeof TermosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/acompanhar/$code': {
+      id: '/acompanhar/$code'
+      path: '/acompanhar/$code'
+      fullPath: '/acompanhar/$code'
+      preLoaderRoute: typeof AcompanharCodeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/c/$code': {
@@ -816,6 +836,7 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacidadeRoute: PrivacidadeRoute,
   SouDiaristaRoute: SouDiaristaRoute,
   TermosRoute: TermosRoute,
+  AcompanharCodeRoute: AcompanharCodeRoute,
   CCodeRoute: CCodeRoute,
   IndicacaoCodeRoute: IndicacaoCodeRoute,
   PCodeRoute: PCodeRoute,

@@ -3,7 +3,7 @@ import { useTopColor } from "@/lib/useTopColor";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useAppSettings } from "@/lib/settings";
 import { SiteNotice } from "@/components/lar/SiteNotice";
-import { ArrowRight, CalendarCheck2, Check, ChevronRight, ClipboardList, HandCoins, HeartHandshake, Quote, Repeat2, Scale, Star, Award } from "lucide-react";
+import { ArrowRight, CalendarCheck2, Check, ChevronRight, ClipboardList, HandCoins, HeartHandshake, Quote, Repeat2, Scale, ShieldCheck, Star, Award } from "lucide-react";
 import { HelpButton } from "@/components/lar/Easy";
 import { PhoneShot, SiteTop } from "@/components/lar/SiteTop";
 import { SiteFooter } from "@/components/lar/SiteFooter";
@@ -25,6 +25,7 @@ const good = [
   { icon: Repeat2, title: "Clientes fixas", text: "Quem gosta do seu trabalho pode querer você toda semana ou a cada 15 dias. Você decide se aceita." },
   { icon: Quote, title: "Traga sua boa fama", text: "Clientes antigas recomendam você por um link. Assim o seu perfil já começa com boas palavras." },
   { icon: Star, title: "Suas estrelas ajudam", text: "Cliente feliz dá estrelas. Com mais estrelas, você é mais escolhida." },
+  { icon: ShieldCheck, title: "Alguém acompanha você", text: "Escolha uma pessoa de confiança para ver se você chegou e saiu bem. E tem botão de ajuda durante a faxina." },
   { icon: CalendarCheck2, title: "Agenda pronta", text: "Faxina marcada já entra na agenda, com endereço e telefone." },
   { icon: HeartHandshake, title: "Teve um imprevisto?", text: "Você pode passar a faxina para uma amiga de confiança." },
 ];

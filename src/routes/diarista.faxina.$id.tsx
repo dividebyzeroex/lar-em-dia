@@ -12,6 +12,7 @@ import { Avatar, Badge, Button, IconChip } from "@/components/lar/ui";
 import { addDays, firstName, formatBRLShort, hour, initialOf, openExternal, relativeDay, todayKey, whatsappLink } from "@/lib/model";
 import { cancelOffer, offerJob } from "@/lib/friends";
 import { NoContact } from "@/components/lar/NoContact";
+import { SafetyBar } from "@/components/lar/Safety";
 import { OnMyWay } from "@/components/lar/OnMyWay";
 import { useStore } from "@/lib/store";
 import { useFriends } from "@/lib/useFriends";
@@ -146,6 +147,7 @@ function FaxinaDetalhe() {
 
         <NoContact job={job} />
         <OnMyWay job={job} />
+        <SafetyBar job={job} />
 
         {job.requestId && open ? (
           job.clientReport === "nao_veio" ? (

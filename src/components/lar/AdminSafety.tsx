@@ -1,0 +1,64 @@
+// Painel: pedidos de ajuda abertos das diaristas. Aparece no topo e só quando há algum.
+import { Phone, Siren } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { toast } from "sonner";
+import { Button } from "@/components/lar/ui";
+import { adminCall } from "@/lib/admin";
+import { onlyDigits } from "@/lib/model";
+
+interface HelpRow {
+  job_id: string;
+  help_at: string;
+  pro_name: string;
+  pro_phone: string;
+  client_name: string;
+  client_phone: string;
+  address: string;
+  trusted_name: string | null;
+  trusted_phone: string | null;
+}
+
+export function SafetyAdmin() {
+  const [rows, setRows] = useState<HelpRow[]>([]);
+  const load = useCallback(async () => setRows((await adminCall<HelpRow[]>("admin_safety")).data ?? []), []);
+  useEffect(() => {
+    void load();
+    const timer = window.setInterval(() => void load(), 60000);
+    return () => window.clearInterval(timer);
+  }, [load]);
+
+  const close = async (row: HelpRow) => {
+    if (!window.confirm(`Você falou com ${row.pro_name} e está tudo bem?`)) return;
+    const result = await adminCall<boolean>("admin_safety_ok", { p_job: row.job_id });
+    if (result.error) return void toast.error(result.error);
+    void load();
+  };
+  const call = (label: string, phone: string) => (
+    <a href={`tel:+55${onlyDigits(phone)}`} className="flex min-h-12 items-center gap-2 text-[17px] font-extrabold text-primary underline underline-offset-4">
+      <Phone className="size-5 shrink-0" aria-hidden="true" /> {label}
+    </a>
+  );
+
+  return (
+    <>
+      {rows.map((row) => (
+        <section key={row.job_id} className="flex flex-col gap-2 rounded-3xl border-4 border-error bg-card p-5" aria-label={`${row.pro_name} pediu ajuda`}>
+          <h2 className="flex items-center gap-2 font-display text-[24px] font-extrabold text-error-deep">
+            <Siren className="size-7 shrink-0" aria-hidden="true" /> {row.pro_name} pediu ajuda
+          </h2>
+          <p className="text-[17px]">
+            {new Date(row.help_at).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })} · Casa de {row.client_name}
+          </p>
+          <p className="text-[17px] font-bold">{row.address || "Sem endereço anotado"}</p>
+          {call(`Ligar para ${row.pro_name}`, row.pro_phone)}
+          {row.trusted_phone ? call(`Ligar para ${row.trusted_name} (pessoa de confiança)`, row.trusted_phone) : null}
+          {row.client_phone ? call(`Ligar para ${row.client_name} (cliente)`, row.client_phone) : null}
+          <p className="text-[16px] text-stone">Ligue primeiro para ela. Se não atender ou houver perigo, ligue 190.</p>
+          <Button variant="secondary" onClick={() => void close(row)}>
+            Falei com ela, está tudo bem
+          </Button>
+        </section>
+      ))}
+    </>
+  );
+}

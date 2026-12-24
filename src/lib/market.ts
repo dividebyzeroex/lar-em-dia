@@ -153,6 +153,9 @@ export type Result = { ok: true } | { ok: false; error: string };
 // ---------- Mensagens de erro ----------
 
 const ERRORS: Record<string, string> = {
+  confianca_nome: "Escreva o nome da pessoa.",
+  confianca_propria: "Escolha outra pessoa, com o WhatsApp dela.",
+  confianca_limite: "Este e-mail já mudou muitas vezes. Peça um link novo.",
   referencia_nome: "Escreva o nome, só com letras.",
   referencia_limite: "Você já mandou muitos links hoje. Tente de novo amanhã.",
   referencia_nao_encontrada: "Este link não vale mais. Peça outro para a diarista.",
