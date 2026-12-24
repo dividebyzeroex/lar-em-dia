@@ -44,6 +44,23 @@ function money(value: unknown): string {
   return Number.isFinite(n) && n > 0 ? n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) : "";
 }
 
+/** "hoje, às 23h" ou "26/12, às 8h30", no horário de Brasília. */
+function moment(value: unknown): string {
+  const date = new Date(s(value));
+  if (!s(value) || Number.isNaN(date.getTime())) return "";
+  const part = (options: Intl.DateTimeFormatOptions, at = date) => new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", ...options }).format(at);
+  const dayOf = (at: Date) => part({ day: "2-digit", month: "2-digit" }, at);
+  const when = dayOf(date) === dayOf(new Date()) ? "hoje" : dayOf(date) === dayOf(new Date(Date.now() + 864e5)) ? "amanhã" : dayOf(date);
+  const [h, m] = part({ hour: "2-digit", minute: "2-digit" }).split(":");
+  return `${when}, às ${Number(h)}h${m === "00" ? "" : m}`;
+}
+
+/** (11) 91234-5678 */
+function phone(value: unknown): string {
+  const n = s(value).replace(/\D/g, "").replace(/^55(?=\d{10,11}$)/, "");
+  return n.length === 11 ? `(${n.slice(0, 2)}) ${n.slice(2, 7)}-${n.slice(7)}` : n.length === 10 ? `(${n.slice(0, 2)}) ${n.slice(2, 6)}-${n.slice(6)}` : s(value);
+}
+
 const hours = (d: Data) => [s(d.hora), s(d.fim)].filter(Boolean).join(" às ");
 const place = (d: Data) => [s(d.bairro), s(d.cidade)].filter(Boolean).join(", ");
 const hello = (name: string) => (name ? `Olá, ${name}!` : "Olá!");
@@ -71,6 +88,7 @@ function jobDetails(d: Data, who: "cliente" | "diarista"): [string, string][] {
     who === "cliente" ? ["Diarista", s(d.diarista)] : ["Cliente", s(d.cliente)],
     ["Endereço", [s(d.endereco), s(d.bairro)].filter(Boolean).join(" · ")],
     ["Valor", money(d.valor)],
+    ["Seu WhatsApp", who === "cliente" ? phone(d.whatsapp) : ""],
   ];
 }
 
@@ -140,7 +158,8 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
   parceiro_recebido: (d) => ({
     subject: "Recebemos o cadastro da sua empresa no Lustrei",
     preview: "Em até 1 dia útil você recebe a resposta.",
-    title: `Olá, ${s(d.contato) || "tudo bem"}!`,
+    title: "Recebemos o seu cadastro",
+    greeting: hello(s(d.contato)),
     paragraphs: [
       `Recebemos o cadastro de ${s(d.empresa)} como parceira do Lustrei. A nossa equipe confere os dados e responde em até 1 dia útil.`,
       "Assim que aprovarmos, você recebe o seu link, o QR code e o cartaz para divulgar.",
@@ -215,7 +234,8 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
 
   indicacao_premio_liberado: (d) => ({
     subject: `${money(d.valor)} da sua indicação liberados`,
-    title: hello(s(d.primeiro)),
+    title: `Seu prêmio de ${money(d.valor)} foi liberado`,
+    greeting: hello(s(d.primeiro)),
     paragraphs: [
       `${s(d.amiga) || "A colega"} que você indicou pagou a mensalidade e já está trabalhando pelo Lustrei. O seu prêmio foi liberado.`,
       "O Pix sai no fechamento do mês, na chave Pix do seu perfil. Obrigado por indicar!",
@@ -226,7 +246,8 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
 
   indicacao_premio_pago: (d) => ({
     subject: `Enviamos ${money(d.valor)} das suas indicações`,
-    title: hello(s(d.primeiro)),
+    title: "Seu prêmio foi pago",
+    greeting: hello(s(d.primeiro)),
     paragraphs: ["Enviamos o Pix dos prêmios das colegas que você indicou. Continue indicando: cada amiga que pagar rende mais um prêmio."],
     details: [
       ["Valor", money(d.valor)],
@@ -238,9 +259,9 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
   // ---------- Cadastro ----------
   boas_vindas_cliente: (d) => ({
     subject: `Boas-vindas ao Lustrei${s(d.primeiro) ? `, ${s(d.primeiro)}` : ""}!`,
-    title: hello(s(d.primeiro)),
+    title: "Sua conta está pronta",
+    greeting: hello(s(d.primeiro)),
     paragraphs: [
-      "Sua conta no Lustrei está pronta.",
       "Para pedir uma faxina é simples: diga o dia e o que precisa. As diaristas da sua região respondem com o preço e você escolhe quem vai, vendo as estrelas e as avaliações de outras clientes.",
       "O pagamento é direto para a diarista, no Pix, no dia da faxina.",
     ],
@@ -253,9 +274,9 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
     const until = dateBR(d.teste_ate);
     return {
       subject: `Boas-vindas ao Lustrei${s(d.primeiro) ? `, ${s(d.primeiro)}` : ""}!`,
-      title: hello(s(d.primeiro)),
+      title: "Seu cadastro está feito",
+      greeting: hello(s(d.primeiro)),
       paragraphs: [
-        "Seu cadastro no Lustrei está feito.",
         pre
           ? `Os pedidos já começaram${city ? ` em ${city}` : ""}. Você vê os da cidade toda e responde os que puder fazer. Seus dias grátis só começam quando você responder ao primeiro pedido.`
           : until
@@ -319,7 +340,8 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
   // ---------- Pedido ----------
   pedido_recebido: (d) => ({
     subject: `Recebemos seu pedido de ${s(d.servico).toLowerCase() || "faxina"} para ${day(d.data)}`,
-    title: hello(s(d.cliente_primeiro)),
+    title: "Recebemos o seu pedido",
+    greeting: hello(s(d.cliente_primeiro)),
     paragraphs: [
       d.direto === true && s(d.diarista_primeiro)
         ? `Seu pedido foi enviado para ${s(d.diarista_primeiro)}. Assim que ela responder com o preço, avisamos você.`
@@ -330,13 +352,16 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
       ["Dia", day(d.data)],
       ["Horário", hours(d)],
       ["Local", place(d)],
+      ["Seu WhatsApp", phone(d.whatsapp)],
     ],
     button: { label: "Ver meu pedido", url: requestLink(d) },
+    after: s(d.whatsapp) ? ["Confira o seu WhatsApp: é por ele que a diarista fala com você. Se estiver errado, corrija na tela do pedido."] : [],
   }),
 
   pedido_novo: (d) => ({
     subject: `Pedido de faxina${s(d.bairro) ? ` em ${s(d.bairro)}` : ""}: ${day(d.data)}`,
-    title: hello(s(d.primeiro)),
+    title: d.reaberto === true ? "Uma faxina precisa de diarista" : "Pedido de faxina para você",
+    greeting: hello(s(d.primeiro)),
     paragraphs: [
       d.reaberto === true
         ? "Uma cliente ficou sem diarista e o pedido abriu de novo. Se quiser fazer, responda com o seu preço. A cliente escolhe quem vai."
@@ -354,7 +379,8 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
 
   pedido_direto: (d) => ({
     subject: `${s(d.cliente_primeiro) || "Uma cliente"} pediu faxina direto para você`,
-    title: hello(s(d.diarista_primeiro)),
+    title: `${s(d.cliente_primeiro) || "Uma cliente"} escolheu você`,
+    greeting: hello(s(d.diarista_primeiro)),
     paragraphs: [`${s(d.cliente_primeiro) || "Uma cliente"} quer que você faça a faxina. Responda com o seu preço ou avise que não pode nesse dia.`],
     details: [
       ["Serviço", s(d.servico)],
@@ -367,7 +393,8 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
 
   primeira_resposta: (d) => ({
     subject: "Uma diarista respondeu ao seu pedido",
-    title: hello(s(d.cliente_primeiro)),
+    title: "Chegou o primeiro orçamento",
+    greeting: hello(s(d.cliente_primeiro)),
     paragraphs: [
       `Chegou a primeira resposta para o seu pedido de ${s(d.servico).toLowerCase() || "faxina"} ${day(d.data)}.`,
       "Veja o preço, as estrelas e as avaliações e escolha quem vai. Outras diaristas ainda podem responder.",
@@ -377,19 +404,21 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
 
   lembrete_escolha: (d) => ({
     subject: Number(d.vez) === 2 ? `Falta escolher a diarista para ${day(d.data)}` : `Já tem diarista para a sua faxina de ${day(d.data)}`,
-    title: hello(s(d.cliente_primeiro)),
+    title: Number(d.vez) === 2 ? "Falta escolher a diarista" : "Já tem diarista disponível",
+    greeting: hello(s(d.cliente_primeiro)),
     paragraphs: [
       Number(d.vez) === 2
         ? `Sua ${s(d.servico).toLowerCase() || "faxina"} de ${day(d.data)} ainda não está marcada. Ela só fica certa quando você escolhe a diarista.`
         : `Tem diarista disponível para a sua ${s(d.servico).toLowerCase() || "faxina"} de ${day(d.data)}. Veja o preço, as estrelas e as avaliações e escolha quem vai.`,
-      "Se ficou com dúvida ou mudou de ideia, responda este e-mail.",
+      "Mudou de ideia? Na mesma tela dá para cancelar o pedido.",
     ],
     button: { label: "Ver e escolher", url: requestLink(d) },
   }),
 
   pedido_lembrete: (d) => ({
     subject: `Ainda dá tempo: faxina${s(d.bairro) ? ` em ${s(d.bairro)}` : ""}, ${day(d.data)}`,
-    title: hello(s(d.primeiro)),
+    title: "Este pedido ainda está aberto",
+    greeting: hello(s(d.primeiro)),
     paragraphs: ["Este pedido de faxina ainda está aberto. Se quiser fazer, responda com o seu preço."],
     details: [
       ["Serviço", s(d.servico)],
@@ -403,7 +432,8 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
 
   direto_lembrete: (d) => ({
     subject: `${s(d.cliente_primeiro) || "Uma cliente"} espera a sua resposta`,
-    title: hello(s(d.diarista_primeiro)),
+    title: `${s(d.cliente_primeiro) || "Uma cliente"} espera a sua resposta`,
+    greeting: hello(s(d.diarista_primeiro)),
     paragraphs: [`${s(d.cliente_primeiro) || "Uma cliente"} pediu faxina direto para você. Responda com o seu preço ou avise que não pode nesse dia.`],
     details: [
       ["Serviço", s(d.servico)],
@@ -416,7 +446,8 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
 
   pedido_cancelado: (d) => ({
     subject: "Seu pedido de faxina foi cancelado",
-    title: hello(s(d.cliente_primeiro)),
+    title: "Pedido cancelado",
+    greeting: hello(s(d.cliente_primeiro)),
     paragraphs: [
       `O pedido de ${s(d.servico).toLowerCase() || "faxina"} para ${day(d.data)} foi cancelado.`,
       "Se ainda precisar, é só pedir de novo.",
@@ -431,7 +462,7 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
     paragraphs: ["Está tudo certo. Guarde os dados:"],
     details: jobDetails(d, "cliente"),
     button: { label: "Ver minha faxina", url: requestLink(d) },
-    after: ["Na véspera, confirme pela página do pedido que vai estar em casa. O pagamento é direto para a diarista, no Pix."],
+    after: [...(s(d.whatsapp) ? ["A diarista fala com você pelo WhatsApp acima. Se estiver errado, corrija na tela da faxina."] : []), "Na véspera, confirme na mesma tela que vai estar em casa. O pagamento é direto para a diarista, no Pix."],
   }),
 
   agendado_diarista: (d) => ({
@@ -445,7 +476,8 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
 
   endereco_diarista: (d) => ({
     subject: `Endereço da faxina de ${day(d.data)}${s(d.hora) ? ` às ${s(d.hora)}` : ""}`,
-    title: hello(s(d.diarista_primeiro)),
+    title: "O endereço da faxina chegou",
+    greeting: hello(s(d.diarista_primeiro)),
     paragraphs: [`${s(d.cliente_primeiro) || "A cliente"} informou o endereço da faxina. Ele já está na sua agenda.`],
     details: jobDetails(d, "diarista"),
     button: { label: "Ver na agenda", url: `${SITE}/diarista/faxina/${s(d.job_id)}` },
@@ -453,7 +485,8 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
 
   troca_diarista: (d) => ({
     subject: `Sua faxina de ${day(d.data)} vai ser feita por ${s(d.diarista_primeiro) || "outra diarista"}`,
-    title: hello(s(d.cliente_primeiro)),
+    title: `${s(d.diarista_primeiro) || "Outra diarista"} vai fazer a sua faxina`,
+    greeting: hello(s(d.cliente_primeiro)),
     paragraphs: [
       `A diarista que você escolheu passou a faxina para uma colega de confiança: ${s(d.diarista) || "outra diarista"}. O dia, o horário e o valor continuam os mesmos.`,
     ],
@@ -463,7 +496,8 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
 
   cancelado_cliente: (d) => ({
     subject: `Sua faxina de ${day(d.data)} foi cancelada`,
-    title: hello(s(d.cliente_primeiro)),
+    title: "Faxina cancelada",
+    greeting: hello(s(d.cliente_primeiro)),
     paragraphs: [
       `A faxina marcada para ${day(d.data)}${s(d.hora) ? ` às ${s(d.hora)}` : ""} com ${s(d.diarista_primeiro) || "a diarista"} foi cancelada. Pedimos desculpas pelo transtorno.`,
       "Se ainda precisar, peça de novo: as diaristas da região costumam responder rápido.",
@@ -482,7 +516,8 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
           : "Seu pedido já está aberto de novo e estamos chamando outras diaristas. Avisamos por aqui quando a primeira responder. Se preferir, escolha outro dia na mesma tela.";
     return {
       subject: `${pro} não vai conseguir ir: sua faxina de ${day(d.data)}`,
-      title: hello(s(d.cliente_primeiro)),
+      title: `${s(d.diarista_primeiro) || "A diarista"} não vai conseguir ir`,
+      greeting: hello(s(d.cliente_primeiro)),
       paragraphs: [
         `${pro} avisou que não vai conseguir fazer a sua faxina de ${day(d.data)}${s(d.hora) ? `, às ${s(d.hora)}` : ""}. Sentimos muito.`,
         ...(s(d.colega) ? [`Ela indicou ${s(d.colega)}. Se quiser, combine pelo WhatsApp.`] : []),
@@ -518,14 +553,16 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
 
   cancelado_diarista: (d) => ({
     subject: `Faxina cancelada: ${day(d.data)}`,
-    title: hello(s(d.diarista_primeiro)),
+    title: "Faxina cancelada",
+    greeting: hello(s(d.diarista_primeiro)),
     paragraphs: [`A faxina com ${s(d.cliente_primeiro) || "a cliente"} de ${day(d.data)}${s(d.hora) ? ` às ${s(d.hora)}` : ""} foi cancelada e saiu da sua agenda.`],
     button: { label: "Ver minha agenda", url: `${SITE}/diarista/agenda` },
   }),
 
   finalizado_cliente: (d) => ({
     subject: `Como foi a faxina com ${s(d.diarista_primeiro) || "a diarista"}?`,
-    title: hello(s(d.cliente_primeiro)),
+    title: `Como foi a faxina com ${s(d.diarista_primeiro) || "a diarista"}?`,
+    greeting: hello(s(d.cliente_primeiro)),
     paragraphs: [
       "Obrigado por usar o Lustrei!",
       `Conte como foi a faxina com ${s(d.diarista_primeiro) || "a diarista"}. Leva menos de um minuto e ajuda outras clientes a escolher.`,
@@ -548,7 +585,8 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
   // ---------- Véspera ----------
   vespera_cliente: (d) => ({
     subject: `Amanhã tem faxina${s(d.hora) ? ` às ${s(d.hora)}` : ""}`,
-    title: hello(s(d.cliente_primeiro)),
+    title: "Sua faxina é amanhã",
+    greeting: hello(s(d.cliente_primeiro)),
     paragraphs: [`${s(d.diarista_primeiro) || "Sua diarista"} vai amanhã, ${day(d.data)}${s(d.hora) ? `, às ${s(d.hora)}` : ""}. Confirme pela página do pedido que você vai estar em casa.`],
     details: jobDetails(d, "cliente"),
     button: { label: "Confirmar", url: requestLink(d) },
@@ -556,7 +594,8 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
 
   vespera_diarista: (d) => ({
     subject: `Amanhã: faxina${s(d.hora) ? ` às ${s(d.hora)}` : ""} com ${s(d.cliente_primeiro) || "sua cliente"}`,
-    title: hello(s(d.diarista_primeiro)),
+    title: "Você tem faxina amanhã",
+    greeting: hello(s(d.diarista_primeiro)),
     paragraphs: ["Você tem faxina amanhã. Confirme pelo app que você vai."],
     details: jobDetails(d, "diarista"),
     button: { label: "Confirmar que vou", url: `${SITE}/diarista/faxina/${s(d.job_id)}` },
@@ -565,7 +604,8 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
   // Segundo lembrete: às 20h da véspera e às 6h30 do dia, só para quem não confirmou.
   confirma_diarista: (d) => ({
     subject: `Você vai? Faxina ${dayWord(d)}${s(d.hora) ? ` às ${s(d.hora)}` : ""}`,
-    title: hello(s(d.diarista_primeiro)),
+    title: `Você vai à faxina de ${dayWord(d)}?`,
+    greeting: hello(s(d.diarista_primeiro)),
     paragraphs: [`A faxina de ${dayWord(d)} na casa de ${s(d.cliente_primeiro) || "sua cliente"} ainda está sem a sua confirmação. Toque no botão e confirme que você vai.`, "Se não puder ir, avise agora pelo app, para dar tempo de achar outra diarista."],
     details: jobDetails(d, "diarista"),
     button: { label: "Confirmar que vou", url: `${SITE}/diarista/faxina/${s(d.job_id)}` },
@@ -573,7 +613,8 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
 
   confirma_cliente: (d) => ({
     subject: `Você vai estar em casa ${dayWord(d)}${s(d.hora) ? ` às ${s(d.hora)}` : ""}?`,
-    title: hello(s(d.cliente_primeiro)),
+    title: `Você vai estar em casa ${dayWord(d)}?`,
+    greeting: hello(s(d.cliente_primeiro)),
     paragraphs: [`${s(d.diarista_primeiro) || "Sua diarista"} vai ${dayWord(d)}${s(d.hora) ? `, às ${s(d.hora)}` : ""}. Confirme que você vai estar em casa. Leva um segundo.`],
     details: jobDetails(d, "cliente"),
     button: { label: "Confirmar", url: requestLink(d) },
@@ -581,13 +622,64 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
 
   falta_endereco: (d) => ({
     subject: `Falta o endereço da sua faxina de ${day(d.data)}`,
-    title: hello(s(d.cliente_primeiro)),
+    title: "Falta o endereço da faxina",
+    greeting: hello(s(d.cliente_primeiro)),
     paragraphs: [
       `${s(d.diarista_primeiro) || "Sua diarista"} precisa do endereço para chegar. Toque no botão e escreva a rua, o número e, se for prédio, o apartamento.`,
-      "Só ela vê o seu endereço. Se preferir, responda este e-mail com ele.",
+      "Só ela vê o seu endereço.",
     ],
     details: jobDetails(d, "cliente"),
     button: { label: "Informar o endereço", url: requestLink(d) },
+  }),
+
+  // ---------- Contato da cliente ----------
+  // A diarista não conseguiu falar com ela: confere o número sozinha, sem depender da equipe.
+  contato_confira: (d) => {
+    const pro = s(d.diarista_primeiro) || "Sua diarista";
+    const until = moment(d.prazo);
+    return {
+      subject: Number(d.vez) === 2 ? `Último aviso: confira seu WhatsApp para manter a faxina de ${day(d.data)}` : `${pro} não conseguiu falar com você: confira seu WhatsApp`,
+      title: Number(d.vez) === 2 ? "Sua faxina depende desta confirmação" : "Seu WhatsApp está certo?",
+      greeting: hello(s(d.cliente_primeiro)),
+      paragraphs: [
+        `${pro} tentou falar com você sobre a faxina de ${day(d.data)}${s(d.hora) ? `, às ${s(d.hora)}` : ""}, e não conseguiu. Confira se este é o seu número. Se estiver errado, corrija na mesma tela.`,
+        until ? `Para manter a faxina, confirme até ${until}. Depois disso, ela é desmarcada e a diarista fica livre.` : "",
+      ].filter(Boolean),
+      details: [["WhatsApp informado", phone(d.whatsapp)]],
+      button: { label: "Conferir meu WhatsApp", url: requestLink(d) },
+    };
+  },
+
+  contato_parado: (d) => ({
+    subject: `Sua faxina de ${day(d.data)} foi desmarcada: falta confirmar o seu WhatsApp`,
+    title: "Sua faxina foi desmarcada",
+    greeting: hello(s(d.cliente_primeiro)),
+    paragraphs: [
+      `${s(d.diarista_primeiro) || "A diarista"} não conseguiu falar com você, e a faxina de ${day(d.data)} foi desmarcada.`,
+      "Seu pedido está guardado. Confirme o seu WhatsApp e ele volta para as diaristas, sem preencher tudo de novo. Se o dia já passou, é só escolher outro.",
+    ],
+    details: [["WhatsApp informado", phone(d.whatsapp)]],
+    button: { label: "Confirmar e retomar o pedido", url: requestLink(d) },
+  }),
+
+  contato_conferido: (d) => ({
+    subject: `${s(d.cliente_primeiro) || "A cliente"} conferiu o WhatsApp: fale com ela`,
+    title: "Tente falar de novo",
+    greeting: hello(s(d.diarista_primeiro)),
+    paragraphs: [`${s(d.cliente_primeiro) || "A cliente"} conferiu o número de WhatsApp dela. O contato certo já está na sua agenda, e a faxina continua marcada.`],
+    details: jobDetails(d, "diarista"),
+    button: { label: "Abrir a faxina", url: `${SITE}/diarista/faxina/${s(d.job_id)}` },
+  }),
+
+  contato_liberada: (d) => ({
+    subject: `Faxina de ${day(d.data)} desmarcada: seu dia está livre`,
+    title: "Seu dia está livre de novo",
+    greeting: hello(s(d.diarista_primeiro)),
+    paragraphs: [
+      `${s(d.cliente_primeiro) || "A cliente"} não confirmou o contato a tempo, e a faxina de ${day(d.data)}${s(d.hora) ? `, às ${s(d.hora)}` : ""}, saiu da sua agenda.`,
+      "Isso não conta como falta. Você já pode responder outros pedidos para esse dia.",
+    ],
+    button: { label: "Ver pedidos", url: `${SITE}/diarista/pedidos` },
   }),
 
   admin_precisa_voce: (d) => {
@@ -625,7 +717,8 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
     const until = dateBR(d.teste_ate);
     return {
       subject: `Seus ${days} dias grátis no Lustrei começaram`,
-      title: hello(s(d.primeiro)),
+      title: `Seus ${days} dias grátis começaram`,
+      greeting: hello(s(d.primeiro)),
       paragraphs: [
         `Você já começou a responder pedidos ou fechou faxina pelo Lustrei. Por isso, seus ${days} dias grátis começaram a contar e vão até ${until}.`,
         ...(d.mudou === true ? ["No seu cadastro, dissemos que esses dias só começariam na abertura oficial. A regra mudou: agora eles começam com o primeiro trabalho, com o prazo inteiro para você."] : []),
@@ -638,7 +731,8 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
 
   teste_acabando: (d) => ({
     subject: "Seu teste grátis acaba em 3 dias",
-    title: hello(s(d.primeiro)),
+    title: "Seu teste grátis acaba em 3 dias",
+    greeting: hello(s(d.primeiro)),
     paragraphs: [
       `Seu teste grátis no Lustrei vai até ${dateBR(d.teste_ate)}.`,
       `Para continuar recebendo pedidos, assine o plano: ${planPrice} por mês, no Pix ou no cartão. Se não chegar nenhum pedido no seu primeiro mês, devolvemos o dinheiro.`,
@@ -648,7 +742,8 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
 
   teste_acabou: (d) => ({
     subject: "Seu teste grátis acabou",
-    title: hello(s(d.primeiro)),
+    title: "Seu teste grátis acabou",
+    greeting: hello(s(d.primeiro)),
     paragraphs: [
       "Seu teste grátis no Lustrei terminou, e os pedidos pararam de chegar para você.",
       `Para voltar a receber, assine o plano: ${planPrice} por mês, no Pix ou no cartão. Se não chegar nenhum pedido no seu primeiro mês, devolvemos o dinheiro.`,
@@ -658,14 +753,16 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
 
   pagamento_recebido: (d) => ({
     subject: "Pagamento recebido. Obrigado!",
-    title: hello(s(d.primeiro)),
+    title: "Pagamento recebido",
+    greeting: hello(s(d.primeiro)),
     paragraphs: [`Recebemos o pagamento do seu plano. Ele está ativo até ${shortDate(d.pago_ate)} e os pedidos continuam chegando normalmente.`],
     button: { label: "Ver meu plano", url: planLink },
   }),
 
   pagamento_falhou: (d) => ({
     subject: "Não conseguimos cobrar seu plano",
-    title: hello(s(d.primeiro)),
+    title: "Não conseguimos cobrar o seu plano",
+    greeting: hello(s(d.primeiro)),
     paragraphs: [
       `Tivemos um problema com o pagamento do seu plano${s(d.motivo) ? `: ${s(d.motivo)}` : "."}`,
       "Para não parar de receber pedidos, confira a forma de pagamento.",
@@ -675,7 +772,8 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
 
   garantia_devolvida: (d) => ({
     subject: "Devolvemos sua primeira mensalidade",
-    title: hello(s(d.primeiro)),
+    title: "Devolvemos a sua mensalidade",
+    greeting: hello(s(d.primeiro)),
     paragraphs: [
       "Como não chegou nenhum pedido no seu primeiro mês, devolvemos o valor da mensalidade, como prometido.",
       "A devolução pode levar alguns dias para aparecer na sua conta ou no seu cartão.",
@@ -685,7 +783,8 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
 
   conta_suspensa: (d) => ({
     subject: "Sua conta no Lustrei foi suspensa",
-    title: hello(s(d.primeiro)),
+    title: "Sua conta foi suspensa",
+    greeting: hello(s(d.primeiro)),
     paragraphs: [
       `Sua conta foi suspensa e, por enquanto, você não recebe pedidos${s(d.motivo) ? `. Motivo: ${s(d.motivo)}` : "."}`,
       "Para entender ou resolver, fale com a gente pelo WhatsApp.",
@@ -694,7 +793,8 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
 
   conta_reativada: (d) => ({
     subject: "Sua conta no Lustrei foi reativada",
-    title: hello(s(d.primeiro)),
+    title: "Sua conta está ativa de novo",
+    greeting: hello(s(d.primeiro)),
     paragraphs: ["Sua conta está ativa de novo e você já pode receber pedidos."],
     button: { label: "Abrir o Lustrei", url: `${SITE}/diarista` },
   }),
@@ -707,8 +807,8 @@ export function renderOutbox(kind: string, data: Data): { subject: string; html:
   if (!template) return null;
   const content = template(data);
   const footer = kind.startsWith("admin_")
-    ? "Aviso automático do Lustrei para a equipe."
-    : "Você recebe este e-mail porque usa o Lustrei. São só avisos sobre os seus pedidos e a sua conta.";
+    ? "Aviso automático para a equipe."
+    : "Mensagem automática sobre os seus pedidos e a sua conta no Lustrei.";
   return { subject: content.subject, ...renderMail(content, footer) };
 }
 

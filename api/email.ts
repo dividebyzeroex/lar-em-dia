@@ -33,9 +33,11 @@ function personalize(text: string, person: Person): string {
 
 function render(subject: string, body: string, unsubscribe: string): { html: string; text: string } {
   const paragraphs = body.split(/\n{2,}/).map((block) => block.trim()).filter(Boolean);
+  // "Olá, Maria!" sozinho na primeira linha vira a saudação.
+  const greeting = paragraphs[0] && paragraphs[0].length <= 60 && paragraphs.length > 1 ? paragraphs[0] : "";
   const mail = renderMail(
-    { subject, title: paragraphs[0] ?? subject, paragraphs: paragraphs.slice(1) },
-    `Você recebeu este e-mail porque tem conta no Lustrei. <a href="${unsubscribe}" style="color:#8a8077">Não quero mais receber e-mails</a>.`,
+    { subject, title: subject, ...(greeting ? { greeting } : {}), paragraphs: greeting ? paragraphs.slice(1) : paragraphs },
+    `Você recebeu este e-mail porque tem conta no Lustrei. <a href="${unsubscribe}" style="color:#4e6461">Não quero mais receber e-mails</a>.`,
   );
   return { html: mail.html, text: `${mail.text}\n\nNão quer mais receber? ${unsubscribe}` };
 }
@@ -58,7 +60,7 @@ export async function GET(request: Request): Promise<Response> {
   const token = url.searchParams.get("t") ?? "";
   const page = (title: string, text: string, status = 200) =>
     new Response(
-      `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title></head><body style="font-family:Arial,sans-serif;background:#f6f1ea;margin:0;padding:40px 16px"><div style="max-width:480px;margin:auto;background:#fff;border-radius:16px;padding:28px"><h1 style="font-size:24px;color:#1f6f5c;margin:0 0 12px">${title}</h1><p style="font-size:18px;line-height:1.5;color:#2b2622">${text}</p><p><a href="${SITE}" style="color:#1f6f5c;font-size:17px">Voltar ao Lustrei</a></p></div></body></html>`,
+      `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title></head><body style="font-family:Arial,sans-serif;background:#effaf7;margin:0;padding:40px 16px"><div style="max-width:480px;margin:auto;background:#fff;border-radius:16px;padding:28px"><h1 style="font-size:24px;color:#0b7f78;margin:0 0 12px">${title}</h1><p style="font-size:18px;line-height:1.5;color:#10302d">${text}</p><p><a href="${SITE}" style="color:#0b7f78;font-size:17px">Voltar ao Lustrei</a></p></div></body></html>`,
       { status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } },
     );
   if (!EMAIL_RE.test(email) || !validToken(email, token)) return page("Link inválido", "Este link não está certo. Se quiser sair da lista, responda qualquer e-mail nosso.", 400);

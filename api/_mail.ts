@@ -37,7 +37,7 @@ export class Mailer {
   private copyBroken = false;
 
   async send(mail: OutgoingMail): Promise<void> {
-    const built = await this.builder.sendMail({ from: { name: "Lustrei", address: SMTP_USER }, date: new Date(), ...mail });
+    const built = await this.builder.sendMail({ from: { name: "Lustrei", address: SMTP_USER }, date: new Date(), headers: { "Auto-Submitted": "auto-generated" }, ...mail });
     const raw = built.message as Buffer;
     await this.smtp.sendMail({ envelope: { from: SMTP_USER, to: [mail.to] }, raw });
     await this.keepCopy(raw).catch((error: Error) => {
@@ -83,7 +83,10 @@ export interface MailContent {
   subject: string;
   /** Texto curto que aparece ao lado do assunto na caixa de entrada. */
   preview?: string;
+  /** O assunto do e-mail em uma frase, em destaque. */
   title: string;
+  /** "Olá, Maria!", antes do texto. */
+  greeting?: string;
   paragraphs: string[];
   details?: [string, string][];
   quote?: string;
@@ -91,53 +94,62 @@ export interface MailContent {
   after?: string[];
 }
 
-const GREEN = "#1f6f5c";
-const INK = "#2b2622";
-const MUTED = "#8a8077";
+// As cores do site (src/styles.css).
+const TEAL = "#0b7f78";
+const TEAL_DEEP = "#0a5f5a";
+const PALE = "#ddf4f1";
+const FOAM = "#effaf7";
+const INK = "#10302d";
+const MUTED = "#4e6461";
+const FONT = "'Nunito Sans','Segoe UI',Arial,Helvetica,sans-serif";
+const TITLE_FONT = "'Baloo 2','Nunito Sans','Segoe UI',Arial,Helvetica,sans-serif";
 
 export function renderMail(content: MailContent, footer: string): { html: string; text: string } {
-  const p = (text: string) => `<p style="margin:0 0 14px;font-size:17px;line-height:1.55;color:${INK}">${escapeHtml(text)}</p>`;
+  const p = (text: string) => `<p style="margin:0 0 16px;font-size:17px;line-height:1.6;color:${INK}">${escapeHtml(text)}</p>`;
   const details = content.details?.filter(([, value]) => value.trim()) ?? [];
   const detailsHtml = details.length
-    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:4px 0 18px;background:#f6f1ea;border-radius:12px">${details
+    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:4px 0 20px;background:${FOAM};border:1px solid ${PALE};border-radius:14px">${details
         .map(
-          ([label, value]) =>
-            `<tr><td style="padding:8px 14px;font-size:15px;color:${MUTED};white-space:nowrap;vertical-align:top">${escapeHtml(label)}</td><td style="padding:8px 14px 8px 0;font-size:16px;font-weight:bold;color:${INK}">${escapeHtml(value)}</td></tr>`,
+          ([label, value], index) =>
+            `<tr><td style="padding:11px 12px 11px 16px;font-size:15px;line-height:1.4;color:${MUTED};vertical-align:top;width:${label.length <= 2 ? "24px" : "32%"}${index ? `;border-top:1px solid ${PALE}` : ""}">${escapeHtml(label)}</td><td style="padding:11px 16px 11px 0;font-size:16px;line-height:1.4;font-weight:bold;color:${INK};word-break:break-word${index ? `;border-top:1px solid ${PALE}` : ""}">${escapeHtml(value)}</td></tr>`,
         )
         .join("")}</table>`
     : "";
   const quoteHtml = content.quote
-    ? `<p style="margin:0 0 16px;padding:12px 16px;border-left:4px solid ${GREEN};background:#f6f1ea;font-size:17px;font-style:italic;color:${INK}">“${escapeHtml(content.quote)}”</p>`
+    ? `<p style="margin:0 0 18px;padding:14px 18px;border-left:4px solid ${TEAL};background:${FOAM};border-radius:0 12px 12px 0;font-size:17px;line-height:1.5;font-style:italic;color:${INK}">“${escapeHtml(content.quote)}”</p>`
     : "";
   const buttonHtml = content.button
-    ? `<p style="margin:22px 0"><a href="${escapeHtml(content.button.url)}" style="display:inline-block;background:${GREEN};color:#ffffff;text-decoration:none;font-weight:bold;font-size:18px;padding:14px 28px;border-radius:999px">${escapeHtml(content.button.label)}</a></p>`
+    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:8px 0 24px"><tr><td align="center" bgcolor="${TEAL}" style="border-radius:999px;background:${TEAL}"><a href="${escapeHtml(content.button.url)}" style="display:block;padding:16px 24px;font-family:${FONT};font-size:18px;line-height:1.3;font-weight:bold;color:#ffffff;text-decoration:none;border-radius:999px">${escapeHtml(content.button.label)}</a></td></tr></table>`
     : "";
-  const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(content.subject)}</title></head>
-<body style="margin:0;background:#f6f1ea;padding:24px 12px;font-family:Arial,Helvetica,sans-serif">
-<span style="display:none;max-height:0;overflow:hidden">${escapeHtml(content.preview ?? content.paragraphs[0] ?? "")}</span>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
-<table role="presentation" width="100%" style="max-width:560px;background:#ffffff;border-radius:16px" cellpadding="0" cellspacing="0">
-<tr><td style="padding:24px 28px 4px;font-size:24px;font-weight:800;color:${GREEN}">Lustrei</td></tr>
-<tr><td style="padding:8px 28px 8px">
-<h1 style="margin:0 0 14px;font-size:22px;line-height:1.3;color:${INK}">${escapeHtml(content.title)}</h1>
-${content.paragraphs.map(p).join("")}${detailsHtml}${quoteHtml}${buttonHtml}${(content.after ?? []).map(p).join("")}
+  const preview = content.preview ?? content.paragraphs[0] ?? "";
+  const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>${escapeHtml(content.subject)}</title></head>
+<body style="margin:0;padding:0;background:${FOAM};font-family:${FONT};color:${INK}">
+<div style="display:none;max-height:0;overflow:hidden;font-size:1px;line-height:1px;color:${FOAM}">${escapeHtml(preview)}${"&#847;&zwnj;&nbsp;".repeat(40)}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${FOAM}"><tr><td align="center" style="padding:24px 12px">
+<table role="presentation" width="100%" style="max-width:560px;background:#ffffff;border-radius:20px;overflow:hidden" cellpadding="0" cellspacing="0">
+<tr><td bgcolor="${TEAL}" style="background:${TEAL};padding:14px 24px;border-radius:20px 20px 0 0"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="padding-right:10px"><img src="${SITE}/icon-192.png" width="44" height="44" alt="" style="display:block;border:0"></td><td style="font-family:${TITLE_FONT};font-size:26px;line-height:1;font-weight:bold;color:#ffffff">Lustrei</td></tr></table></td></tr>
+<tr><td style="padding:30px 28px 10px">
+<h1 style="margin:0 0 16px;font-family:${TITLE_FONT};font-size:25px;line-height:1.25;font-weight:bold;color:${INK}">${escapeHtml(content.title)}</h1>
+${content.greeting ? p(content.greeting) : ""}${content.paragraphs.map(p).join("")}${detailsHtml}${quoteHtml}${buttonHtml}${(content.after ?? []).map(p).join("")}
 </td></tr>
-<tr><td style="padding:4px 28px 24px;font-size:15px;line-height:1.5;color:#6b625a">Dúvidas? <a href="${SUPPORT_WHATSAPP}" style="color:${GREEN}">Fale com a gente no WhatsApp</a>.<br>Equipe Lustrei · <a href="${SITE}" style="color:${GREEN}">lustrei.com.br</a></td></tr>
+<tr><td style="padding:18px 28px 26px;border-top:1px solid ${PALE};font-size:15px;line-height:1.6;color:${MUTED}"><b style="color:${INK}">Equipe Lustrei</b><br>Precisa de ajuda? <a href="${SUPPORT_WHATSAPP}" style="color:${TEAL_DEEP};font-weight:bold">Fale com o suporte</a></td></tr>
 </table>
-<p style="max-width:560px;margin:16px auto 0;font-size:13px;line-height:1.5;color:${MUTED}">${footer}</p>
+<p style="max-width:520px;margin:18px auto 0;font-size:13px;line-height:1.6;color:${MUTED};text-align:center">${footer}<br><a href="${SITE}" style="color:${MUTED}">lustrei.com.br</a> · <a href="${SITE}/privacidade" style="color:${MUTED}">Privacidade</a> · <a href="${SITE}/termos" style="color:${MUTED}">Termos de uso</a></p>
 </td></tr></table></body></html>`;
 
   const text = [
     content.title,
     "",
+    ...(content.greeting ? [content.greeting, ""] : []),
     ...content.paragraphs.flatMap((line) => [line, ""]),
     ...details.map(([label, value]) => `${label}: ${value}`),
     details.length ? "" : null,
     content.quote ? `“${content.quote}”\n` : null,
     content.button ? `${content.button.label}: ${content.button.url}\n` : null,
     ...(content.after ?? []).flatMap((line) => [line, ""]),
-    `Dúvidas? WhatsApp: ${SUPPORT_WHATSAPP}`,
-    `Equipe Lustrei · ${SITE}`,
+    "Equipe Lustrei",
+    `Precisa de ajuda? ${SUPPORT_WHATSAPP}`,
+    SITE,
   ]
     .filter((line): line is string => line !== null)
     .join("\n");
