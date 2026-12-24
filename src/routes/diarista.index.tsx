@@ -4,6 +4,7 @@ import { SiteNotice } from "@/components/lar/SiteNotice";
 import { PreLaunchCard } from "@/components/lar/PreLaunch";
 import { BuildingsNudge } from "@/components/lar/BuildingsNudge";
 import { FixedInvites } from "@/components/lar/FixedInvites";
+import { ReferencesNudge } from "@/components/lar/References";
 import { MonthSummary } from "@/components/lar/MonthSummary";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { CalendarClock, CalendarDays, Check, ChevronRight, ClipboardList, HandCoins, HeartHandshake, MapPin } from "lucide-react";
@@ -88,6 +89,7 @@ function Hoje() {
             <ChevronRight className="size-6 text-stone" aria-hidden="true" />
           </Link>
         ) : null}
+        {data.reviews.length < 3 ? <ReferencesNudge /> : null}
         <BuildingsNudge />
         <InstallCard who="diarista" />
         <NotifyCard who="diarista" />

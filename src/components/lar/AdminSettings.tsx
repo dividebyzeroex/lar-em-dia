@@ -515,6 +515,8 @@ const EMAIL_KIND_LABEL: Record<string, string> = {
   cancelado_diarista: "Faxina cancelada (diarista)",
   finalizado_cliente: "Pedido de avaliação",
   nova_avaliacao: "Avaliação recebida",
+  referencia_recebida: "Referência recebida (diarista)",
+  admin_referencia: "Equipe: referência para conferir",
   vespera_cliente: "Véspera (cliente)",
   vespera_diarista: "Véspera (diarista)",
   teste_acabando: "Teste acabando",

@@ -130,11 +130,22 @@ export interface RequestView {
   sameDay?: boolean;
 }
 
+export interface PublicReference {
+  id: string;
+  name: string;
+  neighborhood: string;
+  worked: string;
+  tags: string[];
+  quote: string;
+}
+
 export interface PublicProfile extends ProCard {
   city: string;
   services: Service[];
   active: boolean;
   reviews: Review[];
+  /** Clientes de antes do Lustrei que recomendam. Não entram na conta das estrelas. */
+  referenceList?: PublicReference[];
 }
 
 export type Result = { ok: true } | { ok: false; error: string };
@@ -142,6 +153,14 @@ export type Result = { ok: true } | { ok: false; error: string };
 // ---------- Mensagens de erro ----------
 
 const ERRORS: Record<string, string> = {
+  referencia_nome: "Escreva o nome, só com letras.",
+  referencia_limite: "Você já mandou muitos links hoje. Tente de novo amanhã.",
+  referencia_nao_encontrada: "Este link não vale mais. Peça outro para a diarista.",
+  referencia_usada: "Este link já foi respondido. Obrigado!",
+  referencia_propria: "A referência precisa ser de outra pessoa, com o WhatsApp dela.",
+  referencia_incompleta: "Responda as perguntas para enviar.",
+  referencia_contato: "Tire telefone, e-mail e links do comentário.",
+  referencia_repetida: "Já recebemos uma referência deste WhatsApp para esta diarista.",
   cedo_para_fixa: "Você pode deixar a diarista fixa depois que ela fizer a primeira faxina.",
   ja_fixa: "Essa diarista já é sua fixa, ou o convite ainda espera resposta.",
   fixa_recusada: "Ela respondeu há pouco que não pode. Tente de novo na semana que vem.",
@@ -324,7 +343,19 @@ export function proFromRow(row: Row | null | undefined): ProCard | null {
     since: text(row.since),
     lastReview: (row.last_review as string | null) ?? null,
     founder: row.founder === true,
+    references: Number(row.references ?? 0),
   };
+}
+
+function publicReferences(raw: unknown): PublicReference[] {
+  return (Array.isArray(raw) ? (raw as Row[]) : []).map((row) => ({
+    id: text(row.id),
+    name: text(row.name),
+    neighborhood: text(row.neighborhood),
+    worked: text(row.worked),
+    tags: Array.isArray(row.tags) ? (row.tags as string[]) : [],
+    quote: text(row.quote),
+  }));
 }
 
 function feedFromRow(row: Row): FeedItem {
@@ -1092,5 +1123,6 @@ export async function getPublicProfile(slug: string): Promise<PublicProfile | nu
     services: normalizeServices(row.services).filter((service) => service.enabled),
     active: Boolean(row.active),
     reviews: Array.isArray(row.reviews) ? (row.reviews as Row[]).map(reviewFromRow) : [],
+    referenceList: publicReferences(row.reference_list),
   };
 }

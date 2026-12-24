@@ -4,6 +4,7 @@ import { ChevronRight, ExternalLink, HeartHandshake, FileText, KeyRound, LifeBuo
 import { toast } from "sonner";
 import { ServiceIcon } from "@/components/lar/ServiceIcon";
 import { PlanCard } from "@/components/lar/PlanCard";
+import { AskReferences } from "@/components/lar/References";
 import { ReferralCard } from "@/components/lar/ReferralCard";
 import { Avatar, Badge, Button, CopyButton, Stars } from "@/components/lar/ui";
 import { SUPPORT_EMAIL, SUPPORT_WHATSAPP } from "@/lib/config";
@@ -79,6 +80,8 @@ function Eu() {
             Ver como a cliente vê <ExternalLink className="size-5" aria-hidden="true" />
           </Link>
         </section>
+
+        {!demo ? <AskReferences proName={profile.name} /> : null}
 
         <section className="card-lar flex flex-col gap-3 p-5" aria-labelledby="servicos-title">
           <div className="flex items-center gap-2">

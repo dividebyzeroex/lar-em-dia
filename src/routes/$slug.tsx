@@ -3,6 +3,7 @@ import { areaSummary } from "@/lib/places";
 import { ClipboardList, Loader2, MapPin, ShieldCheck, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
 import { ProSummary, Shell } from "@/components/lar/ClientShell";
+import { ReferenceList } from "@/components/lar/References";
 import { ServiceIcon } from "@/components/lar/ServiceIcon";
 import { Badge, Button } from "@/components/lar/ui";
 import { getPublicProfile, isDemoMarket, type PublicProfile } from "@/lib/market";
@@ -104,10 +105,12 @@ function PublicPro() {
             </section>
           ) : null}
 
+          <ReferenceList first={first} items={profile.referenceList ?? []} total={profile.references ?? 0} />
+
           <section className="flex flex-col gap-3">
             <h2 className="font-display text-[22px] font-bold">O que as clientes dizem</h2>
             {profile.reviews.length === 0 ? (
-              <p className="card-lar p-4 text-[16px] text-stone">{first} ainda não recebeu avaliações no Lustrei.</p>
+              <p className="card-lar p-4 text-[16px] text-stone">{first} ainda não tem avaliação de faxina feita pelo Lustrei.</p>
             ) : (
               profile.reviews.map((review) => (
                 <blockquote key={review.id} className="card-lar p-4 text-[16px]">

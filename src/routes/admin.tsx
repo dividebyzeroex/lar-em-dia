@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { BarChart3, Rocket, Settings, Users, Wrench } from "lucide-react";
 import { PhoneBlocks, RequestsAdmin, ReviewsAdmin } from "@/components/lar/AdminOps";
 import { ChatRequestAdmin } from "@/components/lar/AdminChatRequest";
+import { ReferencesAdmin } from "@/components/lar/AdminReferences";
 import { FixedAdmin } from "@/components/lar/AdminFixed";
 import { PendingAdmin } from "@/components/lar/AdminPending";
 import { PartnersAdmin } from "@/components/lar/AdminPartners";
@@ -202,6 +203,7 @@ function Admin() {
               <ProsList />
               <ClientsList />
               <ReviewsAdmin />
+              <ReferencesAdmin />
             </>
           ) : null}
           {tab === "crescer" ? (

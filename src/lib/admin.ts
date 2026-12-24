@@ -14,6 +14,7 @@ const ERRORS: Record<string, string> = {
   celular_ja_cadastrado: "Já existe uma diarista com esse celular. Procure na lista abaixo. Se ela esqueceu o PIN, use “Alguém esqueceu o PIN?” em Operar.",
   email_ja_cadastrado: "Já existe uma diarista com esse e-mail. Se ela esqueceu o PIN, use “Alguém esqueceu o PIN?” em Operar.",
   email_de_admin: "Esse e-mail é de um administrador. Use outro.",
+  referencia_nao_recomenda: "Esta pessoa não recomendou. Não dá para publicar.",
   premio_invalido: "O prêmio precisa ficar abaixo da mensalidade.",
   indicacao_sem_pix: "Ela ainda não tem chave Pix no perfil. Peça para ela cadastrar em Eu → Meu perfil.",
   indicacao_nada_a_pagar: "Não há prêmio liberado para pagar.",

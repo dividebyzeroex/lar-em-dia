@@ -68,6 +68,11 @@ const hello = (name: string) => (name ? `Olá, ${name}!` : "Olá!");
 const dayWord = (d: Data) => (s(d.quando) === "dia" ? "hoje" : "amanhã");
 const requestLink = (d: Data) => `${SITE}/pedido/${s(d.request_id)}${s(d.token) ? `?t=${s(d.token)}` : ""}`;
 const planLink = `${SITE}/diarista/eu#plano`;
+const REFERENCE_REASON: Record<string, string> = {
+  outra_diarista: "O WhatsApp é de outra diarista do Lustrei",
+  muitas_diaristas: "O mesmo WhatsApp já respondeu para outras diaristas",
+  muitas_juntas: "Muitas respostas em menos de uma hora",
+};
 const KIND_LABEL: Record<string, string> = {
   condominio: "Condomínio",
   administradora: "Administradora de condomínios",
@@ -606,6 +611,27 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
       button: s(d.slug) ? { label: "Ver meu perfil", url: `${SITE}/${s(d.slug)}` } : undefined,
     };
   },
+
+  referencia_recebida: (d) => ({
+    subject: `${s(d.cliente_primeiro) || "Uma cliente"} recomendou você`,
+    title: `${s(d.cliente_primeiro) || "Uma cliente"} recomendou você`,
+    greeting: hello(s(d.primeiro)),
+    paragraphs: ["A referência já aparece no seu perfil. Quem pede faxina vê que clientes antigas confiam no seu trabalho.", "Quanto mais referências, mais fácil a primeira cliente do Lustrei escolher você."],
+    quote: s(d.comentario) || undefined,
+    button: { label: "Pedir outra referência", url: `${SITE}/diarista/eu` },
+  }),
+
+  admin_referencia: (d) => ({
+    subject: `Referência para conferir: ${s(d.diarista)}`,
+    title: "Uma referência espera a sua conferência",
+    paragraphs: ["Ela só aparece no perfil depois que você publicar, em Pessoas → Referências de clientes antigas."],
+    details: [
+      ["Diarista", s(d.diarista)],
+      ["Quem respondeu", s(d.cliente)],
+      ["Motivo", REFERENCE_REASON[s(d.motivo)] ?? s(d.motivo)],
+    ],
+    button: { label: "Abrir o painel", url: `${SITE}/admin#pessoas` },
+  }),
 
   // ---------- Diarista fixa ----------
   fixa_convite: (d) => ({

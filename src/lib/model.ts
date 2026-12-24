@@ -340,6 +340,8 @@ export interface ProCard {
   jobsDone: number;
   since: string;
   lastReview: string | null;
+  /** Quantas clientes de antes do Lustrei recomendam. */
+  references?: number;
   /** Cadastrou-se antes de a cidade abrir. */
   founder?: boolean;
 }
@@ -550,7 +552,7 @@ export function slugify(value: string): string {
 }
 
 export const RESERVED_SLUGS = new Set([
-  "api", "diarista", "entrar", "sair", "demo", "guia", "termos", "privacidade", "precos", "ajuda", "admin", "app", "assets", "static", "login", "cadastro", "conta", "lustrei", "suporte", "contato", "blog", "indicacao", "pedir", "pedido", "novo-pin", "pin", "minha-conta", "amigas", "sou-diarista", "diaristas", "comecar", "empresas", "parceiro", "parceiros",
+  "api", "diarista", "entrar", "sair", "demo", "guia", "termos", "privacidade", "precos", "ajuda", "admin", "app", "assets", "static", "login", "cadastro", "conta", "lustrei", "suporte", "contato", "blog", "indicacao", "pedir", "pedido", "novo-pin", "pin", "minha-conta", "amigas", "sou-diarista", "diaristas", "comecar", "empresas", "parceiro", "parceiros", "referencia",
 ]);
 
 export function validSlug(slug: string): boolean {
@@ -606,6 +608,10 @@ export function maskPhone(value: string): string {
 export function validPhone(value: string): boolean {
   const d = onlyDigits(value);
   return d.length === 10 || d.length === 11;
+}
+
+export function referencesText(count: number): string {
+  return count === 1 ? "1 cliente antiga recomenda" : `${count} clientes antigas recomendam`;
 }
 
 /** Link do WhatsApp para um número brasileiro (ou sem número, para escolher o contato). */

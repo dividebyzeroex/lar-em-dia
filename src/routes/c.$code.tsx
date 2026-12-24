@@ -22,6 +22,7 @@ import {
   residentsPage,
   type ResidentsPage,
 } from "@/lib/partners";
+import { referencesText } from "@/lib/model";
 import { useTitle } from "@/lib/useTitle";
 
 export const Route = createFileRoute("/c/$code")({ component: Moradores });
@@ -184,6 +185,7 @@ function Moradores() {
                         ) : (
                           <span>Nova no Lustrei</span>
                         )}
+{pro.references ? <span>{referencesText(pro.references)}</span> : null}
                         {pro.jobsDone > 0 ? (
                           <span>
                             {pro.jobsDone} faxina{pro.jobsDone > 1 ? "s" : ""}
@@ -292,6 +294,7 @@ function Moradores() {
                       ) : (
                         <span>Nova no Lustrei</span>
                       )}
+{pro.references ? <span>{referencesText(pro.references)}</span> : null}
                       {pro.jobsDone > 0 ? (
                         <span>
                           {pro.jobsDone} faxina{pro.jobsDone > 1 ? "s" : ""}
