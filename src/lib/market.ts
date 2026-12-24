@@ -112,6 +112,11 @@ export interface RequestView {
   directDeclined?: boolean;
   /** Primeiro nome da diarista que desistiu, enquanto o pedido está aberto de novo. */
   leftPro?: string;
+  /** A diarista não conseguiu falar com ela: "conferir" o número, ou "parado" até confirmar. */
+  contactState?: "conferir" | "parado" | null;
+  contactDeadline?: string;
+  /** Pedido guardado que ficou sem dia: dá para escolher outro. */
+  pickDay?: boolean;
 }
 
 export interface PublicProfile extends ProCard {
@@ -150,6 +155,8 @@ const ERRORS: Record<string, string> = {
   email_invalido: "Confira o e-mail, por exemplo nome@gmail.com.",
   endereco_incompleto: "Falta o endereço da faxina. Escreva a rua e o número.",
   muitas_datas: "Você já trocou o dia várias vezes. Fale com o suporte do Lustrei.",
+  confirme_contato: "Confirme o seu WhatsApp antes de escolher o dia.",
+  muitos_avisos: "Já pedimos três vezes para a cliente conferir o número. Se assim não der, toque em Não vou conseguir ir.",
   muitas_trocas: "Você já trocou o contato várias vezes. Fale com o suporte do Lustrei.",
   telefone_bloqueado: "Não conseguimos registrar o pedido com este celular. Fale com o suporte do Lustrei.",
   diarista_indisponivel: "Essa diarista não está recebendo pedidos agora. Peça para todas as diaristas da região.",
@@ -753,6 +760,25 @@ export async function setRequestContact(id: string, phone: string, email: string
   return { ok: true };
 }
 
+/** "Seu WhatsApp está certo?": confirma o número (corrigido ou não). A diarista é avisada ou o pedido volta. */
+export async function confirmRequestContact(id: string, phone: string, email: string): Promise<Result> {
+  const token = tokenFor(id);
+  if (!token) return { ok: false, error: ERRORS.nao_encontrado! };
+  const clean = email.trim().toLowerCase();
+  if (isDemoMarket()) return { ok: true };
+  const { error } = await supabase!.rpc("confirm_request_contact", { p_id: id, p_token: token, p_phone: phone, p_email: clean });
+  if (error) return { ok: false, error: errorMessage(error.message) };
+  mergeSavedRequests([], { phone, email: clean });
+  return { ok: true };
+}
+
+/** Diarista: não consegue falar com a cliente. O Lustrei pede para ela conferir o número. */
+export async function reportNoContact(jobId: string): Promise<Result> {
+  if (isDemoMarket()) return { ok: true };
+  const { error } = await supabase!.rpc("report_no_contact", { p_job: jobId });
+  return error ? { ok: false, error: errorMessage(error.message) } : { ok: true };
+}
+
 /** Rua e número da faxina. Se ela já está marcada, a diarista escolhida passa a ver e é avisada. */
 export async function setRequestAddress(id: string, value: string): Promise<Result> {
   const token = tokenFor(id);
@@ -868,6 +894,9 @@ export async function getRequest(id: string): Promise<RequestView | null> {
     directPro: proFromRow(row.direct_pro as Row | null),
     directDeclined: Boolean(row.direct_declined),
     leftPro: text(row.left_pro),
+    contactState: (row.contact_state as RequestView["contactState"]) ?? null,
+    contactDeadline: text(row.contact_deadline),
+    pickDay: row.pick_day === true,
   };
 }
 

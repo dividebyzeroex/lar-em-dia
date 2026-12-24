@@ -3,10 +3,10 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/lar/ui";
 import { chooseNewDay } from "@/lib/market";
-import { addDays, dayInfo, hour, START_TIMES, todayKey } from "@/lib/model";
+import { addDays, dayInfo, hour, maskPhone, START_TIMES, todayKey } from "@/lib/model";
 import { cn } from "@/lib/utils";
 
-export function NewDayCard({ requestId, start, answers = 0, onSaved, onKeep }: { requestId: string; start: string; answers?: number; onSaved: () => void; onKeep?: () => void }) {
+export function NewDayCard({ requestId, start, phone, answers = 0, onSaved, onKeep }: { requestId: string; start: string; phone: string; answers?: number; onSaved: () => void; onKeep?: () => void }) {
   const [date, setDate] = useState("");
   const [time, setTime] = useState(start);
   const [saving, setSaving] = useState(false);
@@ -50,6 +50,9 @@ export function NewDayCard({ requestId, start, answers = 0, onSaved, onKeep }: {
               </button>
             ))}
           </div>
+          <p className="rounded-2xl bg-foam p-3 text-[16px]">
+            A diarista fala com você neste WhatsApp: <b className="whitespace-nowrap">{maskPhone(phone)}</b>. Se estiver errado, corrija em "Seu contato", nesta tela.
+          </p>
           <Button client variant="success" sending={saving} onClick={() => void save()}>
             Pedir para {dayInfo(date).short}, {hour(time)}
           </Button>

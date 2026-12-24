@@ -138,6 +138,18 @@ function Item({ item, onChanged, onReleased }: { item: Pending; onChanged: () =>
     toast.success(`${client}: aviso feito`);
     onChanged();
   };
+  const contactProblem = async () => {
+    if (!window.confirm(`A diarista não conseguiu falar com ${client}? O Lustrei manda o e-mail para ${client} confirmar o WhatsApp${item.kind === "desistiu" ? ", tira a falta da diarista e guarda o pedido" : ""}.`)) return;
+    const result = await adminCall<string>("admin_contact_problem", { p_request: item.request_id });
+    if (result.error) return void toast.error(result.error);
+    toast.success(`Pronto. O sistema cuida do contato de ${client}.`);
+    onChanged();
+  };
+  const noContact = (
+    <button type="button" onClick={() => void contactProblem()} className="flex min-h-11 items-center justify-center gap-1 text-[15px] font-extrabold text-primary underline underline-offset-4">
+      A diarista não conseguiu falar com {client}
+    </button>
+  );
   const already = (who: "diarista" | "cliente") => (
     <button type="button" onClick={() => void confirmFor(who)} className="flex min-h-11 items-center justify-center gap-1 text-[15px] font-extrabold text-primary underline underline-offset-4">
       <Check className="size-4 shrink-0" aria-hidden="true" /> {who === "diarista" ? pro : client} já confirmou comigo
@@ -201,6 +213,7 @@ function Item({ item, onChanged, onReleased }: { item: Pending; onChanged: () =>
           ) : (
             <p className="text-[15px] font-bold text-stone">Quando {client} escolher outro dia pelo link, o pedido reabre sozinho e chama as diaristas.</p>
           )}
+          {item.job_id ? noContact : null}
         </>
       ) : null}
 
@@ -234,6 +247,7 @@ function Item({ item, onChanged, onReleased }: { item: Pending; onChanged: () =>
               {already("cliente")}
             </div>
           ) : null}
+          {noContact}
         </>
       ) : null}
     </li>

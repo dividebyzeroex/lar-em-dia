@@ -113,6 +113,10 @@ export interface Job {
   clientConfirmedAt?: string | null;
   /** Depois do dia, a cliente disse se a faxina aconteceu. */
   clientReport?: "feita" | "nao_veio" | null;
+  /** Até quando a cliente pode conferir o WhatsApp (a diarista não conseguiu falar com ela). */
+  contactUntil?: string | null;
+  /** A cliente conferiu o WhatsApp depois do aviso da diarista. */
+  contactOkAt?: string | null;
 }
 
 export interface BookingRequest {
@@ -500,6 +504,16 @@ export function dayInfo(key: string): DayInfo {
 }
 
 /** "Hoje", "Amanhã" ou "Quinta, 24". */
+/** "hoje, às 23h", "amanhã, às 8h30" ou "26/12, às 8h". */
+export function momentText(iso: string): string {
+  const at = new Date(iso);
+  if (Number.isNaN(at.getTime())) return "";
+  const sameDay = (other: Date) => at.toDateString() === other.toDateString();
+  const now = new Date();
+  const when = sameDay(now) ? "hoje" : sameDay(new Date(now.getTime() + 864e5)) ? "amanhã" : at.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+  return `${when}, às ${at.getHours()}h${at.getMinutes() ? String(at.getMinutes()).padStart(2, "0") : ""}`;
+}
+
 export function relativeDay(key: string): string {
   const diff = daysBetween(todayKey(), key);
   if (diff === 0) return "Hoje";

@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Check, HeartHandshake, UserPlus } from "lucide-react";
 import { useState } from "react";
+import { NoContact } from "@/components/lar/NoContact";
 import { Avatar, Badge, Button } from "@/components/lar/ui";
 import { firstName, hour, initialOf, openExternal, relativeDay, whatsappLink } from "@/lib/model";
 import { useStore } from "@/lib/store";
@@ -53,6 +54,7 @@ function NaoVou() {
         <h1 className="font-display text-[32px] font-extrabold leading-tight">Não vai conseguir ir? Tudo bem.</h1>
         <p className="mt-2 text-[18px] text-stone">Avise o cliente e, se puder, indique alguém de confiança.</p>
       </div>
+      {!notified ? <NoContact job={job} hint /> : null}
       {!notified && job.status !== "cancelada" ? (
         <Link to="/diarista/faxina/$id" params={{ id: job.id }} className="flex items-center gap-3 rounded-3xl border-2 border-primary bg-brand-pale p-4 text-brand-deep">
           <HeartHandshake className="size-7 shrink-0" aria-hidden="true" />

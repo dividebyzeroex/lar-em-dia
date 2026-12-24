@@ -1,7 +1,7 @@
 import { InstallCard, NotifyCard } from "@/components/lar/Easy";
 import { AddressField, MissingAddressCard } from "@/components/lar/AddressCard";
 import { NewDayCard } from "@/components/lar/NewDayCard";
-import { ContactCard } from "@/components/lar/ContactCard";
+import { ContactCard, ContactCheckCard } from "@/components/lar/ContactCard";
 import { InviteProCard } from "@/components/lar/InvitePro";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Check, ChevronRight, ClipboardList, Heart, Home, Loader2, MessageCircle, Quote, X } from "lucide-react";
@@ -110,6 +110,8 @@ function PedidoCliente() {
   const soon = request.date <= addDays(today, 1);
   const upcoming = request.status === "aceito" && !due && !paid && request.jobStatus !== "falta" && request.jobStatus !== "cancelada";
 
+  const upcomingOrToday = request.date >= today && (request.jobStatus === "esperando" || request.jobStatus === "confirmada");
+
   const directName = request.directPro ? firstName(request.directPro.fullName) : "";
   const openAll = async () => {
     setBusy(true);
@@ -192,10 +194,12 @@ function PedidoCliente() {
     ? ""
     : `${answerBy.toDateString() === now.toDateString() ? "hoje" : answerBy.toDateString() === new Date(now.getTime() + 864e5).toDateString() ? "amanhã" : answerBy.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric" })} às ${answerBy.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`;
 
+  const checking = !demo && (request.status === "aceito" ? request.contactState === "conferir" && upcomingOrToday : request.contactState === "parado");
+
   // Avisos e atalhos. Enquanto o pedido está aberto, vêm depois da espera, que é o que interessa agora.
   const extras = (
     <>
-        {request.status === "aberto" || upcoming ? <ContactCard requestId={request.id} waiting={request.status === "aberto" && request.bids.length === 0} /> : null}
+        {!checking && (request.status === "aberto" || upcoming || request.jobStatus === "falta" || (request.status === "expirado" && (request.leftPro || request.pickDay))) ? <ContactCard key={request.phone} requestId={request.id} waiting={request.status === "aberto" && request.bids.length === 0} /> : null}
         {request.status === "aberto" && requestToken ? <NotifyCard who="cliente" watch={{ requestId: request.id, token: requestToken }} /> : null}
         {upcoming && requestToken ? (
           <NotifyCard
@@ -248,7 +252,10 @@ function PedidoCliente() {
           ) : null}
         </div>
 
-        {request.status === "aceito" && request.date >= today && (request.jobStatus === "esperando" || request.jobStatus === "confirmada") && addressProblem(request.address) ? (
+        {checking && request.contactState ? (
+          <ContactCheckCard key={request.contactState} requestId={request.id} state={request.contactState} pro={pro} until={request.contactDeadline ?? ""} onDone={() => void load()} />
+        ) : null}
+        {request.status === "aceito" && upcomingOrToday && addressProblem(request.address) ? (
           <MissingAddressCard requestId={request.id} pro={pro} neighborhood={request.neighborhood} initial={request.address} onSaved={() => void load()} />
         ) : null}
         {request.status !== "aberto" ? extras : null}
@@ -259,7 +266,7 @@ function PedidoCliente() {
               otherDay ? (
                 <NewDayCard
                   requestId={request.id}
-                  start={request.start}
+                  start={request.start} phone={request.phone}
                   answers={request.bids.length}
                   onKeep={() => setOtherDay(false)}
                   onSaved={() => {
@@ -365,10 +372,12 @@ function PedidoCliente() {
               Cancelar solicitação
             </Button>
           </>
+        ) : request.contactState === "parado" ? null : request.status === "expirado" && request.pickDay && !request.leftPro ? (
+          <NewDayCard requestId={request.id} start={request.start} phone={request.phone} onSaved={() => void load()} />
         ) : request.status === "expirado" && request.leftPro ? (
           <>
             <Celebration art={<SentIllustration className="w-full max-w-[160px]" />} title="Ainda não achamos outra diarista" text={`${request.leftPro} não pôde ir e nenhuma outra foi escolhida a tempo. Com outro dia fica mais fácil.`} />
-            <NewDayCard requestId={request.id} start={request.start} onSaved={() => void load()} />
+            <NewDayCard requestId={request.id} start={request.start} phone={request.phone} onSaved={() => void load()} />
           </>
         ) : request.status === "expirado" ? (
           <Celebration art={<SentIllustration className="w-full max-w-[200px]" />} title="A solicitação expirou" text="Nenhuma diarista foi escolhida a tempo. Solicite de novo, de preferência com um ou dois dias de antecedência.">
@@ -396,7 +405,7 @@ function PedidoCliente() {
                 title={`${pro} não vai conseguir ir`}
                 text={`Sentimos muito. ${request.colleague ? `Ela indicou a ${request.colleague}: combine pelo WhatsApp ou escolha` : "Escolha"} outro dia e chamamos outras diaristas.`}
               />
-              <NewDayCard requestId={request.id} start={request.start} onSaved={() => void load()} />
+              <NewDayCard requestId={request.id} start={request.start} phone={request.phone} onSaved={() => void load()} />
             </>
           )
         ) : request.jobStatus === "cancelada" ? (

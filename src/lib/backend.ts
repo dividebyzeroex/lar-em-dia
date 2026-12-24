@@ -144,6 +144,8 @@ function jobFromRow(row: Row): Job {
     house: houseFromRow(row.details),
     clientConfirmedAt: (row.client_confirmed_at as string | null) ?? null,
     clientReport: (row.client_report as Job["clientReport"]) ?? null,
+    contactUntil: (row.contact_until as string | null) ?? null,
+    contactOkAt: (row.contact_ok_at as string | null) ?? null,
   };
 }
 

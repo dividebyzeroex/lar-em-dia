@@ -10,6 +10,7 @@ import { arrivedMessage, confirmMessage, statusInfo } from "@/components/lar/job
 import { Avatar, Badge, Button, IconChip } from "@/components/lar/ui";
 import { addDays, firstName, formatBRLShort, hour, initialOf, openExternal, relativeDay, todayKey, whatsappLink } from "@/lib/model";
 import { cancelOffer, offerJob } from "@/lib/friends";
+import { NoContact } from "@/components/lar/NoContact";
 import { useStore } from "@/lib/store";
 import { useFriends } from "@/lib/useFriends";
 import { useState } from "react";
@@ -138,6 +139,8 @@ function FaxinaDetalhe() {
             WhatsApp
           </Button>
         </div>
+
+        <NoContact job={job} />
 
         {job.requestId && open ? (
           job.clientReport === "nao_veio" ? (
