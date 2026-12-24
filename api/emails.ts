@@ -359,12 +359,14 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
   }),
 
   pedido_novo: (d) => ({
-    subject: `Pedido de faxina${s(d.bairro) ? ` em ${s(d.bairro)}` : ""}: ${day(d.data)}`,
-    title: d.reaberto === true ? "Uma faxina precisa de diarista" : "Pedido de faxina para você",
+    subject: `${d.hoje === true ? "Para hoje: pedido" : "Pedido"} de faxina${s(d.bairro) ? ` em ${s(d.bairro)}` : ""}: ${day(d.data)}`,
+    title: d.hoje === true ? "Faxina para hoje: você pode ir?" : d.reaberto === true ? "Uma faxina precisa de diarista" : "Pedido de faxina para você",
     greeting: hello(s(d.primeiro)),
     paragraphs: [
       d.reaberto === true
-        ? "Uma cliente ficou sem diarista e o pedido abriu de novo. Se quiser fazer, responda com o seu preço. A cliente escolhe quem vai."
+        ? d.hoje === true
+          ? "Uma cliente ficou sem diarista e precisa de alguém ainda hoje. Se puder ir, responda logo com o seu preço. A cliente escolhe quem vai."
+          : "Uma cliente ficou sem diarista e o pedido abriu de novo. Se quiser fazer, responda com o seu preço. A cliente escolhe quem vai."
         : "Chegou um pedido de faxina que combina com você. Se quiser fazer, responda com o seu preço. A cliente escolhe quem vai.",
     ],
     details: [
@@ -509,7 +511,9 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
     const pro = s(d.diarista_primeiro) || "Sua diarista";
     const answers = Number(d.respostas) || 0;
     const next =
-      d.reaberto !== true
+      s(d.hoje_as)
+        ? `Toque no botão para tentar outra diarista ainda hoje, às ${s(d.hoje_as)}, ou para escolher outro dia. Não precisa preencher tudo de novo.`
+        : d.reaberto !== true
         ? "Toque no botão para escolher outro dia. O mesmo pedido vai para as outras diaristas, sem preencher tudo de novo."
         : answers > 0
           ? "Seu pedido já está aberto de novo e já tem diarista disponível. Toque no botão para ver o preço e escolher."
@@ -523,20 +527,24 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
         ...(s(d.colega) ? [`Ela indicou ${s(d.colega)}. Se quiser, combine pelo WhatsApp.`] : []),
         next,
       ],
-      button: { label: d.reaberto !== true ? "Escolher outro dia" : answers > 0 ? "Ver e escolher" : "Acompanhar meu pedido", url: requestLink(d) },
+      button: { label: s(d.hoje_as) ? "Resolver agora" : d.reaberto !== true ? "Escolher outro dia" : answers > 0 ? "Ver e escolher" : "Acompanhar meu pedido", url: requestLink(d) },
     };
   },
 
   admin_desistencia: (d) => {
     const client = s(d.cliente) || "a cliente";
     return {
-      subject: `${s(d.diarista) || "Uma diarista"} desistiu da faxina de ${client}`,
-      title: "Uma diarista desistiu",
+      subject: d.faltou === true ? `${s(d.diarista) || "Uma diarista"} não chegou na casa de ${client}` : `${s(d.diarista) || "Uma diarista"} desistiu da faxina de ${client}`,
+      title: d.faltou === true ? "Uma diarista não chegou" : "Uma diarista desistiu",
       paragraphs: [
         d.reaberto === true
           ? "O pedido já reabriu e as outras diaristas estão sendo chamadas."
-          : `A faxina é hoje, então o pedido só reabre quando ${client} escolher outro dia pelo link.`,
-        d.avisada === true
+          : s(d.hoje_as)
+            ? `A faxina é hoje. Pelo link, ${client} pode tentar outra diarista para hoje, às ${s(d.hoje_as)}, ou escolher outro dia.`
+            : `A faxina é hoje, então o pedido só reabre quando ${client} escolher outro dia pelo link.`,
+        d.faltou === true
+          ? `${client} está acompanhando pela tela do pedido. Se ninguém responder logo, vale ligar.`
+          : d.avisada === true
           ? `${client} já recebeu o aviso. Se a faxina está perto, vale ligar.`
           : `${client} não tem e-mail nem aviso no celular. No painel, em "Precisa de você", o WhatsApp já está pronto para você avisar.`,
       ],
@@ -634,6 +642,70 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
 
   // ---------- Contato da cliente ----------
   // A diarista não conseguiu falar com ela: confere o número sozinha, sem depender da equipe.
+  // ---------- Dia da faxina: chegou? ----------
+  atraso_diarista: (d) => {
+    const client = s(d.cliente_primeiro) || "Sua cliente";
+    const again = Number(d.vez) === 2;
+    return {
+      subject: again ? `${client} está esperando você` : `Já chegou na casa de ${client}?`,
+      title: again ? `${client} está esperando você` : "Já chegou na faxina?",
+      greeting: hello(s(d.diarista_primeiro)),
+      paragraphs: again
+        ? [`${client} avisou que você ainda não chegou para a faxina das ${s(d.hora)}. Toque no botão e avise a que horas chega.`, `Com 30 minutos de atraso, ${client} pode chamar outra diarista, e a faxina conta como falta.`]
+        : [`A faxina das ${s(d.hora)} já começou e você ainda não marcou a chegada. Se já chegou, toque no botão e depois em "Cheguei".`, "Se vai atrasar, avise na mesma tela a que horas chega. A cliente fica sabendo na hora."],
+      details: jobDetails(d, "diarista"),
+      button: { label: again ? "Avisar a que horas chego" : "Marcar minha chegada", url: `${SITE}/diarista/faxina/${s(d.job_id)}` },
+    };
+  },
+
+  atraso_cliente: (d) => {
+    const pro = s(d.diarista_primeiro) || "Sua diarista";
+    return {
+      subject: `${pro} já chegou para a sua faxina?`,
+      title: `${pro} já chegou?`,
+      greeting: hello(s(d.cliente_primeiro)),
+      paragraphs: [
+        `A sua faxina de hoje começava às ${s(d.hora)} e a chegada ainda não foi marcada. Toque no botão e conte se ${pro} chegou.`,
+        "Se não chegou, a gente avisa na hora e ajuda você a chamar outra diarista ou a escolher outro dia, sem preencher nada de novo.",
+      ],
+      button: { label: "Responder agora", url: requestLink(d) },
+    };
+  },
+
+  atraso_a_caminho: (d) => {
+    const pro = s(d.diarista_primeiro) || "Sua diarista";
+    return {
+      subject: `${pro} está a caminho e chega por volta das ${s(d.chega)}`,
+      title: `${pro} está a caminho`,
+      greeting: hello(s(d.cliente_primeiro)),
+      paragraphs: [`${pro} avisou que vai atrasar um pouco e deve chegar por volta das ${s(d.chega)}. A faxina estava marcada para as ${s(d.hora)}.`],
+      button: { label: "Acompanhar", url: requestLink(d) },
+    };
+  },
+
+  atraso_trocada: (d) => {
+    const client = s(d.cliente_primeiro) || "A cliente";
+    return {
+      subject: `Faxina de ${client}: marcada como falta`,
+      title: "Esta faxina saiu da sua agenda",
+      greeting: hello(s(d.diarista_primeiro)),
+      paragraphs: [
+        `${client} avisou que você não chegou para a faxina de ${day(d.data)}${s(d.hora) ? `, às ${s(d.hora)}` : ""}. Por isso, a faxina saiu da sua agenda e contou como falta.`,
+        "Se foi engano, fale com o suporte pelo link no fim deste e-mail. A equipe confere o que aconteceu.",
+        "Quando não puder ir, avise pelo app antes do horário, em \"Não vou conseguir ir\". Assim dá tempo de achar outra diarista.",
+      ],
+      button: { label: "Ver minha agenda", url: `${SITE}/diarista/agenda` },
+    };
+  },
+
+  hoje_sem_diarista: (d) => ({
+    subject: "Não conseguimos uma diarista para hoje",
+    title: "Não conseguimos uma diarista para hoje",
+    greeting: hello(s(d.cliente_primeiro)),
+    paragraphs: ["Sentimos muito. Chamamos as diaristas livres perto de você, mas não fechou a tempo para hoje.", "Seu pedido está guardado. Escolha outro dia e chamamos as diaristas de novo, sem preencher nada."],
+    button: { label: "Escolher outro dia", url: requestLink(d) },
+  }),
+
   contato_confira: (d) => {
     const pro = s(d.diarista_primeiro) || "Sua diarista";
     const until = moment(d.prazo);
@@ -696,6 +768,8 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
           return `falta o endereço da faxina de ${client} com ${pro}`;
         case "desistiu":
           return `${pro} não vai mais, e ${client} está sem diarista`;
+        case "atrasada":
+          return `${pro} ainda não marcou a chegada na casa de ${client}`;
         case "avisar_cliente":
           return `falta avisar ${client} que a diarista não vai mais`;
         default:

@@ -117,6 +117,10 @@ export interface Job {
   contactUntil?: string | null;
   /** A cliente conferiu o WhatsApp depois do aviso da diarista. */
   contactOkAt?: string | null;
+  /** A cliente avisou que a diarista ainda não chegou. */
+  clientWaitingAt?: string | null;
+  /** A diarista avisou que está a caminho e a que horas chega. */
+  etaAt?: string | null;
 }
 
 export interface BookingRequest {

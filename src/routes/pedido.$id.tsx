@@ -1,5 +1,6 @@
 import { InstallCard, NotifyCard } from "@/components/lar/Easy";
 import { AddressField, MissingAddressCard } from "@/components/lar/AddressCard";
+import { ArrivalCard, CallTodayButton } from "@/components/lar/ArrivalCard";
 import { NewDayCard } from "@/components/lar/NewDayCard";
 import { ContactCard, ContactCheckCard } from "@/components/lar/ContactCard";
 import { InviteProCard } from "@/components/lar/InvitePro";
@@ -103,10 +104,10 @@ function PedidoCliente() {
   const due = request.status === "aceito" && request.date <= today && request.jobStatus !== "falta" && request.jobStatus !== "cancelada";
   const paid = request.jobStatus === "paga";
   const noShow = request.clientReport === "nao_veio";
-  const canReview = (due || paid) && !request.reviewed && !noShow;
   const now = new Date();
   const nowHM = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
   const ended = request.date < today || (request.date === today && nowHM >= request.end);
+  const canReview = (due || paid) && !request.reviewed && !noShow && (demo || paid || Boolean(request.arrivedAt) || ended);
   const soon = request.date <= addDays(today, 1);
   const upcoming = request.status === "aceito" && !due && !paid && request.jobStatus !== "falta" && request.jobStatus !== "cancelada";
 
@@ -258,6 +259,7 @@ function PedidoCliente() {
         {request.status === "aceito" && upcomingOrToday && addressProblem(request.address) ? (
           <MissingAddressCard requestId={request.id} pro={pro} neighborhood={request.neighborhood} initial={request.address} onSaved={() => void load()} />
         ) : null}
+        {due && !paid && !noShow && !demo && request.date === today && !ended ? <ArrivalCard request={request} pro={pro} onDone={() => void load()} /> : null}
         {request.status !== "aberto" ? extras : null}
 
         {request.status === "aberto" ? (
@@ -276,9 +278,9 @@ function PedidoCliente() {
                 />
               ) : (
                 <section className="flex flex-col gap-2 rounded-3xl bg-sol-tint p-4">
-                  <h2 className="text-[19px] font-extrabold">{request.leftPro} não vai conseguir ir</h2>
+                  <h2 className="text-[19px] font-extrabold">{request.sameDay ? `Procurando outra diarista para hoje, às ${hour(request.start)}` : `${request.leftPro} não vai conseguir ir`}</h2>
                   <p className="text-[16px]">
-                    Sentimos muito. {request.bids.length > 0 ? "Seu pedido abriu de novo e já tem diarista disponível. Escolha abaixo." : "Seu pedido já está aberto de novo e estamos chamando outras diaristas."}
+                    Sentimos muito. {request.sameDay ? (request.bids.length > 0 ? "Já tem diarista que pode ir hoje. Escolha abaixo." : `Chamamos agora quem está livre. Se ninguém puder até ${answerByText.replace("hoje às ", "as ").replace(/^as 0?/, "as ")}, avisamos você.`) : request.bids.length > 0 ? "Seu pedido abriu de novo e já tem diarista disponível. Escolha abaixo." : "Seu pedido já está aberto de novo e estamos chamando outras diaristas."}
                   </p>
                   <button type="button" onClick={() => setOtherDay(true)} className="min-h-11 self-start text-[16px] font-extrabold text-primary underline underline-offset-4">
                     Prefiro outro dia
@@ -376,7 +378,7 @@ function PedidoCliente() {
           <NewDayCard requestId={request.id} start={request.start} phone={request.phone} onSaved={() => void load()} />
         ) : request.status === "expirado" && request.leftPro ? (
           <>
-            <Celebration art={<SentIllustration className="w-full max-w-[160px]" />} title="Ainda não achamos outra diarista" text={`${request.leftPro} não pôde ir e nenhuma outra foi escolhida a tempo. Com outro dia fica mais fácil.`} />
+            <Celebration art={<SentIllustration className="w-full max-w-[160px]" />} title={request.sameDay ? "Não conseguimos outra para hoje" : "Ainda não achamos outra diarista"} text={`Sentimos muito. ${request.leftPro} não pôde ir e nenhuma outra foi escolhida a tempo. Com outro dia fica mais fácil.`} />
             <NewDayCard requestId={request.id} start={request.start} phone={request.phone} onSaved={() => void load()} />
           </>
         ) : request.status === "expirado" ? (
@@ -403,8 +405,13 @@ function PedidoCliente() {
               <Celebration
                 art={<SentIllustration className="w-full max-w-[160px]" />}
                 title={`${pro} não vai conseguir ir`}
-                text={`Sentimos muito. ${request.colleague ? `Ela indicou a ${request.colleague}: combine pelo WhatsApp ou escolha` : "Escolha"} outro dia e chamamos outras diaristas.`}
+                text={`Sentimos muito. ${request.colleague ? `Ela indicou a ${request.colleague}: combine pelo WhatsApp ou escolha` : request.todayAt ? "Tente outra para hoje ou escolha" : "Escolha"} outro dia e chamamos outras diaristas.`}
               />
+              {request.todayAt ? (
+                <section className="card-lar flex flex-col gap-3 p-5" aria-label="Chamar outra para hoje">
+                  <CallTodayButton requestId={request.id} at={request.todayAt} pro={pro} gone onDone={() => void load()} />
+                </section>
+              ) : null}
               <NewDayCard requestId={request.id} start={request.start} phone={request.phone} onSaved={() => void load()} />
             </>
           )
@@ -417,16 +424,21 @@ function PedidoCliente() {
         ) : paid ? (
           <Celebration art={<JobDoneIllustration className="w-full max-w-[240px]" />} title="Faxina feita e paga!" text={`Obrigado por chamar ${pro}.`} />
         ) : due && noShow ? (
-          <Celebration art={<SentIllustration className="w-full max-w-[200px]" />} title="Sentimos muito" text={`Você contou que ${pro} não veio. A equipe do Lustrei vai olhar o que aconteceu. Solicite de novo para ver outras diaristas.`}>
-            <Button client className="min-h-14 text-[18px]" onClick={newRequest}>
-              Pedir de novo
-            </Button>
+          <>
+          <Celebration art={<SentIllustration className="w-full max-w-[200px]" />} title="Sentimos muito" text={`Você contou que ${pro} não veio. A equipe do Lustrei vai olhar o que aconteceu. ${demo ? "Solicite de novo para ver outras diaristas." : "Escolha outro dia e chamamos outras diaristas, sem preencher de novo."}`}>
+            {demo ? (
+              <Button client className="min-h-14 text-[18px]" onClick={newRequest}>
+                Pedir de novo
+              </Button>
+            ) : null}
             {SUPPORT_WHATSAPP ? (
               <Button client variant="secondary" icon={<MessageCircle className="size-5" aria-hidden="true" />} onClick={() => openExternal(whatsappLink(SUPPORT_WHATSAPP, `Oi! A diarista ${pro} não veio fazer a minha faxina de ${when.toLowerCase()}.`))}>
                 Falar com o suporte
               </Button>
             ) : null}
           </Celebration>
+          {demo ? null : <NewDayCard requestId={request.id} start={request.start} phone={request.phone} onSaved={() => void load()} />}
+          </>
         ) : due ? (
           <>
             {ended && !request.clientReport ? (
@@ -445,7 +457,7 @@ function PedidoCliente() {
             <div className="text-center">
               <JobDoneIllustration className="mx-auto h-28 w-full max-w-[240px]" />
               <h1 className="mt-2 font-display text-[28px] font-extrabold leading-tight">
-                Pague {formatBRLShort(request.value ?? 0)} para {pro} por Pix
+                {!demo && !ended && !request.arrivedAt ? "Depois da faxina, pague" : "Pague"} {formatBRLShort(request.value ?? 0)} para {pro} por Pix
               </h1>
             </div>
             {request.pixKey ? (

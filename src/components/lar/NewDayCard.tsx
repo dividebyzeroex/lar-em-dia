@@ -6,7 +6,7 @@ import { chooseNewDay } from "@/lib/market";
 import { addDays, dayInfo, hour, maskPhone, START_TIMES, todayKey } from "@/lib/model";
 import { cn } from "@/lib/utils";
 
-export function NewDayCard({ requestId, start, phone, answers = 0, onSaved, onKeep }: { requestId: string; start: string; phone: string; answers?: number; onSaved: () => void; onKeep?: () => void }) {
+export function NewDayCard({ requestId, start, phone, answers = 0, onSaved, onKeep, keepLabel = "Manter o dia atual" }: { requestId: string; start: string; phone: string; answers?: number; onSaved: () => void; onKeep?: () => void; keepLabel?: string }) {
   const [date, setDate] = useState("");
   const [time, setTime] = useState(start);
   const [saving, setSaving] = useState(false);
@@ -60,7 +60,7 @@ export function NewDayCard({ requestId, start, phone, answers = 0, onSaved, onKe
       ) : null}
       {onKeep ? (
         <button type="button" onClick={onKeep} className="min-h-11 self-center text-[16px] font-extrabold text-primary underline underline-offset-4">
-          Manter o dia atual
+          {keepLabel}
         </button>
       ) : null}
     </section>

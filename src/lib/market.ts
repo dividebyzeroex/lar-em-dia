@@ -117,6 +117,16 @@ export interface RequestView {
   contactDeadline?: string;
   /** Pedido guardado que ficou sem dia: dá para escolher outro. */
   pickDay?: boolean;
+  /** Quando a diarista chegou. */
+  arrivedAt?: string | null;
+  /** A cliente avisou que a diarista ainda não chegou. */
+  waitingAt?: string | null;
+  /** A diarista está a caminho: a que horas chega. */
+  etaAt?: string | null;
+  /** Ainda dá para chamar outra diarista hoje, neste horário. */
+  todayAt?: string;
+  /** O pedido aberto é para hoje mesmo (a diarista não foi). */
+  sameDay?: boolean;
 }
 
 export interface PublicProfile extends ProCard {
@@ -144,6 +154,10 @@ const ERRORS: Record<string, string> = {
   servico_nao_oferecido: "Ligue esse tipo de faxina em Meus serviços para responder.",
   sem_perfil: "Complete seu cadastro para responder solicitações.",
   lance_indisponivel: "Essa diarista não pode mais nesse dia. Escolha outra.",
+  ja_chegou: "A chegada já foi marcada. Se não chegou ninguém, fale com o suporte.",
+  tarde_para_hoje: "Já ficou tarde para chamar outra hoje. Escolha outro dia.",
+  espere_um_pouco: "Espere completar 30 minutos de atraso para chamar outra.",
+  ainda_cedo: "Ainda não está na hora da faxina.",
   dia_indisponivel: "Escolha um dia a partir de amanhã, até 30 dias.",
   hora_invalida: "Escolha um horário entre 6h e 16h.",
   telefone_invalido: "Confira o celular com DDD.",
@@ -897,6 +911,11 @@ export async function getRequest(id: string): Promise<RequestView | null> {
     contactState: (row.contact_state as RequestView["contactState"]) ?? null,
     contactDeadline: text(row.contact_deadline),
     pickDay: row.pick_day === true,
+    arrivedAt: (row.arrived_at as string | null) ?? null,
+    waitingAt: (row.waiting_at as string | null) ?? null,
+    etaAt: (row.eta_at as string | null) ?? null,
+    todayAt: text(row.today_at).slice(0, 5),
+    sameDay: row.same_day === true,
   };
 }
 
@@ -952,6 +971,28 @@ export async function chooseNewDay(id: string, date: string, start: string): Pro
   if (!token) return { ok: false, error: ERRORS.nao_encontrado! };
   if (isDemoMarket()) return { ok: false, error: "Na demonstração, faça um pedido novo." };
   const { error } = await supabase!.rpc("choose_new_day", { p_id: id, p_token: token, p_date: date, p_start: start });
+  return error ? { ok: false, error: errorMessage(error.message) } : { ok: true };
+}
+
+/** A cliente conta se a diarista chegou. */
+export async function clientArrival(id: string, here: boolean): Promise<Result> {
+  const token = tokenFor(id);
+  if (!token) return { ok: false, error: ERRORS.nao_encontrado! };
+  const { error } = await supabase!.rpc("client_arrival", { p_id: id, p_token: token, p_here: here });
+  return error ? { ok: false, error: errorMessage(error.message) } : { ok: true };
+}
+
+/** A diarista não foi: chama outra para hoje mesmo. */
+export async function callToday(id: string): Promise<Result> {
+  const token = tokenFor(id);
+  if (!token) return { ok: false, error: ERRORS.nao_encontrado! };
+  const { error } = await supabase!.rpc("call_today", { p_id: id, p_token: token });
+  return error ? { ok: false, error: errorMessage(error.message) } : { ok: true };
+}
+
+/** Diarista: está a caminho e chega em tantos minutos. */
+export async function proOnMyWay(jobId: string, minutes: number): Promise<Result> {
+  const { error } = await supabase!.rpc("pro_on_my_way", { p_job: jobId, p_minutes: minutes });
   return error ? { ok: false, error: errorMessage(error.message) } : { ok: true };
 }
 

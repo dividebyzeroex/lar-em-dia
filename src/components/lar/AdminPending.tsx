@@ -6,11 +6,11 @@ import { ReleaseButton, ReleasedNotice, whenText, type Released } from "@/compon
 import { RequestAddress } from "@/components/lar/AdminContact";
 import { NotifyPros } from "@/components/lar/AdminOps";
 import { adminCall } from "@/lib/admin";
-import { firstName, todayKey, whatsappLink } from "@/lib/model";
+import { firstName, hour, todayKey, whatsappLink } from "@/lib/model";
 import { cn } from "@/lib/utils";
 
 interface Pending {
-  kind: "sem_resposta" | "sem_escolha" | "sem_endereco" | "sem_confirmacao" | "desistiu" | "avisar_cliente";
+  kind: "sem_resposta" | "sem_escolha" | "sem_endereco" | "sem_confirmacao" | "desistiu" | "avisar_cliente" | "atrasada";
   request_id: string;
   job_id: string | null;
   since: string;
@@ -31,6 +31,11 @@ interface Pending {
   start_time: string;
   pro_ok: boolean | null;
   client_ok: boolean;
+  /** A cliente já contou que a diarista não chegou. */
+  waiting?: boolean | null;
+  eta_at?: string | null;
+  /** Ainda dá para chamar outra hoje, neste horário. */
+  today_at?: string | null;
 }
 
 function waited(since: string): string {
@@ -56,6 +61,8 @@ function title(item: Pending): string {
       return `${pro} não vai mais. ${client} está sem diarista`;
     case "avisar_cliente":
       return `Conte para ${client}: ${pro} não vai mais`;
+    case "atrasada":
+      return item.waiting ? `${pro} não chegou na casa de ${client}` : `${pro} já chegou na casa de ${client}? Ninguém marcou`;
     default:
       if (item.pro_ok) return `Falta ${client} confirmar que vai estar em casa`;
       return item.client_ok ? `Falta ${pro} confirmar que vai` : `Falta ${pro} e ${client} confirmarem`;
@@ -78,6 +85,8 @@ function clientMessage(item: Pending): string {
       return `${hello} Falta o endereço da sua faxina com ${pro}, ${when}. Toque aqui e escreva a rua, o número e o apartamento: ${link}`;
     case "desistiu":
       return `${hello} ${pro} não vai conseguir fazer a sua faxina ${when}. Sentimos muito! Toque aqui para escolher outro dia e chamamos outras diaristas: ${link}`;
+    case "atrasada":
+      return `${hello} ${pro} já chegou para a sua faxina? Toque aqui para responder. Se não chegou, a gente ajuda a resolver: ${link}`;
     case "avisar_cliente":
       return `${hello} ${pro} não vai conseguir fazer a sua faxina ${when}. Sentimos muito! Seu pedido já está aberto de novo e estamos chamando outras diaristas. Acompanhe aqui: ${link}`;
     default:
@@ -89,6 +98,7 @@ function proMessage(item: Pending): string {
   const hello = `Oi, ${firstName(item.pro_name ?? "")}! Aqui é do Lustrei.`;
   const when = whenText(item.date, item.start_time);
   const client = firstName(item.client_name);
+  if (item.kind === "atrasada") return `${hello} ${client} está esperando você para a faxina das ${hour(item.start_time)}. Já chegou? Toque aqui e marque, ou avise a que horas chega: ${window.location.origin}/diarista/faxina/${item.job_id}`;
   return item.kind === "sem_resposta"
     ? `${hello} ${client} pediu faxina direto para você ${when}. Toque aqui para responder com o seu preço ou avisar que não pode: ${window.location.origin}/diarista/pedido/${item.request_id}`
     : `${hello} Você confirma a faxina na casa de ${client} ${when}? Toque aqui e confirme: ${window.location.origin}/diarista/faxina/${item.job_id}`;
@@ -138,6 +148,26 @@ function Item({ item, onChanged, onReleased }: { item: Pending; onChanged: () =>
     toast.success(`${client}: aviso feito`);
     onChanged();
   };
+  const arrived = async () => {
+    if (!window.confirm(`${pro} já está na casa de ${client}?`)) return;
+    const result = await adminCall<string>("admin_job_arrival", { p_request: item.request_id, p_action: "chegou" });
+    if (result.error) return void toast.error(result.error);
+    toast.success("Chegada marcada");
+    onChanged();
+  };
+  const callToday = async () => {
+    const text = `Chamar outra diarista para ${client} hoje, às ${hour(item.today_at ?? "")}? Combine antes com ${client}.${item.kind === "atrasada" ? ` A faxina sai da agenda de ${pro} e conta como falta.` : ""}`;
+    if (!window.confirm(text)) return;
+    const result = await adminCall<string>("admin_job_arrival", { p_request: item.request_id, p_action: "hoje" });
+    if (result.error) return void toast.error(result.error);
+    toast.success("Pronto. As diaristas livres hoje foram chamadas.");
+    onChanged();
+  };
+  const today = item.today_at ? (
+    <button type="button" onClick={() => void callToday()} className="flex min-h-12 items-center justify-center rounded-full border-2 border-primary bg-brand-pale px-4 text-[16px] font-extrabold text-brand-deep">
+      Chamar outra para hoje, às {hour(item.today_at)}
+    </button>
+  ) : null;
   const contactProblem = async () => {
     if (!window.confirm(`A diarista não conseguiu falar com ${client}? O Lustrei manda o e-mail para ${client} confirmar o WhatsApp${item.kind === "desistiu" ? ", tira a falta da diarista e guarda o pedido" : ""}.`)) return;
     const result = await adminCall<string>("admin_contact_problem", { p_request: item.request_id });
@@ -164,7 +194,7 @@ function Item({ item, onChanged, onReleased }: { item: Pending; onChanged: () =>
         <p className="text-[15px] font-bold text-stone">
           {item.service} {whenText(item.date, item.start_time)}
           {item.neighborhood ? ` · ${item.neighborhood}` : ""}
-          {item.kind === "sem_resposta" || item.kind === "sem_escolha" ? ` · ${waited(item.since)}` : ""}
+          {item.kind === "sem_resposta" || item.kind === "sem_escolha" || item.kind === "atrasada" ? ` · ${waited(item.since)}` : ""}
         </p>
       </div>
 
@@ -213,6 +243,7 @@ function Item({ item, onChanged, onReleased }: { item: Pending; onChanged: () =>
           ) : (
             <p className="text-[15px] font-bold text-stone">Quando {client} escolher outro dia pelo link, o pedido reabre sozinho e chama as diaristas.</p>
           )}
+          {today}
           {item.job_id ? noContact : null}
         </>
       ) : null}
@@ -225,6 +256,24 @@ function Item({ item, onChanged, onReleased }: { item: Pending; onChanged: () =>
           </WhatsApp>
           <button type="button" onClick={() => void told()} className="flex min-h-11 items-center justify-center gap-1 text-[15px] font-extrabold text-primary underline underline-offset-4">
             <Check className="size-4 shrink-0" aria-hidden="true" /> Já avisei {client}
+          </button>
+        </>
+      ) : null}
+
+      {item.kind === "atrasada" ? (
+        <>
+          {item.eta_at ? <p className="text-[15px] font-bold text-stone">{pro} avisou que chega às {hour(new Date(item.eta_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }))}.</p> : null}
+          {item.pro_phone ? (
+            <WhatsApp phone={item.pro_phone} text={proMessage(item)}>
+              Falar com {pro} (diarista)
+            </WhatsApp>
+          ) : null}
+          <WhatsApp phone={item.client_phone} text={clientMessage(item)} quiet>
+            Falar com {client} (cliente)
+          </WhatsApp>
+          {today}
+          <button type="button" onClick={() => void arrived()} className="flex min-h-11 items-center justify-center gap-1 text-[15px] font-extrabold text-primary underline underline-offset-4">
+            <Check className="size-4 shrink-0" aria-hidden="true" /> {pro} já chegou
           </button>
         </>
       ) : null}

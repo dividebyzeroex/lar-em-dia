@@ -146,6 +146,8 @@ function jobFromRow(row: Row): Job {
     clientReport: (row.client_report as Job["clientReport"]) ?? null,
     contactUntil: (row.contact_until as string | null) ?? null,
     contactOkAt: (row.contact_ok_at as string | null) ?? null,
+    clientWaitingAt: (row.client_waiting_at as string | null) ?? null,
+    etaAt: (row.eta_at as string | null) ?? null,
   };
 }
 
@@ -284,6 +286,7 @@ export const liveBackend: Backend = {
     });
     if (!error) return null;
     console.error("[lustrei]", error.message);
+    if (error.message.includes("faxina_passada")) return "Esta faxina já foi passada para outra diarista. Se foi engano, fale com o suporte.";
     return error.message.includes("limite_semana") ? LIMIT_MESSAGE : "Não conseguimos salvar. Confira a internet e tente de novo.";
   },
 

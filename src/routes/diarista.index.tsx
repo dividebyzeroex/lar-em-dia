@@ -1,3 +1,4 @@
+import { OnMyWay } from "@/components/lar/OnMyWay";
 import { InstallCard, NotifyCard } from "@/components/lar/Easy";
 import { SiteNotice } from "@/components/lar/SiteNotice";
 import { PreLaunchCard } from "@/components/lar/PreLaunch";
@@ -211,9 +212,12 @@ function Hoje() {
                 </Button>
               </>
             ) : (
-              <Button variant="success" className="mt-4" icon={<MapPin className="size-5" aria-hidden="true" />} onClick={() => void arrive(job)}>
-                Cheguei
-              </Button>
+              <>
+                <Button variant="success" className="mt-4 mb-3" icon={<MapPin className="size-5" aria-hidden="true" />} onClick={() => void arrive(job)}>
+                  Cheguei
+                </Button>
+                <OnMyWay job={job} />
+              </>
             )}
           </section>
         ))}

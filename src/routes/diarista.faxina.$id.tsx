@@ -11,6 +11,7 @@ import { Avatar, Badge, Button, IconChip } from "@/components/lar/ui";
 import { addDays, firstName, formatBRLShort, hour, initialOf, openExternal, relativeDay, todayKey, whatsappLink } from "@/lib/model";
 import { cancelOffer, offerJob } from "@/lib/friends";
 import { NoContact } from "@/components/lar/NoContact";
+import { OnMyWay } from "@/components/lar/OnMyWay";
 import { useStore } from "@/lib/store";
 import { useFriends } from "@/lib/useFriends";
 import { useState } from "react";
@@ -141,6 +142,7 @@ function FaxinaDetalhe() {
         </div>
 
         <NoContact job={job} />
+        <OnMyWay job={job} />
 
         {job.requestId && open ? (
           job.clientReport === "nao_veio" ? (
@@ -171,7 +173,9 @@ function FaxinaDetalhe() {
             </Button>
           </div>
         ) : null}
-        {job.status === "esperando" && job.date > today ? null : job.status === "falta" ? (
+        {job.status === "esperando" && job.date > today ? null : job.status === "falta" && job.clientReport === "nao_veio" ? (
+          <div className="rounded-3xl bg-error-bg p-5 text-[18px] font-bold text-error-deep">{clientFirst} avisou que você não chegou, e a faxina saiu da sua agenda. Contou como falta. Se foi engano, fale com o suporte do Lustrei.</div>
+        ) : job.status === "falta" ? (
           <div className="rounded-3xl bg-error-bg p-5 text-[18px] font-bold text-error-deep">Falta avisada.{job.colleague ? ` ${job.colleague} foi indicada no seu lugar.` : ""}</div>
         ) : job.status === "cancelada" ? (
           <div className="rounded-3xl bg-error-bg p-5 text-[18px] font-bold text-error-deep">Faxina cancelada.</div>
@@ -199,6 +203,7 @@ function FaxinaDetalhe() {
               ) : null}
             </>
           ) : (
+            <>
             <Button
               variant="success"
               className="min-h-16 text-[20px]"
@@ -210,6 +215,12 @@ function FaxinaDetalhe() {
             >
               Cheguei
             </Button>
+            {job.status === "confirmada" ? (
+              <Button variant="secondary" onClick={() => navigate({ to: "/diarista/naovou", search: { id: job.id } })}>
+                Não vou conseguir ir
+              </Button>
+            ) : null}
+            </>
           )
         ) : (
           <Button variant="secondary" onClick={() => navigate({ to: "/diarista/naovou", search: { id: job.id } })}>
