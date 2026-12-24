@@ -1,6 +1,6 @@
 // Painel: o administrador fecha o pedido com a diarista que confirmou por fora (WhatsApp, telefone).
 // GET  ?id=<pedido> → quem pode ir, ou os contatos das duas se o pedido já foi fechado.
-// POST { request_id, profile_id, price } → registra o preço dela e fecha o pedido, como se a cliente tivesse escolhido no app.
+// POST { request_id, profile_id, price, address? } → registra o preço dela e fecha o pedido, como se a cliente tivesse escolhido no app.
 // POST { action: "liberar", request_id } → a diarista desistiu: o pedido volta a receber respostas.
 import { env, getUser, isAdmin, json, siteUrl, supabaseRest, todaySaoPaulo } from "./_lib.js";
 
@@ -202,6 +202,15 @@ export async function POST(request: Request): Promise<Response> {
     const price = Math.round(Number(body.price) * 100) / 100;
     if (!(price >= (await minPrice(row.service_id)) && price < 10_000)) throw new Refused("atribuir_valor");
 
+    // Sem rua e número a faxina não fecha. O painel manda o endereço quando a cliente passou por fora.
+    const address = typeof body.address === "string" ? body.address.trim() : "";
+    if (address && address !== row.address) {
+      await supabaseRest("rpc/set_request_address", { method: "POST", body: JSON.stringify({ p_id: row.id, p_token: row.client_token, p_address: address }) }).catch((error) => {
+        if (error instanceof Error && error.message.includes("endereco_incompleto")) throw new Refused("endereco_incompleto");
+        throw error;
+      });
+    }
+
     const [before] = await supabaseRest<BidRow[]>(`bids?request_id=eq.${row.id}&owner=eq.${proId}&select=id,owner,price,message,status`);
     const [bid] = await supabaseRest<BidRow[]>("bids?on_conflict=request_id,owner", {
       method: "POST",
@@ -221,6 +230,7 @@ export async function POST(request: Request): Promise<Response> {
         : { method: "DELETE" };
       await supabaseRest(mine, undo).catch((failure) => console.error("atribuir: não desfez a resposta", bid.id, failure));
       if (message.includes("lance_indisponivel")) throw new Refused("atribuir_ocupada", 409);
+      if (message.includes("endereco_incompleto")) throw new Refused("endereco_incompleto");
       if (message.includes("pedido_fechado")) throw new Refused("pedido_fechado", 409);
       throw error;
     }

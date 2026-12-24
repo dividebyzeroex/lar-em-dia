@@ -398,6 +398,14 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
     after: ["Na véspera, confirme pelo app que você vai."],
   }),
 
+  endereco_diarista: (d) => ({
+    subject: `Endereço da faxina de ${day(d.data)}${s(d.hora) ? ` às ${s(d.hora)}` : ""}`,
+    title: hello(s(d.diarista_primeiro)),
+    paragraphs: [`${s(d.cliente_primeiro) || "A cliente"} informou o endereço da faxina. Ele já está na sua agenda.`],
+    details: jobDetails(d, "diarista"),
+    button: { label: "Ver na agenda", url: `${SITE}/diarista/faxina/${s(d.job_id)}` },
+  }),
+
   troca_diarista: (d) => ({
     subject: `Sua faxina de ${day(d.data)} vai ser feita por ${s(d.diarista_primeiro) || "outra diarista"}`,
     title: hello(s(d.cliente_primeiro)),

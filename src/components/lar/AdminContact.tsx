@@ -1,9 +1,11 @@
-// Painel: corrige o WhatsApp e o e-mail de um pedido quando a cliente avisa por outro meio.
-import { Pencil } from "lucide-react";
+// Painel: corrige o WhatsApp, o e-mail e o endereço de um pedido quando a cliente avisa por outro meio.
+import { MapPin, Pencil } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { AddressField } from "@/components/lar/AddressCard";
 import { EmailField } from "@/components/lar/ContactCard";
 import { Button, Field, inputClass, Sheet } from "@/components/lar/ui";
+import { addressProblem, cleanAddress } from "@/lib/address";
 import { adminCall } from "@/lib/admin";
 import { cleanEmail, emailProblem } from "@/lib/email";
 import { maskPhone, mobileProblem } from "@/lib/model";
@@ -59,5 +61,59 @@ export function FixContact({ row, onSaved }: { row: { id: string; name: string; 
         </div>
       </Sheet>
     </>
+  );
+}
+
+/** Endereço do pedido: aparece para a equipe e pode ser informado ou corrigido por ela. */
+export function RequestAddress({ row, editable, onSaved }: { row: { id: string; name: string; address: string; neighborhood: string; status: string }; editable: boolean; onSaved: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [value, setValue] = useState("");
+  const [tried, setTried] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const missing = Boolean(addressProblem(row.address));
+
+  const save = async () => {
+    setTried(true);
+    if (addressProblem(value)) return;
+    setSaving(true);
+    const result = await adminCall<boolean>("admin_set_request_address", { p_id: row.id, p_address: cleanAddress(value) });
+    setSaving(false);
+    if (result.error) return void toast.error(result.error);
+    toast.success(row.status === "aceito" ? "Endereço salvo. A diarista já vê na agenda." : "Endereço salvo");
+    setOpen(false);
+    onSaved();
+  };
+
+  if (!row.address && !editable) return null;
+  const alert = missing && editable && row.status === "aceito";
+  return (
+    <div className={cn("flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px] font-bold", alert && "rounded-2xl bg-sol-tint p-3 text-warning")}>
+      <span className="flex min-w-0 items-center gap-1">
+        <MapPin className="size-4 shrink-0" aria-hidden="true" />
+        <span className="min-w-0 break-words">{alert ? `Faxina marcada sem endereço completo${row.address ? `: ${row.address}` : ""}` : row.address || "Sem endereço ainda"}</span>
+      </span>
+      {editable ? (
+        <button
+          type="button"
+          onClick={() => {
+            setValue(row.address);
+            setTried(false);
+            setOpen(true);
+          }}
+          className="min-h-11 font-extrabold text-primary underline underline-offset-4"
+        >
+          {row.address ? "Corrigir endereço" : "Pôr endereço"}
+        </button>
+      ) : null}
+      <Sheet open={open} title={`Endereço de ${row.name}`} onClose={() => setOpen(false)}>
+        <div className="flex flex-col gap-4 text-foreground">
+          <AddressField value={value} onChange={setValue} neighborhood={row.neighborhood} error={tried ? addressProblem(value) || undefined : undefined} />
+          <p className="text-[15px] font-bold text-stone">{row.status === "aceito" ? "Entra na agenda da diarista, e ela recebe um e-mail." : "Só a diarista escolhida vai ver."}</p>
+          <Button variant="success" sending={saving} onClick={() => void save()}>
+            Salvar endereço
+          </Button>
+        </div>
+      </Sheet>
+    </div>
   );
 }

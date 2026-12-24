@@ -2,7 +2,7 @@
 import { Ban, BellRing, Check, ChevronDown, MessageCircle, RotateCcw, Search, Star, Trash2, XCircle } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
-import { FixContact } from "@/components/lar/AdminContact";
+import { FixContact, RequestAddress } from "@/components/lar/AdminContact";
 import { AssignPro, DealContacts, ReleaseButton, ReleasedNotice, whenText, type Released } from "@/components/lar/AdminAssign";
 import { adminCall, dateBR, dateTimeBR } from "@/lib/admin";
 import { formatBRLShort, todayKey, whatsappLink } from "@/lib/model";
@@ -33,6 +33,7 @@ interface RequestRow {
   phone: string;
   city: string;
   neighborhood: string;
+  address: string;
   date: string;
   start_time: string;
   service: string;
@@ -259,6 +260,7 @@ export function RequestsAdmin() {
                 </div>
                 <span className={cn("shrink-0 rounded-xl px-3 py-1 text-[13px] font-extrabold", label.tone)}>{label.text}</span>
               </div>
+              <RequestAddress row={row} editable={row.date >= todayKey() && (row.status === "aberto" ? row.is_open : row.job_status === "esperando" || row.job_status === "confirmada")} onSaved={() => void load(query)} />
               {row.status === "aberto" && row.is_open ? (
                 <>
                   {released?.id === row.id ? <ReleasedNotice row={row} released={released} /> : null}

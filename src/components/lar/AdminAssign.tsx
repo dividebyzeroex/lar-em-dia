@@ -2,6 +2,8 @@
 import { ChevronDown, Handshake, MessageCircle, RotateCcw, UserCheck } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { AddressField } from "@/components/lar/AddressCard";
+import { addressProblem, cleanAddress } from "@/lib/address";
 import { adminError } from "@/lib/admin";
 import { dayInfo, firstName, formatBRL, hour, whatsappLink } from "@/lib/model";
 import { callApi } from "@/lib/supabase";
@@ -15,6 +17,8 @@ export interface AssignRow {
   service: string;
   date: string;
   start_time: string;
+  address: string;
+  neighborhood: string;
 }
 
 interface Candidate {
@@ -180,6 +184,7 @@ export function AssignPro({ row, onAssigned }: { row: AssignRow; onAssigned: () 
   const [data, setData] = useState<{ min_price: number; pros: Candidate[] } | null>(null);
   const [proId, setProId] = useState("");
   const [price, setPrice] = useState("");
+  const [address, setAddress] = useState(row.address);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -192,6 +197,10 @@ export function AssignPro({ row, onAssigned }: { row: AssignRow; onAssigned: () 
       setData(result.data);
     });
   }, [open, data, row.id]);
+
+  // Salvo pelo botão "Pôr endereço" do pedido: aparece aqui também.
+  useEffect(() => setAddress(row.address), [row.address]);
+  const needsAddress = Boolean(addressProblem(row.address));
 
   const pros = data?.pros ?? [];
   const chosen = pros.find((pro) => pro.id === proId);
@@ -214,6 +223,7 @@ export function AssignPro({ row, onAssigned }: { row: AssignRow; onAssigned: () 
     const value = Number(price.replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", "."));
     if (!chosen) return setError("Escolha a diarista.");
     if (!(value >= data.min_price && value < 10_000)) return setError(`Confira o valor. O mínimo desta faxina é ${formatBRL(data.min_price)}.`);
+    if (addressProblem(address)) return setError(`Endereço: ${addressProblem(address)}`);
     const ok = window.confirm(
       `Fechar a faxina de ${row.name} com ${chosen.name} por ${formatBRL(value)}?\n\nSó siga se as duas já concordaram. O pedido fecha para as outras diaristas e entra na agenda dela.`,
     );
@@ -222,7 +232,7 @@ export function AssignPro({ row, onAssigned }: { row: AssignRow; onAssigned: () 
     setError("");
     const result = await callApi<{ deal: Deal | null }>("/api/atribuir", {
       method: "POST",
-      body: JSON.stringify({ request_id: row.id, profile_id: chosen.id, price: value }),
+      body: JSON.stringify({ request_id: row.id, profile_id: chosen.id, price: value, address: cleanAddress(address) }),
     });
     setSaving(false);
     if (!result.ok) return setError(adminError(result.error));
@@ -271,6 +281,7 @@ export function AssignPro({ row, onAssigned }: { row: AssignRow; onAssigned: () 
             <span className="text-[16px] font-extrabold">Valor combinado (R$)</span>
             <input className={input} inputMode="decimal" value={price} onChange={(event) => setPrice(event.target.value)} placeholder={`A partir de ${data.min_price}`} />
           </label>
+          {needsAddress ? <AddressField value={address} onChange={setAddress} neighborhood={row.neighborhood} /> : null}
           {error ? (
             <p role="alert" className="text-[15px] font-bold text-error-deep">
               {error}

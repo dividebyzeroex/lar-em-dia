@@ -27,6 +27,7 @@ const ERRORS: Record<string, string> = {
   bairro_destino_invalido: "Escolha um bairro da lista.",
   bairro_nao_encontrado: "Esse bairro não existe mais. Atualize a página.",
   atribuir_sem_diarista: "Escolha uma diarista com o cadastro ativo.",
+  endereco_incompleto: "Falta o endereço. Escreva a rua e o número.",
   atribuir_valor: "Confira o valor. Ele não pode ficar abaixo do mínimo desta faxina.",
   atribuir_ocupada: "Ela não pode ficar com esta faxina: o dia está ocupado ou de folga na agenda dela, o plano está parado, ou ela já chegou ao limite da semana com esta cliente.",
   liberar_nao_fechado: "Este pedido já está aberto ou foi cancelado. Atualize a página.",

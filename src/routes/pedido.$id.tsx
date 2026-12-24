@@ -1,4 +1,5 @@
 import { InstallCard, NotifyCard } from "@/components/lar/Easy";
+import { AddressField, MissingAddressCard } from "@/components/lar/AddressCard";
 import { ContactCard } from "@/components/lar/ContactCard";
 import { InviteProCard } from "@/components/lar/InvitePro";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -10,8 +11,9 @@ import { RequestNotes } from "@/components/lar/RequestDetails";
 import { JobDoneIllustration, SentIllustration } from "@/components/lar/illustrations";
 import { PixPaymentCard } from "@/components/lar/PixCode";
 import { Button, inputClass, Sheet, Stars } from "@/components/lar/ui";
+import { addressProblem, cleanAddress } from "@/lib/address";
 import { getClientAccount } from "@/lib/clientAccount";
-import { acceptBid, cancelRequest, confirmAtHome, openToAll, getRequest, isDemoMarket, mergeSavedRequests, reportJob, submitReview, tokenFor, type BidView, type RequestView } from "@/lib/market";
+import { acceptBid, cancelRequest, confirmAtHome, openToAll, getRequest, isDemoMarket, mergeSavedRequests, reportJob, setRequestAddress, submitReview, tokenFor, type BidView, type RequestView } from "@/lib/market";
 import { SUPPORT_WHATSAPP } from "@/lib/config";
 import { addDays, dayInfo, extraLabels, firstName, formatBRLShort, hour, houseSummary, openExternal, relativeDay, REVIEW_TAGS, todayKey, whatsappLink } from "@/lib/model";
 import { useTitle } from "@/lib/useTitle";
@@ -39,6 +41,8 @@ function PedidoCliente() {
   const demo = isDemoMarket();
   const [request, setRequest] = useState<RequestView | null | undefined>(undefined);
   const [choosing, setChoosing] = useState<BidView | null>(null);
+  const [address, setAddress] = useState("");
+  const [addressTried, setAddressTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const [rating, setRating] = useState(0);
   const [tags, setTags] = useState<string[]>([]);
@@ -135,9 +139,24 @@ function PedidoCliente() {
   const cheapest = request.bids.length ? Math.min(...request.bids.map((bid) => bid.price)) : 0;
   const best = request.bids.length ? [...request.bids].sort((a, b) => (b.pro.rating ?? 0) - (a.pro.rating ?? 0) || b.pro.jobsDone - a.pro.jobsDone)[0] : null;
 
+  const choose = (bid: BidView) => {
+    setAddress(request.address);
+    setAddressTried(false);
+    setChoosing(bid);
+  };
+
   const confirmChoice = async () => {
     if (!choosing) return;
+    setAddressTried(true);
+    if (addressProblem(address)) return;
     setBusy(true);
+    if (cleanAddress(address) !== request.address) {
+      const saved = await setRequestAddress(id, address);
+      if (!saved.ok) {
+        setBusy(false);
+        return void toast.error(saved.error);
+      }
+    }
     const result = await acceptBid(id, choosing.id);
     setBusy(false);
     setChoosing(null);
@@ -227,6 +246,9 @@ function PedidoCliente() {
           ) : null}
         </div>
 
+        {request.status === "aceito" && request.date >= today && (request.jobStatus === "esperando" || request.jobStatus === "confirmada") && addressProblem(request.address) ? (
+          <MissingAddressCard requestId={request.id} pro={pro} neighborhood={request.neighborhood} initial={request.address} onSaved={() => void load()} />
+        ) : null}
         {request.status !== "aberto" ? extras : null}
 
         {request.status === "aberto" ? (
@@ -290,7 +312,7 @@ function PedidoCliente() {
                       </p>
                     ) : null}
                     <div className="flex gap-2">
-                      <Button client className="min-h-12 flex-1 text-[17px]" onClick={() => setChoosing(bid)}>
+                      <Button client className="min-h-12 flex-1 text-[17px]" onClick={() => choose(bid)}>
                         Escolher {firstName(bid.pro.fullName)}
                       </Button>
                       {bid.pro.slug ? (
@@ -482,6 +504,7 @@ function PedidoCliente() {
             <p className="text-[17px]">
               {dayInfo(request.date).long}, às {hour(request.start)}, por <strong>{formatBRLShort(choosing.price)}</strong> no Pix, direto para ela, depois da faxina.
             </p>
+            <AddressField value={address} onChange={setAddress} neighborhood={request.neighborhood} error={addressTried ? addressProblem(address) || undefined : undefined} />
             <p className="text-[15px] font-bold text-stone">Seu telefone e endereço vão só para ela.</p>
             <Button client variant="success" sending={busy} onClick={() => void confirmChoice()}>
               Sim, quero {firstName(choosing.pro.fullName)}

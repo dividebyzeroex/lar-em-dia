@@ -1,6 +1,7 @@
 // O leilão de faxinas: a cliente abre um pedido, as diaristas dão lance fechado e a cliente escolhe.
 // Funciona no Supabase (de verdade) ou no navegador (demonstração), com as mesmas regras.
 import { reviewFromRow } from "./backend";
+import { cleanAddress } from "./address";
 import { acceptTermsForRequest } from "./terms";
 import { readDemo, writeDemo } from "./demo";
 import {
@@ -145,6 +146,7 @@ const ERRORS: Record<string, string> = {
   limite: "Você já tem solicitações abertas. Escolha uma diarista ou espere fechar.",
   nao_encontrado: "Pedido não encontrado.",
   email_invalido: "Confira o e-mail, por exemplo nome@gmail.com.",
+  endereco_incompleto: "Falta o endereço da faxina. Escreva a rua e o número.",
   muitas_trocas: "Você já trocou o contato várias vezes. Fale com o suporte do Lustrei.",
   telefone_bloqueado: "Não conseguimos registrar o pedido com este celular. Fale com o suporte do Lustrei.",
   diarista_indisponivel: "Essa diarista não está recebendo pedidos agora. Peça para todas as diaristas da região.",
@@ -745,6 +747,21 @@ export async function setRequestContact(id: string, phone: string, email: string
     if (error) return { ok: false, error: errorMessage(error.message) };
   }
   mergeSavedRequests([], { phone, email: clean });
+  return { ok: true };
+}
+
+/** Rua e número da faxina. Se ela já está marcada, a diarista escolhida passa a ver e é avisada. */
+export async function setRequestAddress(id: string, value: string): Promise<Result> {
+  const token = tokenFor(id);
+  if (!token) return { ok: false, error: ERRORS.nao_encontrado! };
+  const address = cleanAddress(value);
+  if (isDemoMarket()) {
+    writeMarket(readMarket().map((item) => (item.id === id && item.token === token ? { ...item, address } : item)));
+  } else {
+    const { error } = await supabase!.rpc("set_request_address", { p_id: id, p_token: token, p_address: address });
+    if (error) return { ok: false, error: errorMessage(error.message) };
+  }
+  mergeSavedRequests([], { address });
   return { ok: true };
 }
 
