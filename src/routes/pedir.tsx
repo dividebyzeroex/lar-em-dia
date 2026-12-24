@@ -1,12 +1,13 @@
 import { residentMemory } from "@/lib/partners";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { SiteNotice } from "@/components/lar/SiteNotice";
-import { Building2, Check, ChevronRight, Clock3, Heart, MessageSquareText, ShieldCheck, Sparkles } from "lucide-react";
+import { Building2, Check, ChevronRight, Clock3, Heart, MessageCircle, MessageSquareText, ShieldCheck, Sparkles } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { ChoiceRow, ProSummary, Section, Shell, StepTop } from "@/components/lar/ClientShell";
 import { HousePicker } from "@/components/lar/HouseDetails";
 import { IncludedList, QuestionField, RequestNotes } from "@/components/lar/RequestDetails";
+import { FilledNotice, FreeRequest } from "@/components/lar/FreeRequest";
 import { CepField, CityPicker, NeighborhoodSelect } from "@/components/lar/PlaceFields";
 import { Waitlist } from "@/components/lar/Waitlist";
 import { ServiceIcon } from "@/components/lar/ServiceIcon";
@@ -14,19 +15,20 @@ import { Button, Field, inputClass, Sheet } from "@/components/lar/ui";
 import { EmailField } from "@/components/lar/ContactCard";
 import { cleanEmail, emailProblem, emailSuggestion } from "@/lib/email";
 import { getClientAccount } from "@/lib/clientAccount";
+import { saveTeamDraft, teamDraft, type FilledRequest } from "@/lib/freeRequest";
 import { isServedCity, ONLY_HERE } from "@/lib/coverage";
 import { isWholeCity } from "@/lib/places";
 import { findPrelaunch, notOpenYet, prelaunchCities, type PrelaunchCity } from "@/lib/launch";
-import { createOpenRequest, getClientMemory, getPublicProfile, getServiceTypes, isDemoMarket, type PublicProfile } from "@/lib/market";
-import { addDays, dayInfo, extraLabels, FREQUENCIES, formatBRLShort, hour, houseRooms, houseSize, houseSummary, MAX_PER_CLIENT_WEEK, SERVICE_TYPES, START_TIMES, todayKey, mobileProblem, onlyDigits, maskPhone, type HouseDetails, type ServiceType } from "@/lib/model";
+import { createOpenRequest, createRequestForClient, getClientMemory, getPublicProfile, getServiceTypes, isDemoMarket, type PublicProfile } from "@/lib/market";
+import { addDays, dayInfo, extraLabels, FREQUENCIES, formatBRLShort, hour, houseRooms, houseSize, houseSummary, MAX_PER_CLIENT_WEEK, SERVICE_TYPES, START_TIMES, todayKey, firstName, whatsappLink, mobileProblem, onlyDigits, maskPhone, type HouseDetails, type ServiceType } from "@/lib/model";
 import { findHood, neighborhoodsOf } from "@/lib/places";
+import { DAYS_AHEAD } from "../../api/_guias";
 import { answered, buildNotes, houseFor, MESSAGE_MAX, serviceGuide, type Answers } from "@/lib/serviceDetails";
 import { useTitle } from "@/lib/useTitle";
 import { cn } from "@/lib/utils";
 
 type Step = "tipo" | "detalhes" | "quando" | "dados";
 const STEPS: Step[] = ["tipo", "detalhes", "quando", "dados"];
-const DAYS_AHEAD = 21;
 
 // Ninguém começa com uma casa pronta: a cliente conta os cômodos dela.
 const EMPTY_HOUSE: HouseDetails = { bedrooms: 0, livingRooms: 0, bathrooms: 0, extras: [] };
@@ -63,42 +65,57 @@ function saveJson(storage: "localStorage" | "sessionStorage", key: string, value
 }
 
 export const Route = createFileRoute("/pedir")({
-  validateSearch: (search: Record<string, unknown>): { tipo?: string; diarista?: string; passo?: Step } => ({
+  validateSearch: (search: Record<string, unknown>): { tipo?: string; diarista?: string; passo?: Step; equipe?: boolean } => ({
     ...(typeof search.tipo === "string" ? { tipo: search.tipo } : {}),
     ...(typeof search.diarista === "string" && /^[a-z0-9-]{2,40}$/.test(search.diarista) ? { diarista: search.diarista } : {}),
+    // O painel pede no lugar da cliente: nada deste aparelho entra no pedido nem fica guardado.
+    ...(search.equipe === true || search.equipe === "true" ? { equipe: true } : {}),
     // O passo fica no endereço: o botão voltar do celular volta um passo, sem sair do pedido.
     ...(STEPS.includes(search.passo as Step) ? { passo: search.passo as Step } : {}),
   }),
-  component: Pedir,
+  component: PedirPage,
 });
+
+/** Entrar ou sair do pedido em nome da cliente começa um formulário novo. */
+function PedirPage() {
+  const { equipe } = Route.useSearch();
+  return <Pedir key={equipe ? "equipe" : "cliente"} />;
+}
 
 function Pedir() {
   useTitle("Solicitar faxina · Lustrei");
-  const { tipo, diarista, passo } = Route.useSearch();
+  const { tipo, diarista, passo, equipe } = Route.useSearch();
+  const demo = isDemoMarket();
+  const team = Boolean(equipe) && !demo;
   const navigate = useNavigate();
-  const memory = getClientMemory();
+  const memory = team ? null : getClientMemory();
+  const [fromChat] = useState<FilledRequest | null>(() => (team ? teamDraft() : null));
   // Morador que veio da página do condomínio: endereço do prédio já preenchido.
-  const [resident] = useState(residentMemory);
+  const [resident] = useState(() => (team ? null : residentMemory()));
   const sameBuilding = Boolean(resident && memory?.neighborhood === resident.neighborhood && memory.address);
   const [types, setTypes] = useState<ServiceType[]>(SERVICE_TYPES);
   // Se o celular fechar a página no meio, o que ela já contou continua aqui.
-  const [draft] = useState<Draft>(() => readJson<Draft>("sessionStorage", DRAFT_KEY));
+  const [draft] = useState<Draft>(() =>
+    team ? { ...fromChat, house: { ...EMPTY_HOUSE, ...fromChat?.house } } : readJson<Draft>("sessionStorage", DRAFT_KEY),
+  );
   const [date, setDate] = useState(draft.date && draft.date > todayKey() ? draft.date : "");
   const [start, setStart] = useState(draft.start ?? "");
   const [house, setHouse] = useState<HouseDetails>(draft.house ?? (memory?.house ? { ...memory.house, extras: [] } : EMPTY_HOUSE));
-  const [answers, setAnswers] = useState<Answers>(() => ({ ...(readJson<Answers>("localStorage", HABITS_KEY) as Answers), ...draft.answers }));
+  const [answers, setAnswers] = useState<Answers>(() => ({ ...(team ? {} : (readJson<Answers>("localStorage", HABITS_KEY) as Answers)), ...draft.answers }));
   const [frequency, setFrequency] = useState(draft.frequency ?? FREQUENCIES[0]!);
-  const [city, setCity] = useState(resident?.city || memory?.city || "");
-  const [neighborhood, setNeighborhood] = useState(resident?.neighborhood || memory?.neighborhood || "");
-  const [address, setAddress] = useState(sameBuilding || !resident ? (memory?.address ?? "") : resident.street ? `${resident.street}, apto ` : "");
-  const [name, setName] = useState(memory?.name ?? "");
-  const [phone, setPhone] = useState(memory?.phone ?? "");
-  const [email, setEmail] = useState(memory?.email ?? "");
+  const [city, setCity] = useState(fromChat?.city || resident?.city || memory?.city || "");
+  const [neighborhood, setNeighborhood] = useState(fromChat?.neighborhood || resident?.neighborhood || memory?.neighborhood || "");
+  const [address, setAddress] = useState(fromChat?.address ? fromChat.address : sameBuilding || !resident ? (memory?.address ?? "") : resident.street ? `${resident.street}, apto ` : "");
+  const [name, setName] = useState(fromChat?.name ?? memory?.name ?? "");
+  const [phone, setPhone] = useState(fromChat?.phone ?? memory?.phone ?? "");
+  const [email, setEmail] = useState(fromChat?.email ?? memory?.email ?? "");
+  // Preenchido pelo texto livre: o aviso no alto pede para conferir.
+  const [filled, setFilled] = useState(team);
+  const [clientLink, setClientLink] = useState("");
   const [message, setMessage] = useState(draft.message ?? "");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [sending, setSending] = useState(false);
   const [checking, setChecking] = useState(false);
-  const demo = isDemoMarket();
   // Pedido de menos de um dia: atalho para a espera, para ninguém pedir duas vezes sem querer.
   const recent = memory?.requests.find((item) => Date.now() - new Date(item.createdAt).getTime() < 864e5);
   // Cidades em pré-lançamento: a cliente entra na lista de espera.
@@ -135,6 +152,7 @@ function Pedir() {
   useEffect(() => {
     void getServiceTypes().then(setTypes);
     // Cliente com conta: o pedido já sai preenchido com os dados dela.
+    if (team) return;
     void getClientAccount().then((account) => {
       if (!account) return;
       setName((value) => value || account.name);
@@ -168,16 +186,47 @@ function Pedir() {
   const step: Step = wanted === "tipo" || wanted === "detalhes" ? wanted : !detailed ? "detalhes" : wanted === "dados" && !(date && start) ? "quando" : wanted;
 
   useEffect(() => {
-    saveJson("sessionStorage", DRAFT_KEY, { house, answers, message, date, start, frequency } satisfies Draft);
-  }, [house, answers, message, date, start, frequency]);
+    if (!team) saveJson("sessionStorage", DRAFT_KEY, { house, answers, message, date, start, frequency } satisfies Draft);
+  }, [team, house, answers, message, date, start, frequency]);
 
-  const goTo = (next: Step, service = tipo, back = false) => {
+  const goTo = (next: Step, service = tipo, back = false, smooth = true) => {
     setErrors({});
     void navigate({
       to: "/pedir",
-      search: { ...(service && next !== "tipo" ? { tipo: service } : {}), ...(diarista ? { diarista } : {}), ...(next === "tipo" ? {} : { passo: next }) },
+      search: { ...(service && next !== "tipo" ? { tipo: service } : {}), ...(diarista ? { diarista } : {}), ...(team ? { equipe: true } : {}), ...(next === "tipo" ? {} : { passo: next }) },
       replace: back,
+      ...(smooth ? {} : { viewTransition: false }),
     });
+  };
+
+  // Endereço adiantado (pedido preenchido por texto, link antigo): fica no passo que falta, sem pular sozinho quando ela responder.
+  useEffect(() => {
+    if (step !== wanted) goTo(step, tipo, true, false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [passo, tipo]);
+
+  /** O texto livre virou pedido: só entra o que ela contou; o que falta, cada passo pergunta. */
+  const applyFilled = (got: FilledRequest) => {
+    const service = shownTypes.some((item) => item.id === got.service) ? got.service! : undefined;
+    setHouse((value) => ({ ...value, ...got.house }));
+    setAnswers((value) => ({ ...value, ...got.answers }));
+    if (got.date && days.includes(got.date)) setDate(got.date);
+    if (got.start) setStart(got.start);
+    if (got.frequency) setFrequency(got.frequency);
+    if (got.message) setMessage(got.message);
+    if (got.neighborhood) {
+      setCity(got.city ?? "");
+      setNeighborhood(got.neighborhood);
+      setAddress(got.address ?? (got.neighborhood === neighborhood ? address : ""));
+    } else if (got.address) setAddress(got.address);
+    if (got.name) setName((value) => value || got.name!);
+    if (got.phone) setPhone((value) => value || got.phone!);
+    if (got.email) setEmail((value) => value || got.email!);
+    setFilled(true);
+    window.scrollTo({ top: 0 });
+    if (!service) return void toast("Entendemos quase tudo. Agora escolha o tipo de faxina.");
+    // Vai até o fim ou para no primeiro passo que ainda falta responder.
+    goTo("dados", service);
   };
 
   /** Mostra os erros e leva a tela até o primeiro. */
@@ -192,7 +241,7 @@ function Pedir() {
 
   const finishDetails = () => {
     if (!detailed) return showErrors(detailErrors);
-    saveJson("localStorage", HABITS_KEY, { ...readJson("localStorage", HABITS_KEY), ...Object.fromEntries(HABITS.filter((key) => answers[key]?.length).map((key) => [key, answers[key]!])) });
+    if (!team) saveJson("localStorage", HABITS_KEY, { ...readJson("localStorage", HABITS_KEY), ...Object.fromEntries(HABITS.filter((key) => answers[key]?.length).map((key) => [key, answers[key]!])) });
     goTo("quando");
   };
 
@@ -201,7 +250,7 @@ function Pedir() {
   if (neighborhood.trim().length < 2) contactErrors.neighborhood = "Escreva seu bairro.";
   if (name.trim().length < 2) contactErrors.name = "Escreva seu nome.";
   if (mobileProblem(phone)) contactErrors.phone = mobileProblem(phone);
-  if (emailProblem(email)) contactErrors.email = emailProblem(email);
+  if (emailProblem(email) && !(team && !email.trim())) contactErrors.email = emailProblem(email);
 
   // O aviso some assim que a resposta fica certa.
   const shownError = (key: string) => (errors[key] ? (detailErrors[key] ?? contactErrors[key]) : undefined);
@@ -236,7 +285,7 @@ function Pedir() {
       return;
     }
     setSending(true);
-    const result = await createOpenRequest({
+    const input = {
       name: name.trim(),
       phone,
       email: cleanEmail(email),
@@ -253,7 +302,17 @@ function Pedir() {
       frequency,
       notes: requestNotes,
       ...(directPro ? { directSlug: directPro.slug } : {}),
-    });
+    };
+    if (team) {
+      const made = await createRequestForClient(input);
+      setSending(false);
+      if (!made.ok) return void toast.error(made.error);
+      saveTeamDraft(null);
+      setClientLink(made.link);
+      window.scrollTo({ top: 0 });
+      return;
+    }
+    const result = await createOpenRequest(input);
     setSending(false);
     if (!result.ok) {
       toast.error(result.error);
@@ -264,6 +323,27 @@ function Pedir() {
     void navigate({ to: "/pedido/$id", params: { id: result.id }, replace: true });
   };
 
+  if (clientLink) {
+    const text = `Oi, ${firstName(name)}! Aqui é do Lustrei. Seu pedido de faxina já está no ar: ${dayInfo(date).long.toLowerCase()}, às ${hour(start)}. Os orçamentos aparecem aqui, e você escolhe quem vai: ${clientLink}`;
+    return (
+      <Shell demo={demo}>
+        <div className="flex flex-1 flex-col gap-4 bg-foam px-5 py-8">
+          <h1 className="flex items-center gap-2 font-display text-[28px] font-extrabold leading-tight">
+            <Check className="size-8 shrink-0 text-success" aria-hidden="true" /> Pedido no ar
+          </h1>
+          <p className="text-[17px] font-bold">O pedido já aparece para as diaristas. Mande o link para {firstName(name)} ver os orçamentos e escolher.</p>
+          <a href={whatsappLink(phone, text)} target="_blank" rel="noreferrer" className="flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-success px-4 text-[18px] font-extrabold text-primary-foreground">
+            <MessageCircle className="size-5" aria-hidden="true" /> Mandar o link por WhatsApp
+          </a>
+          <Button variant="secondary" onClick={() => void navigate({ to: "/admin" })}>
+            Voltar ao painel
+          </Button>
+        </div>
+      </Shell>
+    );
+  }
+
+  const missing = Object.keys(detailErrors).length;
   return (
     <Shell demo={demo}>
       <div key={step} className="vt-screen route-enter flex flex-1 flex-col bg-foam" data-speech>
@@ -334,6 +414,15 @@ function Pedir() {
               </Link>
             </div>
             )}
+            {team ? (
+              <FilledNotice missing={0} team />
+            ) : (
+              <FreeRequest
+                known={[name]}
+                onFilled={applyFilled}
+                onFailed={(text) => setMessage((value) => value || text.trim().slice(0, MESSAGE_MAX))}
+              />
+            )}
             <Section title="O que você precisa?">
               <div className="flex flex-col gap-2">
                 {shownTypes.map((item) => (
@@ -368,6 +457,7 @@ function Pedir() {
           <>
             <StepTop title="Como é a faxina?" subtitle={`Passo 1 de 3 · ${type.name}`} onBack={() => goTo("tipo", undefined, true)} />
             <Progress done={1} />
+            {filled ? <FilledNotice missing={missing} team={team} /> : null}
             <div className="flex flex-col gap-4 px-5 pb-8 pt-5">
               <section className="card-lar flex flex-col gap-3 p-4">
                 <div className="flex items-center gap-3">
@@ -483,6 +573,7 @@ function Pedir() {
           <>
             <StepTop title="Endereço e contato" subtitle="Passo 3 de 3" onBack={() => goTo("quando", tipo, true)} />
             <Progress done={3} />
+            {filled ? <FilledNotice missing={0} team={team} /> : null}
             <div className="flex flex-col gap-5 px-5 pb-8 pt-5">
               <div className="card-lar flex flex-col gap-3 p-4">
                 <p className="text-[15px] font-extrabold text-stone">Onde é a faxina?</p>
@@ -539,12 +630,12 @@ function Pedir() {
                   : "As diaristas veem só seu primeiro nome, o bairro e a casa. Telefone e endereço vão só para quem você escolher."}
               </p>
               <Button variant="success" client className="min-h-14 text-[18px]" sending={sending} icon={<Check className="size-5" aria-hidden="true" />} onClick={review}>
-                {directPro ? `Pedir para ${directFirst}` : "Pedir orçamentos"}
+                {directPro ? `Pedir para ${directFirst}` : team ? "Enviar às diaristas" : "Pedir orçamentos"}
               </Button>
               <p className="-mt-2 text-center text-[16px] font-bold">
-                {directPro ? `Na próxima tela você espera a resposta de ${directFirst}.` : "É grátis. Na próxima tela você espera os orçamentos e escolhe."}
+                {team ? "Na próxima tela você manda o link para a cliente." : directPro ? `Na próxima tela você espera a resposta de ${directFirst}.` : "É grátis. Na próxima tela você espera os orçamentos e escolhe."}
               </p>
-              <p className="text-center text-[13px] text-stone">
+              <p className={cn("text-center text-[13px] text-stone", team && "hidden")}>
                 Ao pedir, você aceita os <Link to="/termos" className="underline">termos</Link> e a <Link to="/privacidade" className="underline">privacidade</Link>.
               </p>
             </div>
@@ -556,9 +647,9 @@ function Pedir() {
           <ContactCheck label="WhatsApp" text="Confira número por número. A diarista fala com você por ele." onFix={() => fixContact("phone")}>
             <span className="whitespace-nowrap text-[27px]">{maskPhone(phone)}</span>
           </ContactCheck>
-          <ContactCheck label="E-mail" text={emailSuggestion(email) ? `Não seria ${emailSuggestion(email)}?` : "Os avisos do pedido chegam nele."} warn={Boolean(emailSuggestion(email))} onFix={() => fixContact("email")}>
+          {email.trim() ? <ContactCheck label="E-mail" text={emailSuggestion(email) ? `Não seria ${emailSuggestion(email)}?` : "Os avisos do pedido chegam nele."} warn={Boolean(emailSuggestion(email))} onFix={() => fixContact("email")}>
             <span className="break-all text-[20px]">{cleanEmail(email)}</span>
-          </ContactCheck>
+          </ContactCheck> : null}
           <Button client variant="success" className="min-h-14 text-[18px]" sending={sending} icon={<Check className="size-5" aria-hidden="true" />} onClick={() => void submit()}>
             Está certo, enviar pedido
           </Button>

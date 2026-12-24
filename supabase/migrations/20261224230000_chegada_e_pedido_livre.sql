@@ -597,4 +597,26 @@ begin
     ) x), '[]'::jsonb);
 end $function$;
 
+-- "Peça do seu jeito": conta quantas vezes a leitura por IA foi usada no dia, para segurar o gasto. Não guarda texto nem IP.
+create table if not exists public.ai_usage (
+  day date not null default public.today_br(),
+  person text not null check (char_length(person) <= 64),
+  uses integer not null default 0,
+  primary key (day, person)
+);
+alter table public.ai_usage enable row level security;
+revoke all on public.ai_usage from anon, authenticated;
+
+create or replace function public.ai_allow(p_key text, p_limit integer, p_total integer) returns boolean
+language plpgsql security definer set search_path = public as $$
+begin
+  delete from public.ai_usage where day < public.today_br() - 60;
+  if coalesce((select sum(uses) from public.ai_usage where day = public.today_br()), 0) >= p_total then return false; end if;
+  insert into public.ai_usage as u (person, uses) values (left(p_key, 64), 1)
+    on conflict (day, person) do update set uses = u.uses + 1 where u.uses < p_limit;
+  return found;
+end $$;
+revoke all on function public.ai_allow(text, integer, integer) from public, anon, authenticated;
+grant execute on function public.ai_allow(text, integer, integer) to service_role;
+
 select cron.schedule('lustrei-chegada', '*/2 * * * *', $$select public.arrival_tick()$$);

@@ -34,6 +34,22 @@ export function isDemoMode(): boolean {
   return !liveEnabled;
 }
 
+/** Chama uma função do banco sem a sessão deste aparelho (a equipe pedindo no lugar da cliente). */
+export async function anonRpc<T>(name: string, params: Record<string, unknown>): Promise<{ data: T | null; error: string | null }> {
+  if (!url || !key) return { data: null, error: "sem_configuracao" };
+  try {
+    const response = await fetch(`${url}/rest/v1/rpc/${name}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: key, ...(key.startsWith("eyJ") ? { Authorization: `Bearer ${key}` } : {}) },
+      body: JSON.stringify(params),
+    });
+    const body = (await response.json().catch(() => null)) as (T & { message?: string }) | null;
+    return response.ok ? { data: body, error: null } : { data: null, error: body?.message ?? "erro" };
+  } catch {
+    return { data: null, error: "sem_conexao" };
+  }
+}
+
 /** Chama uma função do servidor (/api) com a sessão de quem está logada. */
 export async function callApi<T>(path: string, init: RequestInit = {}): Promise<{ ok: true; data: T } | { ok: false; error: string }> {
   try {

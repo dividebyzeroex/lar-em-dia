@@ -1,5 +1,9 @@
 // Tipos e regras do Lustrei, iguais no modo demonstração e no modo real.
 
+import { CLEANING_EXTRAS } from "../../api/_guias";
+
+export { CLEANING_EXTRAS, FREQUENCIES, START_TIMES } from "../../api/_guias";
+
 export type JobStatus = "esperando" | "confirmada" | "falta" | "paga" | "cancelada";
 export type RequestStatus = "aberto" | "aceito" | "cancelado";
 export type PixKeyType = "cpf" | "celular" | "email" | "aleatoria";
@@ -157,8 +161,6 @@ export const HOUSE_SIZES = [
   { label: "Grande", rooms: 5, note: "5 cômodos ou mais" },
 ];
 
-export const FREQUENCIES = ["Só uma vez", "Toda semana", "A cada 15 dias"];
-
 // ---------- Detalhes da casa e do que limpar ----------
 
 export interface HouseDetails {
@@ -172,16 +174,6 @@ export const HOUSE_COUNTS = [
   { key: "bedrooms", label: "Quartos", one: "quarto", many: "quartos", min: 0, max: 10 },
   { key: "livingRooms", label: "Salas", one: "sala", many: "salas", min: 0, max: 6 },
   { key: "bathrooms", label: "Banheiros", one: "banheiro", many: "banheiros", min: 1, max: 8 },
-] as const;
-
-export const CLEANING_EXTRAS = [
-  { id: "louca", label: "Lavar a louça" },
-  { id: "geladeira", label: "Dentro da geladeira" },
-  { id: "forno", label: "Dentro do forno" },
-  { id: "fogao", label: "Fogão completo" },
-  { id: "janelas", label: "Janelas e vidros" },
-  { id: "varanda", label: "Varanda" },
-  { id: "area_externa", label: "Quintal ou área externa" },
 ] as const;
 
 export const DEFAULT_HOUSE: HouseDetails = { bedrooms: 2, livingRooms: 1, bathrooms: 1, extras: [] };
@@ -289,9 +281,6 @@ export function serviceType(id: string | null | undefined): ServiceType | undefi
 
 /** No máximo 2 faxinas por semana da mesma diarista para a mesma cliente. */
 export const MAX_PER_CLIENT_WEEK = 2;
-
-/** Horários que a cliente pode escolher para a diarista chegar. */
-export const START_TIMES = ["07:00", "08:00", "09:00", "10:00", "13:00", "14:00"];
 
 /**
  * Serviços da diarista: o que ela faz e quanto costuma cobrar, sempre a partir da lista oficial de tipos.

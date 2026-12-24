@@ -26,6 +26,10 @@ function Privacidade() {
       <h2>Para que usamos</h2>
       <ul>
         <li>Mostrar as solicitações de faxina às diaristas da mesma cidade (sem telefone nem endereço), receber as respostas e mostrá-las à cliente (execução de contrato).</li>
+        <li>
+          Preencher o pedido a partir do que a cliente escreveu ou da conversa de WhatsApp que ela teve com a equipe, com a ajuda de inteligência artificial (execução de contrato). Antes do envio, um
+          programa retira telefone, e-mail, documentos, endereço e nomes que reconhece no texto. Usar é opcional: o pedido também pode ser preenchido à mão.
+        </li>
         <li>Cobrar o plano mensal, por meio do Stripe, nosso parceiro de pagamentos (execução de contrato e obrigação legal). Os dados do cartão e do Pix ficam com o Stripe; o Lustrei não vê nem guarda o número do cartão.</li>
         <li>Calcular e pagar prêmios de indicação e valores de empresas parceiras (execução de contrato e obrigação legal).</li>
         <li>Enviar e-mails, avisos no celular e mensagens de WhatsApp sobre a conta, os pedidos, as cobranças e os prêmios (execução de contrato). A diarista pode desligar os avisos no celular a qualquer momento.</li>
@@ -37,6 +41,7 @@ function Privacidade() {
         <li>Supabase: hospedagem do banco de dados e do login.</li>
         <li>Vercel: hospedagem do site e contagem de visitas.</li>
         <li>Stripe: cobrança e recebimento da mensalidade do plano.</li>
+        <li>Anthropic (Estados Unidos): inteligência artificial que lê o texto do pedido, já sem os dados acima, quando a cliente ou a equipe usa esse recurso. O texto pode ficar guardado lá por até 30 dias, por segurança.</li>
         <li>Hostinger: envio dos e-mails do Lustrei.</li>
         <li>Serviços de aviso dos navegadores e celulares (Google, Apple, Mozilla, Microsoft): entrega dos avisos no celular, sem o conteúdo da sua conta além do texto do aviso.</li>
         <li>Autoridades públicas, quando a lei exigir ou houver ordem judicial.</li>

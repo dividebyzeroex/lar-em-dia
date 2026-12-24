@@ -71,6 +71,11 @@
       ]
     }
   ],
+  "functions": {
+    "api/pedido-ia.ts": {
+      "maxDuration": 60
+    }
+  },
   "crons": [
     {
       "path": "/api/garantia",

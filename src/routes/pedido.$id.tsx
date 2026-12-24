@@ -572,6 +572,9 @@ function PedidoCliente() {
             <Button client variant="success" sending={busy} onClick={() => void confirmChoice()}>
               Sim, quero {firstName(choosing.pro.fullName)}
             </Button>
+            <p className="text-center text-[13px] text-stone">
+              Ao escolher, você aceita os <Link to="/termos" className="underline">termos</Link> e a <Link to="/privacidade" className="underline">privacidade</Link>.
+            </p>
           </div>
         ) : null}
       </Sheet>

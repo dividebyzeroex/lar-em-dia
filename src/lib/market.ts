@@ -37,7 +37,7 @@ import {
 import { tagRequest } from "./origin";
 import { tagResidentRequest } from "./partners";
 import { pushNotify, watchRequestIfSubscribed } from "./push";
-import { liveEnabled, supabase } from "./supabase";
+import { anonRpc, liveEnabled, supabase } from "./supabase";
 
 export const isDemoMarket = (): boolean => !liveEnabled;
 
@@ -685,6 +685,24 @@ export async function withdrawBid(demo: boolean, requestId: string): Promise<Res
 // Cliente
 // =====================================================================
 
+function openRequestParams(input: OpenRequestInput): Record<string, unknown> {
+  return {
+    p_name: input.name,
+    p_phone: input.phone,
+    p_city: input.city,
+    p_neighborhood: input.neighborhood,
+    p_address: input.address,
+    p_date: input.date,
+    p_start: input.start,
+    p_service: input.serviceId,
+    p_size: input.size,
+    p_rooms: input.rooms,
+    p_frequency: input.frequency,
+    p_notes: input.notes,
+    p_details: input.house ? houseToRow(input.house) : {},
+  };
+}
+
 export async function createOpenRequest(input: OpenRequestInput): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
   if (isDemoMarket()) {
     const type = serviceType(input.serviceId)!;
@@ -712,19 +730,7 @@ export async function createOpenRequest(input: OpenRequestInput): Promise<{ ok: 
   }
   const { data, error } = await supabase!.rpc(input.directSlug ? "create_direct_request" : "create_open_request", {
     ...(input.directSlug ? { p_slug: input.directSlug } : {}),
-    p_name: input.name,
-    p_phone: input.phone,
-    p_city: input.city,
-    p_neighborhood: input.neighborhood,
-    p_address: input.address,
-    p_date: input.date,
-    p_start: input.start,
-    p_service: input.serviceId,
-    p_size: input.size,
-    p_rooms: input.rooms,
-    p_frequency: input.frequency,
-    p_notes: input.notes,
-    p_details: input.house ? houseToRow(input.house) : {},
+    ...openRequestParams(input),
   });
   if (error || !data) return { ok: false, error: errorMessage(error?.message, "Não conseguimos enviar. Confira a internet e tente de novo.") };
   const row = data as { id: string; token: string };
@@ -738,6 +744,15 @@ export async function createOpenRequest(input: OpenRequestInput): Promise<{ ok: 
   // O pedido já valeu. Se o e-mail não for salvo, a tela de espera pede de novo.
   await setRequestContact(row.id, input.phone, input.email).catch(() => undefined);
   return { ok: true, id: row.id };
+}
+
+/** A equipe pede no lugar da cliente (WhatsApp, telefone). Nada fica guardado neste aparelho; volta o link dela. */
+export async function createRequestForClient(input: OpenRequestInput): Promise<{ ok: true; link: string } | { ok: false; error: string }> {
+  const { data, error } = await anonRpc<{ id: string; token: string }>("create_open_request", openRequestParams(input));
+  if (error || !data) return { ok: false, error: errorMessage(error ?? undefined, "Não conseguimos enviar. Confira a internet e tente de novo.") };
+  if (input.email) await anonRpc("set_request_contact", { p_id: data.id, p_token: data.token, p_phone: input.phone, p_email: input.email });
+  pushNotify("novo_pedido", { id: data.id, token: data.token });
+  return { ok: true, link: `${window.location.origin}/pedido/${data.id}?t=${data.token}` };
 }
 
 export interface RequestContact {
@@ -934,6 +949,8 @@ export async function acceptBid(id: string, bidId: string): Promise<Result> {
   const { error } = await supabase!.rpc("accept_bid", { p_id: id, p_token: token, p_bid: bidId });
   if (error) return { ok: false, error: errorMessage(error.message) };
   pushNotify("escolhida", { id, token });
+  // Pedido feito pela equipe: o aceite dos termos é da cliente, na hora de escolher (repetir não muda nada).
+  void acceptTermsForRequest(id, token).catch(() => undefined);
   return { ok: true };
 }
 
