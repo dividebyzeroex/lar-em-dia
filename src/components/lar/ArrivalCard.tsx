@@ -1,11 +1,11 @@
 // "Chegou ou a gente resolve": no dia da faxina, a cliente conta se a diarista chegou e, se não, chama outra.
-import { Check, Clock3, MapPin, MessageCircle } from "lucide-react";
+import { Check, Clock3, MapPin, MessageCircle, Phone } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/lar/ui";
 import { NewDayCard } from "@/components/lar/NewDayCard";
 import { callToday, clientArrival, type RequestView } from "@/lib/market";
-import { hour, openExternal, whatsappLink } from "@/lib/model";
+import { hour, openExternal, telLink, whatsappLink } from "@/lib/model";
 
 const clock = (iso: string) => hour(new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }));
 
@@ -38,10 +38,12 @@ export function ArrivalCard({ request, pro, onDone }: { request: RequestView; pr
   const late = Math.floor((Date.now() - starts) / 60000);
   const limit = clock(new Date(starts + 30 * 60000).toISOString());
 
+  const at = request.receiver ? ` na casa de ${request.receiver}` : "";
+
   if (request.arrivedAt) {
     return (
       <p className="flex items-center gap-2 rounded-3xl bg-success-bg p-4 text-[17px] font-extrabold text-success-deep">
-        <Check className="size-6 shrink-0" aria-hidden="true" /> {pro} chegou às {clock(request.arrivedAt)}.
+        <Check className="size-6 shrink-0" aria-hidden="true" /> {pro} chegou{at} às {clock(request.arrivedAt)}.
       </p>
     );
   }
@@ -74,7 +76,7 @@ export function ArrivalCard({ request, pro, onDone }: { request: RequestView; pr
   }
 
   const whatsapp = request.proPhone ? (
-    <Button client variant="secondary" icon={<MessageCircle className="size-5" aria-hidden="true" />} onClick={() => openExternal(whatsappLink(request.proPhone, `Oi, ${pro}! Estou esperando você para a faxina das ${hour(request.start)}. Está chegando?`))}>
+    <Button client variant="secondary" icon={<MessageCircle className="size-5" aria-hidden="true" />} onClick={() => openExternal(whatsappLink(request.proPhone, `Oi, ${pro}! ${request.receiver ? `${request.receiver} está esperando` : "Estou esperando"} você para a faxina das ${hour(request.start)}. Está chegando?`))}>
       Falar com {pro}
     </Button>
   ) : null;
@@ -82,8 +84,13 @@ export function ArrivalCard({ request, pro, onDone }: { request: RequestView; pr
   if (!request.waitingAt) {
     return (
       <section className="card-lar flex flex-col gap-3 p-5" aria-labelledby="ja-chegou">
-        <h2 id="ja-chegou" className="font-display text-[26px] font-extrabold">{pro} já chegou?</h2>
+        <h2 id="ja-chegou" className="font-display text-[26px] font-extrabold">{pro} já chegou{at}?</h2>
         {onTheWay}
+        {request.receiver && request.receiverPhone ? (
+          <a href={telLink(request.receiverPhone)} className="flex min-h-12 items-center gap-2 text-[17px] font-extrabold text-primary underline underline-offset-4">
+            <Phone className="size-5 shrink-0" aria-hidden="true" /> Ligar para {request.receiver}
+          </a>
+        ) : null}
         <div className="grid grid-cols-2 gap-3">
           <Button client variant="success" disabled={busy} icon={<Check className="size-5" aria-hidden="true" />} onClick={() => void answer(true)}>
             Sim

@@ -26,7 +26,7 @@ export function AddressField({ value, onChange, error, neighborhood }: { value: 
 }
 
 /** Faxina marcada sem endereço: a cliente informa e entra na agenda da diarista. */
-export function MissingAddressCard({ requestId, pro, neighborhood, initial, onSaved }: { requestId: string; pro: string; neighborhood: string; initial: string; onSaved: () => void }) {
+export function MissingAddressCard({ requestId, pro, neighborhood, initial, receiver = "", onSaved }: { requestId: string; receiver?: string | undefined; pro: string; neighborhood: string; initial: string; onSaved: () => void }) {
   const [value, setValue] = useState(initial);
   const [tried, setTried] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -35,7 +35,7 @@ export function MissingAddressCard({ requestId, pro, neighborhood, initial, onSa
     setTried(true);
     if (addressProblem(value)) return;
     setSaving(true);
-    const result = await setRequestAddress(requestId, value);
+    const result = await setRequestAddress(requestId, value, Boolean(receiver));
     setSaving(false);
     if (!result.ok) return void toast.error(result.error);
     toast.success(`Pronto! ${pro} já vê o endereço.`);

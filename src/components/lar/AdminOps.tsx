@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { FixContact, RequestAddress } from "@/components/lar/AdminContact";
 import { AssignPro, DealContacts, ReleaseButton, ReleasedNotice, whenText, type Released } from "@/components/lar/AdminAssign";
 import { adminCall, dateBR, dateTimeBR } from "@/lib/admin";
-import { formatBRLShort, todayKey, whatsappLink } from "@/lib/model";
+import { formatBRLShort, maskPhone, todayKey, whatsappLink } from "@/lib/model";
 import { cn } from "@/lib/utils";
 
 const chip = (active: boolean) =>
@@ -46,6 +46,8 @@ interface RequestRow {
   value: number | null;
   job_status: string | null;
   client_report: string | null;
+  receiver_name?: string;
+  receiver_phone?: string;
 }
 
 export type NotifyRow = Pick<RequestRow, "id" | "date" | "start_time" | "neighborhood" | "city" | "service" | "direct_pro" | "answers">;
@@ -253,6 +255,12 @@ export function RequestsAdmin() {
                     {row.source ? ` · veio por ${row.source}` : ""}
                     {row.direct_pro ? ` · direto para ${row.direct_pro}` : ""}
                   </p>
+                  {row.receiver_name ? (
+                    <p className="break-words text-[15px] font-bold">
+                      Quem recebe: {row.receiver_name}
+                      {row.receiver_phone ? ` · ${maskPhone(row.receiver_phone)}` : ""}
+                    </p>
+                  ) : null}
                   {row.chosen_pro ? (
                     <p className="text-[15px] font-bold">
                       Com {row.chosen_pro}

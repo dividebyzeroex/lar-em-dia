@@ -28,6 +28,7 @@ const faqs = [
   { q: "Pedir faxina é pago?", a: "Não. Pedir é grátis. Você só paga a faxina, direto para a diarista." },
   { q: "Preciso baixar aplicativo?", a: "Não. Tudo funciona aqui no site, pelo celular." },
   { q: "Como sei se a diarista é boa?", a: "Cada diarista mostra as estrelas e o que outras clientes falaram dela." },
+  { q: "Posso pedir faxina para a casa dos meus pais?", a: "Pode. Você pede e paga pelo celular, de onde estiver. Avisamos quando a diarista chegar e quando ela terminar." },
   { q: "Quando eu pago?", a: "Depois da faxina, por Pix, direto para a diarista. O Lustrei não fica com nada." },
 ];
 
@@ -59,7 +60,7 @@ function Landing() {
             </div>
             <div className="flex flex-col gap-3" role="group" aria-label="O que você quer fazer?">
               <p className="text-[19px] font-extrabold text-sol">O que você quer fazer?</p>
-              <Choice to="/pedir" icon={<Sparkles className="size-8" aria-hidden="true" />} title="Quero uma faxina" text="Para a minha casa" tone="manga" />
+              <Choice to="/pedir" icon={<Sparkles className="size-8" aria-hidden="true" />} title="Quero uma faxina" text="Para a minha casa ou a dos meus pais" tone="manga" />
               <Choice to="/sou-diarista" icon={<UserRound className="size-8" aria-hidden="true" />} title="Sou diarista" text="Quero receber pedidos" />
               <Choice to="/empresas" icon={<Building2 className="size-8" aria-hidden="true" />} title="Sou empresa" text="Condomínios e imobiliárias" />
               <button

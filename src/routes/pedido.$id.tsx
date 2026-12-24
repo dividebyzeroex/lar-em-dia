@@ -1,5 +1,6 @@
 import { InstallCard, NotifyCard } from "@/components/lar/Easy";
 import { AddressField, MissingAddressCard } from "@/components/lar/AddressCard";
+import { ReceiverCard } from "@/components/lar/Receiver";
 import { ArrivalCard, CallTodayButton } from "@/components/lar/ArrivalCard";
 import { FixedCard } from "@/components/lar/FixedCard";
 import { ClientHomeCard } from "@/components/lar/HomeCards";
@@ -73,7 +74,7 @@ function PedidoCliente() {
     };
   }, [load, demo]);
 
-  const newRequest = () => navigate({ to: "/pedir", search: request ? { tipo: request.serviceId } : {} });
+  const newRequest = () => navigate({ to: "/pedir", search: request ? { tipo: request.serviceId, ...(request.receiver ? { para: "outra" as const } : {}) } : {} });
 
   if (request === undefined) {
     return (
@@ -158,7 +159,7 @@ function PedidoCliente() {
     if (addressProblem(address)) return;
     setBusy(true);
     if (cleanAddress(address) !== request.address) {
-      const saved = await setRequestAddress(id, address);
+      const saved = await setRequestAddress(id, address, Boolean(request.receiver));
       if (!saved.ok) {
         setBusy(false);
         return void toast.error(saved.error);
@@ -248,6 +249,7 @@ function PedidoCliente() {
           <p className="text-[15px] font-extrabold text-sol">{request.service}</p>
           <p className="font-display text-[26px] font-extrabold leading-tight">{dayInfo(request.date).short}, {hour(request.start)}</p>
           <p className="text-[15px] font-bold text-brand-soft">
+            {request.receiver ? `Casa de ${request.receiver} · ` : ""}
             {request.neighborhood} · {request.house ? `${houseSummary(request.house)} · ` : request.size ? `casa ${request.size.toLowerCase()} · ` : ""}{request.frequency.toLowerCase()}
           </p>
           {request.house && request.house.extras.length > 0 ? (
@@ -259,9 +261,10 @@ function PedidoCliente() {
           <ContactCheckCard key={request.contactState} requestId={request.id} state={request.contactState} pro={pro} until={request.contactDeadline ?? ""} onDone={() => void load()} />
         ) : null}
         {request.status === "aceito" && upcomingOrToday && addressProblem(request.address) ? (
-          <MissingAddressCard requestId={request.id} pro={pro} neighborhood={request.neighborhood} initial={request.address} onSaved={() => void load()} />
+          <MissingAddressCard requestId={request.id} pro={pro} neighborhood={request.neighborhood} initial={request.address} receiver={request.receiver} onSaved={() => void load()} />
         ) : null}
         {due && !paid && !noShow && !demo && request.date === today && !ended ? <ArrivalCard request={request} pro={pro} onDone={() => void load()} /> : null}
+        {(request.status === "aberto" && request.date >= today) || (request.status === "aceito" && upcomingOrToday) ? <ReceiverCard request={request} onSaved={() => void load()} /> : null}
         {request.status !== "aberto" ? extras : null}
 
         {request.status === "aberto" ? (
@@ -478,16 +481,16 @@ function PedidoCliente() {
             {soon ? (
               request.clientConfirmed ? (
                 <p className="flex items-center gap-2 rounded-3xl bg-success-bg p-4 text-[17px] font-extrabold text-success-deep">
-                  <Check className="size-6 shrink-0" aria-hidden="true" /> Você confirmou que vai estar em casa.
+                  <Check className="size-6 shrink-0" aria-hidden="true" /> {request.receiver ? `Você confirmou: ${request.receiver} vai estar em casa.` : "Você confirmou que vai estar em casa."}
                 </p>
               ) : (
                 <section className="card-lar flex flex-col gap-3 p-5" aria-labelledby="em-casa">
                   <h2 id="em-casa" className="font-display text-[22px] font-extrabold leading-tight">
-                    Você vai estar em casa {relativeDay(request.date).toLowerCase()}, às {hour(request.start)}?
+                    {request.receiver || "Você"} vai estar em casa {relativeDay(request.date).toLowerCase()}, às {hour(request.start)}?
                   </h2>
-                  <p className="text-[16px] text-stone">Confirme para {pro} saber que pode ir. Se não puder, fale com ela no WhatsApp para remarcar.</p>
+                  <p className="text-[16px] text-stone">{request.receiver ? `Combine com ${request.receiver} e confirme` : "Confirme"} para {pro} saber que pode ir. Se não puder, fale com ela no WhatsApp para remarcar.</p>
                   <Button client variant="success" sending={busy} icon={<Home className="size-5" aria-hidden="true" />} onClick={() => void confirmHome()}>
-                    Sim, vou estar em casa
+                    {request.receiver ? "Sim, vai estar em casa" : "Sim, vou estar em casa"}
                   </Button>
                 </section>
               )
@@ -548,7 +551,7 @@ function PedidoCliente() {
         {!demo && request.status === "aceito" && !noShow ? <FixedCard requestId={request.id} refreshKey={`${request.jobStatus}|${request.clientReport}|${request.arrivedAt}`} /> : null}
 
         {(paid || request.clientReport === "feita") && request.pro?.slug ? (
-          <Link to="/pedir" search={{ diarista: request.pro.slug }} className="block">
+          <Link to="/pedir" search={{ diarista: request.pro.slug, ...(request.receiver ? { para: "outra" as const } : {}) }} className="block">
             <Button client variant={demo ? "success" : "secondary"} icon={<Heart className="size-5" aria-hidden="true" />}>
               Pedir de novo com {pro}
             </Button>

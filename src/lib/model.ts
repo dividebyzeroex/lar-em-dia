@@ -125,7 +125,13 @@ export interface Job {
   clientWaitingAt?: string | null;
   /** A diarista avisou que está a caminho e a que horas chega. */
   etaAt?: string | null;
+  /** Faxina para outra pessoa: quem abre a porta. Vazio quando é quem pediu. */
+  receiverName?: string;
+  receiverPhone?: string;
 }
+
+/** De quem é a casa: de quem recebe a diarista, não de quem paga de longe. */
+export const homeOf = (job: Pick<Job, "clientName" | "receiverName">): string => job.receiverName || job.clientName;
 
 export interface BookingRequest {
   id: string;
@@ -596,6 +602,17 @@ export function mobileProblem(value: string): string {
   if (/^(\d)\1{7}$/.test(d.slice(3)) || d.slice(3) === "12345678") return "Esse número parece de exemplo. Escreva o seu.";
   return "";
 }
+
+/** Celular ou fixo, com DDD. */
+export function phoneProblem(value: string): string {
+  const d = nationalDigits(value);
+  if (d.length === 0) return "Escreva o telefone com DDD.";
+  if (d.length >= 10 && AREA_CODES.has(d.slice(0, 2)) && /^[2-5]/.test(d.slice(2)) && !/^(\d)\1{7}$/.test(d.slice(2))) return d.length === 10 ? "" : "Tem número a mais.";
+  return mobileProblem(value);
+}
+
+export const isMobile = (value: string | null | undefined): boolean => Boolean(value) && !mobileProblem(value!);
+export const telLink = (value: string): string => `tel:+55${nationalDigits(value)}`;
 
 export function maskPhone(value: string): string {
   const d = nationalDigits(value).slice(0, 11);

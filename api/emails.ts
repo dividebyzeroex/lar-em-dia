@@ -63,6 +63,8 @@ function phone(value: unknown): string {
 
 const hours = (d: Data) => [s(d.hora), s(d.fim)].filter(Boolean).join(" às ");
 const place = (d: Data) => [s(d.bairro), s(d.cidade)].filter(Boolean).join(", ");
+/** De quem é a casa: de quem recebe a diarista, ou de quem pediu. */
+const homeOf = (d: Data) => s(d.recebe) || s(d.cliente_primeiro);
 const hello = (name: string) => (name ? `Olá, ${name}!` : "Olá!");
 /** "amanhã" ou "hoje", como o banco mandou. */
 const dayWord = (d: Data) => (s(d.quando) === "dia" ? "hoje" : "amanhã");
@@ -96,6 +98,7 @@ function jobDetails(d: Data, who: "cliente" | "diarista"): [string, string][] {
     ["Dia", day(d.data)],
     ["Horário", hours(d)],
     who === "cliente" ? ["Diarista", s(d.diarista)] : ["Cliente", s(d.cliente)],
+    [who === "cliente" ? "Quem recebe" : "Quem recebe você", [s(d.recebe), s(d.recebe) ? phone(d.recebe_fone) : ""].filter(Boolean).join(" · ")],
     ["Endereço", [s(d.endereco), s(d.bairro)].filter(Boolean).join(" · ")],
     ["Valor", money(d.valor)],
     ["Seu WhatsApp", who === "cliente" ? phone(d.whatsapp) : ""],
@@ -489,7 +492,7 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
     paragraphs: ["Está tudo certo. Guarde os dados:"],
     details: jobDetails(d, "cliente"),
     button: { label: "Ver minha faxina", url: requestLink(d) },
-    after: [...(s(d.whatsapp) ? ["A diarista fala com você pelo WhatsApp acima. Se estiver errado, corrija na tela da faxina."] : []), "Na véspera, confirme na mesma tela que vai estar em casa. O pagamento é direto para a diarista, no Pix."],
+    after: [...(s(d.whatsapp) ? ["A diarista fala com você pelo WhatsApp acima. Se estiver errado, corrija na tela da faxina."] : []), `Na véspera, confirme na mesma tela que ${s(d.recebe) || "você"} vai estar em casa.${s(d.recebe) ? ` Você acompanha de longe: avisamos quando a diarista chegar e quando terminar.` : ""} O pagamento é direto para a diarista, no Pix.`],
   }),
 
   agendado_diarista: (d) => ({
@@ -498,7 +501,7 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
     paragraphs: ["A faxina já está na sua agenda."],
     details: jobDetails(d, "diarista"),
     button: { label: "Ver na agenda", url: `${SITE}/diarista/faxina/${s(d.job_id)}` },
-    after: ["Na véspera, confirme pelo app que você vai."],
+    after: [...(s(d.recebe) ? [`Quem abre a porta é ${s(d.recebe)}. Quem pediu e paga pelo Pix é ${s(d.cliente_primeiro)}, de longe.`] : []), "Na véspera, confirme pelo app que você vai."],
   }),
 
   endereco_diarista: (d) => ({
@@ -814,13 +817,13 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
     subject: `Amanhã tem faxina${s(d.hora) ? ` às ${s(d.hora)}` : ""}`,
     title: "Sua faxina é amanhã",
     greeting: hello(s(d.cliente_primeiro)),
-    paragraphs: [`${s(d.diarista_primeiro) || "Sua diarista"} vai amanhã, ${day(d.data)}${s(d.hora) ? `, às ${s(d.hora)}` : ""}. Confirme pela página do pedido que você vai estar em casa.`],
+    paragraphs: [`${s(d.diarista_primeiro) || "Sua diarista"} vai amanhã, ${day(d.data)}${s(d.hora) ? `, às ${s(d.hora)}` : ""}. Confirme pela página do pedido que ${s(d.recebe) || "você"} vai estar em casa.`],
     details: jobDetails(d, "cliente"),
     button: { label: "Confirmar", url: requestLink(d) },
   }),
 
   vespera_diarista: (d) => ({
-    subject: `Amanhã: faxina${s(d.hora) ? ` às ${s(d.hora)}` : ""} com ${s(d.cliente_primeiro) || "sua cliente"}`,
+    subject: `Amanhã: faxina${s(d.hora) ? ` às ${s(d.hora)}` : ""} ${s(d.recebe) ? `na casa de ${s(d.recebe)}` : `com ${s(d.cliente_primeiro) || "sua cliente"}`}`,
     title: "Você tem faxina amanhã",
     greeting: hello(s(d.diarista_primeiro)),
     paragraphs: ["Você tem faxina amanhã. Confirme pelo app que você vai.", ...(d.combinado === true ? ["A cliente deixou o combinado da casa: o que fazer em cada cômodo e os cuidados. Leia no app antes de ir."] : [])],
@@ -833,16 +836,16 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
     subject: `Você vai? Faxina ${dayWord(d)}${s(d.hora) ? ` às ${s(d.hora)}` : ""}`,
     title: `Você vai à faxina de ${dayWord(d)}?`,
     greeting: hello(s(d.diarista_primeiro)),
-    paragraphs: [`A faxina de ${dayWord(d)} na casa de ${s(d.cliente_primeiro) || "sua cliente"} ainda está sem a sua confirmação. Toque no botão e confirme que você vai.`, "Se não puder ir, avise agora pelo app, para dar tempo de achar outra diarista."],
+    paragraphs: [`A faxina de ${dayWord(d)} na casa de ${homeOf(d) || "sua cliente"} ainda está sem a sua confirmação. Toque no botão e confirme que você vai.`, "Se não puder ir, avise agora pelo app, para dar tempo de achar outra diarista."],
     details: jobDetails(d, "diarista"),
     button: { label: "Confirmar que vou", url: `${SITE}/diarista/faxina/${s(d.job_id)}` },
   }),
 
   confirma_cliente: (d) => ({
-    subject: `Você vai estar em casa ${dayWord(d)}${s(d.hora) ? ` às ${s(d.hora)}` : ""}?`,
-    title: `Você vai estar em casa ${dayWord(d)}?`,
+    subject: `${s(d.recebe) || "Você"} vai estar em casa ${dayWord(d)}${s(d.hora) ? ` às ${s(d.hora)}` : ""}?`,
+    title: `${s(d.recebe) || "Você"} vai estar em casa ${dayWord(d)}?`,
     greeting: hello(s(d.cliente_primeiro)),
-    paragraphs: [`${s(d.diarista_primeiro) || "Sua diarista"} vai ${dayWord(d)}${s(d.hora) ? `, às ${s(d.hora)}` : ""}. Confirme que você vai estar em casa. Leva um segundo.`],
+    paragraphs: [`${s(d.diarista_primeiro) || "Sua diarista"} vai ${dayWord(d)}${s(d.hora) ? `, às ${s(d.hora)}` : ""}. ${s(d.recebe) ? `Combine com ${s(d.recebe)} e confirme que vai ter alguém em casa.` : "Confirme que você vai estar em casa."} Leva um segundo.`],
     details: jobDetails(d, "cliente"),
     button: { label: "Confirmar", url: requestLink(d) },
   }),
@@ -866,7 +869,7 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
     const client = s(d.cliente_primeiro) || "Sua cliente";
     const again = Number(d.vez) === 2;
     return {
-      subject: again ? `${client} está esperando você` : `Já chegou na casa de ${client}?`,
+      subject: again ? `${client} está esperando você` : `Já chegou na casa de ${homeOf(d) || client}?`,
       title: again ? `${client} está esperando você` : "Já chegou na faxina?",
       greeting: hello(s(d.diarista_primeiro)),
       paragraphs: again
@@ -884,7 +887,7 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
       title: `${pro} já chegou?`,
       greeting: hello(s(d.cliente_primeiro)),
       paragraphs: [
-        `A sua faxina de hoje começava às ${s(d.hora)} e a chegada ainda não foi marcada. Toque no botão e conte se ${pro} chegou.`,
+        `A sua faxina de hoje começava às ${s(d.hora)} e a chegada ainda não foi marcada. Toque no botão e conte se ${pro} chegou.${s(d.recebe) ? ` Fale com ${s(d.recebe)} para saber.` : ""}`,
         "Se não chegou, a gente avisa na hora e ajuda você a chamar outra diarista ou a escolher outro dia, sem preencher nada de novo.",
       ],
       button: { label: "Responder agora", url: requestLink(d) },
@@ -899,6 +902,29 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
       greeting: hello(s(d.cliente_primeiro)),
       paragraphs: [`${pro} avisou que vai atrasar um pouco e deve chegar por volta das ${s(d.chega)}. A faxina estava marcada para as ${s(d.hora)}.`],
       button: { label: "Acompanhar", url: requestLink(d) },
+    };
+  },
+
+  longe_chegou: (d) => {
+    const pro = s(d.diarista_primeiro) || "A diarista";
+    return {
+      subject: `${pro} chegou na casa de ${s(d.recebe)}`,
+      title: `${pro} chegou`,
+      greeting: hello(s(d.cliente_primeiro)),
+      paragraphs: [`${pro} chegou na casa de ${s(d.recebe)} às ${s(d.chegou)}. Avisamos você de novo quando a faxina terminar.`],
+      button: { label: "Acompanhar", url: requestLink(d) },
+    };
+  },
+
+  longe_terminou: (d) => {
+    const pro = s(d.diarista_primeiro) || "A diarista";
+    return {
+      subject: `Faxina pronta na casa de ${s(d.recebe)}`,
+      title: "A faxina terminou",
+      greeting: hello(s(d.cliente_primeiro)),
+      paragraphs: [`${pro} avisou que terminou a faxina na casa de ${s(d.recebe)}.${d.combinado === true ? " Na página do pedido você vê o que foi feito." : ""}`, `Agora é só pagar ${money(d.valor)} direto para ${pro}, no Pix. A chave está na página do pedido.`],
+      button: { label: "Ver e pagar", url: requestLink(d) },
+      after: ["Depois, conte como foi. Sua avaliação ajuda outras famílias a escolher."],
     };
   },
 

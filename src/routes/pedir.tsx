@@ -2,7 +2,7 @@ import { residentMemory } from "@/lib/partners";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { SiteNotice } from "@/components/lar/SiteNotice";
 import { Building2, Check, ChevronRight, Clock3, Heart, MessageCircle, MessageSquareText, ShieldCheck, Sparkles } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { ChoiceRow, ProSummary, Section, Shell, StepTop } from "@/components/lar/ClientShell";
 import { HousePicker } from "@/components/lar/HouseDetails";
@@ -12,6 +12,7 @@ import { CepField, CityPicker, NeighborhoodSelect } from "@/components/lar/Place
 import { Waitlist } from "@/components/lar/Waitlist";
 import { ServiceIcon } from "@/components/lar/ServiceIcon";
 import { Button, Field, inputClass, Sheet } from "@/components/lar/ui";
+import { ReceiverFields, receiverNameProblem, receiverPhoneProblem, WhoFor } from "@/components/lar/Receiver";
 import { EmailField } from "@/components/lar/ContactCard";
 import { cleanEmail, emailProblem, emailSuggestion } from "@/lib/email";
 import { getClientAccount } from "@/lib/clientAccount";
@@ -40,11 +41,20 @@ interface Draft {
   date?: string;
   start?: string;
   frequency?: string;
+  /** Faxina na casa de outra pessoa. */
+  other?: boolean;
+  receiverName?: string;
+  receiverPhone?: string;
+  neighborhood?: string;
+  address?: string;
 }
 const DRAFT_KEY = "lustrei-rascunho-pedido";
 const HABITS_KEY = "lustrei-casa-respostas";
 /** Respostas que não mudam de um pedido para o outro. */
 const HABITS = ["lugar", "produtos", "bichos", "ferro", "potes"];
+
+const rooms = (house: HouseDetails) => house.bedrooms + house.livingRooms + house.bathrooms;
+const homeOnly = (house: HouseDetails | undefined): HouseDetails => (house ? { ...house, extras: [] } : EMPTY_HOUSE);
 
 function readJson<T extends object>(storage: "localStorage" | "sessionStorage", key: string): Partial<T> {
   try {
@@ -65,11 +75,13 @@ function saveJson(storage: "localStorage" | "sessionStorage", key: string, value
 }
 
 export const Route = createFileRoute("/pedir")({
-  validateSearch: (search: Record<string, unknown>): { tipo?: string; diarista?: string; passo?: Step; equipe?: boolean } => ({
+  validateSearch: (search: Record<string, unknown>): { tipo?: string; diarista?: string; passo?: Step; equipe?: boolean; para?: "outra" } => ({
     ...(typeof search.tipo === "string" ? { tipo: search.tipo } : {}),
     ...(typeof search.diarista === "string" && /^[a-z0-9-]{2,40}$/.test(search.diarista) ? { diarista: search.diarista } : {}),
     // O painel pede no lugar da cliente: nada deste aparelho entra no pedido nem fica guardado.
     ...(search.equipe === true || search.equipe === "true" ? { equipe: true } : {}),
+    // Faxina na casa de outra pessoa (os pais, por exemplo), já marcada.
+    ...(search.para === "outra" ? { para: "outra" as const } : {}),
     // O passo fica no endereço: o botão voltar do celular volta um passo, sem sair do pedido.
     ...(STEPS.includes(search.passo as Step) ? { passo: search.passo as Step } : {}),
   }),
@@ -84,7 +96,7 @@ function PedirPage() {
 
 function Pedir() {
   useTitle("Solicitar faxina · Lustrei");
-  const { tipo, diarista, passo, equipe } = Route.useSearch();
+  const { tipo, diarista, passo, equipe, para } = Route.useSearch();
   const demo = isDemoMarket();
   const team = Boolean(equipe) && !demo;
   const navigate = useNavigate();
@@ -100,12 +112,23 @@ function Pedir() {
   );
   const [date, setDate] = useState(draft.date && draft.date > todayKey() ? draft.date : "");
   const [start, setStart] = useState(draft.start ?? "");
-  const [house, setHouse] = useState<HouseDetails>(draft.house ?? (memory?.house ? { ...memory.house, extras: [] } : EMPTY_HOUSE));
-  const [answers, setAnswers] = useState<Answers>(() => ({ ...(team ? {} : (readJson<Answers>("localStorage", HABITS_KEY) as Answers)), ...draft.answers }));
+  // Na casa de outra pessoa, nada da casa de quem pede entra no pedido.
+  const [other, setOther] = useState(para === "outra" || draft.other === true);
+  const sameHome = (draft.other ?? false) === other;
+  const their = memory?.other;
+  const [receiverName, setReceiverName] = useState(draft.receiverName ?? (other ? (their?.name ?? "") : ""));
+  const [receiverPhone, setReceiverPhone] = useState(draft.receiverPhone ?? (other ? maskPhone(their?.phone ?? "") : ""));
+  const [house, setHouse] = useState<HouseDetails>((sameHome && draft.house) || homeOnly(other ? their?.house : memory?.house));
+  const [answers, setAnswers] = useState<Answers>(() => ({ ...(team || other ? {} : (readJson<Answers>("localStorage", HABITS_KEY) as Answers)), ...(sameHome ? draft.answers : {}) }));
   const [frequency, setFrequency] = useState(draft.frequency ?? FREQUENCIES[0]!);
   const [city, setCity] = useState(fromChat?.city || resident?.city || memory?.city || "");
-  const [neighborhood, setNeighborhood] = useState(fromChat?.neighborhood || resident?.neighborhood || memory?.neighborhood || "");
-  const [address, setAddress] = useState(fromChat?.address ? fromChat.address : sameBuilding || !resident ? (memory?.address ?? "") : resident.street ? `${resident.street}, apto ` : "");
+  const own = useRef({
+    neighborhood: resident?.neighborhood || memory?.neighborhood || "",
+    address: sameBuilding || !resident ? (memory?.address ?? "") : resident.street ? `${resident.street}, apto ` : "",
+    house: homeOnly(memory?.house),
+  });
+  const [neighborhood, setNeighborhood] = useState(fromChat?.neighborhood || (other ? (draft.neighborhood ?? their?.neighborhood ?? "") : own.current.neighborhood));
+  const [address, setAddress] = useState(fromChat?.address || (other ? (draft.address ?? their?.address ?? "") : own.current.address));
   const [name, setName] = useState(fromChat?.name ?? memory?.name ?? "");
   const [phone, setPhone] = useState(fromChat?.phone ?? memory?.phone ?? "");
   const [email, setEmail] = useState(fromChat?.email ?? memory?.email ?? "");
@@ -149,6 +172,7 @@ function Pedir() {
     if (knownArea) setOtherCity(true);
   }, [knownArea]);
 
+  const otherRef = useRef(other);
   useEffect(() => {
     void getServiceTypes().then(setTypes);
     // Cliente com conta: o pedido já sai preenchido com os dados dela.
@@ -159,13 +183,40 @@ function Pedir() {
       setPhone((value) => value || account.phone);
       setEmail((value) => value || account.email);
       setCity((value) => value || account.city);
+      const mine = own.current;
+      own.current = { neighborhood: mine.neighborhood || account.neighborhood, address: mine.address || account.address, house: rooms(mine.house) === 0 && account.house ? homeOnly(account.house) : mine.house };
+      if (otherRef.current) return;
       setNeighborhood((value) => value || account.neighborhood);
       setAddress((value) => value || account.address);
       const saved = account.house;
-      if (saved) setHouse((value) => (value.bedrooms + value.livingRooms + value.bathrooms === 0 ? { ...saved, extras: value.extras } : value));
+      if (saved) setHouse((value) => (rooms(value) === 0 ? { ...saved, extras: value.extras } : value));
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  /** Troca a casa do pedido. O que ela mesma escreveu fica; o que veio preenchido sai com a casa. */
+  const pickHome = (next: boolean) => {
+    if (next === other) return;
+    setOther(next);
+    otherRef.current = next;
+    if (team) return;
+    const theirs = { neighborhood: their?.neighborhood ?? "", address: their?.address ?? "", house: homeOnly(their?.house) };
+    const [from, to] = next ? [own.current, theirs] : [theirs, own.current];
+    const same = (a: HouseDetails, b: HouseDetails) => a.bedrooms === b.bedrooms && a.livingRooms === b.livingRooms && a.bathrooms === b.bathrooms;
+    setNeighborhood((value) => (!value || value === from.neighborhood ? to.neighborhood : value));
+    setAddress((value) => (!value.trim() || value === from.address ? to.address : value));
+    setHouse((value) => (rooms(value) === 0 || same(value, from.house) ? { ...to.house, extras: value.extras } : value));
+    const habits = readJson<Answers>("localStorage", HABITS_KEY) as Answers;
+    setAnswers((value) => {
+      const kept = { ...value };
+      if (next) for (const key of HABITS) if (JSON.stringify(kept[key]) === JSON.stringify(habits[key])) delete kept[key];
+      return next ? kept : { ...habits, ...kept };
+    });
+    if (next) {
+      setReceiverName((value) => value || (their?.name ?? ""));
+      setReceiverPhone((value) => value || maskPhone(their?.phone ?? ""));
+    }
+  };
 
   const offered = directPro ? types.filter((item) => directPro.services.some((service) => service.id === item.id)) : types;
   const shownTypes = offered.length > 0 ? offered : types;
@@ -186,8 +237,8 @@ function Pedir() {
   const step: Step = wanted === "tipo" || wanted === "detalhes" ? wanted : !detailed ? "detalhes" : wanted === "dados" && !(date && start) ? "quando" : wanted;
 
   useEffect(() => {
-    if (!team) saveJson("sessionStorage", DRAFT_KEY, { house, answers, message, date, start, frequency } satisfies Draft);
-  }, [team, house, answers, message, date, start, frequency]);
+    if (!team) saveJson("sessionStorage", DRAFT_KEY, { house, answers, message, date, start, frequency, other, receiverName, receiverPhone, ...(other ? { neighborhood, address } : {}) } satisfies Draft);
+  }, [team, house, answers, message, date, start, frequency, other, receiverName, receiverPhone, neighborhood, address]);
 
   const goTo = (next: Step, service = tipo, back = false, smooth = true) => {
     setErrors({});
@@ -241,13 +292,15 @@ function Pedir() {
 
   const finishDetails = () => {
     if (!detailed) return showErrors(detailErrors);
-    if (!team) saveJson("localStorage", HABITS_KEY, { ...readJson("localStorage", HABITS_KEY), ...Object.fromEntries(HABITS.filter((key) => answers[key]?.length).map((key) => [key, answers[key]!])) });
+    if (!team && !other) saveJson("localStorage", HABITS_KEY, { ...readJson("localStorage", HABITS_KEY), ...Object.fromEntries(HABITS.filter((key) => answers[key]?.length).map((key) => [key, answers[key]!])) });
     goTo("quando");
   };
 
   const contactErrors: Record<string, string> = {};
   if (!isServedCity(city)) contactErrors.city = "Ainda não atendemos essa cidade.";
-  if (neighborhood.trim().length < 2) contactErrors.neighborhood = "Escreva seu bairro.";
+  if (neighborhood.trim().length < 2) contactErrors.neighborhood = other ? "Escreva o bairro." : "Escreva seu bairro.";
+  if (other && receiverNameProblem(receiverName)) contactErrors.recebe = receiverNameProblem(receiverName);
+  if (other && receiverPhoneProblem(receiverPhone)) contactErrors.recebeFone = receiverPhoneProblem(receiverPhone);
   if (name.trim().length < 2) contactErrors.name = "Escreva seu nome.";
   if (mobileProblem(phone)) contactErrors.phone = mobileProblem(phone);
   if (emailProblem(email) && !(team && !email.trim())) contactErrors.email = emailProblem(email);
@@ -302,6 +355,7 @@ function Pedir() {
       frequency,
       notes: requestNotes,
       ...(directPro ? { directSlug: directPro.slug } : {}),
+      ...(other ? { receiver: { name: receiverName.trim(), phone: receiverPhone.trim() } } : {}),
     };
     if (team) {
       const made = await createRequestForClient(input);
@@ -353,7 +407,7 @@ function Pedir() {
             <span className="flex-1">Você já enviou um pedido. Ver os orçamentos</span> <ChevronRight className="size-5 shrink-0" aria-hidden="true" />
           </Link>
         ) : null}
-        {resident ? (
+        {resident && !other ? (
           <p className="mx-4 mt-4 flex items-center gap-2 rounded-2xl bg-brand-pale px-4 py-3 text-[15px] font-extrabold text-primary">
             <Building2 className="size-5 shrink-0" aria-hidden="true" /> Pedido de morador · {resident.name}
           </p>
@@ -471,6 +525,7 @@ function Pedir() {
                 </div>
                 <IncludedList guide={guide} />
               </section>
+              <WhoFor other={other} onChange={pickHome} team={team} />
               {guide.rooms !== "none" ? (
                 <div id="campo-casa" className="scroll-mt-24">
                   <HousePicker value={house} onChange={setHouse} bathroomsOnly={guide.rooms === "bathrooms"} extras={guide.extras} error={shownError("casa")} />
@@ -575,6 +630,13 @@ function Pedir() {
             <Progress done={3} />
             {filled ? <FilledNotice missing={0} team={team} /> : null}
             <div className="flex flex-col gap-5 px-5 pb-8 pt-5">
+              {filled ? <WhoFor other={other} onChange={pickHome} team={team} /> : null}
+              {other ? (
+                <div className="card-lar flex flex-col gap-3 p-4">
+                  <p className="text-[15px] font-extrabold text-stone">Quem vai estar em casa?</p>
+                  <ReceiverFields name={receiverName} phone={receiverPhone} onName={setReceiverName} onPhone={setReceiverPhone} nameError={shownError("recebe")} phoneError={shownError("recebeFone")} />
+                </div>
+              ) : null}
               <div className="card-lar flex flex-col gap-3 p-4">
                 <p className="text-[15px] font-extrabold text-stone">Onde é a faxina?</p>
                 <CepField
@@ -592,7 +654,7 @@ function Pedir() {
                   <NeighborhoodSelect city={city} value={neighborhood} onChange={setNeighborhood} error={shownError("neighborhood")} inputClassName="min-h-12 text-[17px]" />
                 </div>
                 <Field label="Endereço (só a escolhida vê)">
-                  <input className={cn(inputClass, "min-h-12 text-[17px]")} value={address} onChange={(event) => setAddress(event.target.value)} autoComplete="street-address" maxLength={200} placeholder="Rua, número, apto" />
+                  <input className={cn(inputClass, "min-h-12 text-[17px]")} value={address} onChange={(event) => setAddress(event.target.value)} autoComplete={other ? "off" : "street-address"} maxLength={200} placeholder="Rua, número, apto" />
                 </Field>
               </div>
               <div className="card-lar flex flex-col gap-3 p-4">
@@ -626,8 +688,8 @@ function Pedir() {
               <p className="flex items-start gap-2 text-[15px] font-bold text-stone">
                 <Sparkles className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
                 {directPro
-                  ? `${directFirst} vê seu primeiro nome, o bairro e a casa. Telefone e endereço vão para ela quando você confirmar.`
-                  : "As diaristas veem só seu primeiro nome, o bairro e a casa. Telefone e endereço vão só para quem você escolher."}
+                  ? `${directFirst} vê seu primeiro nome, o bairro e a casa. ${other ? "Telefones, endereço e o nome de quem recebe" : "Telefone e endereço"} vão para ela quando você confirmar.`
+                  : `As diaristas veem só seu primeiro nome, o bairro e a casa. ${other ? "Telefones, endereço e o nome de quem recebe" : "Telefone e endereço"} vão só para quem você escolher.`}
               </p>
               <Button variant="success" client className="min-h-14 text-[18px]" sending={sending} icon={<Check className="size-5" aria-hidden="true" />} onClick={review}>
                 {directPro ? `Pedir para ${directFirst}` : team ? "Enviar às diaristas" : "Pedir orçamentos"}

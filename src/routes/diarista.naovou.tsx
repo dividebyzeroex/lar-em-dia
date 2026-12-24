@@ -3,7 +3,7 @@ import { Check, HeartHandshake, UserPlus } from "lucide-react";
 import { useState } from "react";
 import { NoContact } from "@/components/lar/NoContact";
 import { Avatar, Badge, Button } from "@/components/lar/ui";
-import { firstName, hour, initialOf, openExternal, relativeDay, whatsappLink } from "@/lib/model";
+import { firstName, homeOf, hour, initialOf, openExternal, relativeDay, whatsappLink } from "@/lib/model";
 import { useStore } from "@/lib/store";
 import { useTitle } from "@/lib/useTitle";
 import { cn } from "@/lib/utils";
@@ -66,7 +66,7 @@ function NaoVou() {
       ) : null}
       <div className="flex items-center justify-between gap-3 rounded-3xl bg-night p-4 text-primary-foreground">
         <div>
-          <h2 className="text-[20px] font-extrabold">Casa de {job.clientName}</h2>
+          <h2 className="text-[20px] font-extrabold">Casa de {homeOf(job)}</h2>
           <p className="text-[17px] font-semibold text-brand-soft">
             {relativeDay(job.date)}, {hour(job.start)}
           </p>

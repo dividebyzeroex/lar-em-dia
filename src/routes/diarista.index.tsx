@@ -12,7 +12,7 @@ import { CalendarClock, CalendarDays, Check, ChevronRight, ClipboardList, HandCo
 import { toast } from "sonner";
 import { arrivedMessage, confirmMessage, isActive } from "@/components/lar/jobs";
 import { Avatar, Badge, Button } from "@/components/lar/ui";
-import { addDays, dayInfo, firstName, formatBRLShort, getEarnings, getToReceive, greeting, hour, openExternal, relativeDay, todayKey, whatsappLink, type Job } from "@/lib/model";
+import { addDays, dayInfo, firstName, formatBRLShort, getEarnings, getToReceive, greeting, homeOf, hour, openExternal, relativeDay, todayKey, whatsappLink, type Job } from "@/lib/model";
 import { awaitingAnswer } from "@/lib/feedLabels";
 import { useStore } from "@/lib/store";
 import { useDeclined } from "@/lib/useDeclined";
@@ -184,7 +184,7 @@ function Hoje() {
         ) : null}
 
         {todayJobs.map((job) => (
-          <section key={job.id} className="rounded-3xl bg-linear-to-br from-night to-brand-deep p-5 text-primary-foreground shadow-float" aria-label={`Faxina de hoje na casa de ${job.clientName}`}>
+          <section key={job.id} className="rounded-3xl bg-linear-to-br from-night to-brand-deep p-5 text-primary-foreground shadow-float" aria-label={`Faxina de hoje na casa de ${homeOf(job)}`}>
             <div className="flex items-center justify-between gap-3">
               <span className="flex items-center gap-2 text-[17px] font-extrabold text-mint">
                 <span className="soft-pulse block size-3 rounded-full bg-sol" aria-hidden="true" />
@@ -195,7 +195,7 @@ function Hoje() {
             <Link to="/diarista/faxina/$id" params={{ id: job.id }} className="mt-3 flex items-center gap-3 rounded-2xl transition active:scale-[0.98]">
               <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 gap-y-1">
                 <span className="font-display text-[44px] font-extrabold leading-none">{hour(job.start)}</span>
-                <span className="font-display text-[26px] font-bold">Casa de {job.clientName}</span>
+                <span className="font-display text-[26px] font-bold">Casa de {homeOf(job)}</span>
               </span>
               <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-card/15" aria-label="Ver detalhes da faxina">
                 <ChevronRight className="size-6" aria-hidden="true" />
@@ -229,21 +229,21 @@ function Hoje() {
         ))}
 
         {tomorrowJobs.map((job) => (
-          <section key={job.id} className="card-lar flex flex-col gap-4 p-5" aria-label={`Amanhã na casa de ${job.clientName}`}>
+          <section key={job.id} className="card-lar flex flex-col gap-4 p-5" aria-label={`Amanhã na casa de ${homeOf(job)}`}>
             <Link to="/diarista/faxina/$id" params={{ id: job.id }} className="flex items-start gap-3 rounded-2xl transition active:scale-[0.98]">
               <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-brand-pale text-primary">
                 <CalendarDays className="size-7" aria-hidden="true" />
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block text-[19px] font-extrabold">
-                  Amanhã, {hour(job.start)}, casa de {job.clientName}
+                  Amanhã, {hour(job.start)}, casa de {homeOf(job)}
                 </span>
                 <span className="block text-[17px] font-semibold text-stone">
                   {job.status === "esperando" ? `Confirme com ${job.clientName} hoje` : "Você já confirmou esta faxina"}
                 </span>
                 {job.clientConfirmedAt ? (
                   <span className="mt-1 flex items-center gap-1 text-[16px] font-extrabold text-success-deep">
-                    <Check className="size-4" aria-hidden="true" /> {job.clientName} confirmou que vai estar em casa
+                    <Check className="size-4" aria-hidden="true" /> {job.receiverName ? `${job.clientName} confirmou: ${job.receiverName} vai estar em casa` : `${job.clientName} confirmou que vai estar em casa`}
                   </span>
                 ) : null}
               </span>
@@ -291,7 +291,7 @@ function Hoje() {
               <Link key={job.id} to="/diarista/faxina/$id" params={{ id: job.id }} className="card-lar flex min-h-[68px] items-center gap-3 p-4 transition active:scale-[0.98]">
                 <span className="w-24 shrink-0 text-[16px] font-extrabold text-primary">{relativeDay(job.date)}</span>
                 <span className="min-w-0 flex-1 text-[17px] font-bold">
-                  {hour(job.start)} · {job.clientName}
+                  {hour(job.start)} · {homeOf(job)}
                 </span>
                 <ChevronRight className="size-5 text-stone" aria-hidden="true" />
               </Link>

@@ -148,6 +148,8 @@ function jobFromRow(row: Row): Job {
     contactOkAt: (row.contact_ok_at as string | null) ?? null,
     clientWaitingAt: (row.client_waiting_at as string | null) ?? null,
     etaAt: (row.eta_at as string | null) ?? null,
+    receiverName: str(row.receiver_name),
+    receiverPhone: str(row.receiver_phone),
   };
 }
 

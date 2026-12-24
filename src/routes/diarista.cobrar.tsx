@@ -1,12 +1,13 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { CalendarPlus, Check, MessageCircle } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { JobDoneIllustration } from "@/components/lar/illustrations";
 import { chargeMessage, nextDateFor } from "@/components/lar/jobs";
 import { PixPaymentCard } from "@/components/lar/PixCode";
 import { Button } from "@/components/lar/ui";
 import { addDays, buildPixPayload, dayInfo, firstName, formatBRL, normalizePixKey, openExternal, whatsappLink } from "@/lib/model";
+import { jobDone } from "@/lib/market";
 import { useStore } from "@/lib/store";
 import { useTitle } from "@/lib/useTitle";
 
@@ -26,6 +27,14 @@ function Cobrar() {
   const [scheduled, setScheduled] = useState(false);
   const job = data.jobs.find((item) => item.id === id);
   const profile = data.profile!;
+
+  // Quem pediu está longe e não viu a diarista sair: avisamos uma vez que a faxina terminou.
+  const far = Boolean(job?.receiverName && job.arrivedAt && job.status !== "paga");
+  const payer = firstName(job?.clientName ?? "");
+  useEffect(() => {
+    if (!far || !id) return;
+    void jobDone(id).then((told) => told && toast.success(`Avisamos ${payer} que a faxina terminou.`));
+  }, [far, id, payer]);
 
   if (!job) {
     return (

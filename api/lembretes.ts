@@ -42,7 +42,7 @@ export async function GET(request: Request): Promise<Response> {
       const time = job.start_time.slice(0, 5);
       if (await firstTime("vespera_pro", job.id)) {
         result.vespera_diarista += await send(await subsOfProfiles([job.owner]), {
-          title: `Amanhã às ${time}: faxina na casa de ${first(job.client_name)}`,
+          title: `Amanhã às ${time}: faxina para ${first(job.client_name)}`,
           body: job.status === "esperando" ? "Toque para confirmar que você vai e avisar a cliente." : "Você já confirmou. Boa faxina!",
           url: `/diarista/faxina/${job.id}`,
           tag: `vespera-${job.id}`,
@@ -51,7 +51,7 @@ export async function GET(request: Request): Promise<Response> {
       if (job.request_id && !job.client_confirmed && (await firstTime("vespera_cliente", job.id))) {
         result.vespera_cliente += await send(await subsWatching(job.request_id), {
           title: `Amanhã às ${time}: faxina com ${job.pro_name}`,
-          body: "Toque para confirmar que você vai estar em casa.",
+          body: "Toque para confirmar que vai ter alguém em casa para receber.",
           url: `/pedido/${job.request_id}`,
           tag: `vespera-cliente-${job.id}`,
         });

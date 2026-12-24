@@ -9,9 +9,10 @@ import { HouseSummary } from "@/components/lar/HouseDetails";
 import { RequestNotes } from "@/components/lar/RequestDetails";
 import { arrivedMessage, confirmMessage, statusInfo } from "@/components/lar/jobs";
 import { Avatar, Badge, Button, IconChip } from "@/components/lar/ui";
-import { addDays, firstName, formatBRLShort, hour, initialOf, openExternal, relativeDay, todayKey, whatsappLink } from "@/lib/model";
+import { addDays, firstName, formatBRLShort, homeOf, hour, initialOf, openExternal, relativeDay, todayKey, whatsappLink } from "@/lib/model";
 import { cancelOffer, offerJob } from "@/lib/friends";
 import { NoContact } from "@/components/lar/NoContact";
+import { ReceiverInfo } from "@/components/lar/Receiver";
 import { SafetyBar } from "@/components/lar/Safety";
 import { OnMyWay } from "@/components/lar/OnMyWay";
 import { useStore } from "@/lib/store";
@@ -60,7 +61,7 @@ function FaxinaDetalhe() {
   const didNotHappen = async (why: "cliente" | "eu") => {
     const text =
       why === "cliente"
-        ? `A faxina de ${clientFirst} não aconteceu porque ela cancelou ou não estava em casa?`
+        ? `A faxina de ${clientFirst} não aconteceu porque ela cancelou ou não ${job.receiverName ? "tinha ninguém" : "estava"} em casa?`
         : `Você não conseguiu ir à faxina de ${clientFirst}?`;
     if (!window.confirm(text)) return;
     if (why === "cliente") await cancelJob(job.id);
@@ -91,7 +92,7 @@ function FaxinaDetalhe() {
         <p className="mt-3 text-[18px] font-bold text-brand-soft">{relativeDay(job.date)}</p>
         <div className="flex flex-wrap items-baseline gap-x-3">
           <span className="font-display text-[48px] font-extrabold leading-none">{hour(job.start)}</span>
-          <h1 className="font-display text-[28px] font-bold">Casa de {job.clientName}</h1>
+          <h1 className="font-display text-[28px] font-bold">Casa de {homeOf(job)}</h1>
         </div>
         <p className="mt-1 text-[17px] font-semibold text-brand-soft">
           até {hour(job.end)} · {formatBRLShort(job.value)} por Pix
@@ -107,6 +108,8 @@ function FaxinaDetalhe() {
             </Button>
           ) : null}
         </section>
+
+        <ReceiverInfo job={job} proName={proName} />
 
         <section className="card-lar flex flex-col gap-4 p-5">
           {job.service ? <IconChip icon={Sparkles} label={job.service} tone="green" /> : null}
@@ -141,7 +144,7 @@ function FaxinaDetalhe() {
             icon={<MessageCircle className="size-5" aria-hidden="true" />}
             onClick={() => openExternal(whatsappLink(job.clientPhone, `Oi ${job.clientName}! Aqui é a ${proName}.`))}
           >
-            WhatsApp
+            {job.receiverName ? `WhatsApp de ${clientFirst}` : "WhatsApp"}
           </Button>
         </div>
 
@@ -160,7 +163,7 @@ function FaxinaDetalhe() {
             </p>
           ) : job.clientConfirmedAt ? (
             <p className="flex items-center gap-2 rounded-3xl bg-success-bg p-4 text-[17px] font-bold text-success-deep">
-              <Check className="size-6 shrink-0" aria-hidden="true" /> {clientFirst} confirmou que vai estar em casa.
+              <Check className="size-6 shrink-0" aria-hidden="true" /> {job.receiverName ? `${clientFirst} confirmou: ${job.receiverName} vai estar em casa.` : `${clientFirst} confirmou que vai estar em casa.`}
             </p>
           ) : soon && !isPast ? (
             <p className="rounded-3xl bg-brand-pale p-4 text-[16px] font-bold text-brand-deep">{clientFirst} ainda não confirmou pelo app. Na dúvida, mande uma mensagem.</p>
@@ -215,7 +218,8 @@ function FaxinaDetalhe() {
               icon={<MapPin className="size-6" aria-hidden="true" />}
               onClick={async () => {
                 await markArrived(job.id);
-                if (job.clientPhone) toast.success("Chegada marcada.", { action: { label: "Avisar", onClick: () => openExternal(whatsappLink(job.clientPhone, arrivedMessage(job, proName))) } });
+                if (job.receiverName) toast.success(`Chegada marcada. ${clientFirst} já fica sabendo.`);
+                else if (job.clientPhone) toast.success("Chegada marcada.", { action: { label: "Avisar", onClick: () => openExternal(whatsappLink(job.clientPhone, arrivedMessage(job, proName))) } });
               }}
             >
               Cheguei

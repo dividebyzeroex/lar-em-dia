@@ -64,6 +64,13 @@ export interface OpenRequestInput {
   homeHouse?: HouseDetails | undefined;
   /** Pedido direto para a diarista deste perfil (slug). */
   directSlug?: string;
+  /** Faxina na casa de outra pessoa: quem recebe a diarista. */
+  receiver?: Receiver | null;
+}
+
+export interface Receiver {
+  name: string;
+  phone: string;
 }
 
 export interface BidView {
@@ -128,6 +135,9 @@ export interface RequestView {
   todayAt?: string;
   /** O pedido aberto é para hoje mesmo (a diarista não foi). */
   sameDay?: boolean;
+  /** Quem recebe a diarista, quando não é quem pediu. */
+  receiver?: string;
+  receiverPhone?: string;
 }
 
 export interface PublicReference {
@@ -189,7 +199,8 @@ const ERRORS: Record<string, string> = {
   ainda_cedo: "Ainda não está na hora da faxina.",
   dia_indisponivel: "Escolha um dia a partir de amanhã, até 30 dias.",
   hora_invalida: "Escolha um horário entre 6h e 16h.",
-  telefone_invalido: "Confira o celular com DDD.",
+  telefone_invalido: "Confira o telefone com DDD.",
+  nome_invalido: "Escreva o nome.",
   cidade_invalida: "Escreva sua cidade.",
   cidade_fechada: "Por enquanto, o Lustrei atende só a cidade de São Paulo.",
   servico_indisponivel: "Esse tipo de faxina não está disponível.",
@@ -275,7 +286,15 @@ export interface ClientMemory {
   neighborhood: string;
   address: string;
   house?: HouseDetails;
+  /** A casa da outra pessoa para quem ela já pediu faxina. */
+  other?: OtherHome;
   requests: SavedRequest[];
+}
+
+export interface OtherHome extends Receiver {
+  neighborhood: string;
+  address: string;
+  house?: HouseDetails;
 }
 
 export function getClientMemory(): ClientMemory | null {
@@ -294,9 +313,12 @@ function rememberRequest(input: OpenRequestInput, saved: SavedRequest): void {
     phone: input.phone,
     email: input.email,
     city: input.city,
-    neighborhood: input.neighborhood,
-    address: input.address,
-    ...(input.homeHouse ?? previous?.house ? { house: (input.homeHouse ?? previous?.house)! } : {}),
+    // O pedido para outra pessoa não troca o endereço nem a casa de quem pediu.
+    neighborhood: input.receiver ? (previous?.neighborhood ?? "") : input.neighborhood,
+    address: input.receiver ? (previous?.address ?? "") : input.address,
+    ...(input.receiver
+      ? { ...(previous?.house ? { house: previous.house } : {}), other: { ...input.receiver, neighborhood: input.neighborhood, address: input.address, ...(input.homeHouse ? { house: input.homeHouse } : {}) } }
+      : { ...(input.homeHouse ?? previous?.house ? { house: (input.homeHouse ?? previous?.house)! } : {}), ...(previous?.other ? { other: previous.other } : {}) }),
     requests: [saved, ...(previous?.requests ?? []).filter((item) => item.id !== saved.id)].slice(0, 30),
   };
   window.localStorage.setItem(MINE_KEY, JSON.stringify(next));
@@ -316,6 +338,7 @@ export function mergeSavedRequests(items: SavedRequest[], profile?: Partial<Omit
     address: previous?.address ?? "",
     ...(previous?.email ? { email: previous.email } : {}),
     ...(previous?.house ? { house: previous.house } : {}),
+    ...(previous?.other ? { other: previous.other } : {}),
     ...profile,
     requests,
   };
@@ -777,8 +800,10 @@ export async function createOpenRequest(input: OpenRequestInput): Promise<{ ok: 
   const row = data as { id: string; token: string };
   rememberRequest(input, { id: row.id, token: row.token, createdAt: new Date().toISOString() });
   void tagRequest(row.id, row.token);
+  // Se não salvar, a tela do pedido oferece de novo ("A faxina é na casa de outra pessoa?").
+  if (input.receiver) await sendReceiver(row.id, row.token, input.receiver);
   // Antes do aviso às diaristas: o pedido do prédio vai primeiro para o grupo do prédio.
-  await tagResidentRequest(row.id, row.token, input.neighborhood).catch(() => undefined);
+  else await tagResidentRequest(row.id, row.token, input.neighborhood).catch(() => undefined);
   pushNotify("novo_pedido", { id: row.id, token: row.token });
   void watchRequestIfSubscribed(row.id, row.token);
   void carryHome(row.id, row.token).catch(() => undefined);
@@ -788,10 +813,38 @@ export async function createOpenRequest(input: OpenRequestInput): Promise<{ ok: 
   return { ok: true, id: row.id };
 }
 
+async function sendReceiver(id: string, token: string, receiver: Receiver | null): Promise<string | null> {
+  const params = { p_id: id, p_token: token, p_name: receiver?.name.trim() ?? "", p_phone: receiver?.phone.trim() ?? "" };
+  let error = (await supabase!.rpc("request_set_receiver", params)).error;
+  // Internet que oscilou: mais uma vez antes de desistir.
+  if (error && !error.code) error = (await supabase!.rpc("request_set_receiver", params)).error;
+  return error ? error.message : null;
+}
+
+/** Quem recebe a diarista na casa. Sem ninguém: a própria pessoa que pediu. */
+export async function setRequestReceiver(id: string, receiver: Receiver | null): Promise<Result> {
+  const token = tokenFor(id);
+  if (!token) return { ok: false, error: ERRORS.nao_encontrado! };
+  if (isDemoMarket()) {
+    writeMarket(readMarket().map((item) => (item.id === id && item.token === token ? { ...item, receiver } : item)));
+    return { ok: true };
+  }
+  const problem = await sendReceiver(id, token, receiver);
+  return problem === null ? { ok: true } : { ok: false, error: errorMessage(problem) };
+}
+
+/** A diarista terminou: quem pediu de longe fica sabendo. Devolve se avisou agora. */
+export async function jobDone(jobId: string): Promise<boolean> {
+  if (isDemoMarket()) return false;
+  const { data, error } = await supabase!.rpc("job_done", { p_job: jobId });
+  return !error && data === true;
+}
+
 /** A equipe pede no lugar da cliente (WhatsApp, telefone). Nada fica guardado neste aparelho; volta o link dela. */
 export async function createRequestForClient(input: OpenRequestInput): Promise<{ ok: true; link: string } | { ok: false; error: string }> {
   const { data, error } = await anonRpc<{ id: string; token: string }>("create_open_request", openRequestParams(input));
   if (error || !data) return { ok: false, error: errorMessage(error ?? undefined, "Não conseguimos enviar. Confira a internet e tente de novo.") };
+  if (input.receiver) await anonRpc("request_set_receiver", { p_id: data.id, p_token: data.token, p_name: input.receiver.name, p_phone: input.receiver.phone });
   if (input.email) await anonRpc("set_request_contact", { p_id: data.id, p_token: data.token, p_phone: input.phone, p_email: input.email });
   pushNotify("novo_pedido", { id: data.id, token: data.token });
   return { ok: true, link: `${window.location.origin}/pedido/${data.id}?t=${data.token}` };
@@ -851,7 +904,7 @@ export async function reportNoContact(jobId: string): Promise<Result> {
 }
 
 /** Rua e número da faxina. Se ela já está marcada, a diarista escolhida passa a ver e é avisada. */
-export async function setRequestAddress(id: string, value: string): Promise<Result> {
+export async function setRequestAddress(id: string, value: string, someoneElse = false): Promise<Result> {
   const token = tokenFor(id);
   if (!token) return { ok: false, error: ERRORS.nao_encontrado! };
   const address = cleanAddress(value);
@@ -861,7 +914,7 @@ export async function setRequestAddress(id: string, value: string): Promise<Resu
     const { error } = await supabase!.rpc("set_request_address", { p_id: id, p_token: token, p_address: address });
     if (error) return { ok: false, error: errorMessage(error.message) };
   }
-  mergeSavedRequests([], { address });
+  if (!someoneElse) mergeSavedRequests([], { address });
   return { ok: true };
 }
 
@@ -898,6 +951,8 @@ export async function getRequest(id: string): Promise<RequestView | null> {
       house: request.house ?? null,
       name: request.name,
       phone: request.phone,
+      receiver: request.receiver?.name ?? "",
+      receiverPhone: request.receiver?.phone ?? "",
       expiresAt: request.expiresAt,
       bids:
         status === "aberto"
@@ -941,6 +996,8 @@ export async function getRequest(id: string): Promise<RequestView | null> {
     house: houseFromRow(row.details),
     name: text(row.name),
     phone: text(row.phone),
+    receiver: text(row.receiver),
+    receiverPhone: text(row.receiver_phone),
     expiresAt: text(row.expires_at),
     bids: ((row.bids as Row[] | null) ?? []).map((bid) => ({
       id: text(bid.id),
