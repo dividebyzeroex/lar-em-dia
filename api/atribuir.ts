@@ -1,6 +1,8 @@
 // Painel: o administrador fecha o pedido com a diarista que confirmou por fora (WhatsApp, telefone).
 // GET  ?id=<pedido> → quem pode ir, ou os contatos das duas se o pedido já foi fechado.
 // POST { request_id, profile_id, price, address? } → registra o preço dela e fecha o pedido, como se a cliente tivesse escolhido no app.
+// GET  ?id=<pedido>&cliente=1 → propostas que esperam o cliente e o link dele.
+// POST { action: "avisar_cliente", request_id } → manda o e-mail das propostas para o cliente.
 // POST { action: "liberar", request_id } → a diarista desistiu: o pedido volta a receber respostas.
 import { env, getUser, isAdmin, json, siteUrl, supabaseRest, todaySaoPaulo } from "./_lib.js";
 
@@ -225,6 +227,48 @@ async function release(request: Request, row: RequestRow): Promise<Response> {
   return json({ answers: answers.length, client: clientContact(request, row) });
 }
 
+/** Propostas esperando a escolha do cliente. */
+async function clientNotice(request: Request, row: RequestRow) {
+  const [bids, email, mails] = await Promise.all([
+    supabaseRest<{ price: number }[]>(`bids?request_id=eq.${row.id}&status=eq.ativo&select=price&order=price`),
+    supabaseRest<string | null>("rpc/request_client_email", { method: "POST", body: JSON.stringify({ p_request: row.id }) }),
+    supabaseRest<{ created_at: string }[]>(
+      `email_outbox?kind=in.(primeira_resposta,lembrete_escolha)&ref=like.${row.id}*&status=neq.erro&select=created_at&order=created_at.desc&limit=1`,
+    ),
+  ]);
+  return {
+    email,
+    notice: {
+      client: clientContact(request, row),
+      answers: bids.length,
+      lowest: bids[0] ? Number(bids[0].price) : null,
+      expires_at: row.expires_at,
+      has_email: Boolean(email),
+      mailed_at: mails[0]?.created_at ?? null,
+    },
+  };
+}
+
+async function mailClient(request: Request, row: RequestRow): Promise<Response> {
+  if (row.status !== "aberto" || Date.parse(row.expires_at) <= Date.now()) throw new Refused("pedido_fechado", 409);
+  const { email, notice } = await clientNotice(request, row);
+  if (notice.answers === 0) throw new Refused("sem_propostas", 409);
+  if (!email) throw new Refused("cliente_sem_email", 409);
+  const data = await supabaseRest<Record<string, unknown>>("rpc/email_request_data", { method: "POST", body: JSON.stringify({ p_request: row.id }) });
+  // O minuto no fim evita dois e-mails iguais com dois toques no botão.
+  const now = new Date().toISOString();
+  await supabaseRest("rpc/enqueue_email", {
+    method: "POST",
+    body: JSON.stringify({
+      p_kind: "lembrete_escolha",
+      p_ref: `${row.id}:equipe:${now.slice(0, 16)}`,
+      p_email: email,
+      p_data: { ...data, propostas: notice.answers, menor: notice.lowest, prazo: row.expires_at },
+    }),
+  });
+  return json({ mailed_at: now });
+}
+
 function refuse(error: unknown, where: string): Response {
   if (error instanceof Refused) return json({ error: error.code }, error.status);
   console.error(where, error);
@@ -234,7 +278,9 @@ function refuse(error: unknown, where: string): Response {
 export async function GET(request: Request): Promise<Response> {
   try {
     await requireAdmin(request);
-    const row = await findRequest(new URL(request.url).searchParams.get("id"));
+    const params = new URL(request.url).searchParams;
+    const row = await findRequest(params.get("id"));
+    if (params.has("cliente")) return json({ notice: (await clientNotice(request, row)).notice });
     if (row.status === "aceito") return json({ deal: await deal(request, row) });
     if (row.status !== "aberto") throw new Refused("pedido_fechado", 409);
     return json(await candidates(row));
@@ -249,6 +295,7 @@ export async function POST(request: Request): Promise<Response> {
     const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
     const row = await findRequest(body.request_id);
     if (body.action === "liberar") return await release(request, row);
+    if (body.action === "avisar_cliente") return await mailClient(request, row);
     if (row.status !== "aberto") throw new Refused("pedido_fechado", 409);
     const proId = body.profile_id;
     if (typeof proId !== "string" || !UUID.test(proId)) throw new Refused("atribuir_sem_diarista");

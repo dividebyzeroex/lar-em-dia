@@ -2,6 +2,7 @@
 import { Ban, BellRing, Check, ChevronDown, MessageCircle, RotateCcw, Search, Star, Trash2, XCircle } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
+import { ClientNotice } from "@/components/lar/AdminClientNotice";
 import { FixContact, RequestAddress } from "@/components/lar/AdminContact";
 import { AssignPro, DealContacts, ReleaseButton, ReleasedNotice, whenText, type Released } from "@/components/lar/AdminAssign";
 import { adminCall, adminError, dateBR, dateTimeBR } from "@/lib/admin";
@@ -361,6 +362,7 @@ export function RequestsAdmin() {
               {row.status === "aberto" && row.is_open ? (
                 <>
                   {released?.id === row.id ? <ReleasedNotice row={row} released={released} /> : null}
+                  {row.answers > 0 ? <ClientNotice row={row} /> : null}
                   <NotifyPros row={row} />
                   <AssignPro row={row} onAssigned={() => assigned(row)} />
                 </>

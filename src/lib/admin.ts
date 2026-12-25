@@ -27,6 +27,8 @@ const ERRORS: Record<string, string> = {
   bairro_nome_invalido: "Confira o nome do bairro (de 2 a 60 letras).",
   bairro_destino_invalido: "Escolha um bairro da lista.",
   bairro_nao_encontrado: "Esse bairro não existe mais. Atualize a página.",
+  sem_propostas: "Este pedido não tem proposta valendo agora. Atualize a página.",
+  cliente_sem_email: "Este pedido não tem e-mail. Use “Corrigir contato” para pôr um.",
   atribuir_sem_diarista: "Escolha uma diarista com o cadastro ativo.",
   endereco_incompleto: "Falta o endereço. Escreva a rua e o número.",
   atribuir_valor: "Confira o valor. Ele não pode ficar abaixo do mínimo desta faxina.",

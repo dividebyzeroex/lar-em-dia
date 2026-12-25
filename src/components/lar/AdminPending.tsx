@@ -3,6 +3,7 @@ import { AlertTriangle, Check, MessageCircle, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { ReleaseButton, ReleasedNotice, whenText, type Released } from "@/components/lar/AdminAssign";
+import { ClientNotice } from "@/components/lar/AdminClientNotice";
 import { RequestAddress } from "@/components/lar/AdminContact";
 import { NotifyPros } from "@/components/lar/AdminOps";
 import { adminCall } from "@/lib/admin";
@@ -79,8 +80,6 @@ function clientMessage(item: Pending): string {
       return item.declined
         ? `${hello} ${pro} não pode ir ${when}. Toque aqui para abrir o seu pedido para outras diaristas: ${link}`
         : `${hello} Ainda estamos procurando diarista para a sua faxina ${when}. Você poderia fazer em outro dia ou horário? Assim fica mais fácil achar.`;
-    case "sem_escolha":
-      return `${hello} Já tem diarista disponível para a sua faxina ${when}. Toque aqui para ver o preço e escolher: ${link}`;
     case "sem_endereco":
       return `${hello} Falta o endereço da sua faxina com ${pro}, ${when}. Toque aqui e escreva a rua, o número e o apartamento: ${link}`;
     case "desistiu":
@@ -219,9 +218,7 @@ function Item({ item, onChanged, onReleased }: { item: Pending; onChanged: () =>
       ) : null}
 
       {item.kind === "sem_escolha" ? (
-        <WhatsApp phone={item.client_phone} text={clientMessage(item)}>
-          Lembrar {client} de escolher
-        </WhatsApp>
+        <ClientNotice row={{ id: item.request_id, name: item.client_name, date: item.date, start_time: item.start_time, answers: item.answers }} />
       ) : null}
 
       {item.kind === "sem_endereco" ? (

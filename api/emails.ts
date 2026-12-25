@@ -452,18 +452,35 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
     button: { label: "Ver as respostas", url: requestLink(d) },
   }),
 
-  lembrete_escolha: (d) => ({
-    subject: Number(d.vez) === 2 ? `Falta escolher a diarista para ${day(d.data)}` : `Já tem diarista para a sua faxina de ${day(d.data)}`,
-    title: Number(d.vez) === 2 ? "Falta escolher a diarista" : "Já tem diarista disponível",
-    greeting: hello(s(d.cliente_primeiro)),
-    paragraphs: [
-      Number(d.vez) === 2
-        ? `Sua ${s(d.servico).toLowerCase() || "faxina"} de ${day(d.data)} ainda não está marcada. Ela só fica certa quando você escolhe a diarista.`
-        : `Tem diarista disponível para a sua ${s(d.servico).toLowerCase() || "faxina"} de ${day(d.data)}. Veja o preço, as estrelas e as avaliações e escolha quem vai.`,
-      "Mudou de ideia? Na mesma tela dá para cancelar o pedido.",
-    ],
-    button: { label: "Ver e escolher", url: requestLink(d) },
-  }),
+  lembrete_escolha: (d) => {
+    const service = s(d.servico).toLowerCase() || "faxina";
+    // Mandado pelo painel: diz quantas propostas esperam e até quando.
+    const n = Number(d.propostas) || 0;
+    const waiting = n === 1 ? "1 proposta" : `${n} propostas`;
+    const again = Number(d.vez) === 2;
+    return {
+      subject: n ? `Você tem ${waiting} para a faxina de ${day(d.data)}` : again ? `Falta escolher a diarista para ${day(d.data)}` : `Já tem diarista para a sua faxina de ${day(d.data)}`,
+      title: n ? `Você tem ${waiting} esperando` : again ? "Falta escolher a diarista" : "Já tem diarista disponível",
+      greeting: hello(s(d.cliente_primeiro)),
+      paragraphs: [
+        n
+          ? `Veja o preço, as estrelas e as avaliações e escolha quem vai fazer a sua ${service}. Ela só fica marcada quando você escolhe.`
+          : again
+            ? `Sua ${service} de ${day(d.data)} ainda não está marcada. Ela só fica certa quando você escolhe a diarista.`
+            : `Tem diarista disponível para a sua ${service} de ${day(d.data)}. Veja o preço, as estrelas e as avaliações e escolha quem vai.`,
+        "Mudou de ideia? Na mesma tela dá para cancelar o pedido.",
+      ],
+      details: n
+        ? [
+            ["Dia", day(d.data)],
+            ["Horário", hours(d)],
+            [n === 1 ? "Preço" : "A partir de", money(d.menor)],
+            ["Escolha até", moment(d.prazo)],
+          ]
+        : [],
+      button: { label: "Ver e escolher", url: requestLink(d) },
+    };
+  },
 
   pedido_lembrete: (d) => ({
     subject: `Ainda dá tempo: faxina${s(d.bairro) ? ` em ${s(d.bairro)}` : ""}, ${day(d.data)}`,
