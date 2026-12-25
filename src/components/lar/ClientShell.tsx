@@ -51,11 +51,11 @@ export function StepTop({ title, subtitle, onBack }: { title: string; subtitle: 
   );
 }
 
-export function Section({ title, note, children }: { title: string; note?: string | undefined; children: ReactNode }) {
+export function Section({ title, note, icon: Icon = CalendarCheck2, children }: { title: string; note?: string | undefined; icon?: typeof CalendarCheck2; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-3 px-5 pb-8 pt-5">
       <h2 className="flex items-center gap-2 font-display text-[26px] font-extrabold">
-        <CalendarCheck2 className="size-6 text-primary" aria-hidden="true" />
+        <Icon className="size-6 text-primary" aria-hidden="true" />
         {title}
       </h2>
       {children}

@@ -1,5 +1,6 @@
 // Assinatura do plano mensal pelo Stripe: Checkout para assinar, portal para trocar cartão,
 // lista de faturas para o histórico.
+import { businessAction, checkFee, startFee } from "./_empresas.js";
 import { env, fail, findProfile, getUser, json, siteUrl, stripe, StripeError, updateProfile, type AuthUser, type ProfileRow } from "./_lib.js";
 
 interface Subscription {
@@ -84,15 +85,26 @@ async function portalUrl(customer: string, base: string, flow?: "payment_method_
  * - "portal": portal completo (faturas, cartão, cancelar).
  * - "retomar": desfaz um cancelamento marcado para o fim do período.
  * - "pix": paga um mês avulso por Pix (sem renovação automática).
+ * - "taxa" e "taxa_conferir": taxa do pedido, sem conta (vale o código do pedido).
+ * - "empresa_…": plano das empresas.
  */
 export async function POST(request: Request): Promise<Response> {
   const missing = notConfigured();
   if (missing) return missing;
+  const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+  const action = typeof body.action === "string" ? body.action : "assinar";
+  try {
+    if (action === "taxa") return await startFee(body, siteUrl(request));
+    if (action === "taxa_conferir") return await checkFee(body);
+  } catch (error) {
+    console.error("[assinatura:taxa]", error);
+    return fail("Não conseguimos abrir o pagamento. Tente de novo em instantes.", 502);
+  }
   const user = await getUser(request);
   if (!user) return fail("Entre na sua conta de novo.", 401);
-  const { action = "assinar" } = (await request.json().catch(() => ({}))) as { action?: string };
 
   try {
+    if (action.startsWith("empresa_")) return await businessAction(user, action, siteUrl(request));
     const profile = await findProfile(`id=eq.${user.id}`);
     if (!profile || !profile.name) return fail("Complete seu cadastro antes de assinar.");
     if (profile.launch_info && (action === "assinar" || action === "pix")) {

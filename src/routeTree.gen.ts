@@ -18,7 +18,9 @@ import { Route as DiaristaRouteImport } from './routes/diarista'
 import { Route as EmpresasRouteImport } from './routes/empresas'
 import { Route as EntrarRouteImport } from './routes/entrar'
 import { Route as GuiaRouteImport } from './routes/guia'
+import { Route as MeuNegocioRouteImport } from './routes/meu-negocio'
 import { Route as MinhaContaRouteImport } from './routes/minha-conta'
+import { Route as NegociosRouteImport } from './routes/negocios'
 import { Route as NovoPinRouteImport } from './routes/novo-pin'
 import { Route as ParceiroRouteImport } from './routes/parceiro'
 import { Route as PedirRouteImport } from './routes/pedir'
@@ -103,9 +105,19 @@ const GuiaRoute = GuiaRouteImport.update({
   path: '/guia',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MeuNegocioRoute = MeuNegocioRouteImport.update({
+  id: '/meu-negocio',
+  path: '/meu-negocio',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MinhaContaRoute = MinhaContaRouteImport.update({
   id: '/minha-conta',
   path: '/minha-conta',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NegociosRoute = NegociosRouteImport.update({
+  id: '/negocios',
+  path: '/negocios',
   getParentRoute: () => rootRouteImport,
 } as any)
 const NovoPinRoute = NovoPinRouteImport.update({
@@ -309,7 +321,9 @@ export interface FileRoutesByFullPath {
   '/empresas': typeof EmpresasRoute
   '/entrar': typeof EntrarRoute
   '/guia': typeof GuiaRoute
+  '/meu-negocio': typeof MeuNegocioRoute
   '/minha-conta': typeof MinhaContaRoute
+  '/negocios': typeof NegociosRoute
   '/novo-pin': typeof NovoPinRoute
   '/parceiro': typeof ParceiroRoute
   '/pedir': typeof PedirRoute
@@ -358,7 +372,9 @@ export interface FileRoutesByTo {
   '/empresas': typeof EmpresasRoute
   '/entrar': typeof EntrarRoute
   '/guia': typeof GuiaRoute
+  '/meu-negocio': typeof MeuNegocioRoute
   '/minha-conta': typeof MinhaContaRoute
+  '/negocios': typeof NegociosRoute
   '/novo-pin': typeof NovoPinRoute
   '/parceiro': typeof ParceiroRoute
   '/pedir': typeof PedirRoute
@@ -409,7 +425,9 @@ export interface FileRoutesById {
   '/empresas': typeof EmpresasRoute
   '/entrar': typeof EntrarRoute
   '/guia': typeof GuiaRoute
+  '/meu-negocio': typeof MeuNegocioRoute
   '/minha-conta': typeof MinhaContaRoute
+  '/negocios': typeof NegociosRoute
   '/novo-pin': typeof NovoPinRoute
   '/parceiro': typeof ParceiroRoute
   '/pedir': typeof PedirRoute
@@ -461,7 +479,9 @@ export interface FileRouteTypes {
     | '/empresas'
     | '/entrar'
     | '/guia'
+    | '/meu-negocio'
     | '/minha-conta'
+    | '/negocios'
     | '/novo-pin'
     | '/parceiro'
     | '/pedir'
@@ -510,7 +530,9 @@ export interface FileRouteTypes {
     | '/empresas'
     | '/entrar'
     | '/guia'
+    | '/meu-negocio'
     | '/minha-conta'
+    | '/negocios'
     | '/novo-pin'
     | '/parceiro'
     | '/pedir'
@@ -560,7 +582,9 @@ export interface FileRouteTypes {
     | '/empresas'
     | '/entrar'
     | '/guia'
+    | '/meu-negocio'
     | '/minha-conta'
+    | '/negocios'
     | '/novo-pin'
     | '/parceiro'
     | '/pedir'
@@ -611,7 +635,9 @@ export interface RootRouteChildren {
   EmpresasRoute: typeof EmpresasRoute
   EntrarRoute: typeof EntrarRoute
   GuiaRoute: typeof GuiaRoute
+  MeuNegocioRoute: typeof MeuNegocioRoute
   MinhaContaRoute: typeof MinhaContaRoute
+  NegociosRoute: typeof NegociosRoute
   NovoPinRoute: typeof NovoPinRoute
   ParceiroRoute: typeof ParceiroRoute
   PedirRoute: typeof PedirRoute
@@ -693,11 +719,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GuiaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/meu-negocio': {
+      id: '/meu-negocio'
+      path: '/meu-negocio'
+      fullPath: '/meu-negocio'
+      preLoaderRoute: typeof MeuNegocioRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/minha-conta': {
       id: '/minha-conta'
       path: '/minha-conta'
       fullPath: '/minha-conta'
       preLoaderRoute: typeof MinhaContaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/negocios': {
+      id: '/negocios'
+      path: '/negocios'
+      fullPath: '/negocios'
+      preLoaderRoute: typeof NegociosRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/novo-pin': {
@@ -1037,7 +1077,9 @@ const rootRouteChildren: RootRouteChildren = {
   EmpresasRoute: EmpresasRoute,
   EntrarRoute: EntrarRoute,
   GuiaRoute: GuiaRoute,
+  MeuNegocioRoute: MeuNegocioRoute,
   MinhaContaRoute: MinhaContaRoute,
+  NegociosRoute: NegociosRoute,
   NovoPinRoute: NovoPinRoute,
   ParceiroRoute: ParceiroRoute,
   PedirRoute: PedirRoute,

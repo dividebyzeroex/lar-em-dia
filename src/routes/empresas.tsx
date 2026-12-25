@@ -62,6 +62,9 @@ function Empresas() {
           >
             Quero ser parceira
           </Link>
+          <Link to="/negocios" className="text-center text-[18px] font-extrabold text-white underline underline-offset-4">
+            Quero faxina para a minha empresa
+          </Link>
           <Link to="/parceiro" className="text-center text-[18px] font-extrabold text-white underline underline-offset-4">
             Já sou parceira: entrar
           </Link>

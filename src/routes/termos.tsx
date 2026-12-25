@@ -8,7 +8,7 @@ import { useTitle } from "@/lib/useTitle";
 export const Route = createFileRoute("/termos")({ component: Termos });
 
 function Termos() {
-  const { trialDays, referralTrialDays, referralCash } = useAppSettings();
+  const { trialDays, referralTrialDays, referralCash, feeUrgent, feeAgency, bizRental, bizOffice, bizTrialDays } = useAppSettings();
   useTitle("Termos de uso · Lustrei");
   const price = formatBRL(PLAN_PRICE);
   return (
@@ -18,7 +18,8 @@ function Termos() {
         <ul>
           <li>O Lustrei é um aplicativo que aproxima clientes e diaristas. Nós não fazemos faxina, não contratamos diaristas e não somos empregadores de ninguém.</li>
           <li>A diarista é profissional autônoma: escolhe os pedidos, define o preço, recebe direto da cliente no Pix e não tem vínculo de emprego com o Lustrei, com a cliente ou com o condomínio.</li>
-          <li>A cliente não paga nada ao Lustrei. A diarista paga só o plano de {price} por mês, sem comissão sobre as faxinas, e pode cancelar quando quiser.</li>
+          <li>Pedir faxina é grátis para a cliente. Só o pedido urgente, para hoje ou amanhã, tem uma taxa{feeUrgent > 0 ? ` de ${formatBRL(feeUrgent)}` : ""}, devolvida se a faxina não acontecer. Empresas pagam um plano por mês ou uma taxa por limpeza (seção 12).</li>
+          <li>A diarista paga só o plano de {price} por mês, sem comissão sobre as faxinas, e pode cancelar quando quiser.</li>
           <li>O Lustrei não responde por furto, dano ou acidente durante a faxina, nem pelo pagamento combinado entre cliente e diarista. Esses assuntos são resolvidos entre as duas partes, e nós ajudamos com as informações que tivermos.</li>
           <li>Indicações dão prêmios com regras e prazos descritos abaixo. Fraude cancela o prêmio e a conta.</li>
         </ul>
@@ -34,6 +35,7 @@ function Termos() {
       <ul>
         <li><strong>Diarista</strong> é a profissional autônoma que se cadastra para receber pedidos de faxina e organizar o próprio trabalho.</li>
         <li><strong>Cliente</strong> é quem pede faxina para a própria casa, inclusive o morador que pede pela página de um condomínio.</li>
+        <li><strong>Empresa</strong> é quem pede faxina para um negócio: imóvel de temporada, escritório, consultório, loja ou imóveis de uma imobiliária. Tudo o que estes termos dizem da cliente vale para a empresa, e a seção 12 traz as regras próprias dela.</li>
         <li><strong>Parceiro</strong> é a empresa (condomínio, administradora, imobiliária, construtora, curso, associação, loja ou outra) aprovada no programa de empresas parceiras.</li>
         <li><strong>Usuário</strong> é qualquer pessoa que use o Lustrei. Ao criar conta, pedir faxina ou se cadastrar como parceiro, o usuário aceita estes termos e a <Link to="/privacidade">política de privacidade</Link>.</li>
       </ul>
@@ -78,7 +80,7 @@ function Termos() {
       <h2 id="pedidos">4. Como funcionam os pedidos</h2>
       <ul>
         <li>A cliente solicita a faxina informando o tipo de faxina, o dia, o horário, a cidade e o bairro. A solicitação fica aberta por até 24 horas ou até o dia da faxina. Se já houver diarista
-          disponível e a cliente ainda não tiver escolhido, o prazo aumenta sozinho, no máximo até a véspera da faxina.</li>
+          disponível e a cliente ainda não tiver escolhido, o prazo aumenta sozinho, no máximo até a véspera da faxina. No pedido para o mesmo dia, o prazo vai até pouco antes do horário marcado.</li>
         <li>As diaristas com plano ativo, que atendem aquela cidade, fazem aquele tipo de faxina e estão livres naquele dia podem responder com o preço delas. A cliente vê as respostas, com as avaliações, e escolhe uma.</li>
         <li>Cada tipo de faxina tem um preço mínimo publicado no app. Nenhuma diarista pode responder com preço abaixo dele.</li>
         <li>Telefone e endereço da cliente só aparecem para a diarista escolhida. A cliente pode cancelar o pedido enquanto ele estiver aberto.</li>
@@ -173,7 +175,7 @@ function Termos() {
         </li>
         <li>
           <strong>Preço:</strong> depois do teste, o plano custa {price} por mês, pago pelo nosso parceiro de pagamentos (Stripe): no cartão, renovado todo mês automaticamente, ou com Pix, um mês por vez
-          (cada Pix vale um mês contado do fim do período já pago e não renova sozinho). O plano é a única cobrança do Lustrei para a diarista; a cliente não paga nada ao Lustrei. Mudanças de preço
+          (cada Pix vale um mês contado do fim do período já pago e não renova sozinho). O plano é a única cobrança do Lustrei para a diarista; o que clientes e empresas pagam ao Lustrei está na seção 12 e não sai do valor da faxina. Mudanças de preço
           são avisadas com pelo menos 30 dias de antecedência e valem a partir da cobrança seguinte.
         </li>
         <li>
@@ -295,26 +297,69 @@ function Termos() {
         dos grupos de prédio. Nos casos graves a medida pode ser imediata. Quem discordar pode pedir revisão pelo {SUPPORT_EMAIL}.
       </p>
 
-      <h2 id="responsabilidade">12. Disponibilidade e limite de responsabilidade</h2>
+      <h2 id="pagos">12. Serviços pagos por clientes e empresas</h2>
+      <ul>
+        <li>
+          Pedir faxina para outro dia, na própria casa ou na casa de alguém, é grátis. O Lustrei cobra de clientes e empresas só o que está nesta seção. São serviços de tecnologia, para encontrar e organizar as
+          diaristas. <strong>Nenhum desses valores inclui a faxina</strong>, que é combinada e paga à parte, direto para a diarista (seção 5).
+        </li>
+        <li>
+          <strong>Faxina urgente:</strong> {feeUrgent > 0 ? `quem pede faxina para o mesmo dia ou para o dia seguinte paga uma taxa de ${formatBRL(feeUrgent)}, uma vez por pedido` : "o pedido para o mesmo dia ou para o dia seguinte pode ter uma taxa, uma vez por pedido"}. O valor aparece
+          antes de enviar o pedido e só é pago quando a cliente escolhe a diarista. Quem não escolhe ninguém não paga. A taxa não garante que haverá diarista livre.
+        </li>
+        <li>
+          <strong>Imobiliária:</strong> {feeAgency > 0 ? `paga ${formatBRL(feeAgency)} por limpeza pedida, sem mensalidade` : "pode ter uma taxa por limpeza pedida, sem mensalidade"}, também só quando escolhe a diarista. Nesses pedidos não há taxa de urgência.
+        </li>
+        <li>
+          <strong>Plano para empresas:</strong> {formatBRL(bizRental)} por mês por imóvel de temporada cadastrado, ou {formatBRL(bizOffice)} por mês para escritório, consultório ou loja, com quantos locais precisar, até o limite do
+          app. O plano permite pedir faxina para os locais da empresa, sem taxa de urgência.{bizTrialDays > 0 ? ` Empresas novas usam ${bizTrialDays} dias grátis.` : ""} Imóvel incluído ou retirado muda o valor a partir do próximo pagamento.
+        </li>
+        <li>
+          <strong>Pagamento:</strong> pelo Stripe, no cartão ou no Pix. O plano no cartão renova sozinho todo mês, até ser cancelado. No Pix, cada pagamento vale um mês e não renova sozinho. Se o pagamento falhar ou o mês
+          acabar, a empresa não faz pedidos novos até pagar; as faxinas já combinadas continuam.
+        </li>
+        <li>
+          <strong>Devolução da taxa:</strong> devolvemos o valor inteiro da taxa urgente ou da imobiliária, pelo mesmo meio de pagamento e sem precisar pedir, se o pedido for cancelado ou se a faxina não acontecer. Se a
+          diarista faltar e outra fizer a faxina, a taxa não é cobrada de novo nem devolvida. No Pix, a devolução costuma cair no mesmo dia; no cartão, pode aparecer em até duas faturas.
+        </li>
+        <li>
+          <strong>Desistência em 7 dias:</strong> quem contrata pela internet pode desistir em até 7 dias do primeiro pagamento do plano e receber de volta o valor inteiro. Na taxa por pedido, vale enquanto a faxina não
+          tiver acontecido. Basta pedir pelo {SUPPORT_EMAIL} ou pelo WhatsApp de ajuda.
+        </li>
+        <li>
+          <strong>Cancelamento do plano:</strong> a empresa cancela quando quiser, em Meu negócio, sem multa. O plano vale até o fim do mês já pago. Fora a desistência e os casos em que a lei exigir, não há devolução
+          proporcional do mês iniciado.
+        </li>
+        <li>
+          <strong>Mudança de preço:</strong> mudança no plano é avisada com pelo menos 30 dias de antecedência e vale a partir da cobrança seguinte. A taxa por pedido é sempre a mostrada na hora de pedir.
+        </li>
+        <li>
+          <strong>Responsabilidades da empresa:</strong> ter autorização para mandar limpar o imóvel, informar endereço, acesso e riscos do local, oferecer condições seguras de trabalho e pagar a diarista pelo valor combinado.
+          O limite de {MAX_PER_CLIENT_WEEK} faxinas por semana com a mesma diarista vale também para empresas (seção 3). O Lustrei não fornece mão de obra: a diarista não é empregada nem terceirizada do Lustrei, e
+          valem para a empresa as mesmas regras das seções 2 a 6.
+        </li>
+      </ul>
+
+      <h2 id="responsabilidade">13. Disponibilidade e limite de responsabilidade</h2>
       <p>
         Trabalhamos para manter o serviço no ar, mas podem acontecer interrupções, atrasos de avisos e falhas. Na medida permitida pela lei, a responsabilidade do Lustrei por danos ligados ao uso da
         plataforma fica limitada ao valor pago pelo usuário ao Lustrei nos 12 meses anteriores ao fato, e o Lustrei não responde por lucros que a diarista deixou de ter. Nada nestes termos limita
         direitos previstos no Código de Defesa do Consumidor.
       </p>
 
-      <h2 id="dados">13. Dados pessoais</h2>
+      <h2 id="dados">14. Dados pessoais</h2>
       <p>
         O tratamento de dados segue a Lei Geral de Proteção de Dados e está descrito na <Link to="/privacidade">política de privacidade</Link>. Quem recebe dados de outra pessoa pelo Lustrei (por
         exemplo, a diarista que recebe o endereço da cliente, ou o parceiro que vê o primeiro nome das diaristas) só pode usá-los para a faxina ou para o programa de parceiros.
       </p>
 
-      <h2 id="encerramento">14. Encerramento da conta</h2>
+      <h2 id="encerramento">15. Encerramento da conta</h2>
       <p>
-        A diarista pode excluir a conta a qualquer momento em Eu → Avisos, PIN e sair → Excluir minha conta; clientes e parceiros, pelo {SUPPORT_EMAIL}. Isso apaga os dados como descrito na política de privacidade. Prêmios e
+        A diarista pode excluir a conta a qualquer momento em Eu → Avisos, PIN e sair → Excluir minha conta; clientes, empresas e parceiros, pelo {SUPPORT_EMAIL}. O plano de empresa no cartão é cancelado junto com a conta. Isso apaga os dados como descrito na política de privacidade. Prêmios e
         valores de parceiro ainda em espera são cancelados com a exclusão da conta de quem receberia.
       </p>
 
-      <h2 id="mudancas">15. Mudanças nestes termos e foro</h2>
+      <h2 id="mudancas">16. Mudanças nestes termos e foro</h2>
       <p>
         Podemos atualizar estes termos. Mudanças importantes são avisadas no app ou por e-mail com antecedência razoável, e continuar usando o Lustrei depois do aviso significa aceitar a nova versão. Vale
         a lei brasileira. Fica eleito o foro do domicílio do consumidor; para parceiros que não sejam consumidores, o foro da sede do Lustrei.

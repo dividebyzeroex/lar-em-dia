@@ -25,6 +25,8 @@ import { addDays, dayInfo, extraLabels, FREQUENCIES, formatBRLShort, hour, house
 import { findHood, neighborhoodsOf } from "@/lib/places";
 import { DAYS_AHEAD } from "../../api/_guias";
 import { answered, buildNotes, houseFor, MESSAGE_MAX, serviceGuide, type Answers } from "@/lib/serviceDetails";
+import { loadAppSettings, useAppSettings } from "@/lib/settings";
+import { timesToday } from "@/lib/days";
 import { useTitle } from "@/lib/useTitle";
 import { cn } from "@/lib/utils";
 
@@ -112,7 +114,7 @@ function Pedir() {
   const [draft] = useState<Draft>(() =>
     team ? { ...fromChat, house: { ...EMPTY_HOUSE, ...fromChat?.house } } : readJson<Draft>("sessionStorage", DRAFT_KEY),
   );
-  const [date, setDate] = useState(dia && dia > todayKey() && dia <= addDays(todayKey(), DAYS_AHEAD) ? dia : draft.date && draft.date > todayKey() ? draft.date : "");
+  const [date, setDate] = useState(dia && dia > todayKey() && dia <= addDays(todayKey(), DAYS_AHEAD) ? dia : draft.date && draft.date >= todayKey() ? draft.date : "");
   const [start, setStart] = useState(draft.start ?? "");
   // Na casa de outra pessoa, nada da casa de quem pede entra no pedido.
   const [other, setOther] = useState(para === "outra" || draft.other === true);
@@ -226,7 +228,15 @@ function Pedir() {
   const type = chosenType ?? types[0]!;
   const guide = serviceGuide(type);
   const directFirst = directPro ? directPro.fullName.trim().split(/\s+/)[0] : "";
-  const days = Array.from({ length: DAYS_AHEAD }, (_, index) => addDays(todayKey(), index + 1));
+  const today = todayKey();
+  const tomorrow = addDays(today, 1);
+  const days = Array.from({ length: DAYS_AHEAD }, (_, index) => addDays(today, index + 1));
+  // Hoje: só no pedido aberto a todas (uma diarista só pode não ver a tempo).
+  const { feeUrgent } = useAppSettings();
+  const todayTimes = demo || directPro || diarista ? [] : timesToday();
+  const times = date === today ? todayTimes : START_TIMES;
+  const fee = !demo && !team && !directPro && (date === today || date === tomorrow) ? feeUrgent : 0;
+  const whenOk = Boolean(date && start) && times.includes(start);
 
   const detailErrors: Record<string, string> = {};
   if (guide.rooms === "all" && (house.bathrooms < 1 || house.bedrooms + house.livingRooms < 1)) detailErrors.casa = "Conte os quartos, as salas e os banheiros no botão +.";
@@ -236,7 +246,7 @@ function Pedir() {
 
   // Nunca pula um passo sem resposta, mesmo abrindo o endereço direto.
   const wanted: Step = !chosenType ? "tipo" : (passo ?? "detalhes");
-  const step: Step = wanted === "tipo" || wanted === "detalhes" ? wanted : !detailed ? "detalhes" : wanted === "dados" && !(date && start) ? "quando" : wanted;
+  const step: Step = wanted === "tipo" || wanted === "detalhes" ? wanted : !detailed ? "detalhes" : wanted === "dados" && !whenOk ? "quando" : wanted;
 
   useEffect(() => {
     if (!team) saveJson("sessionStorage", DRAFT_KEY, { house, answers, message, date, start, frequency, other, receiverName, receiverPhone, ...(other ? { neighborhood, address } : {}) } satisfies Draft);
@@ -356,6 +366,7 @@ function Pedir() {
       homeHouse: guide.rooms === "all" ? house : undefined,
       frequency,
       notes: requestNotes,
+      ...(fee > 0 ? { fee } : {}),
       ...(directPro ? { directSlug: directPro.slug } : {}),
       ...(other ? { receiver: { name: receiverName.trim(), phone: receiverPhone.trim() } } : {}),
     };
@@ -372,6 +383,7 @@ function Pedir() {
     setSending(false);
     if (!result.ok) {
       toast.error(result.error);
+      void loadAppSettings(true);
       return;
     }
     saveJson("sessionStorage", DRAFT_KEY, null);
@@ -464,7 +476,7 @@ function Pedir() {
                   </li>
                 ))}
               </ol>
-              <p className="mt-3 text-[15px] font-bold text-brand-soft">Pedir é grátis. Você paga só a diarista, depois da faxina. {ONLY_HERE}</p>
+              <p className="mt-3 text-[15px] font-bold text-brand-soft">Pedir é grátis. Você paga a diarista direto para ela, depois da faxina. {ONLY_HERE}</p>
               <Link to="/minha-conta" className="mt-4 flex min-h-12 items-center gap-2 rounded-2xl bg-card/15 px-4 text-[16px] font-extrabold">
                 {memory && memory.requests.length > 0 ? "Meus pedidos e minha conta" : "Já pediu antes? Entrar na minha conta"} <ChevronRight className="ml-auto size-5" aria-hidden="true" />
               </Link>
@@ -573,8 +585,28 @@ function Pedir() {
               ) : null}
             </div>
             <Section title="Qual dia?">
+              <div className={cn("mb-2 grid gap-2", todayTimes.length > 0 && "grid-cols-2")}>
+                {[...(todayTimes.length > 0 ? [today] : []), tomorrow].map((key) => (
+                  <button
+                    key={key}
+                    type="button"
+                    aria-pressed={key === date}
+                    onClick={() => setDate(key)}
+                    className={cn(
+                      "flex min-h-[72px] flex-col items-center justify-center rounded-2xl border-2 px-2 py-2 transition active:scale-[0.95]",
+                      key === date ? "border-primary bg-brand-pale text-brand-deep" : "border-mist bg-card",
+                    )}
+                  >
+                    <span className="text-[20px] font-extrabold leading-tight">{key === today ? "Hoje" : "Amanhã"}</span>
+                    <span className="text-[15px] font-bold text-stone">{dayInfo(key).short}</span>
+                    {feeUrgent > 0 && !demo && !team && !directPro ? (
+                      <span className="mt-1 rounded-full bg-sol-tint px-2.5 py-0.5 text-[14px] font-extrabold text-warning">Urgente + {formatBRLShort(feeUrgent)}</span>
+                    ) : null}
+                  </button>
+                ))}
+              </div>
               <div className="grid grid-cols-4 gap-2">
-                {days.map((key) => {
+                {days.slice(1).map((key) => {
                   const info = dayInfo(key);
                   const active = key === date;
                   return (
@@ -596,6 +628,11 @@ function Pedir() {
                   );
                 })}
               </div>
+              {fee > 0 ? (
+                <p className="bubble-in mt-3 rounded-2xl bg-sol-tint p-4 text-[16px] font-bold" role="status">
+                  <strong className="font-extrabold">Faxina urgente: {formatBRLShort(fee)}, uma vez só.</strong> Você paga ao Lustrei só quando escolher a diarista. Se a faxina não acontecer, devolvemos.
+                </p>
+              ) : null}
             </Section>
             {date ? (
               <section className="bubble-in flex flex-col gap-3 px-5 pb-8">
@@ -603,7 +640,7 @@ function Pedir() {
                   <Clock3 className="size-6 text-primary" aria-hidden="true" /> Que horas a diarista chega?
                 </h2>
                 <div className="grid grid-cols-3 gap-2">
-                  {START_TIMES.map((time) => (
+                  {times.map((time) => (
                     <button
                       key={time}
                       type="button"
@@ -618,7 +655,7 @@ function Pedir() {
                   ))}
                 </div>
                 <p className="text-[15px] font-bold text-stone">{type.name} leva umas {type.hours} horas.</p>
-                {start ? (
+                {whenOk ? (
                   <Button client className="min-h-14 text-[18px]" icon={<ChevronRight className="size-5" aria-hidden="true" />} onClick={() => goTo("dados")}>
                     Continuar
                   </Button>
@@ -683,7 +720,8 @@ function Pedir() {
                   {requestHouse && requestHouse.extras.length > 0 ? <span className="block">Também: {extraLabels(requestHouse).join(", ").toLowerCase()}</span> : null}
                 </SummaryRow>
                 <SummaryRow label={`${dayInfo(date).long}, às ${hour(start)}`} onEdit={() => goTo("quando", tipo, true)}>
-                  {frequency}
+                  <span className="block">{frequency}</span>
+                  {fee > 0 ? <span className="block text-warning">Urgente: {formatBRLShort(fee)}, quando você escolher a diarista</span> : null}
                 </SummaryRow>
                 <RequestNotes notes={requestNotes} title="O que você contou" />
               </section>
@@ -697,7 +735,7 @@ function Pedir() {
                 {directPro ? `Pedir para ${directFirst}` : team ? "Enviar às diaristas" : "Pedir orçamentos"}
               </Button>
               <p className="-mt-2 text-center text-[16px] font-bold">
-                {team ? "Na próxima tela você manda o link para a cliente." : directPro ? `Na próxima tela você espera a resposta de ${directFirst}.` : "É grátis. Na próxima tela você espera os orçamentos e escolhe."}
+                {team ? "Na próxima tela você manda o link para a cliente." : directPro ? `Na próxima tela você espera a resposta de ${directFirst}.` : fee > 0 ? `Pedir é grátis. Os ${formatBRLShort(fee)} da urgência você só paga quando escolher a diarista.` : "Pedir é grátis. Na próxima tela você espera os orçamentos e escolhe."}
               </p>
               <p className={cn("text-center text-[13px] text-stone", team && "hidden")}>
                 Ao pedir, você aceita os <Link to="/termos" className="underline">termos</Link> e a <Link to="/privacidade" className="underline">privacidade</Link>.

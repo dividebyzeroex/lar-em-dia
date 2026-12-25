@@ -12,7 +12,7 @@ import { liveEnabled, supabase } from "@/lib/supabase";
 import { useTitle } from "@/lib/useTitle";
 
 export const Route = createFileRoute("/novo-pin")({
-  validateSearch: (search: Record<string, unknown>): { para?: "cliente" } => (search.para === "cliente" ? { para: "cliente" } : {}),
+  validateSearch: (search: Record<string, unknown>): { para?: "cliente" | "empresa" } => (search.para === "cliente" || search.para === "empresa" ? { para: search.para } : {}),
   component: NovoPin,
 });
 
@@ -21,7 +21,7 @@ function NovoPin() {
   const { mode, status, email } = useStore();
   const navigate = useNavigate();
   const { para } = Route.useSearch();
-  const after = para === "cliente" ? "/minha-conta" : "/diarista";
+  const after = para === "cliente" ? "/minha-conta" : para === "empresa" ? "/meu-negocio" : "/diarista";
   const [pin, setPin] = useState("");
   const [pin2, setPin2] = useState("");
   const [error, setError] = useState<string | undefined>();

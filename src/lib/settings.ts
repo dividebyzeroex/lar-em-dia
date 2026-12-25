@@ -1,4 +1,4 @@
-// Ajustes do painel lidos pelo site (dias de teste grátis).
+// Ajustes do painel lidos pelo site (dias de teste grátis, taxas e preços para empresas).
 import { useEffect, useState } from "react";
 import { TRIAL_DAYS } from "@/lib/model";
 import { REFERRAL_TRIAL_DAYS } from "@/lib/referral";
@@ -9,9 +9,19 @@ export interface AppSettings {
   referralTrialDays: number;
   /** Prêmio em Pix por colega indicada que pagar (R$). */
   referralCash: number;
+  /** Faxina para hoje ou amanhã, pago pela cliente ao escolher (R$). Zero desliga. */
+  feeUrgent: number;
+  /** Por limpeza de entrada ou saída de imóvel, pago pela imobiliária (R$). */
+  feeAgency: number;
+  /** Por imóvel de temporada, por mês (R$). */
+  bizRental: number;
+  /** Escritório, consultório ou loja, por mês (R$). */
+  bizOffice: number;
+  /** Dias grátis para empresas. Zero: paga desde o começo. */
+  bizTrialDays: number;
 }
 
-const DEFAULTS: AppSettings = { trialDays: TRIAL_DAYS, referralTrialDays: REFERRAL_TRIAL_DAYS, referralCash: 30 };
+const DEFAULTS: AppSettings = { trialDays: TRIAL_DAYS, referralTrialDays: REFERRAL_TRIAL_DAYS, referralCash: 30, feeUrgent: 20, feeAgency: 40, bizRental: 49, bizOffice: 99, bizTrialDays: 0 };
 let current: AppSettings = DEFAULTS;
 let loading: Promise<AppSettings> | null = null;
 
@@ -25,10 +35,16 @@ export function loadAppSettings(force = false): Promise<AppSettings> {
       .then(({ data, error }) => {
         if (error || !data) return current;
         const map = new Map((data as { key: string; value: number }[]).map((row) => [row.key, Number(row.value)]));
+        const number = (key: string, fallback: number) => (map.has(key) ? Number(map.get(key)) : fallback);
         current = {
           trialDays: map.get("trial_days") || DEFAULTS.trialDays,
           referralTrialDays: map.get("referral_trial_days") || DEFAULTS.referralTrialDays,
-          referralCash: map.has("referral_cash") ? Number(map.get("referral_cash")) : DEFAULTS.referralCash,
+          referralCash: number("referral_cash", DEFAULTS.referralCash),
+          feeUrgent: number("fee_urgente", DEFAULTS.feeUrgent),
+          feeAgency: number("fee_imobiliaria", DEFAULTS.feeAgency),
+          bizRental: number("biz_temporada", DEFAULTS.bizRental),
+          bizOffice: number("biz_negocio", DEFAULTS.bizOffice),
+          bizTrialDays: number("biz_trial_days", DEFAULTS.bizTrialDays),
         };
         return current;
       }),

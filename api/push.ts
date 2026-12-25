@@ -129,12 +129,13 @@ interface RequestRow {
   direct_to: string | null;
   direct_opened_at: string | null;
   partner_id?: string | null;
+  same_day?: boolean;
 }
 
 async function requestWithToken(id: unknown, token: unknown): Promise<RequestRow | null> {
   if (typeof id !== "string" || typeof token !== "string" || !uuid.test(id) || !uuid.test(token)) return null;
   const rows = await supabaseRest<RequestRow[]>(
-    `booking_requests?id=eq.${id}&client_token=eq.${token}&select=id,client_token,status,neighborhood,city,date,created_at,name,direct_to,direct_opened_at,partner_id`,
+    `booking_requests?id=eq.${id}&client_token=eq.${token}&select=id,client_token,status,neighborhood,city,date,created_at,name,direct_to,direct_opened_at,partner_id,same_day`,
   );
   return rows[0] ?? null;
 }
@@ -222,14 +223,15 @@ async function notify(request: Request, body: Record<string, unknown>): Promise<
     }
     // Primeiro quem atende o bairro; as outras da cidade recebem uns minutos depois (segunda_onda).
     // Se ninguém atende o bairro, avisa todas já.
-    let targets = await waveTargets(row.id, direct ? 0 : 1);
-    const nearby = !direct && targets.length > 0;
+    // Para hoje não dá para esperar: todas de uma vez.
+    let targets = await waveTargets(row.id, direct || row.same_day ? 0 : 1);
+    const nearby = !direct && !row.same_day && targets.length > 0;
     if (!direct && !nearby) {
       targets = await waveTargets(row.id, 0);
       await firstTime("segunda_onda", row.id);
     }
     const sent = await send(await subsOfProfiles(targets), {
-      title: direct ? `${row.name.trim().split(/\s+/)[0] || "Uma cliente"} pediu faxina direto para você` : nearby ? "Pedido de faxina no seu bairro" : "Nova solicitação de faxina",
+      title: direct ? `${row.name.trim().split(/\s+/)[0] || "Uma cliente"} pediu faxina direto para você` : row.same_day ? "Faxina para hoje: você pode ir?" : nearby ? "Pedido de faxina no seu bairro" : "Nova solicitação de faxina",
       body: `${row.neighborhood ? `${row.neighborhood}, ` : ""}${dayLabel(row.date)}. Toque para ver e responder${direct ? " com o seu preço" : ""}.`,
       url: direct ? `/diarista/pedido/${row.id}` : "/diarista/pedidos",
       tag: `pedido-${row.id}`,

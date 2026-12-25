@@ -8,6 +8,7 @@ import { FixedAdmin } from "@/components/lar/AdminFixed";
 import { JobMailAdmin } from "@/components/lar/AdminJobMail";
 import { DayAdmin } from "@/components/lar/AdminDay";
 import { PartnersAdmin } from "@/components/lar/AdminPartners";
+import { BusinessAdmin, PricesAdmin } from "@/components/lar/AdminBusiness";
 import { ReferralCashAdmin, RetentionAdmin } from "@/components/lar/AdminReferrals";
 import { NeighborhoodsAdmin } from "@/components/lar/AdminPlaces";
 import { AdminsAdmin, EmailAdmin, EmailLogAdmin, NoticeAdmin, ServiceTypesAdmin, TrialAdmin } from "@/components/lar/AdminSettings";
@@ -216,6 +217,7 @@ function Admin() {
               <LaunchPanel />
               <RetentionAdmin />
               <ReferralCashAdmin />
+              <BusinessAdmin />
               <PartnersAdmin />
               <PlacesList />
               <ClientInvites />
@@ -228,6 +230,7 @@ function Admin() {
               <ServiceTypesAdmin />
               <NeighborhoodsAdmin />
               <TrialAdmin />
+              <PricesAdmin />
               <NoticeAdmin />
               <EmailLogAdmin />
               <AdminsAdmin />

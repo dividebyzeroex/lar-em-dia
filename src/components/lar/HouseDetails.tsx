@@ -18,11 +18,13 @@ export function HousePicker({
   value,
   onChange,
   bathroomsOnly = false,
+  title = "Como é a casa?",
   extras,
   error,
 }: {
   value: HouseDetails;
   onChange: (value: HouseDetails) => void;
+  title?: string;
   /** Faxina só de cozinha e banheiros. */
   bathroomsOnly?: boolean;
   /** Extras que fazem sentido nesta faxina. Sem a lista, mostra todos. */
@@ -36,8 +38,8 @@ export function HousePicker({
   return (
     <div className="flex flex-col gap-5">
       <fieldset className={cn("card-lar flex flex-col gap-1 p-4", error && "border-2 border-error")}>
-        <legend className="sr-only">Como é a casa</legend>
-        <p className="mb-1 text-[17px] font-extrabold">{bathroomsOnly ? "Quantos banheiros?" : "Como é a casa?"}</p>
+        <legend className="sr-only">{title}</legend>
+        <p className="mb-1 text-[17px] font-extrabold">{bathroomsOnly ? "Quantos banheiros?" : title}</p>
         {counts.map((item) => {
           const Icon = COUNT_ICONS[item.key];
           const n = value[item.key];

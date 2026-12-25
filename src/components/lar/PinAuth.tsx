@@ -27,7 +27,13 @@ const TITLES_CLIENT: Record<Step, [string, string]> = {
   esqueci: ["Esqueci meu PIN", "Sem problema! O suporte cria um PIN provisório para você entrar."],
 };
 
-export type Audience = "diarista" | "cliente" | "parceiro";
+export type Audience = "diarista" | "cliente" | "parceiro" | "empresa";
+
+const TITLES_BUSINESS: Record<Step, [string, string]> = {
+  entrar: ["Meu negócio", "Entre com o e-mail e o PIN de 6 números."],
+  criar: ["Criar conta da empresa", "Crie um PIN de 6 números. Com ele você pede faxina para a empresa."],
+  esqueci: ["Esqueci meu PIN", "Sem problema! O suporte cria um PIN provisório para você entrar."],
+};
 
 const TITLES_PARTNER: Record<Step, [string, string]> = {
   entrar: ["Área de empresas", "Entre com o e-mail e o PIN de 6 números da sua empresa."],
@@ -40,8 +46,8 @@ const validEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 /** Entrar, criar conta e recuperar o PIN. Serve para a diarista e para quem pede faxina. */
 export function PinAuth({ audience, initialStep, afterLogin }: { audience: Audience; initialStep?: Step; afterLogin?: "/admin" }) {
   const navigate = useNavigate();
-  const after = afterLogin ?? (audience === "diarista" ? "/diarista" : audience === "parceiro" ? "/parceiro" : "/minha-conta");
-  const TITLES = audience === "diarista" ? TITLES_PRO : audience === "parceiro" ? TITLES_PARTNER : TITLES_CLIENT;
+  const after = afterLogin ?? (audience === "diarista" ? "/diarista" : audience === "parceiro" ? "/parceiro" : audience === "empresa" ? "/meu-negocio" : "/minha-conta");
+  const TITLES = audience === "diarista" ? TITLES_PRO : audience === "parceiro" ? TITLES_PARTNER : audience === "empresa" ? TITLES_BUSINESS : TITLES_CLIENT;
   const [step, setStep] = useState<Step>(() => initialStep ?? "entrar");
   // A diarista cadastrada pelo suporte pode entrar com o celular, sem e-mail.
   const phoneOk = audience === "diarista" && !afterLogin;
@@ -78,7 +84,7 @@ export function PinAuth({ audience, initialStep, afterLogin }: { audience: Audie
     if (!authError) {
       // PIN provisório criado pelo suporte: a pessoa escolhe o PIN dela antes de seguir.
       if (signed.user?.user_metadata?.pin_provisorio) {
-        return navigate({ to: "/novo-pin", search: audience === "cliente" ? { para: "cliente" } : {} });
+        return navigate({ to: "/novo-pin", search: audience === "cliente" || audience === "empresa" ? { para: audience } : {} });
       }
       return navigate({ to: audience === "diarista" && !afterLogin ? returnPath(after) : after });
     }

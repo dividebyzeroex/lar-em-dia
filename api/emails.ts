@@ -90,6 +90,7 @@ const KIND_LABEL: Record<string, string> = {
   loja: "Loja",
   outro: "Outro",
 };
+const BUSINESS_LABEL: Record<string, string> = { temporada: "Imóvel de temporada", negocio: "Escritório, consultório ou loja", imobiliaria: "Imobiliária" };
 const planPrice = money(env.planPrice);
 
 function jobDetails(d: Data, who: "cliente" | "diarista"): [string, string][] {
@@ -189,6 +190,122 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
       after: list(d.after),
     };
   },
+
+  // ---------- Empresas que pedem faxina ----------
+  empresa_bem_vinda: (d) => {
+    const agency = s(d.tipo) === "imobiliaria";
+    const free = dateBR(d.teste_ate);
+    return {
+      subject: `${s(d.empresa)}: conta criada no Lustrei`,
+      title: "A sua empresa já está no Lustrei",
+      greeting: hello(s(d.contato)),
+      paragraphs: [
+        agency
+          ? `Agora é só cadastrar o imóvel e pedir a limpeza de entrada ou de saída. O Lustrei cobra ${money(d.por_limpeza)} por limpeza, e só quando você escolher a diarista.`
+          : free
+            ? `Você pode pedir faxina sem mensalidade até ${free}. Depois, o plano custa ${money(d.mensal)} por mês${s(d.tipo) === "temporada" ? " por imóvel" : ""}.`
+            : `Cadastre o local e ative o plano para começar a pedir. O plano custa ${money(d.mensal)} por mês${s(d.tipo) === "temporada" ? " por imóvel" : ""}.`,
+        "A faxina é paga à parte, direto para a diarista, depois do serviço.",
+      ],
+      button: { label: "Abrir a minha empresa", url: `${SITE}/meu-negocio` },
+    };
+  },
+
+  empresa_ativa: (d) => ({
+    subject: "O plano da sua empresa está ativo",
+    title: "Plano ativo",
+    greeting: hello(s(d.contato)),
+    paragraphs: ["Recebemos o seu pagamento. Você já pode pedir faxina pela área da empresa, inclusive para hoje ou amanhã, sem taxa de urgência."],
+    details: [
+      ["Empresa", s(d.empresa)],
+      ["Pago até", shortDate(d.pago_ate)],
+    ],
+    button: { label: "Pedir uma faxina", url: `${SITE}/meu-negocio` },
+  }),
+
+  empresa_falha: (d) => ({
+    subject: "Não conseguimos cobrar o plano da sua empresa",
+    title: "O pagamento do plano não passou",
+    greeting: hello(s(d.contato)),
+    paragraphs: [s(d.motivo), "Troque o cartão na área da empresa para continuar pedindo faxina. As faxinas já marcadas continuam valendo."],
+    button: { label: "Resolver o pagamento", url: `${SITE}/meu-negocio` },
+  }),
+
+  empresa_vence: (d) => ({
+    subject: `O plano da sua empresa vai até ${shortDate(d.pago_ate)}`,
+    title: "Hora de pagar mais um mês",
+    greeting: hello(s(d.contato)),
+    paragraphs: [`O mês pago por Pix vai até ${shortDate(d.pago_ate)}. Pague mais um mês para continuar pedindo faxina. As faxinas já marcadas continuam valendo.`],
+    button: { label: "Pagar mais um mês", url: `${SITE}/meu-negocio` },
+  }),
+
+  admin_nova_empresa: (d) => ({
+    subject: `Empresa nova no Lustrei: ${s(d.empresa)}`,
+    title: "Uma empresa se cadastrou",
+    paragraphs: ["Vale uma mensagem para saber se ela precisa de ajuda no primeiro pedido."],
+    details: [
+      ["Empresa", s(d.empresa)],
+      ["Tipo", BUSINESS_LABEL[s(d.tipo)] ?? s(d.tipo)],
+      ["Contato", s(d.nome_contato)],
+      ["Telefone", phone(d.telefone)],
+      ["E-mail", s(d.email)],
+    ],
+    button: { label: "Abrir o painel", url: `${SITE}/admin#crescer` },
+  }),
+
+  admin_empresa_pagou: (d) => ({
+    subject: `${s(d.empresa)} pagou o primeiro mês: ${money(d.valor)}`,
+    title: "Uma empresa assinou",
+    details: [
+      ["Empresa", s(d.empresa)],
+      ["Tipo", BUSINESS_LABEL[s(d.tipo)] ?? s(d.tipo)],
+      ["Valor", money(d.valor)],
+      ["Pago até", shortDate(d.pago_ate)],
+    ],
+    paragraphs: [],
+    button: { label: "Abrir o painel", url: `${SITE}/admin#crescer` },
+  }),
+
+  // ---------- Taxa do pedido ----------
+  taxa_escolha: (d) => ({
+    subject: "Taxa paga. Agora escolha outra diarista",
+    title: "A diarista que você escolheu não pode mais ir",
+    greeting: hello(s(d.cliente_primeiro)),
+    paragraphs: [`Recebemos os ${money(d.valor)}. Escolha outra diarista, sem pagar de novo. Se ninguém fizer a faxina, devolvemos o valor.`],
+    details: [
+      ["Serviço", s(d.servico)],
+      ["Dia", day(d.data)],
+      ["Horário", hours(d)],
+    ],
+    button: { label: "Escolher a diarista", url: requestLink(d) },
+  }),
+
+  taxa_devolvida: (d) => ({
+    subject: `Devolvemos ${money(d.valor)} para você`,
+    title: `Devolvemos os ${money(d.valor)}`,
+    greeting: hello(s(d.cliente_primeiro)),
+    paragraphs: [
+      `${s(d.motivo) || "A faxina não aconteceu."} Por isso, a taxa volta para você.`,
+      "No Pix, o dinheiro costuma cair no mesmo dia. No cartão, aparece em até duas faturas, conforme o banco.",
+    ],
+    details: [
+      ["Serviço", s(d.servico)],
+      ["Dia", day(d.data)],
+      ["Valor", money(d.valor)],
+    ],
+    button: { label: "Ver o pedido", url: requestLink(d) },
+  }),
+
+  admin_taxa_erro: (d) => ({
+    subject: "Uma devolução de taxa não passou",
+    title: "A devolução da taxa falhou",
+    paragraphs: ["O sistema tenta mais algumas vezes. Se continuar, faça a devolução no Stripe ou toque em Devolver no painel, em Crescer."],
+    details: [
+      ["Valor", money(d.valor)],
+      ["Motivo", s(d.motivo)],
+    ],
+    button: { label: "Abrir o painel", url: `${SITE}/admin#crescer` },
+  }),
 
   // ---------- Parceiros (empresas) ----------
   admin_novo_parceiro: (d) => ({

@@ -41,7 +41,7 @@ export function TermsGate({ kind }: { kind: TermsKind }) {
           Leia e aceite as regras do Lustrei
         </h2>
         <p className="mt-2 text-[17px] font-semibold">
-          Os termos de uso são de {LEGAL_UPDATED}. Eles explicam o que acontece quando a diarista atrasa ou falta, como funcionam a diarista fixa, o combinado da casa, as fotos da faxina, a faxina na casa de outra pessoa, os avisos de dia livre, o comprovante de trabalho, o plano, a garantia, os prêmios de indicação, os parceiros e os grupos de prédio, e deixam claro que o Lustrei
+          Os termos de uso são de {LEGAL_UPDATED}. Eles explicam o que acontece quando a diarista atrasa ou falta, como funcionam a diarista fixa, o combinado da casa, as fotos da faxina, a faxina na casa de outra pessoa, os avisos de dia livre, o comprovante de trabalho, o plano, a garantia, a taxa da faxina urgente, os planos para empresas, os prêmios de indicação, os parceiros e os grupos de prédio, e deixam claro que o Lustrei
           não é empregador e não responde por furto ou dano durante a faxina.
         </p>
         <p className="mt-3 flex flex-wrap gap-x-4 text-[17px] font-extrabold">

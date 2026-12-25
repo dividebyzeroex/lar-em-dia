@@ -3,7 +3,7 @@ import { TermsGate } from "@/components/lar/TermsGate";
 import { CityPicker, NeighborhoodSelect } from "@/components/lar/PlaceFields";
 import { isServedCity } from "@/lib/coverage";
 import { InviteProCard } from "@/components/lar/InvitePro";
-import { CalendarDays, ChevronRight, ClipboardList, KeyRound, Loader2, LogOut, MessageCircle, Pencil, Plus, Star, Trash2, UserRound } from "lucide-react";
+import { BriefcaseBusiness, CalendarDays, ChevronRight, ClipboardList, KeyRound, Loader2, LogOut, MessageCircle, Pencil, Plus, Star, Trash2, UserRound } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { FreeWatchCard } from "@/components/lar/FreeDay";
@@ -186,6 +186,7 @@ function ContaLogada() {
         <section className="card-lar flex flex-col px-4 py-1">
           <MenuRow icon={Pencil} label="Meus dados e minha casa" onClick={() => setEditing(true)} />
           {SUPPORT_WHATSAPP ? <MenuRow icon={MessageCircle} label="Falar com o Lustrei" onClick={() => openExternal(whatsappLink(SUPPORT_WHATSAPP, "Oi! Preciso de ajuda com o Lustrei."))} /> : null}
+          <MenuRow icon={BriefcaseBusiness} label="Faxina para a minha empresa" onClick={() => navigate({ to: "/meu-negocio" })} />
           <MenuRow icon={KeyRound} label="Trocar meu PIN" onClick={() => navigate({ to: "/novo-pin", search: { para: "cliente" } })} />
           <MenuRow icon={LogOut} label="Sair" onClick={() => void exit()} />
           <MenuRow icon={Trash2} label="Excluir minha conta" onClick={() => void remove()} danger />

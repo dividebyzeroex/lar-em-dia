@@ -2,7 +2,7 @@
 import { TERMS_VERSION } from "./config";
 import { supabase } from "./supabase";
 
-export type TermsKind = "diarista" | "cliente" | "parceiro";
+export type TermsKind = "diarista" | "cliente" | "parceiro" | "empresa";
 
 export async function acceptTerms(kind: TermsKind): Promise<boolean> {
   if (!supabase) return true;

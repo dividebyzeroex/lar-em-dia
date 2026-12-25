@@ -23,6 +23,8 @@ function Privacidade() {
         <li><strong>Da segurança da diarista:</strong> o nome e o WhatsApp da pessoa de confiança que ela escolher, e o e-mail, se essa pessoa quiser receber avisos. Por um link particular, a pessoa vê o bairro, o horário, a chegada e a saída das faxinas do dia, sem o nome da cliente. O endereço da faxina só aparece para ela e para a nossa equipe se a diarista pedir ajuda (proteção da vida e da segurança física). A diarista pode trocar ou tirar a pessoa, e a pessoa pode desligar os avisos, a qualquer momento.</li>
         <li><strong>Dos avisos de dia livre:</strong> se você escolher receber, usamos o seu e-mail, primeiro nome, cidade e bairro para avisar quando uma diarista tiver um dia livre perto de você (consentimento). A diarista vê só quantas pessoas foram avisadas. Você desliga pelo link que vai em cada aviso, na página do pedido ou na sua conta.</li>
         <li><strong>Do comprovante de trabalho:</strong> se a diarista gerar o PDF, guardamos por 90 dias o nome, a cidade, o período e os totais, para quem recebeu o PDF conferir pelo código. O PDF não mostra o nome das clientes. O CPF, se ela escrever, entra só no PDF e não é guardado.</li>
+        <li><strong>Da empresa que pede faxina:</strong> nome da empresa, CNPJ ou CPF (se informado), nome, celular e e-mail do responsável, e, de cada imóvel ou local, o endereço, o tamanho, os recados e como entrar. O endereço e o modo de entrar só aparecem para a diarista escolhida.</li>
+        <li><strong>Das taxas e dos planos de clientes e empresas:</strong> valor, data, situação e devoluções de cada pagamento.</li>
         <li><strong>Da empresa parceira:</strong> nome da empresa, CNPJ (quando informado), nome e telefone do responsável, e-mail, cidade, bairro e rua do prédio (quando liga a página dos moradores) e chave Pix para receber os valores.</li>
         <li><strong>Das indicações:</strong> quem indicou quem, o prêmio escolhido e a situação de cada prêmio. Para pagar o prêmio em Pix usamos a chave Pix do perfil da diarista.</li>
         <li><strong>Das respostas:</strong> preço e recado que cada diarista manda para uma solicitação.</li>
@@ -36,7 +38,7 @@ function Privacidade() {
           Preencher o pedido a partir do que a cliente escreveu ou da conversa de WhatsApp que ela teve com a equipe, com a ajuda de inteligência artificial (execução de contrato). Antes do envio, um
           programa retira telefone, e-mail, documentos, endereço e nomes que reconhece no texto. Usar é opcional: o pedido também pode ser preenchido à mão.
         </li>
-        <li>Cobrar o plano mensal, por meio do Stripe, nosso parceiro de pagamentos (execução de contrato e obrigação legal). Os dados do cartão e do Pix ficam com o Stripe; o Lustrei não vê nem guarda o número do cartão.</li>
+        <li>Cobrar os planos e as taxas, por meio do Stripe, nosso parceiro de pagamentos (execução de contrato e obrigação legal). Os dados do cartão e do Pix ficam com o Stripe; o Lustrei não vê nem guarda o número do cartão. Para a cobrança, o Stripe recebe também o e-mail e, no plano, o nome de quem paga.</li>
         <li>Calcular e pagar prêmios de indicação e valores de empresas parceiras (execução de contrato e obrigação legal).</li>
         <li>Enviar e-mails, avisos no celular e mensagens de WhatsApp sobre a conta, os pedidos, as cobranças e os prêmios (execução de contrato). A diarista pode desligar os avisos no celular a qualquer momento.</li>
         <li>Prevenir abuso e fraude, inclusive conferir telefone e meio de pagamento entre contas para detectar indicações falsas, e manter a segurança (legítimo interesse).</li>
@@ -46,7 +48,7 @@ function Privacidade() {
       <ul>
         <li>Supabase: hospedagem do banco de dados, do login e das fotos da faxina.</li>
         <li>Vercel: hospedagem do site e contagem de visitas.</li>
-        <li>Stripe: cobrança e recebimento da mensalidade do plano.</li>
+        <li>Stripe: cobrança, recebimento e devolução dos planos e das taxas.</li>
         <li>Anthropic (Estados Unidos): inteligência artificial que lê o texto do pedido, já sem os dados acima, quando a cliente ou a equipe usa esse recurso. O texto pode ficar guardado lá por até 30 dias, por segurança.</li>
         <li>Hostinger: envio dos e-mails do Lustrei.</li>
         <li>Serviços de aviso dos navegadores e celulares (Google, Apple, Mozilla, Microsoft): entrega dos avisos no celular, sem o conteúdo da sua conta além do texto do aviso.</li>

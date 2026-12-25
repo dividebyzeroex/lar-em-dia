@@ -1,0 +1,252 @@
+// Painel: empresas que pedem faxina, taxas dos pedidos e preços cobrados pelo Lustrei.
+import { MessageCircle } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { toast } from "sonner";
+import { adminCall, dateBR } from "@/lib/admin";
+import { kindInfo, type BusinessKind } from "@/lib/business";
+import { formatBRLShort, whatsappLink } from "@/lib/model";
+import { loadAppSettings, type AppSettings } from "@/lib/settings";
+import { cn } from "@/lib/utils";
+
+const smallButton = "flex min-h-11 items-center justify-center gap-1 rounded-full border-2 border-mist bg-card px-4 text-[15px] font-extrabold disabled:opacity-50";
+
+interface BusinessRow {
+  id: string;
+  kind: BusinessKind;
+  name: string;
+  contact: string;
+  phone: string;
+  email: string;
+  active: boolean;
+  blocked: boolean;
+  trial_ends_at: string | null;
+  paid_until: string | null;
+  cancel_at: string | null;
+  subscribed: boolean;
+  issue: string;
+  places: number;
+  requests: number;
+  total: number;
+  created_at: string;
+}
+
+interface FeeRow {
+  id: string;
+  kind: "urgente" | "imobiliaria";
+  amount: number;
+  status: "pendente" | "paga" | "devolver" | "devolvida";
+  reason: string;
+  failed: boolean;
+  paid_at: string | null;
+  created_at: string;
+  client: string;
+  date: string | null;
+  open: boolean;
+}
+
+interface Data {
+  month_plans: number;
+  month_urgent: number;
+  month_agency: number;
+  businesses: BusinessRow[];
+  fees: FeeRow[];
+}
+
+const FEE_LABEL: Record<FeeRow["status"], string> = { pendente: "Esperando escolher", paga: "Paga", devolver: "Devolvendo", devolvida: "Devolvida" };
+
+export function BusinessAdmin() {
+  const [data, setData] = useState<Data | null>(null);
+  const [busy, setBusy] = useState("");
+  const load = useCallback(async () => {
+    const result = await adminCall<Data>("admin_business");
+    if (result.error) return void toast.error(result.error);
+    setData(result.data);
+  }, []);
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const run = async (id: string, name: string, args: Record<string, unknown>, done: string) => {
+    setBusy(id);
+    const result = await adminCall(name, args);
+    setBusy("");
+    if (result.error) return void toast.error(result.error);
+    toast.success(done);
+    void load();
+  };
+
+  const giveDays = (row: BusinessRow) => {
+    const answer = window.prompt(`Quantos dias grátis para ${row.name}?`, "30");
+    if (answer === null) return;
+    void run(row.id, "admin_business_set", { p_id: row.id, p_days: Number(answer.replace(/\D/g, "")), p_blocked: null }, "Dias liberados.");
+  };
+
+  if (!data) return null;
+  return (
+    <section className="flex flex-col gap-3" aria-labelledby="adm-negocios">
+      <h2 id="adm-negocios" className="font-display text-[24px] font-extrabold">
+        Empresas e taxas
+      </h2>
+      <dl className="grid grid-cols-3 gap-2 text-center">
+        {(
+          [
+            ["Planos", data.month_plans],
+            ["Urgentes", data.month_urgent],
+            ["Imobiliárias", data.month_agency],
+          ] as const
+        ).map(([label, value]) => (
+          <div key={label} className="card-lar flex flex-col-reverse p-3">
+            <dt className="text-[14px] font-bold text-stone">{label}</dt>
+            <dd className="font-display text-[24px] font-extrabold">{formatBRLShort(Number(value))}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="text-[14px] text-stone">Recebido neste mês, já sem as devoluções. O Stripe desconta a tarifa dele.</p>
+
+      {data.businesses.length === 0 ? <p className="card-lar p-4 text-[16px] font-bold">Nenhuma empresa ainda. A página para divulgar é lustrei.com.br/negocios.</p> : null}
+      {data.businesses.map((row) => (
+        <details key={row.id} className="card-lar p-4">
+          <summary className="flex cursor-pointer flex-wrap items-center gap-2">
+            <span className="flex-1 text-[18px] font-extrabold">{row.name}</span>
+            <span className={cn("rounded-full px-3 py-1 text-[13px] font-extrabold", row.blocked ? "bg-mist text-stone" : row.active ? "bg-success/15 text-success" : "bg-warning-bg text-warning")}>
+              {row.blocked ? "Parada" : row.active ? "Ativa" : "Sem plano"}
+            </span>
+          </summary>
+          <div className="mt-3 flex flex-col gap-2 text-[16px]">
+            <p>
+              {kindInfo(row.kind).title} · {row.places} {row.places === 1 ? "local" : "locais"} · {row.requests} {row.requests === 1 ? "pedido" : "pedidos"} · {formatBRLShort(Number(row.total))} pagos
+            </p>
+            <p>
+              {row.contact} · {row.phone}
+              <span className="block break-all">{row.email}</span>
+            </p>
+            {row.kind !== "imobiliaria" ? (
+              <p>
+                {row.subscribed ? "Cartão, renova todo mês. " : ""}
+                {row.paid_until ? `Pago até ${dateBR(row.paid_until)}. ` : ""}
+                {row.trial_ends_at ? `Grátis até ${dateBR(row.trial_ends_at)}. ` : ""}
+                {row.cancel_at ? `Cancelou: sai em ${dateBR(row.cancel_at)}.` : ""}
+              </p>
+            ) : null}
+            {row.issue ? <p className="font-bold text-warning">{row.issue}</p> : null}
+            <div className="flex flex-wrap gap-2">
+              <a href={whatsappLink(row.phone, `Oi, ${row.contact.split(" ")[0]}! Aqui é do Lustrei. Conseguiu pedir a sua faxina? Qualquer coisa, estou por aqui: https://lustrei.com.br/meu-negocio`)} target="_blank" rel="noopener noreferrer" className={smallButton}>
+                <MessageCircle className="size-4" aria-hidden="true" /> WhatsApp
+              </a>
+              {row.kind !== "imobiliaria" ? (
+                <button type="button" className={smallButton} disabled={busy === row.id} onClick={() => giveDays(row)}>
+                  Dar dias grátis
+                </button>
+              ) : null}
+              <button
+                type="button"
+                className={smallButton}
+                disabled={busy === row.id}
+                onClick={() => {
+                  if (!row.blocked && !window.confirm(`Parar o acesso de ${row.name}? Ela não consegue pedir faxina até você liberar. A cobrança no cartão continua; cancele no Stripe se precisar.`)) return;
+                  void run(row.id, "admin_business_set", { p_id: row.id, p_days: null, p_blocked: !row.blocked }, row.blocked ? "Liberada." : "Acesso parado.");
+                }}
+              >
+                {row.blocked ? "Liberar" : "Parar acesso"}
+              </button>
+            </div>
+          </div>
+        </details>
+      ))}
+
+      {data.fees.length > 0 ? (
+        <details className="card-lar p-4" open={data.fees.some((fee) => fee.failed && fee.status === "devolver")}>
+          <summary className="cursor-pointer text-[18px] font-extrabold">Taxas dos pedidos ({data.fees.length})</summary>
+          <ul className="mt-3 flex flex-col gap-3">
+            {data.fees.map((fee) => (
+              <li key={fee.id} className="flex flex-wrap items-center gap-2 border-b border-mist/70 pb-3 last:border-0">
+                <span className="min-w-0 flex-1 text-[16px]">
+                  <b>{fee.client || "Pedido apagado"}</b> · {fee.kind === "urgente" ? "Urgente" : "Imobiliária"} · {formatBRLShort(fee.amount)}
+                  <span className="block text-[15px] text-stone">
+                    {FEE_LABEL[fee.status]}
+                    {fee.failed && fee.status === "devolver" ? " (falhou, confira no Stripe)" : ""}
+                    {fee.date ? ` · faxina em ${dateBR(fee.date)}` : ""}
+                    {fee.reason ? ` · ${fee.reason}` : ""}
+                  </span>
+                </span>
+                {fee.status === "pendente" && fee.open ? (
+                  <button type="button" className={smallButton} disabled={busy === fee.id} onClick={() => window.confirm("Liberar a cliente desta taxa?") && void run(fee.id, "admin_fee_set", { p_id: fee.id, p_action: "dispensar" }, "Taxa liberada.")}>
+                    Não cobrar
+                  </button>
+                ) : null}
+                {fee.status === "paga" || (fee.status === "devolver" && fee.failed) ? (
+                  <button type="button" className={smallButton} disabled={busy === fee.id} onClick={() => window.confirm(`Devolver ${formatBRLShort(fee.amount)} para a cliente?`) && void run(fee.id, "admin_fee_set", { p_id: fee.id, p_action: "devolver" }, "Devolução pedida. Leva alguns minutos.")}>
+                    Devolver
+                  </button>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
+    </section>
+  );
+}
+
+const PRICES: { key: string; field: keyof AppSettings; label: string; hint: string; unit: "R$" | "dias" }[] = [
+  { key: "fee_urgente", field: "feeUrgent", label: "Faxina urgente (hoje ou amanhã)", hint: "Paga pela cliente ao escolher. Zero desliga.", unit: "R$" },
+  { key: "fee_imobiliaria", field: "feeAgency", label: "Imobiliária, por limpeza", hint: "Paga ao escolher a diarista. Zero desliga.", unit: "R$" },
+  { key: "biz_temporada", field: "bizRental", label: "Imóvel de temporada, por mês", hint: "Por imóvel. Quem já assina no cartão continua no preço antigo.", unit: "R$" },
+  { key: "biz_negocio", field: "bizOffice", label: "Escritório ou loja, por mês", hint: "Quem já assina no cartão continua no preço antigo.", unit: "R$" },
+  { key: "biz_trial_days", field: "bizTrialDays", label: "Dias grátis para empresas novas", hint: "Zero: paga desde o começo.", unit: "dias" },
+];
+
+export function PricesAdmin() {
+  const [values, setValues] = useState<Record<string, string> | null>(null);
+  const [saved, setSaved] = useState<Record<string, string>>({});
+  useEffect(() => {
+    void loadAppSettings(true).then((settings) => {
+      const next = Object.fromEntries(PRICES.map((item) => [item.key, String(settings[item.field])]));
+      setValues(next);
+      setSaved(next);
+    });
+  }, []);
+
+  const save = async (key: string) => {
+    if (!values) return;
+    const result = await adminCall("admin_set_setting", { p_key: key, p_value: Number(values[key]) });
+    if (result.error) return void toast.error(result.error);
+    setSaved((current) => ({ ...current, [key]: values[key]! }));
+    void loadAppSettings(true);
+    toast.success("Salvo. Os textos do site mudam junto.");
+  };
+
+  if (!values) return null;
+  return (
+    <section className="flex flex-col gap-3" aria-labelledby="adm-precos">
+      <h2 id="adm-precos" className="font-display text-[24px] font-extrabold">
+        Preços para clientes e empresas
+      </h2>
+      <div className="card-lar flex flex-col gap-4 p-4">
+        {PRICES.map((item) => (
+          <div key={item.key} className="flex flex-wrap items-end gap-2">
+            <label className="flex flex-col gap-1 text-[15px] font-bold">
+              {item.label}
+              <span className="flex items-center gap-2">
+                {item.unit === "R$" ? <span className="text-[16px]">R$</span> : null}
+                <input
+                  className="min-h-12 w-24 rounded-2xl border-2 border-mist bg-card px-3 text-center text-[17px] font-extrabold focus:border-primary focus:outline-none"
+                  inputMode="numeric"
+                  value={values[item.key]}
+                  onChange={(event) => setValues({ ...values, [item.key]: event.target.value.replace(/\D/g, "").slice(0, 4) })}
+                />
+                {item.unit === "dias" ? <span className="text-[16px]">dias</span> : null}
+              </span>
+              <span className="text-[13px] font-semibold text-stone">{item.hint}</span>
+            </label>
+            {values[item.key] !== saved[item.key] ? (
+              <button type="button" onClick={() => void save(item.key)} disabled={values[item.key] === ""} className="mb-6 min-h-12 rounded-full bg-primary px-5 text-[15px] font-extrabold text-primary-foreground disabled:opacity-50">
+                Salvar
+              </button>
+            ) : null}
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}

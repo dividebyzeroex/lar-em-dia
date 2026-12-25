@@ -38,7 +38,7 @@ import { carryHome } from "./home";
 import { tagRequest } from "./origin";
 import { tagResidentRequest } from "./partners";
 import { pushNotify, watchRequestIfSubscribed } from "./push";
-import { anonRpc, liveEnabled, supabase } from "./supabase";
+import { anonRpc, callApi, liveEnabled, supabase } from "./supabase";
 
 export const isDemoMarket = (): boolean => !liveEnabled;
 
@@ -62,6 +62,8 @@ export interface OpenRequestInput {
   house: HouseDetails | null;
   /** A casa inteira da cliente, guardada para o próximo pedido. */
   homeHouse?: HouseDetails | undefined;
+  /** Taxa de urgência que a tela mostrou (hoje ou amanhã). Só é paga ao escolher a diarista. */
+  fee?: number;
   /** Pedido direto para a diarista deste perfil (slug). */
   directSlug?: string;
   /** Faxina na casa de outra pessoa: quem recebe a diarista. */
@@ -138,6 +140,18 @@ export interface RequestView {
   /** Quem recebe a diarista, quando não é quem pediu. */
   receiver?: string;
   receiverPhone?: string;
+  /** Taxa do pedido (urgente ou imobiliária). */
+  fee?: RequestFee | null;
+  /** Pedido feito na área de empresas. */
+  business?: boolean;
+  /** Nome do imóvel ou do local da empresa. */
+  place?: string;
+}
+
+export interface RequestFee {
+  kind: "urgente" | "imobiliaria";
+  amount: number;
+  status: "pendente" | "paga" | "devolver" | "devolvida";
 }
 
 export interface PublicReference {
@@ -181,6 +195,20 @@ const ERRORS: Record<string, string> = {
   tarde_para_pular: "Já está muito perto do dia. Fale com a diarista pelo WhatsApp.",
   outra_diarista: "Nesse dia quem vai é outra diarista. Para mudar, fale com ela pelo WhatsApp.",
   sem_conta: "Complete seus dados para guardar os pedidos.",
+  taxa_mudou: "O valor da taxa mudou agora há pouco. Atualize a página e confira.",
+  taxa_pendente: "Falta pagar a taxa para fechar com a diarista. Atualize a página.",
+  cedo_para_hoje: "Falta menos de uma hora para esse horário. Escolha outro mais tarde ou amanhã.",
+  sem_empresa: "Cadastre a empresa primeiro.",
+  empresa_bloqueada: "O acesso da empresa está parado. Fale com o suporte do Lustrei.",
+  empresa_tipo_pago: "Para trocar o tipo da empresa com o plano pago, fale com o suporte.",
+  empresa_tipo: "Escolha o tipo da empresa.",
+  empresa_nome: "Escreva o nome da empresa.",
+  empresa_documento: "Confira o CPF ou CNPJ, ou deixe em branco.",
+  plano_empresa: "Ative o plano para pedir faxina por aqui.",
+  local_nome: "Dê um nome para o local.",
+  local_bairro: "Escolha o bairro do local.",
+  local_limite: "Chegou ao limite de 100 locais. Fale com o suporte.",
+  local_nao_encontrado: "Esse local não existe mais. Atualize a página.",
   faxina_fechada: "Esta faxina já foi encerrada.",
   pre_lancamento: "Ainda não atendemos o seu bairro. Entre na lista de espera e avisamos você no WhatsApp.",
   cedo_demais: "Você poderá avaliar depois do dia da faxina.",
@@ -803,6 +831,7 @@ export async function createOpenRequest(input: OpenRequestInput): Promise<{ ok: 
   const { data, error } = await supabase!.rpc(input.directSlug ? "create_direct_request" : "create_open_request", {
     ...(input.directSlug ? { p_slug: input.directSlug } : {}),
     ...openRequestParams(input),
+    ...(!input.directSlug && input.fee ? { p_fee: input.fee } : {}),
   });
   if (error || !data) return { ok: false, error: errorMessage(error?.message, "Não conseguimos enviar. Confira a internet e tente de novo.") };
   const row = data as { id: string; token: string };
@@ -850,8 +879,9 @@ export async function jobDone(jobId: string): Promise<boolean> {
 
 /** A equipe pede no lugar da cliente (WhatsApp, telefone). Nada fica guardado neste aparelho; volta o link dela. */
 export async function createRequestForClient(input: OpenRequestInput): Promise<{ ok: true; link: string } | { ok: false; error: string }> {
-  const { data, error } = await anonRpc<{ id: string; token: string }>("create_open_request", openRequestParams(input));
-  if (error || !data) return { ok: false, error: errorMessage(error ?? undefined, "Não conseguimos enviar. Confira a internet e tente de novo.") };
+  const { data: made, error } = await supabase!.rpc("admin_open_request", openRequestParams(input));
+  const data = made as { id: string; token: string } | null;
+  if (error || !data) return { ok: false, error: errorMessage(error?.message, "Não conseguimos enviar. Confira a internet e tente de novo.") };
   if (input.receiver) await anonRpc("request_set_receiver", { p_id: data.id, p_token: data.token, p_name: input.receiver.name, p_phone: input.receiver.phone });
   if (input.email) await anonRpc("set_request_contact", { p_id: data.id, p_token: data.token, p_phone: input.phone, p_email: input.email });
   pushNotify("novo_pedido", { id: data.id, token: data.token });
@@ -1038,6 +1068,9 @@ export async function getRequest(id: string): Promise<RequestView | null> {
     etaAt: (row.eta_at as string | null) ?? null,
     todayAt: text(row.today_at).slice(0, 5),
     sameDay: row.same_day === true,
+    fee: (row.fee as RequestFee | null | undefined) ?? null,
+    business: row.business === true,
+    place: text(row.place),
   };
 }
 
@@ -1059,6 +1092,23 @@ export async function acceptBid(id: string, bidId: string): Promise<Result> {
   // Pedido feito pela equipe: o aceite dos termos é da cliente, na hora de escolher (repetir não muda nada).
   void acceptTermsForRequest(id, token).catch(() => undefined);
   return { ok: true };
+}
+
+/** Abre o pagamento da taxa. Depois de pago, o servidor fecha com a diarista escolhida. */
+export async function payRequestFee(id: string, bidId: string): Promise<{ ok: true; url: string | null } | { ok: false; error: string }> {
+  const token = tokenFor(id);
+  if (!token) return { ok: false, error: ERRORS.nao_encontrado! };
+  void acceptTermsForRequest(id, token).catch(() => undefined);
+  const result = await callApi<{ url?: string }>("/api/assinatura", { method: "POST", body: JSON.stringify({ action: "taxa", id, token, bid: bidId }) });
+  return result.ok ? { ok: true, url: result.data.url ?? null } : result;
+}
+
+/** Voltou do pagamento: confere sem esperar o aviso do Stripe. */
+export async function checkRequestFee(id: string): Promise<string | null> {
+  const token = tokenFor(id);
+  if (!token) return null;
+  const result = await callApi<{ status: string | null }>("/api/assinatura", { method: "POST", body: JSON.stringify({ action: "taxa_conferir", id, token }) });
+  return result.ok ? result.data.status : "pendente";
 }
 
 export async function cancelRequest(id: string): Promise<Result> {

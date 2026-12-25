@@ -25,11 +25,11 @@ const steps = [
 ];
 
 const faqs = [
-  { q: "Pedir faxina é pago?", a: "Não. Pedir é grátis. Você só paga a faxina, direto para a diarista." },
+  { q: "Pedir faxina é pago?", a: "Não. Pedir é grátis e você paga a faxina direto para a diarista. Só o pedido urgente, para hoje ou amanhã, tem uma taxa, mostrada antes de você pedir." },
   { q: "Preciso baixar aplicativo?", a: "Não. Tudo funciona aqui no site, pelo celular." },
   { q: "Como sei se a diarista é boa?", a: "Cada diarista mostra as estrelas e o que outras clientes falaram dela." },
   { q: "Posso pedir faxina para a casa dos meus pais?", a: "Pode. Você pede e paga pelo celular, de onde estiver. Avisamos quando a diarista chegar e quando ela terminar." },
-  { q: "Quando eu pago?", a: "Depois da faxina, por Pix, direto para a diarista. O Lustrei não fica com nada." },
+  { q: "Quando eu pago?", a: "Depois da faxina, por Pix, direto para a diarista. O Lustrei não tira nada do valor da faxina." },
 ];
 
 function Landing() {
@@ -62,12 +62,12 @@ function Landing() {
               <p className="text-[19px] font-extrabold text-sol">O que você quer fazer?</p>
               <Choice to="/pedir" icon={<Sparkles className="size-8" aria-hidden="true" />} title="Quero uma faxina" text="Para a minha casa ou a dos meus pais" tone="manga" />
               <Choice to="/sou-diarista" icon={<UserRound className="size-8" aria-hidden="true" />} title="Sou diarista" text="Quero receber pedidos" />
-              <Choice to="/empresas" icon={<Building2 className="size-8" aria-hidden="true" />} title="Sou empresa" text="Condomínios e imobiliárias" />
+              <Choice to="/negocios" icon={<Building2 className="size-8" aria-hidden="true" />} title="Sou empresa" text="Imóvel de temporada, escritório, imobiliária" />
               <button
                 type="button"
                 aria-expanded={entering}
                 onClick={() => (entering ? setEntering(false) : openEnter())}
-                className="flex min-h-[84px] items-center gap-4 rounded-[22px] bg-card px-4 text-left text-foreground shadow-[0_4px_0_rgba(0,0,0,0.18)] transition active:translate-y-[2px]"
+                className="flex min-h-[84px] items-center gap-4 rounded-[22px] bg-card px-4 py-3 text-left text-foreground shadow-[0_4px_0_rgba(0,0,0,0.18)] transition active:translate-y-[2px]"
               >
                 <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-brand-pale text-primary">
                   <LogIn className="size-8" aria-hidden="true" />
@@ -166,9 +166,13 @@ function Landing() {
               <h2 id="empresas-title" className="flex items-center gap-2 font-display text-[28px] font-extrabold leading-tight">
                 <Building2 className="size-7 shrink-0 text-primary" aria-hidden="true" /> Para condomínios e empresas
               </h2>
+              <p className="text-[19px] font-semibold">Imóvel de temporada, escritório, consultório, loja ou imobiliária: peça faxina com diaristas avaliadas.</p>
               <p className="text-[19px] font-semibold">
                 Condomínios, imobiliárias e administradoras ganham uma página para os moradores pedirem faxina com diaristas do prédio e do bairro, e recebem um valor único por diarista indicada que assinar o Lustrei.
               </p>
+              <Link to="/negocios" className="flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-manga px-4 text-[18px] font-extrabold text-night">
+                Preciso de faxina na empresa <ArrowRight className="size-5" aria-hidden="true" />
+              </Link>
               <div className="grid gap-2 sm:grid-cols-2">
                 <Link to="/empresas" className="flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-primary px-4 text-[18px] font-extrabold text-primary-foreground">
                   Conhecer a parceria <ArrowRight className="size-5" aria-hidden="true" />
@@ -215,8 +219,8 @@ function Choice({ to, icon, title, text, tone = "light" }: { to: string; icon: R
       to={to}
       className={
         tone === "manga"
-          ? "flex min-h-[84px] items-center gap-4 rounded-[22px] bg-manga px-4 text-night shadow-[0_4px_0_var(--manga-escura)] transition active:translate-y-[2px]"
-          : "flex min-h-[84px] items-center gap-4 rounded-[22px] bg-card px-4 text-foreground shadow-[0_4px_0_rgba(0,0,0,0.18)] transition active:translate-y-[2px]"
+          ? "flex min-h-[84px] items-center gap-4 rounded-[22px] bg-manga px-4 py-3 text-night shadow-[0_4px_0_var(--manga-escura)] transition active:translate-y-[2px]"
+          : "flex min-h-[84px] items-center gap-4 rounded-[22px] bg-card px-4 py-3 text-foreground shadow-[0_4px_0_rgba(0,0,0,0.18)] transition active:translate-y-[2px]"
       }
     >
       <span className={tone === "manga" ? "flex size-14 shrink-0 items-center justify-center rounded-full bg-card text-manga-dark" : "flex size-14 shrink-0 items-center justify-center rounded-full bg-brand-pale text-primary"}>

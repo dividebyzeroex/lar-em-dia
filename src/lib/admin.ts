@@ -60,6 +60,10 @@ const ERRORS: Record<string, string> = {
   icone_invalido: "Escolha um dos ícones.",
   dias_teste_invalidos: "O teste grátis vai de 1 a 90 dias.",
   dias_convite_invalidos: "O teste com convite vai de 1 a 120 dias.",
+  taxa_invalida: "A taxa vai de R$ 0 a R$ 200.",
+  plano_invalido: "O plano vai de R$ 10 a R$ 1.000.",
+  dias_empresa_invalidos: "Os dias grátis para empresas vão de 0 a 90.",
+  taxa_mudou_admin: "A situação da taxa mudou. Atualize a página.",
   nao_pode_se_remover: "Você não pode tirar a si mesmo. Peça a outro administrador.",
 };
 

@@ -1,4 +1,5 @@
 // Excluir a conta e todos os dados (direito previsto na LGPD).
+import { stopBusiness } from "./_empresas.js";
 import { deleteAuthUser, env, fail, findProfile, getUser, json, stripe } from "./_lib.js";
 
 export async function DELETE(request: Request): Promise<Response> {
@@ -10,6 +11,7 @@ export async function DELETE(request: Request): Promise<Response> {
     if (profile?.stripe_subscription_id && env.stripeKey) {
       await stripe(`/subscriptions/${profile.stripe_subscription_id}`, undefined, "DELETE").catch((error) => console.warn("[conta] assinatura", error));
     }
+    if (env.stripeKey) await stopBusiness(user.id);
     // Apagar o usuário apaga em cascata perfil, clientes, agenda, pedidos e avaliações.
     await deleteAuthUser(user.id);
     return json({ ok: true });

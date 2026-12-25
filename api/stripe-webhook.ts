@@ -1,6 +1,7 @@
 // Recebe os avisos do Stripe e libera, pausa ou corrige o plano da diarista.
 // Também paga a indicação: quando a indicada paga a primeira mensalidade,
 // quem indicou ganha uma mensalidade de crédito.
+import { businessEvent } from "./_empresas.js";
 import {
   addMonths,
   env,
@@ -157,6 +158,8 @@ export async function POST(request: Request): Promise<Response> {
   const object = event.data.object;
 
   try {
+    // Taxa do pedido e plano das empresas: não mexem no plano da diarista.
+    if (await businessEvent(event.type, object)) return json({ received: true });
     switch (event.type) {
       case "checkout.session.completed": {
         const session = object as unknown as CheckoutSession;

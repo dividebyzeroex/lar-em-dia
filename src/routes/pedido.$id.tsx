@@ -9,7 +9,7 @@ import { NewDayCard } from "@/components/lar/NewDayCard";
 import { ContactCard, ContactCheckCard } from "@/components/lar/ContactCard";
 import { InviteProCard } from "@/components/lar/InvitePro";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Check, ChevronRight, ClipboardList, Heart, Home, Loader2, MessageCircle, Quote, UserRound, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, ClipboardList, Heart, Home, Loader2, MessageCircle, Quote, UserRound, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Celebration, ProSummary, Shell, StatusLine } from "@/components/lar/ClientShell";
@@ -19,7 +19,7 @@ import { PixPaymentCard } from "@/components/lar/PixCode";
 import { Button, inputClass, Sheet, Stars } from "@/components/lar/ui";
 import { addressProblem, cleanAddress } from "@/lib/address";
 import { getClientAccount } from "@/lib/clientAccount";
-import { acceptBid, cancelRequest, confirmAtHome, openToAll, getRequest, isDemoMarket, mergeSavedRequests, reportJob, setRequestAddress, submitReview, tokenFor, type BidView, type RequestView } from "@/lib/market";
+import { acceptBid, cancelRequest, checkRequestFee, confirmAtHome, openToAll, getRequest, isDemoMarket, mergeSavedRequests, payRequestFee, reportJob, setRequestAddress, submitReview, tokenFor, type BidView, type RequestFee, type RequestView } from "@/lib/market";
 import { SUPPORT_WHATSAPP } from "@/lib/config";
 import { addDays, dayInfo, extraLabels, firstName, formatBRLShort, hour, houseSummary, openExternal, relativeDay, REVIEW_TAGS, todayKey, whatsappLink } from "@/lib/model";
 import { useTitle } from "@/lib/useTitle";
@@ -75,7 +75,29 @@ function PedidoCliente() {
     };
   }, [load, demo]);
 
-  const newRequest = () => navigate({ to: "/pedir", search: request ? { tipo: request.serviceId, ...(request.receiver ? { para: "outra" as const } : {}) } : {} });
+  // Voltou do pagamento da taxa: confere até o Stripe confirmar.
+  const [paying, setPaying] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("taxa") === "ok");
+  useEffect(() => {
+    if (!paying || demo) return;
+    let alive = true;
+    void (async () => {
+      for (let round = 0; alive && round < 12; round += 1) {
+        const status = await checkRequestFee(id);
+        if (!alive) return;
+        if (status !== "pendente") break;
+        await new Promise((resolve) => window.setTimeout(resolve, 2500));
+      }
+      if (!alive) return;
+      await load();
+      setPaying(false);
+      window.history.replaceState(null, "", `/pedido/${id}`);
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [paying, demo, id, load]);
+
+  const newRequest = () => request?.business ? navigate({ to: "/meu-negocio" }) : navigate({ to: "/pedir", search: request ? { tipo: request.serviceId, ...(request.receiver ? { para: "outra" as const } : {}) } : {} });
 
   if (request === undefined) {
     return (
@@ -116,6 +138,8 @@ function PedidoCliente() {
   const upcoming = request.status === "aceito" && !due && !paid && request.jobStatus !== "falta" && request.jobStatus !== "cancelada";
 
   const upcomingOrToday = request.date >= today && (request.jobStatus === "esperando" || request.jobStatus === "confirmada");
+
+  const feeDue = request.fee?.status === "pendente" ? request.fee.amount : 0;
 
   const directName = request.directPro ? firstName(request.directPro.fullName) : "";
   const openAll = async () => {
@@ -166,6 +190,14 @@ function PedidoCliente() {
         return void toast.error(saved.error);
       }
     }
+    if (feeDue > 0) {
+      const payment = await payRequestFee(id, choosing.id);
+      if (payment.ok && payment.url) return void window.location.assign(payment.url);
+      setBusy(false);
+      setChoosing(null);
+      if (!payment.ok) toast.error(payment.error);
+      return void load();
+    }
     const result = await acceptBid(id, choosing.id);
     setBusy(false);
     setChoosing(null);
@@ -215,7 +247,7 @@ function PedidoCliente() {
           />
         ) : null}
 
-        {!hasAccount || (request.status === "aberto" && trackLink) ? (
+        {(!hasAccount && !request.business) || (request.status === "aberto" && trackLink) ? (
           <section className="card-lar px-4 py-2" aria-label="Para achar este pedido depois">
             <h2 className="pt-2 text-[17px] font-extrabold">Para achar este pedido depois</h2>
             {request.status === "aberto" && trackLink ? (
@@ -230,7 +262,7 @@ function PedidoCliente() {
                 <ChevronRight className="size-5 shrink-0 text-stone" aria-hidden="true" />
               </a>
             ) : null}
-            {!hasAccount ? (
+            {!hasAccount && !request.business ? (
               <Link to="/minha-conta" className="flex min-h-14 items-center gap-3 border-t-2 border-mist text-[17px] font-bold first-of-type:border-0">
                 <UserRound className="size-6 shrink-0 text-primary" aria-hidden="true" />
                 <span className="flex-1">Criar minha conta com PIN</span>
@@ -239,7 +271,7 @@ function PedidoCliente() {
             ) : null}
           </section>
         ) : null}
-      {requestToken && !demo ? <FreeWatchCard requestId={request.id} neighborhood={request.neighborhood} /> : null}
+      {requestToken && !demo && !request.business ? <FreeWatchCard requestId={request.id} neighborhood={request.neighborhood} /> : null}
       <InstallCard who="cliente" />
     </>
   );
@@ -247,11 +279,16 @@ function PedidoCliente() {
   return (
     <Shell demo={demo}>
       <div className="flex flex-1 flex-col gap-4 px-5 pb-8 pt-5" data-speech>
+        {request.business ? (
+          <Link to="/meu-negocio" className="-my-1 flex min-h-11 items-center gap-1 self-start text-[17px] font-extrabold text-primary">
+            <ChevronLeft className="size-5" aria-hidden="true" /> Meu negócio
+          </Link>
+        ) : null}
         <div className="rounded-3xl bg-linear-to-br from-primary to-brand-bright p-5 text-primary-foreground shadow-float">
           <p className="text-[15px] font-extrabold text-sol">{request.service}</p>
           <p className="font-display text-[26px] font-extrabold leading-tight">{dayInfo(request.date).short}, {hour(request.start)}</p>
           <p className="text-[15px] font-bold text-brand-soft">
-            {request.receiver ? `Casa de ${request.receiver} · ` : ""}
+            {request.place ? `${request.place} · ` : request.receiver ? `Casa de ${request.receiver} · ` : ""}
             {request.neighborhood} · {request.house ? `${houseSummary(request.house)} · ` : request.size ? `casa ${request.size.toLowerCase()} · ` : ""}{request.frequency.toLowerCase()}
           </p>
           {request.house && request.house.extras.length > 0 ? (
@@ -259,6 +296,13 @@ function PedidoCliente() {
           ) : null}
         </div>
 
+        {paying ? (
+          <p className="flex items-center gap-3 rounded-3xl bg-brand-pale p-4 text-[17px] font-extrabold text-brand-deep" role="status">
+            <Loader2 className="size-6 shrink-0 animate-spin" aria-hidden="true" /> Confirmando o pagamento…
+          </p>
+        ) : request.fee ? (
+          <FeeNote fee={request.fee} open={request.status === "aberto"} />
+        ) : null}
         {checking && request.contactState ? (
           <ContactCheckCard key={request.contactState} requestId={request.id} state={request.contactState} pro={pro} until={request.contactDeadline ?? ""} onDone={() => void load()} />
         ) : null}
@@ -266,7 +310,7 @@ function PedidoCliente() {
           <MissingAddressCard requestId={request.id} pro={pro} neighborhood={request.neighborhood} initial={request.address} receiver={request.receiver} onSaved={() => void load()} />
         ) : null}
         {due && !paid && !noShow && !demo && request.date === today && !ended ? <ArrivalCard request={request} pro={pro} onDone={() => void load()} /> : null}
-        {(request.status === "aberto" && request.date >= today) || (request.status === "aceito" && upcomingOrToday) ? <ReceiverCard request={request} onSaved={() => void load()} /> : null}
+        {(request.status === "aberto" && request.date >= today) || (request.status === "aceito" && upcomingOrToday) ? request.business ? null : <ReceiverCard request={request} onSaved={() => void load()} /> : null}
         {request.status !== "aberto" ? extras : null}
 
         {request.status === "aberto" ? (
@@ -552,14 +596,14 @@ function PedidoCliente() {
 
         {!demo && request.status === "aceito" && !noShow ? <FixedCard requestId={request.id} refreshKey={`${request.jobStatus}|${request.clientReport}|${request.arrivedAt}`} /> : null}
 
-        {(paid || request.clientReport === "feita") && request.pro?.slug ? (
+        {(paid || request.clientReport === "feita") && request.pro?.slug && !request.business ? (
           <Link to="/pedir" search={{ diarista: request.pro.slug, ...(request.receiver ? { para: "outra" as const } : {}) }} className="block">
             <Button client variant={demo ? "success" : "secondary"} icon={<Heart className="size-5" aria-hidden="true" />}>
               Pedir de novo com {pro}
             </Button>
           </Link>
         ) : null}
-        {paid || request.clientReport === "feita" ? <InviteProCard name={request.name} neighborhood={request.neighborhood} city={request.city} /> : null}
+        {(paid || request.clientReport === "feita") && !request.business ? <InviteProCard name={request.name} neighborhood={request.neighborhood} city={request.city} /> : null}
 
         {request.status === "aceito" && request.proPhone && request.jobStatus !== "cancelada" ? (
           <Button client variant="secondary" icon={<MessageCircle className="size-5" aria-hidden="true" />} onClick={() => openExternal(whatsappLink(request.proPhone, `Oi ${pro}! Aqui é ${firstName(request.name)}, sobre a faxina de ${when.toLowerCase()}.`))}>
@@ -582,8 +626,13 @@ function PedidoCliente() {
             </p>
             <AddressField value={address} onChange={setAddress} neighborhood={request.neighborhood} error={addressTried ? addressProblem(address) || undefined : undefined} />
             <p className="text-[15px] font-bold text-stone">Seu telefone e endereço vão só para ela.</p>
+            {feeDue > 0 ? (
+              <p className="rounded-2xl bg-sol-tint p-4 text-[16px] font-bold">
+                <strong className="font-extrabold">{request.fee?.kind === "imobiliaria" ? "Taxa do Lustrei" : "Faxina urgente"}: {formatBRLShort(feeDue)}, uma vez só.</strong> Pague agora por Pix ou cartão para fechar com {firstName(choosing.pro.fullName)}. Se a faxina não acontecer, devolvemos.
+              </p>
+            ) : null}
             <Button client variant="success" sending={busy} onClick={() => void confirmChoice()}>
-              Sim, quero {firstName(choosing.pro.fullName)}
+              {feeDue > 0 ? `Pagar ${formatBRLShort(feeDue)} e escolher` : `Sim, quero ${firstName(choosing.pro.fullName)}`}
             </Button>
             <p className="text-center text-[13px] text-stone">
               Ao escolher, você aceita os <Link to="/termos" className="underline">termos</Link> e a <Link to="/privacidade" className="underline">privacidade</Link>.
@@ -592,6 +641,29 @@ function PedidoCliente() {
         ) : null}
       </Sheet>
     </Shell>
+  );
+}
+
+/** Em que pé está a taxa do pedido, em uma frase. */
+function FeeNote({ fee, open }: { fee: RequestFee; open: boolean }) {
+  const value = formatBRLShort(fee.amount);
+  const text =
+    fee.status === "pendente"
+      ? open
+        ? `${fee.kind === "imobiliaria" ? "Taxa do Lustrei" : "Faxina urgente"}: ${value}, só quando você escolher a diarista.`
+        : ""
+      : fee.status === "paga"
+        ? open
+          ? `Os ${value} já estão pagos. Agora é só escolher a diarista. Se ninguém fizer a faxina, devolvemos.`
+          : ""
+        : fee.status === "devolver"
+          ? `Estamos devolvendo os ${value} para você.`
+          : `Devolvemos os ${value} para você.`;
+  if (!text) return null;
+  return (
+    <p className={cn("rounded-3xl p-4 text-[16px] font-bold", fee.status === "pendente" ? "bg-sol-tint" : "bg-success-bg text-success-deep")} role="status">
+      {text}
+    </p>
   );
 }
 

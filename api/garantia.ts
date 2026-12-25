@@ -1,7 +1,9 @@
 // Garantia do primeiro mês: roda todo dia (cron da Vercel).
 // Se no primeiro mês pago nenhum pedido chegou para a diarista, devolve a mensalidade no Stripe.
 // Pode rodar quantas vezes for: cada garantia é resolvida uma vez só.
-import { env, fail, json, stripe, supabaseRest, updateProfile } from "./_lib.js";
+// Também devolve a taxa dos pedidos em que a faxina não aconteceu.
+import { refundFees, syncBusinesses } from "./_empresas.js";
+import { env, fail, json, stripe, supabaseRest, updateProfile, validHook } from "./_lib.js";
 
 interface Due {
   id: string;
@@ -56,5 +58,17 @@ export async function GET(request: Request): Promise<Response> {
       }
     }
   }
-  return json(result);
+  const taxas = await refundFees().catch((error) => {
+    console.error("[garantia] taxas", error);
+    return null;
+  });
+  await syncBusinesses().catch((error) => console.error("[garantia] empresas", error));
+  return json({ ...result, taxas });
+}
+
+/** O banco chama a cada 10 minutos quando há taxa para devolver. */
+export async function POST(request: Request): Promise<Response> {
+  if (!env.serviceKey || !env.stripeKey) return fail("não configurado", 503);
+  if (!(await validHook(request))) return fail("sem acesso", 403);
+  return json(await refundFees());
 }
