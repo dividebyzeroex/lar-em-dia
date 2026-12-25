@@ -21,7 +21,7 @@ import { addressProblem, cleanAddress } from "@/lib/address";
 import { getClientAccount } from "@/lib/clientAccount";
 import { acceptBid, cancelRequest, checkRequestFee, confirmAtHome, openToAll, getRequest, isDemoMarket, mergeSavedRequests, payRequestFee, reportJob, setRequestAddress, submitReview, tokenFor, type BidView, type RequestFee, type RequestView } from "@/lib/market";
 import { SUPPORT_WHATSAPP } from "@/lib/config";
-import { addDays, dayInfo, extraLabels, firstName, formatBRLShort, hour, houseSummary, openExternal, relativeDay, REVIEW_TAGS, todayKey, whatsappLink } from "@/lib/model";
+import { addDays, dayInfo, extraLabels, firstName, formatBRLShort, hour, houseSummary, openExternal, relativeDay, REVIEW_TAGS, todayKey, TURN_ID, whatsappLink } from "@/lib/model";
 import { useTitle } from "@/lib/useTitle";
 import { cn } from "@/lib/utils";
 
@@ -521,7 +521,7 @@ function PedidoCliente() {
           </>
         ) : (
           <>
-            <Celebration art={<JobDoneIllustration className="w-full max-w-[220px]" />} title={`${pro} vai fazer sua faxina!`} text={`${dayInfo(request.date).long}, das ${hour(request.start)} às ${hour(request.end)}. ${formatBRLShort(request.value ?? 0)} no Pix, depois da faxina.`}>
+            <Celebration art={<JobDoneIllustration className="w-full max-w-[220px]" />} title={request.serviceId === TURN_ID ? `${pro} vai fazer a limpeza!` : `${pro} vai fazer sua faxina!`} text={`${dayInfo(request.date).long}, ${request.serviceId === TURN_ID ? `chega às ${hour(request.start)}. Pronto até ${hour(request.end)}` : `das ${hour(request.start)} às ${hour(request.end)}`}. ${formatBRLShort(request.value ?? 0)} no Pix, depois da faxina.`}>
               {soon ? (
                 <StatusLine tone="ok">{request.proConfirmed ? `${pro} confirmou que vai.` : `${pro} confirma na véspera.`}</StatusLine>
               ) : (
@@ -531,16 +531,16 @@ function PedidoCliente() {
             {soon ? (
               request.clientConfirmed ? (
                 <p className="flex items-center gap-2 rounded-3xl bg-success-bg p-4 text-[17px] font-extrabold text-success-deep">
-                  <Check className="size-6 shrink-0" aria-hidden="true" /> {request.receiver ? `Você confirmou: ${request.receiver} vai estar em casa.` : "Você confirmou que vai estar em casa."}
+                  <Check className="size-6 shrink-0" aria-hidden="true" /> {request.receiver ? `Você confirmou: ${request.receiver} vai estar em casa.` : request.business ? "Você confirmou: está tudo certo para a diarista entrar." : "Você confirmou que vai estar em casa."}
                 </p>
               ) : (
                 <section className="card-lar flex flex-col gap-3 p-5" aria-labelledby="em-casa">
                   <h2 id="em-casa" className="font-display text-[22px] font-extrabold leading-tight">
-                    {request.receiver || "Você"} vai estar em casa {relativeDay(request.date).toLowerCase()}, às {hour(request.start)}?
+                    {request.business ? "Tudo certo para" : `${request.receiver || "Você"} vai estar em casa`} {relativeDay(request.date).toLowerCase()}, às {hour(request.start)}?
                   </h2>
-                  <p className="text-[16px] text-stone">{request.receiver ? `Combine com ${request.receiver} e confirme` : "Confirme"} para {pro} saber que pode ir. Se não puder, fale com ela no WhatsApp para remarcar.</p>
+                  <p className="text-[16px] text-stone">{request.receiver ? `Combine com ${request.receiver} e confirme` : "Confirme"} {request.business ? `que ${pro} vai conseguir entrar` : `para ${pro} saber que pode ir`}. Se não puder, fale com ela no WhatsApp para remarcar.</p>
                   <Button client variant="success" sending={busy} icon={<Home className="size-5" aria-hidden="true" />} onClick={() => void confirmHome()}>
-                    {request.receiver ? "Sim, vai estar em casa" : "Sim, vou estar em casa"}
+                    {request.business ? "Sim, está tudo certo" : request.receiver ? "Sim, vai estar em casa" : "Sim, vou estar em casa"}
                   </Button>
                 </section>
               )

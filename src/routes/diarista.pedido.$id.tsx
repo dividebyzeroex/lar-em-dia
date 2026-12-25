@@ -8,7 +8,7 @@ import { HouseSummary } from "@/components/lar/HouseDetails";
 import { ExpectedWork, RequestNotes } from "@/components/lar/RequestDetails";
 import { PriceStepper } from "@/components/lar/PriceStepper";
 import { Badge, Button, IconChip, inputClass } from "@/components/lar/ui";
-import { dayInfo, formatBRLShort, PLAN_PRICE, hour, normalizeServices, relativeDay } from "@/lib/model";
+import { dayInfo, formatBRLShort, PLAN_PRICE, hour, normalizeServices, relativeDay, TURN_ID } from "@/lib/model";
 import { bidLabel, closesIn, setDeclined } from "@/lib/feedLabels";
 import { declineDirect } from "@/lib/market";
 import { useDeclined } from "@/lib/useDeclined";
@@ -57,6 +57,7 @@ function PedidoLance() {
     );
   }
 
+  const turn = item.serviceId === TURN_ID;
   const label = bidLabel(item);
   const open = item.status === "aberto";
   const active = item.mine?.status === "ativo";
@@ -145,7 +146,7 @@ function PedidoLance() {
           <IconChip icon={Sparkles} label={`${item.service} · ${item.hours} horas`} tone="green" />
           <IconChip icon={MapPin} label={[item.neighborhood, item.city].filter(Boolean).join(" · ") + (item.inMyArea ? " (seu bairro)" : "")} tone="manga" />
           {item.house || !item.size ? null : <IconChip icon={Home} label={`Casa ${item.size.toLowerCase()} · ${item.rooms} cômodos`} />}
-          <IconChip icon={Clock3} label={`${hour(item.start)} até ${hour(item.end)}`} tone="sol" />
+          <IconChip icon={Clock3} label={turn ? `Chegar às ${hour(item.start)}. Pronto até ${hour(item.end)}` : `${hour(item.start)} até ${hour(item.end)}`} tone="sol" />
           <IconChip icon={Repeat2} label={item.frequency} tone="green" />
           <RequestNotes notes={item.notes} />
           <ExpectedWork serviceId={item.serviceId} />
@@ -208,6 +209,11 @@ function PedidoLance() {
             <h2 className="text-[22px] font-extrabold">{active ? "Mudar meu preço" : "Aceita? Quanto você cobra?"}</h2>
             {item.offDay ? (
               <p className="rounded-2xl bg-warning-bg p-3 text-[16px] font-bold text-warning">Este dia não está livre na sua agenda. Só mande o preço se você puder ir.</p>
+            ) : null}
+            {turn ? (
+              <p className="rounded-2xl bg-sol-tint p-3 text-[17px] font-bold">
+                Entra outro hóspede no mesmo dia ou logo depois. Só mande o preço se você consegue deixar tudo pronto até <strong className="font-extrabold">{hour(item.end)}</strong>.
+              </p>
             ) : null}
             <PriceStepper value={price} min={item.minPrice} label="Seu preço" onChange={setPrice} />
             <label className="flex flex-col gap-2 text-[17px] font-bold">

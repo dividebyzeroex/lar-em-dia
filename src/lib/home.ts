@@ -27,6 +27,9 @@ export interface ClientHome extends HomeAgreement {
   done: string[];
   note: string;
   photos: number;
+  /** Troca de hóspede: a diarista avisa quando o imóvel fica pronto. */
+  turn: boolean;
+  readyAt: string | null;
 }
 
 export interface ProHome extends HomeAgreement {
@@ -35,6 +38,8 @@ export interface ProHome extends HomeAgreement {
   note: string;
   photos: number;
   canMark: boolean;
+  turn: boolean;
+  readyAt: string | null;
 }
 
 export interface JobPhoto {
@@ -62,6 +67,18 @@ export function roomsFor(house: HouseDetails | null | undefined): { room: string
   return ROOM_IDEAS.filter((item) => !house || (item.room !== "Quartos" || house.bedrooms > 0) && (item.room !== "Sala" || house.livingRooms > 0));
 }
 
+/** Lista pronta da troca de hóspede, conforme o imóvel. O dono pode mudar depois. */
+export function turnList(house: HouseDetails | null | undefined): HomeItem[] {
+  const rooms: [string, string[]][] = [
+    [house && house.bedrooms === 0 ? "Cama" : "Quartos", ["Trocar a roupa de cama", "Tirar o pó e passar pano", "Ver se esqueceram algo nas gavetas"]],
+    ["Banheiros", ["Lavar box, vaso e pia", "Trocar as toalhas", "Repor papel e sabonete"]],
+    ["Cozinha", ["Lavar e guardar a louça", "Limpar fogão, pia e bancada", "Tirar o que sobrou na geladeira"]],
+    ...(house && house.livingRooms === 0 ? [] : ([["Sala", ["Tirar o pó e passar pano"]]] as [string, string[]][])),
+    ["Antes de sair", ["Conferir se algo quebrou", "Tirar o lixo", "Fechar as janelas e apagar as luzes"]],
+  ];
+  return rooms.flatMap(([room, texts], r) => texts.map((text, t) => ({ id: `troca-${r}-${t}`, room, text })));
+}
+
 export async function getClientHome(requestId: string): Promise<ClientHome | null> {
   const token = tokenFor(requestId);
   if (!token || isDemoMode()) return null;
@@ -78,6 +95,8 @@ export async function getClientHome(requestId: string): Promise<ClientHome | nul
     done: strings(row.done),
     note: str(row.note),
     photos: Number(row.photos ?? 0),
+    turn: row.turn === true,
+    readyAt: str(row.ready_at) || null,
   };
 }
 
@@ -109,11 +128,19 @@ export async function getProHome(jobId: string): Promise<ProHome | null> {
     note: str(row.note),
     photos: Number(row.photos ?? 0),
     canMark: row.can_mark === true,
+    turn: row.turn === true,
+    readyAt: str(row.ready_at) || null,
   };
 }
 
 export async function markHome(jobId: string, doneIds: string[], note: string): Promise<Result> {
   const { error } = await supabase!.rpc("home_mark", { p_job: jobId, p_done: doneIds, p_note: note });
+  return error ? { ok: false, error: errorMessage(error.message) } : { ok: true };
+}
+
+/** Avisa quem pediu que o imóvel está pronto. Repetir não manda de novo. */
+export async function sendReady(jobId: string): Promise<Result> {
+  const { error } = await supabase!.rpc("home_ready", { p_job: jobId });
   return error ? { ok: false, error: errorMessage(error.message) } : { ok: true };
 }
 

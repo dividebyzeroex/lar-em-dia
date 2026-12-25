@@ -21,7 +21,7 @@ export interface Colleague {
   note?: string;
 }
 
-export type ServiceIconName = "sparkles" | "brush" | "hammer" | "shirt" | "chef" | "truck" | "pot" | "boxes" | "party";
+export type ServiceIconName = "sparkles" | "brush" | "hammer" | "shirt" | "chef" | "truck" | "pot" | "boxes" | "party" | "key";
 export const SERVICE_ICONS: ServiceIconName[] = ["sparkles", "brush", "hammer", "shirt", "chef", "truck", "pot", "boxes", "party"];
 
 /** Um tipo de faxina que a diarista oferece, com preço e duração. */
@@ -285,6 +285,12 @@ export function serviceType(id: string | null | undefined): ServiceType | undefi
   return catalog.find((type) => type.id === id) ?? SERVICE_TYPES.find((type) => type.id === id);
 }
 
+/** Limpeza entre um hóspede e outro. Só pela área de empresas: precisa do imóvel cadastrado e da hora limite. */
+export const TURN_ID = "troca-hospede";
+
+/** Na agenda só fica o nome do serviço. */
+export const isTurn = (service: string | null | undefined) => Boolean(service) && (service === "Troca de hóspede" || service === serviceType(TURN_ID)?.name);
+
 /** No máximo 2 faxinas por semana da mesma diarista para a mesma cliente. */
 export const MAX_PER_CLIENT_WEEK = 2;
 
@@ -295,6 +301,8 @@ export const MAX_PER_CLIENT_WEEK = 2;
 export function normalizeServices(list: unknown, dailyRate?: number): Service[] {
   const stored = new Map<string, Partial<Service>>();
   if (Array.isArray(list)) for (const item of list as Partial<Service>[]) if (item && typeof item.id === "string") stored.set(item.id, item);
+  // Quem ainda não escolheu se faz troca de hóspede recebe os pedidos, se já faz faxina rápida ou padrão (igual ao banco).
+  const doesTurn = stored.size === 0 || ["rapida", "padrao"].some((id) => stored.has(id) && stored.get(id)!.enabled !== false);
   const services = activeServiceTypes().map((type) => {
     const known = DEFAULT_SERVICES.find((item) => item.id === type.id);
     // O nome, a descrição, as horas e o ícone vêm do catálogo; o preço e o liga/desliga, da diarista.
@@ -305,12 +313,12 @@ export function normalizeServices(list: unknown, dailyRate?: number): Service[] 
       hours: type.hours,
       icon: type.icon,
       price: known?.price ?? Math.round(type.minPrice * 1.2 / 10) * 10,
-      enabled: known?.enabled ?? false,
+      enabled: known?.enabled ?? type.id === TURN_ID,
     };
     const saved = stored.get(base.id);
     const fallbackPrice = base.id === "padrao" && dailyRate ? dailyRate : base.price;
     const price = Number(saved?.price) || fallbackPrice;
-    return { ...base, price: Math.max(type.minPrice, Math.min(2000, price)), enabled: saved ? saved.enabled !== false : stored.size === 0 ? base.enabled : false };
+    return { ...base, price: Math.max(type.minPrice, Math.min(2000, price)), enabled: saved ? saved.enabled !== false : stored.size === 0 ? base.enabled : type.id === TURN_ID && doesTurn };
   });
   if (!services.some((service) => service.enabled)) services[0] = { ...services[0]!, enabled: true };
   return services;
@@ -560,7 +568,7 @@ export function slugify(value: string): string {
 }
 
 export const RESERVED_SLUGS = new Set([
-  "api", "diarista", "entrar", "sair", "demo", "guia", "termos", "privacidade", "precos", "ajuda", "admin", "app", "assets", "static", "login", "cadastro", "conta", "lustrei", "suporte", "contato", "blog", "indicacao", "pedir", "pedido", "novo-pin", "pin", "minha-conta", "amigas", "sou-diarista", "diaristas", "comecar", "empresas", "negocios", "meu-negocio", "parceiro", "parceiros", "referencia", "acompanhar", "avisos", "comprovante",
+  "api", "diarista", "entrar", "sair", "demo", "guia", "termos", "privacidade", "precos", "ajuda", "admin", "app", "assets", "static", "login", "cadastro", "conta", "lustrei", "suporte", "contato", "blog", "indicacao", "pedir", "pedido", "novo-pin", "pin", "minha-conta", "amigas", "sou-diarista", "diaristas", "comecar", "empresas", "negocios", "meu-negocio", "parceiro", "parceiros", "referencia", "acompanhar", "avisos", "comprovante", "temporada",
 ]);
 
 export function validSlug(slug: string): boolean {

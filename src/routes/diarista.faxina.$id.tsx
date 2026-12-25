@@ -9,7 +9,7 @@ import { HouseSummary } from "@/components/lar/HouseDetails";
 import { RequestNotes } from "@/components/lar/RequestDetails";
 import { arrivedMessage, confirmMessage, statusInfo } from "@/components/lar/jobs";
 import { Avatar, Badge, Button, IconChip } from "@/components/lar/ui";
-import { addDays, firstName, formatBRLShort, homeOf, hour, initialOf, openExternal, relativeDay, todayKey, whatsappLink } from "@/lib/model";
+import { addDays, firstName, formatBRLShort, homeOf, hour, initialOf, isTurn, openExternal, relativeDay, todayKey, whatsappLink } from "@/lib/model";
 import { cancelOffer, offerJob } from "@/lib/friends";
 import { JobShortcuts } from "@/components/lar/JobShortcuts";
 import { NoContact } from "@/components/lar/NoContact";
@@ -95,7 +95,7 @@ function FaxinaDetalhe() {
           <h1 className="font-display text-[28px] font-bold">Casa de {homeOf(job)}</h1>
         </div>
         <p className="mt-1 text-[17px] font-semibold text-brand-soft">
-          até {hour(job.end)} · {formatBRLShort(job.value)} por Pix
+          {isTurn(job.service) ? "pronto até" : "até"} {hour(job.end)} · {formatBRLShort(job.value)} por Pix
         </p>
       </section>
 
@@ -174,7 +174,7 @@ function FaxinaDetalhe() {
             </p>
           ) : job.clientConfirmedAt ? (
             <p className="flex items-center gap-2 rounded-3xl bg-success-bg p-4 text-[17px] font-bold text-success-deep">
-              <Check className="size-6 shrink-0" aria-hidden="true" /> {job.receiverName ? `${clientFirst} confirmou: ${job.receiverName} vai estar em casa.` : `${clientFirst} confirmou que vai estar em casa.`}
+              <Check className="size-6 shrink-0" aria-hidden="true" /> {job.receiverName ? `${clientFirst} confirmou: ${job.receiverName} vai estar em casa.` : isTurn(job.service) ? `${clientFirst} confirmou a limpeza. Veja abaixo como entrar.` : `${clientFirst} confirmou que vai estar em casa.`}
             </p>
           ) : soon && !isPast ? (
             <p className="rounded-3xl bg-brand-pale p-4 text-[16px] font-bold text-brand-deep">{clientFirst} ainda não confirmou pelo app. Na dúvida, mande uma mensagem.</p>
@@ -188,7 +188,7 @@ function FaxinaDetalhe() {
         <section className="card-lar flex flex-col gap-4 p-5">
           {job.service ? <IconChip icon={Sparkles} label={job.service} tone="green" /> : null}
           {job.house || !job.size ? null : <IconChip icon={Home} label={`Casa ${job.size.toLowerCase()} · ${job.rooms} cômodos`} />}
-          <IconChip icon={Clock3} label={`${hour(job.start)} até ${hour(job.end)}`} tone="sol" />
+          <IconChip icon={Clock3} label={isTurn(job.service) ? `Chegar às ${hour(job.start)}. Pronto até ${hour(job.end)}` : `${hour(job.start)} até ${hour(job.end)}`} tone="sol" />
           <IconChip icon={Repeat2} label={job.frequency} tone="green" />
           <RequestNotes notes={job.notes || client?.notes || ""} title="Observações" />
           {job.house ? (

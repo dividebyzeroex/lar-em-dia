@@ -51,7 +51,7 @@ export async function GET(request: Request): Promise<Response> {
       if (job.request_id && !job.client_confirmed && (await firstTime("vespera_cliente", job.id))) {
         result.vespera_cliente += await send(await subsWatching(job.request_id), {
           title: `Amanhã às ${time}: faxina com ${job.pro_name}`,
-          body: "Toque para confirmar que vai ter alguém em casa para receber.",
+          body: "Toque para confirmar que a diarista vai conseguir entrar.",
           url: `/pedido/${job.request_id}`,
           tag: `vespera-cliente-${job.id}`,
         });

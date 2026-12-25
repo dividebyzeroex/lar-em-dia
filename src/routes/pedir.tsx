@@ -21,7 +21,7 @@ import { isServedCity, ONLY_HERE } from "@/lib/coverage";
 import { isWholeCity } from "@/lib/places";
 import { findPrelaunch, notOpenYet, prelaunchCities, type PrelaunchCity } from "@/lib/launch";
 import { createOpenRequest, createRequestForClient, getClientMemory, getPublicProfile, getServiceTypes, isDemoMarket, type PublicProfile } from "@/lib/market";
-import { addDays, dayInfo, extraLabels, FREQUENCIES, formatBRLShort, hour, houseRooms, houseSize, houseSummary, MAX_PER_CLIENT_WEEK, SERVICE_TYPES, START_TIMES, todayKey, firstName, whatsappLink, mobileProblem, onlyDigits, maskPhone, type HouseDetails, type ServiceType } from "@/lib/model";
+import { addDays, dayInfo, extraLabels, FREQUENCIES, formatBRLShort, hour, houseRooms, houseSize, houseSummary, MAX_PER_CLIENT_WEEK, SERVICE_TYPES, START_TIMES, todayKey, TURN_ID, firstName, whatsappLink, mobileProblem, onlyDigits, maskPhone, type HouseDetails, type ServiceType } from "@/lib/model";
 import { findHood, neighborhoodsOf } from "@/lib/places";
 import { DAYS_AHEAD } from "../../api/_guias";
 import { answered, buildNotes, houseFor, MESSAGE_MAX, serviceGuide, type Answers } from "@/lib/serviceDetails";
@@ -178,7 +178,7 @@ function Pedir() {
 
   const otherRef = useRef(other);
   useEffect(() => {
-    void getServiceTypes().then(setTypes);
+    void getServiceTypes().then((list) => setTypes(list.filter((item) => item.id !== TURN_ID)));
     // Cliente com conta: o pedido já sai preenchido com os dados dela.
     if (team) return;
     void getClientAccount().then((account) => {

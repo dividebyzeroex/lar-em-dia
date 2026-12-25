@@ -10,12 +10,13 @@ import { ServiceIcon } from "@/components/lar/ServiceIcon";
 import { TermsGate } from "@/components/lar/TermsGate";
 import { Badge, Button, Field, inputClass, Sheet } from "@/components/lar/ui";
 import { addressProblem } from "@/lib/address";
+import { turnList } from "@/lib/home";
 import { BUSINESS_KINDS, businessPlan, kindInfo, myBusiness, removePlace, requestForPlace, saveBusiness, savePlace, type Business, type BusinessKind, type BusinessPlace, type BusinessRequest } from "@/lib/business";
 import { SUPPORT_WHATSAPP } from "@/lib/config";
 import { isServedCity, SERVED_CITY } from "@/lib/coverage";
 import { timesToday } from "@/lib/days";
 import { getServiceTypes } from "@/lib/market";
-import { addDays, dayInfo, formatBRLShort, hour, houseSummary, maskPhone, mobileProblem, onlyDigits, openExternal, SERVICE_TYPES, START_TIMES, todayKey, whatsappLink, type HouseDetails } from "@/lib/model";
+import { addDays, dayInfo, formatBRLShort, hour, houseSummary, maskPhone, mobileProblem, onlyDigits, openExternal, SERVICE_TYPES, START_TIMES, todayKey, TURN_ID, whatsappLink, type HouseDetails } from "@/lib/model";
 import { findHood, neighborhoodsOf } from "@/lib/places";
 import { useAppSettings } from "@/lib/settings";
 import { useStore } from "@/lib/store";
@@ -529,10 +530,14 @@ function Requests({ title, items }: { title: string; items: BusinessRequest[] })
 
 /** O que cada tipo de empresa mais pede vem primeiro. */
 const FIRST: Record<BusinessKind, string[]> = {
-  temporada: ["rapida", "padrao", "pesada"],
+  temporada: [TURN_ID, "rapida", "padrao", "pesada"],
   negocio: ["padrao", "rapida", "pesada", "pos-obra"],
   imobiliaria: ["mudanca", "pesada", "pos-obra", "padrao"],
 };
+
+/** Troca de hóspede: horas de saída e as opções para o imóvel ficar pronto, de 3 a 8 horas depois. */
+const OUT_TIMES = ["09:00", "10:00", "11:00", "12:00", "13:00", "14:00"];
+const readyTimes = (out: string) => (out ? Array.from({ length: 6 }, (_, index) => `${String(Number(out.slice(0, 2)) + 3 + index).padStart(2, "0")}:00`) : []);
 
 function Ask({ business, placeId, onBack }: { business: Business; placeId: string; onBack: () => void }) {
   const navigate = useNavigate();
@@ -545,26 +550,36 @@ function Ask({ business, placeId, onBack }: { business: Business; placeId: strin
   const [allTypes, setAllTypes] = useState(false);
   const [date, setDate] = useState("");
   const [start, setStart] = useState("");
+  const [end, setEnd] = useState("");
   const [notes, setNotes] = useState("");
   const [sending, setSending] = useState(false);
   useEffect(() => {
-    void getServiceTypes().then(setTypes);
+    void getServiceTypes().then((list) => {
+      const mine = business.kind === "temporada" ? list : list.filter((item) => item.id !== TURN_ID);
+      setTypes(mine);
+      // Quem aluga por dias quase sempre quer a troca de hóspede: já vem escolhida.
+      if (mine.some((item) => item.id === TURN_ID)) setService((now) => now || TURN_ID);
+    });
     window.scrollTo({ top: 0 });
-  }, []);
+  }, [business.kind]);
 
+  const turn = service === TURN_ID;
+  const chosenPlace = business.places.find((item) => item.id === place);
   const main = FIRST[business.kind];
   const known = main.map((id) => types.find((item) => item.id === id)).filter((item) => item !== undefined);
   const shown = allTypes || known.length === 0 ? [...known, ...types.filter((item) => !main.includes(item.id))] : known;
   const today = todayKey();
   const todayTimes = timesToday();
   const days = Array.from({ length: 16 }, (_, index) => addDays(today, index)).filter((key) => key !== today || todayTimes.length > 0).slice(0, 12);
-  const times = date === today ? todayTimes : START_TIMES;
-  const ready = Boolean(place && service && date && start && times.includes(start));
+  const allTimes = turn ? OUT_TIMES : START_TIMES;
+  const times = date === today ? (turn ? allTimes.filter((item) => todayTimes.includes(item)) : todayTimes) : allTimes;
+  const ends = readyTimes(turn ? start : "");
+  const ready = Boolean(place && service && date && start && times.includes(start) && (!turn || ends.includes(end)));
   const chip = (active: boolean) => cn("rounded-2xl border-2 font-extrabold transition active:scale-[0.95]", active ? "border-primary bg-brand-pale text-brand-deep" : "border-mist bg-card");
 
   const send = async () => {
     setSending(true);
-    const result = await requestForPlace({ placeId: place, date, start, serviceId: service, notes, fee });
+    const result = await requestForPlace({ placeId: place, date, start, serviceId: service, notes, fee, ...(turn ? { turn: { end, items: turnList(chosenPlace?.house) } } : {}) });
     setSending(false);
     if (!result.ok) return void toast.error(result.error);
     void navigate({ to: "/pedido/$id", params: { id: result.id } });
@@ -621,7 +636,8 @@ function Ask({ business, placeId, onBack }: { business: Business; placeId: strin
           </div>
           {date ? (
             <div className="bubble-in flex flex-col gap-3">
-              <h3 className="text-[19px] font-extrabold">Que horas a diarista chega?</h3>
+              <h3 className="text-[19px] font-extrabold">{turn ? "Que horas o hóspede sai?" : "Que horas a diarista chega?"}</h3>
+              {turn ? <p className="-mt-2 text-[16px] font-bold text-stone">{times.length > 0 ? "A diarista chega nessa hora." : "Hoje já não dá tempo. Escolha outro dia."}</p> : null}
               <div className="grid grid-cols-3 gap-2">
                 {times.map((item) => (
                   <button key={item} type="button" aria-pressed={item === start} onClick={() => setStart(item)} className={cn(chip(item === start), "min-h-14 text-[19px]")}>
@@ -629,12 +645,41 @@ function Ask({ business, placeId, onBack }: { business: Business; placeId: strin
                   </button>
                 ))}
               </div>
+              {turn && start && times.includes(start) ? (
+                <div className="bubble-in flex flex-col gap-3">
+                  <h3 className="text-[19px] font-extrabold">Até que horas precisa ficar pronto?</h3>
+                  <p className="-mt-2 text-[16px] font-bold text-stone">Em geral, é a hora que o próximo hóspede entra. Com mais tempo, mais diaristas conseguem ir.</p>
+                  <div className="grid grid-cols-3 gap-2">
+                    {ends.map((item) => (
+                      <button key={item} type="button" aria-label={`Pronto até ${hour(item)}`} aria-pressed={item === end} onClick={() => setEnd(item)} className={cn(chip(item === end), "min-h-14 text-[19px]")}>
+                        {hour(item)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
             </div>
           ) : null}
         </Section>
+        {turn ? (
+          <Section title="A lista já vai pronta">
+            <p className="text-[17px] font-bold">Deixe no imóvel um jogo limpo de cama e toalhas, papel, sabonete e os produtos de limpeza.</p>
+            <details className="card-lar p-4">
+              <summary className="cursor-pointer text-[17px] font-extrabold">Ver o que a diarista vai fazer</summary>
+              <ul className="mt-3 flex flex-col gap-1 text-[16px]">
+                {turnList(chosenPlace?.house).map((item) => (
+                  <li key={item.id}>
+                    • {item.text} <span className="text-stone">({item.room.toLowerCase()})</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-3 text-[15px] font-bold text-stone">Você pode mudar a lista depois de escolher a diarista. Se já escreveu o combinado deste imóvel, vale o seu. A diarista pode mandar fotos do imóvel, que só você e ela veem.</p>
+            </details>
+          </Section>
+        ) : null}
         <div className="flex flex-col gap-4 px-5 pb-10">
           <Field label="Algum recado para esta faxina?">
-            <textarea className={cn(small, "min-h-20 py-3")} value={notes} onChange={(event) => setNotes(event.target.value)} maxLength={200} placeholder={business.kind === "temporada" ? "Ex.: hóspede sai às 11h, outro chega às 16h" : "Se quiser, escreva aqui"} />
+            <textarea className={cn(small, "min-h-20 py-3")} value={notes} onChange={(event) => setNotes(event.target.value)} maxLength={200} placeholder={business.kind === "temporada" ? "Ex.: entram 4 pessoas, arrumar o sofá-cama" : "Se quiser, escreva aqui"} />
           </Field>
           {fee > 0 ? (
             <p className="rounded-2xl bg-sol-tint p-4 text-[16px] font-bold">
@@ -648,7 +693,7 @@ function Ask({ business, placeId, onBack }: { business: Business; placeId: strin
           <Button client variant="success" className="min-h-14 text-[18px]" disabled={!ready} sending={sending} onClick={() => void send()}>
             Pedir orçamentos
           </Button>
-          <p className="-mt-1 text-center text-[16px] font-bold">{ready ? "Na próxima tela você espera os orçamentos e escolhe." : "Escolha o serviço, o dia e a hora."}</p>
+          <p className="-mt-1 text-center text-[16px] font-bold">{ready ? "Na próxima tela você espera os orçamentos e escolhe." : turn ? "Escolha o dia e as duas horas." : "Escolha o serviço, o dia e a hora."}</p>
         </div>
       </div>
     </Shell>

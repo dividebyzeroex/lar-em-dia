@@ -1,4 +1,4 @@
-import { Boxes, Brush, ChefHat, CookingPot, Hammer, PartyPopper, Shirt, Sparkles, Truck, type LucideIcon } from "lucide-react";
+import { Boxes, Brush, ChefHat, CookingPot, Hammer, KeyRound, PartyPopper, Shirt, Sparkles, Truck, type LucideIcon } from "lucide-react";
 import type { ServiceIconName } from "@/lib/model";
 import { cn } from "@/lib/utils";
 
@@ -12,6 +12,7 @@ const ICONS: Record<ServiceIconName, LucideIcon> = {
   pot: CookingPot,
   boxes: Boxes,
   party: PartyPopper,
+  key: KeyRound,
 };
 
 const TONES: Record<ServiceIconName, string> = {
@@ -24,6 +25,7 @@ const TONES: Record<ServiceIconName, string> = {
   pot: "bg-manga-tint text-warning",
   boxes: "bg-sol-tint text-warning",
   party: "bg-goiaba-tint text-goiaba-dark",
+  key: "bg-brand-pale text-brand",
 };
 
 export function ServiceIcon({ icon, muted = false, className }: { icon: ServiceIconName; muted?: boolean; className?: string }) {

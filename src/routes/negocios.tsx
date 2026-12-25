@@ -99,6 +99,11 @@ function Negocios() {
                     </li>
                   ))}
                 </ul>
+                {kind === "temporada" ? (
+                  <Link to="/temporada" className="flex min-h-12 items-center justify-center gap-2 text-[18px] font-extrabold text-primary underline underline-offset-4">
+                    Anuncia no Airbnb? Veja como funciona
+                  </Link>
+                ) : null}
                 <Link
                   to="/meu-negocio"
                   search={{ tipo: kind }}

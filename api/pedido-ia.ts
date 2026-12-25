@@ -123,7 +123,7 @@ export async function POST(request: Request): Promise<Response> {
       body: JSON.stringify({ p_key: team ? "equipe" : personKey(request), p_limit: team ? PER_TEAM : PER_PERSON, p_total: DAILY_TOTAL }),
     });
     if (!allowed) return fail("limite", 429);
-    types = await supabaseRest<TypeRow[]>("service_types?active=eq.true&select=id,name,description&order=id");
+    types = await supabaseRest<TypeRow[]>("service_types?active=eq.true&id=neq.troca-hospede&select=id,name,description&order=id");
   } catch (error) {
     console.error("[pedido-ia]", error instanceof Error ? error.message.slice(0, 200) : "erro");
     return fail("indisponivel", 503);

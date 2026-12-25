@@ -2,6 +2,7 @@
 import { MessageCircle } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
+import { AdminHostMessage } from "@/components/lar/AdminHostMessage";
 import { adminCall, dateBR } from "@/lib/admin";
 import { kindInfo, type BusinessKind } from "@/lib/business";
 import { formatBRLShort, whatsappLink } from "@/lib/model";
@@ -104,8 +105,9 @@ export function BusinessAdmin() {
         ))}
       </dl>
       <p className="text-[14px] text-stone">Recebido neste mês, já sem as devoluções. O Stripe desconta a tarifa dele.</p>
+      <AdminHostMessage />
 
-      {data.businesses.length === 0 ? <p className="card-lar p-4 text-[16px] font-bold">Nenhuma empresa ainda. A página para divulgar é lustrei.com.br/negocios.</p> : null}
+      {data.businesses.length === 0 ? <p className="card-lar p-4 text-[16px] font-bold">Nenhuma empresa ainda. As páginas para divulgar são lustrei.com.br/temporada e lustrei.com.br/negocios.</p> : null}
       {data.businesses.map((row) => (
         <details key={row.id} className="card-lar p-4">
           <summary className="flex cursor-pointer flex-wrap items-center gap-2">

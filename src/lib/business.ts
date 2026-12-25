@@ -1,5 +1,6 @@
 // Área das empresas que pedem faxina: imóvel de temporada, escritório ou loja, e imobiliária.
 import { errorMessage, mergeSavedRequests } from "./market";
+import type { HomeItem } from "./home";
 import { houseFromRow, houseToRow, type HouseDetails } from "./model";
 import { pushNotify, watchRequestIfSubscribed } from "./push";
 import { callApi, supabase } from "./supabase";
@@ -148,7 +149,7 @@ export async function removePlace(id: string): Promise<string | null> {
   return null;
 }
 
-export async function requestForPlace(input: { placeId: string; date: string; start: string; serviceId: string; notes: string; fee: number }): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
+export async function requestForPlace(input: { placeId: string; date: string; start: string; serviceId: string; notes: string; fee: number; turn?: { end: string; items: HomeItem[] } }): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
   const { data, error } = await supabase!.rpc("business_request", {
     p_place: input.placeId,
     p_date: input.date,
@@ -156,6 +157,7 @@ export async function requestForPlace(input: { placeId: string; date: string; st
     p_service: input.serviceId,
     p_notes: input.notes,
     p_fee: input.fee > 0 ? input.fee : null,
+    ...(input.turn ? { p_end: input.turn.end, p_items: input.turn.items } : {}),
   });
   if (error || !data) return { ok: false, error: errorMessage(error?.message, "Não conseguimos enviar. Confira a internet e tente de novo.") };
   const made = data as { id: string; token: string };

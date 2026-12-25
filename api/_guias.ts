@@ -137,6 +137,19 @@ export const GUIDES: Record<string, ServiceGuide> = {
       PETS,
     ],
   },
+  "troca-hospede": {
+    includes: [
+      "Limpar quartos, sala, cozinha e banheiros",
+      "Trocar a roupa de cama e as toalhas pelo jogo limpo que fica no imóvel",
+      "Lavar a louça que ficou e tirar o lixo",
+      "Repor papel higiênico e sabonete que o dono deixar",
+      "Conferir se algo quebrou ou foi esquecido",
+    ],
+    excludes: ["Lavar e passar a roupa de cama", "Faxina pesada"],
+    rooms: "all",
+    extras: [],
+    questions: [],
+  },
   "pos-festa": {
     includes: ["Recolher o lixo, os copos e os pratos", "Lavar a louça da festa", "Limpar a casa ou o salão"],
     excludes: ["Desmontar decoração e brinquedos", "Carregar mesas e cadeiras"],

@@ -1,15 +1,16 @@
 // "Combinado da casa": a cliente escreve uma vez, a diarista do dia segue e marca o que ficou pronto.
-import { Check, ClipboardCheck, KeyRound, Pencil, Plus, ShieldAlert, X } from "lucide-react";
+import { BellRing, Check, ClipboardCheck, KeyRound, Pencil, Plus, ShieldAlert, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { JobPhotos } from "@/components/lar/JobPhotos";
 import { Button, inputClass, Sheet } from "@/components/lar/ui";
-import { CARE_IDEAS, getClientHome, getProHome, markHome, roomsFor, saveHome, type ClientHome, type HomeAgreement, type HomeItem, type ProHome } from "@/lib/home";
+import { CARE_IDEAS, getClientHome, getProHome, markHome, roomsFor, saveHome, sendReady, type ClientHome, type HomeAgreement, type HomeItem, type ProHome } from "@/lib/home";
 import type { HouseDetails, Job } from "@/lib/model";
 import { cn } from "@/lib/utils";
 
 const MAX_ITEMS = 40;
 const MAX_CARE = 10;
+const clock = (iso: string) => new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" });
 const newId = () => Math.random().toString(36).slice(2, 10);
 
 function byRoom(items: HomeItem[]): [string, HomeItem[]][] {
@@ -79,8 +80,13 @@ export function ClientHomeCard({ requestId, house, pro, open }: { requestId: str
   return (
     <section className="card-lar flex flex-col gap-3 p-5" aria-labelledby="combinado-titulo">
       <h2 id="combinado-titulo" className="flex items-center gap-2 font-display text-[24px] font-extrabold leading-tight">
-        <ClipboardCheck className="size-7 shrink-0 text-primary" aria-hidden="true" /> {started ? "O que ficou pronto" : "Combinado da casa"}
+        <ClipboardCheck className="size-7 shrink-0 text-primary" aria-hidden="true" /> {started ? "O que ficou pronto" : home.turn ? "Lista da limpeza" : "Combinado da casa"}
       </h2>
+      {home.readyAt ? (
+        <p className="flex items-center gap-2 rounded-2xl bg-success-bg p-4 text-[18px] font-extrabold text-success-deep">
+          <Check className="size-6 shrink-0" aria-hidden="true" /> Imóvel pronto às {clock(home.readyAt)}
+        </p>
+      ) : null}
       {started ? (
         <>
           <p className="text-[17px] font-extrabold text-success-deep" role="status">
@@ -101,7 +107,7 @@ export function ClientHomeCard({ requestId, house, pro, open }: { requestId: str
               <b>Cuidados:</b> {home.care.join("; ")}.
             </p>
           ) : null}
-          <p className="text-[15px] font-bold text-stone">Fica guardado para as próximas faxinas. {pro} já vê esta lista.</p>
+          <p className="text-[15px] font-bold text-stone">Fica guardado para as próximas faxinas. {pro} já vê esta lista.{home.turn ? " Você recebe um aviso quando o imóvel estiver pronto." : ""}</p>
         </>
       ) : (
         <p className="text-[17px]">Escreva uma vez o que fazer em cada cômodo e os cuidados da casa. {pro} marca o que ficou pronto, e a lista fica guardada para as próximas faxinas.</p>
@@ -242,6 +248,7 @@ function HomeForm({ requestId, initial, house, onSaved }: { requestId: string; i
 export function ProHomeCard({ job }: { job: Job }) {
   const [home, setHome] = useState<ProHome | null>(null);
   const [note, setNote] = useState("");
+  const [warning, setWarning] = useState(false);
   const saving = useRef<Promise<unknown>>(Promise.resolve());
 
   useEffect(() => {
@@ -257,7 +264,7 @@ export function ProHomeCard({ job }: { job: Job }) {
     };
   }, [job.id, job.requestId, job.status]);
 
-  if (!home || (home.items.length === 0 && home.care.length === 0 && !home.access && !home.accessLater && !home.photosOk)) return null;
+  if (!home || (home.items.length === 0 && home.care.length === 0 && !home.access && !home.accessLater && !home.photosOk && !home.turn)) return null;
 
   // Um envio por vez, na ordem dos toques.
   const save = (done: string[], text: string) => {
@@ -266,6 +273,13 @@ export function ProHomeCard({ job }: { job: Job }) {
       if (!result.ok) {
         toast.error(result.error);
         setHome(await getProHome(job.id));
+      } else if (home.turn && !home.readyAt && home.items.length > 0 && done.length === home.items.length) {
+        // Marcou tudo: o aviso sai sozinho.
+        const fresh = await getProHome(job.id);
+        if (fresh?.readyAt) {
+          setHome(fresh);
+          toast.success("Avisamos que o imóvel está pronto.");
+        }
       }
     });
     return saving.current;
@@ -274,6 +288,18 @@ export function ProHomeCard({ job }: { job: Job }) {
     const done = home.done.includes(id) ? home.done.filter((item) => item !== id) : [...home.done, id];
     setHome({ ...home, done });
     void save(done, home.note);
+  };
+  const ready = async () => {
+    const left = home.items.length - home.done.length;
+    if (left > 0 && !window.confirm(`${left === 1 ? "Falta 1 tarefa" : `Faltam ${left} tarefas`} para marcar. Avisar que está pronto mesmo assim?`)) return;
+    setWarning(true);
+    if (note.trim() !== home.note) await save(home.done, note.trim());
+    else await saving.current;
+    const result = await sendReady(job.id);
+    setWarning(false);
+    if (!result.ok) return void toast.error(result.error);
+    toast.success("Avisamos que o imóvel está pronto.");
+    setHome(await getProHome(job.id));
   };
   const sendNote = async () => {
     setHome({ ...home, note: note.trim() });
@@ -285,7 +311,7 @@ export function ProHomeCard({ job }: { job: Job }) {
     <section className="card-lar flex flex-col gap-4 p-5" aria-labelledby="combinado-pro">
       <div>
         <h2 id="combinado-pro" className="flex items-center gap-2 font-display text-[24px] font-extrabold leading-tight">
-          <ClipboardCheck className="size-7 shrink-0 text-primary" aria-hidden="true" /> Combinado da casa
+          <ClipboardCheck className="size-7 shrink-0 text-primary" aria-hidden="true" /> {home.turn ? "Lista da limpeza" : "Combinado da casa"}
         </h2>
         {home.items.length > 0 ? (
           <p className="mt-1 text-[16px] font-bold text-stone" role="status">
@@ -317,15 +343,24 @@ export function ProHomeCard({ job }: { job: Job }) {
       {home.canMark && home.items.length > 0 ? (
         <div className="flex flex-col gap-2">
           <label className="text-[17px] font-extrabold" htmlFor="recado-casa">
-            Recado para a cliente (opcional)
+            {home.turn ? "Algo quebrado, faltando ou esquecido? Escreva aqui" : "Recado para a cliente (opcional)"}
           </label>
-          <textarea id="recado-casa" className={cn(inputClass, "min-h-20 py-3 text-[16px]")} maxLength={300} value={note} onChange={(event) => setNote(event.target.value)} placeholder="Ex.: acabou o detergente" />
+          <textarea id="recado-casa" className={cn(inputClass, "min-h-20 py-3 text-[16px]")} maxLength={300} value={note} onChange={(event) => setNote(event.target.value)} placeholder={home.turn ? "Ex.: um copo quebrado, acabou o sabonete" : "Ex.: acabou o detergente"} />
           {note.trim() !== home.note ? (
             <Button variant="secondary" onClick={() => void sendNote()}>
               Salvar recado
             </Button>
           ) : null}
         </div>
+      ) : null}
+      {home.turn && home.readyAt ? (
+        <p className="flex items-start gap-2 rounded-2xl bg-success-bg p-4 text-[17px] font-extrabold text-success-deep">
+          <Check className="size-6 shrink-0" aria-hidden="true" /> Avisamos às {clock(home.readyAt)} que o imóvel está pronto.
+        </p>
+      ) : home.turn && home.canMark ? (
+        <Button variant="success" className="min-h-16 text-[20px]" sending={warning} icon={<BellRing className="size-6" aria-hidden="true" />} onClick={() => void ready()}>
+          Avisar: imóvel pronto
+        </Button>
       ) : null}
       {home.photosOk && home.canMark ? (
         <div className="flex flex-col gap-2 border-t-2 border-mist pt-4">

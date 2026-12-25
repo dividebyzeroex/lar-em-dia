@@ -9,7 +9,7 @@ import { HelpButton } from "@/components/lar/Easy";
 import { ServiceIcon } from "@/components/lar/ServiceIcon";
 import { PhoneShot, SiteTop } from "@/components/lar/SiteTop";
 import { SiteFooter } from "@/components/lar/SiteFooter";
-import { SERVICE_TYPES, firstName } from "@/lib/model";
+import { SERVICE_TYPES, TURN_ID, firstName } from "@/lib/model";
 import { isStandalone } from "@/lib/install";
 import { getClientMemory, getServiceTypes, type SavedRequest } from "@/lib/market";
 import { useStore } from "@/lib/store";
@@ -62,7 +62,7 @@ function Landing() {
               <p className="text-[19px] font-extrabold text-sol">O que você quer fazer?</p>
               <Choice to="/pedir" icon={<Sparkles className="size-8" aria-hidden="true" />} title="Quero uma faxina" text="Para a minha casa ou a dos meus pais" tone="manga" />
               <Choice to="/sou-diarista" icon={<UserRound className="size-8" aria-hidden="true" />} title="Sou diarista" text="Quero receber pedidos" />
-              <Choice to="/negocios" icon={<Building2 className="size-8" aria-hidden="true" />} title="Sou empresa" text="Imóvel de temporada, escritório, imobiliária" />
+              <Choice to="/negocios" icon={<Building2 className="size-8" aria-hidden="true" />} title="Sou empresa" text="Airbnb e temporada, escritório, imobiliária" />
               <button
                 type="button"
                 aria-expanded={entering}
@@ -145,7 +145,7 @@ function Landing() {
             <h2 id="precos-title" className="font-display text-[32px] font-extrabold leading-tight">Quanto custa</h2>
             <p className="mt-2 text-[18px] font-semibold text-foreground/80">Cada diarista diz o preço dela. Nenhuma cobra menos que:</p>
             <ul className="mt-4 flex flex-col gap-2">
-              {types.map((type) => (
+              {types.filter((type) => type.id !== TURN_ID).map((type) => (
                 <li key={type.id} className="flex min-h-16 items-center gap-3 rounded-[20px] border-2 border-mist bg-card px-3">
                   <ServiceIcon icon={type.icon} className="size-11" />
                   <span className="flex-1 text-[19px] font-extrabold">{type.name}</span>
@@ -177,6 +177,9 @@ function Landing() {
               </p>
               <Link to="/negocios" className="flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-manga px-4 text-[18px] font-extrabold text-night">
                 Pedir faxina para a empresa <ArrowRight className="size-5" aria-hidden="true" />
+              </Link>
+              <Link to="/temporada" className="flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-brand-pale px-4 text-[18px] font-extrabold text-brand-deep">
+                Aluga no Airbnb? Veja aqui <ArrowRight className="size-5" aria-hidden="true" />
               </Link>
               <div className="grid gap-2 sm:grid-cols-2">
                 <Link to="/empresas" className="flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-primary px-4 text-[18px] font-extrabold text-primary-foreground">
