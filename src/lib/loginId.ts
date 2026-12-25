@@ -29,6 +29,13 @@ export function loginLink(email: string): string {
   return `${window.location.origin}/entrar#${isPhoneLogin(email) ? email.split("@")[0] : encodeURIComponent(email)}`;
 }
 
+/** Texto de acesso da cliente cadastrada pelo painel. */
+export function clientLoginText(email: string, pin: string): string {
+  const phone = isPhoneLogin(email);
+  const link = `${window.location.origin}/minha-conta#${phone ? email.split("@")[0] : encodeURIComponent(email)}`;
+  return `Entre aqui: ${link}\nUse ${phone ? "seu celular" : "seu e-mail"}, ${loginLabel(email)}, e o PIN ${pin}. Depois você escolhe um PIN só seu. Não passe o PIN para ninguém.`;
+}
+
 /** Login que veio no link (depois do #), pronto para o campo. */
 export function loginFromHash(): string {
   if (typeof window === "undefined") return "";

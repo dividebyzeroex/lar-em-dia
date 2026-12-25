@@ -1,8 +1,9 @@
-// Painel: a cliente pediu pelo WhatsApp. Cola a conversa, o pedido abre preenchido e a equipe confere antes de enviar.
+// Painel: a equipe pede no lugar da cliente. Cadastra a cliente, cola a conversa do WhatsApp ou preenche à mão.
 import { useNavigate } from "@tanstack/react-router";
 import { ClipboardPaste } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { NewClientPanel } from "@/components/lar/AdminNewClient";
 import { Button, inputClass } from "@/components/lar/ui";
 import { CHAT_MAX, freeRequestReady, readFreeRequest, saveTeamDraft, type FilledRequest } from "@/lib/freeRequest";
 import { cn } from "@/lib/utils";
@@ -33,12 +34,13 @@ export function ChatRequestAdmin() {
   return (
     <section className="card-lar flex flex-col gap-3 p-4" aria-labelledby="conversa-titulo">
       <h2 id="conversa-titulo" className="flex items-center gap-2 font-display text-[24px] font-extrabold">
-        <ClipboardPaste className="size-6 shrink-0 text-primary" aria-hidden="true" /> Pedido por WhatsApp
+        <ClipboardPaste className="size-6 shrink-0 text-primary" aria-hidden="true" /> Pedir por uma cliente
       </h2>
+      <NewClientPanel />
       {ready ? (
         <>
           <label htmlFor="conversa" className="text-[16px] font-bold text-stone">
-            Cole a conversa com a cliente. O pedido abre preenchido e você confere antes de enviar.
+            Ou cole a conversa com a cliente. O pedido abre preenchido e você confere antes de enviar.
           </label>
           <textarea id="conversa" className={cn(inputClass, "min-h-32 py-3 text-[16px]")} value={text} onChange={(event) => setText(event.target.value)} maxLength={CHAT_MAX} rows={5} disabled={reading} />
           <Button sending={reading} disabled={text.trim().length < 8} onClick={() => void read()}>
@@ -47,12 +49,12 @@ export function ChatRequestAdmin() {
         </>
       ) : (
         <p className="text-[16px] font-bold text-stone">
-          Faça o pedido no lugar da cliente. No fim, você manda o link para ela acompanhar.
+          No fim, você manda o link para a cliente acompanhar.
           {ready === false ? " Para colar a conversa e preencher sozinho, falta ligar a chave da inteligência artificial na Vercel." : ""}
         </p>
       )}
       <Button variant="secondary" onClick={() => open(null)}>
-        Preencher à mão
+        Fazer só o pedido, sem cadastro
       </Button>
     </section>
   );

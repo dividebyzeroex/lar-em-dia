@@ -24,6 +24,7 @@ import {
 } from "@/lib/clientAccount";
 import { getClientMemory, isDemoMarket } from "@/lib/market";
 import { SUPPORT_WHATSAPP } from "@/lib/config";
+import { loginFromHash } from "@/lib/loginId";
 import { DEFAULT_HOUSE, dayInfo, formatBRLShort, hour, houseSummary, maskPhone, mobileProblem, openExternal, whatsappLink, type HouseDetails } from "@/lib/model";
 import { useStore } from "@/lib/store";
 import { callApi, supabase } from "@/lib/supabase";
@@ -49,7 +50,7 @@ function MinhaConta() {
 
   if (demo || mode === "demo") return <DemoConta />;
   if (status === "loading") return <Carregando />;
-  if (status === "signed-out") return <PinAuth audience="cliente" initialStep={memory && memory.requests.length > 0 ? "criar" : "entrar"} />;
+  if (status === "signed-out") return <PinAuth audience="cliente" initialStep={memory && memory.requests.length > 0 && !loginFromHash() ? "criar" : "entrar"} />;
   return <ContaLogada />;
 }
 

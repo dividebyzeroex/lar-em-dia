@@ -1,5 +1,5 @@
-// Painel: o administrador cadastra a diarista que tem dificuldade com o app.
-// Cria a conta com PIN provisório e o perfil. Os termos quem aceita é ela, na primeira entrada.
+// Painel: o administrador cadastra a diarista ou a cliente que tem dificuldade com o app.
+// Cria a conta com PIN provisório e o perfil. Os termos quem aceita é a pessoa, na primeira entrada.
 // Sem e-mail, o login é o celular: por dentro, <celular>@lustrei.local (nunca recebe e-mail).
 import { randomInt } from "node:crypto";
 import { authAdmin, AuthAdminError, deleteAuthUser, env, getUser, isAdmin, json, onlyDigits, supabaseRest, type AuthUser } from "./_lib.js";
@@ -100,6 +100,70 @@ async function findUser(login: string): Promise<AuthUser | null> {
   return found.users?.find((user) => user.email?.toLowerCase() === login) ?? null;
 }
 
+interface ClientRow {
+  id: string;
+  name: string;
+  phone: string;
+  city: string;
+  neighborhood: string;
+  address: string;
+}
+const CLIENT_FIELDS = "id,name,phone,city,neighborhood,address";
+
+/** Já é cliente: o painel mostra quem é e segue para o pedido, sem mexer no PIN. */
+async function knownClient(row: ClientRow): Promise<Response> {
+  const user = await authAdmin<AuthUser>(`users/${row.id}`);
+  return json({ existing: true, ...row, email: user.email ?? "" });
+}
+
+async function createClient(body: Record<string, unknown>, adminId: string): Promise<Response> {
+  if (body.consent !== true) throw new Refused("sem_autorizacao");
+  const name = text(body.name, 81);
+  if (name.length < 2 || name.length > 80) throw new Refused("cliente_nome_invalido");
+  const digits = nationalPhone(body.phone);
+  if (digits.length !== 11 || digits[2] !== "9") throw new Refused("telefone_invalido");
+  const email = text(body.email, 200).toLowerCase();
+  if (email && (!EMAIL_RE.test(email) || email.endsWith(PHONE_DOMAIN))) throw new Refused("email_invalido");
+  const phone = `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7)}`;
+  const fields = { name, phone, city: "São Paulo", neighborhood: text(body.neighborhood, 60), address: text(body.address, 200) };
+  if ((await supabaseRest<unknown[]>(`blocked_phones?select=phone_key&phone_key=eq.${digits}`)).length > 0) throw new Refused("telefone_bloqueado");
+
+  const near = await supabaseRest<ClientRow[]>(`client_accounts?select=${CLIENT_FIELDS}&phone=like.*${digits.slice(-4)}&order=created_at`);
+  const same = near.find((row) => onlyDigits(row.phone).slice(-9) === digits.slice(-9));
+  if (same) return knownClient(same);
+
+  const login = email || `${digits}${PHONE_DOMAIN}`;
+  const pin = newPin();
+  const access = { password: pin, email_confirm: true, user_metadata: { pin_provisorio: true }, app_metadata: { cadastrada_por: adminId } };
+  let id: string;
+  let created = false;
+  try {
+    id = (await authAdmin<AuthUser>("users", { method: "POST", body: JSON.stringify({ email: login, ...access }) })).id;
+    created = true;
+  } catch (error) {
+    if (!(error instanceof AuthAdminError) || error.code !== "email_exists") throw error;
+    const user = await findUser(login);
+    if (!user) throw new Refused("login_de_outra_area", 409);
+    const [client] = await supabaseRest<ClientRow[]>(`client_accounts?id=eq.${user.id}&select=${CLIENT_FIELDS}`);
+    if (client) return knownClient(client);
+    // Login de diarista, parceiro ou da equipe: não mistura e não troca o PIN de ninguém.
+    const [pro] = await supabaseRest<Existing[]>(`profiles?id=eq.${user.id}&select=id,name,source`);
+    const partner = await supabaseRest<unknown[]>(`partners?user_id=eq.${user.id}&select=id`);
+    if (pro?.name.trim() || partner.length > 0 || (await isAdmin(user.id))) throw new Refused("login_de_outra_area", 409);
+    if (body.use_existing !== true) throw new Refused("conta_sem_cadastro", 409);
+    id = user.id;
+  }
+  try {
+    await supabaseRest("client_accounts", { method: "POST", body: JSON.stringify({ id, ...fields }) });
+    // O PIN de uma conta que já existia só muda depois que o cadastro foi salvo.
+    if (!created) await authAdmin(`users/${id}`, { method: "PUT", body: JSON.stringify(access) });
+    return json({ existing: false, id, ...fields, email: login, pin });
+  } catch (error) {
+    if (created) await deleteAuthUser(id).catch((undo) => console.error("cadastro: não desfez a conta", id, undo));
+    throw error;
+  }
+}
+
 async function freeSlug(base: string): Promise<string> {
   const stem = base.slice(0, 36).replace(/-+$/, "");
   const rows = await supabaseRest<{ slug: string | null }[]>(`profiles?select=slug&slug=like.${stem}*`);
@@ -115,6 +179,7 @@ export async function POST(request: Request): Promise<Response> {
     if (!admin) throw new Refused("sessao_expirada", 401);
     if (!(await isAdmin(admin.id))) throw new Refused("sem_acesso", 403);
     const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    if (body.tipo === "cliente") return await createClient(body, admin.id);
     const form = await readForm(body);
     if (await phoneTaken(form.digits)) throw new Refused("celular_ja_cadastrado", 409);
 

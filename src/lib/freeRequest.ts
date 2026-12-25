@@ -26,6 +26,8 @@ export interface FilledRequest {
   name?: string;
   phone?: string;
   email?: string;
+  /** Cadastro da cliente, quando o pedido é feito pelo painel: o pedido entra na conta dela. */
+  clientId?: string;
 }
 
 interface AiAnswer {
@@ -102,7 +104,17 @@ export async function readFreeRequest(source: string, options: { team?: boolean;
 /** Conversa lida no painel: fica nesta aba até a tela do pedido abrir. */
 const TEAM_KEY = "lustrei-pedido-equipe";
 
-export function saveTeamDraft(filled: FilledRequest | null): void {
+/** PIN provisório da cliente recém-cadastrada: só na memória, para entrar na mensagem do fim. */
+export interface ClientAccess {
+  id: string;
+  email: string;
+  pin: string;
+}
+let access: ClientAccess | null = null;
+export const clientAccess = (id: string | undefined): ClientAccess | null => (id && access?.id === id ? access : null);
+
+export function saveTeamDraft(filled: FilledRequest | null, fresh: ClientAccess | null = null): void {
+  access = fresh;
   try {
     if (filled) window.sessionStorage.setItem(TEAM_KEY, JSON.stringify(filled));
     else window.sessionStorage.removeItem(TEAM_KEY);

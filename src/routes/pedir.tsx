@@ -16,7 +16,8 @@ import { ReceiverFields, receiverNameProblem, receiverPhoneProblem, WhoFor } fro
 import { EmailField } from "@/components/lar/ContactCard";
 import { cleanEmail, emailProblem, emailSuggestion } from "@/lib/email";
 import { getClientAccount } from "@/lib/clientAccount";
-import { saveTeamDraft, teamDraft, type FilledRequest } from "@/lib/freeRequest";
+import { clientAccess, saveTeamDraft, teamDraft, type ClientAccess, type FilledRequest } from "@/lib/freeRequest";
+import { clientLoginText } from "@/lib/loginId";
 import { isServedCity, ONLY_HERE } from "@/lib/coverage";
 import { isWholeCity } from "@/lib/places";
 import { findPrelaunch, notOpenYet, prelaunchCities, type PrelaunchCity } from "@/lib/launch";
@@ -139,6 +140,7 @@ function Pedir() {
   // Preenchido pelo texto livre: o aviso no alto pede para conferir.
   const [filled, setFilled] = useState(team);
   const [clientLink, setClientLink] = useState("");
+  const [access, setAccess] = useState<ClientAccess | null>(null);
   const [message, setMessage] = useState(draft.message ?? "");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [sending, setSending] = useState(false);
@@ -371,9 +373,10 @@ function Pedir() {
       ...(other ? { receiver: { name: receiverName.trim(), phone: receiverPhone.trim() } } : {}),
     };
     if (team) {
-      const made = await createRequestForClient(input);
+      const made = await createRequestForClient(input, fromChat?.clientId);
       setSending(false);
       if (!made.ok) return void toast.error(made.error);
+      setAccess(clientAccess(fromChat?.clientId));
       saveTeamDraft(null);
       setClientLink(made.link);
       window.scrollTo({ top: 0 });
@@ -392,17 +395,30 @@ function Pedir() {
   };
 
   if (clientLink) {
-    const text = `Oi, ${firstName(name)}! Aqui é do Lustrei. Seu pedido de faxina já está no ar: ${dayInfo(date).long.toLowerCase()}, às ${hour(start)}. Os orçamentos aparecem aqui, e você escolhe quem vai: ${clientLink}`;
+    const text = `Oi, ${firstName(name)}! Aqui é do Lustrei. Seu pedido de faxina já está no ar: ${dayInfo(date).long.toLowerCase()}, às ${hour(start)}. Os orçamentos aparecem neste link, e você escolhe quem vai: ${clientLink}${access ? `\n\nVocê também tem uma conta, para ver todos os seus pedidos. ${clientLoginText(access.email, access.pin)}` : ""}`;
     return (
       <Shell demo={demo}>
         <div className="flex flex-1 flex-col gap-4 bg-foam px-5 py-8">
           <h1 className="flex items-center gap-2 font-display text-[28px] font-extrabold leading-tight">
             <Check className="size-8 shrink-0 text-success" aria-hidden="true" /> Pedido no ar
           </h1>
-          <p className="text-[17px] font-bold">O pedido já aparece para as diaristas. Mande o link para {firstName(name)} ver os orçamentos e escolher.</p>
+          <p className="text-[17px] font-bold">O pedido já aparece para as diaristas. Mande o link para {firstName(name)} acompanhar, ver os orçamentos e escolher.</p>
+          <p className="whitespace-pre-wrap break-words rounded-2xl bg-card p-4 text-[16px]">{text}</p>
+          {access ? <p className="text-[15px] font-bold text-stone">Mande agora: o PIN não aparece de novo.</p> : null}
           <a href={whatsappLink(phone, text)} target="_blank" rel="noreferrer" className="flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-success px-4 text-[18px] font-extrabold text-primary-foreground">
-            <MessageCircle className="size-5" aria-hidden="true" /> Mandar o link por WhatsApp
+            <MessageCircle className="size-5" aria-hidden="true" /> Mandar por WhatsApp
           </a>
+          <Button
+            variant="secondary"
+            onClick={() =>
+              void navigator.clipboard.writeText(text).then(
+                () => toast.success("Mensagem copiada."),
+                () => toast.error("Não deu para copiar. Segure o dedo no texto e copie."),
+              )
+            }
+          >
+            Copiar a mensagem
+          </Button>
           <Button variant="secondary" onClick={() => void navigate({ to: "/admin" })}>
             Voltar ao painel
           </Button>
@@ -460,6 +476,8 @@ function Pedir() {
                   Prefiro ver todas as diaristas
                 </button>
               </div>
+            ) : team ? (
+              <h1 className="px-5 pt-6 font-display text-[28px] font-extrabold leading-tight">{name.trim() ? `Pedido para ${firstName(name)}` : "Pedido para a cliente"}</h1>
             ) : (
             <div className="bg-linear-to-br from-primary to-brand-bright px-5 pb-6 pt-6 text-primary-foreground">
               <p className="flex items-center gap-2 text-[15px] font-extrabold text-sol">
@@ -697,24 +715,24 @@ function Pedir() {
                 </Field>
               </div>
               <div className="card-lar flex flex-col gap-3 p-4">
-                <p className="text-[15px] font-extrabold text-stone">Seus dados. Sem senha e sem cartão.</p>
+                <p className="text-[15px] font-extrabold text-stone">{team ? "Dados da cliente" : "Seus dados. Sem senha e sem cartão."}</p>
                 <div id="campo-name">
-                  <Field label="Seu nome" error={shownError("name")}>
+                  <Field label={team ? "Nome" : "Seu nome"} error={shownError("name")}>
                     <input className={cn(inputClass, "min-h-12 text-[17px]")} value={name} onChange={(event) => setName(event.target.value)} autoComplete="name" maxLength={80} />
                   </Field>
                 </div>
                 <div id="campo-phone">
-                  <Field label="Seu celular (WhatsApp)" error={shownError("phone")}>
+                  <Field label={team ? "Celular (WhatsApp)" : "Seu celular (WhatsApp)"} error={shownError("phone")}>
                     <input className={cn(inputClass, "min-h-12 text-[17px]")} value={phone} onChange={(event) => setPhone(maskPhone(event.target.value))} inputMode="tel" autoComplete="tel" placeholder="(11) 91234-5678" />
                   </Field>
                 </div>
                 <div id="campo-email">
-                  <EmailField value={email} onChange={setEmail} error={shownError("email")} />
+                  <EmailField value={email} onChange={setEmail} error={shownError("email")} {...(team ? { label: "E-mail (se tiver)" } : {})} />
                   <p className="mt-2 text-[15px] font-bold text-stone">Avisamos neste e-mail quando chegar orçamento. Sem propaganda.</p>
                 </div>
               </div>
               <section className="card-lar flex flex-col gap-3 p-4" aria-labelledby="resumo-titulo">
-                <h2 id="resumo-titulo" className="text-[18px] font-extrabold">Confira seu pedido</h2>
+                <h2 id="resumo-titulo" className="text-[18px] font-extrabold">{team ? "Confira o pedido" : "Confira seu pedido"}</h2>
                 <SummaryRow label={type.name} onEdit={() => goTo("detalhes", tipo, true)}>
                   {requestHouse ? <span className="block">{houseSummary(requestHouse)}</span> : null}
                   {requestHouse && requestHouse.extras.length > 0 ? <span className="block">Também: {extraLabels(requestHouse).join(", ").toLowerCase()}</span> : null}

@@ -1,6 +1,7 @@
 import { ChevronDown, MapPin, MessageCircle, Search } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { NewClientPanel, useRequestFor } from "@/components/lar/AdminNewClient";
 import { NewProPanel } from "@/components/lar/AdminNewPro";
 import { isPhoneLogin, loginLabel, loginLink, loginToEmail } from "@/lib/loginId";
 import { adminCall, adminError, dateTimeBR } from "@/lib/admin";
@@ -414,6 +415,8 @@ interface ClientRow {
   neighborhood: string;
   has_account: boolean;
   email: string | null;
+  user?: string | null;
+  address?: string;
   total: number;
   fechados: number;
   abertos: number;
@@ -433,6 +436,8 @@ const REQUEST_STATUS: Record<ClientRequest["status"], { label: string; tone: str
 };
 
 export function ClientsList() {
+  const requestFor = useRequestFor();
+  const [round, setRound] = useState(0);
   const [allTime, setAllTime] = useState(true);
   const [rows, setRows] = useState<ClientRow[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -447,7 +452,7 @@ export function ClientsList() {
       if (error) setFailed(true);
       else setRows((data as ClientRow[]) ?? []);
     });
-  }, [allTime]);
+  }, [allTime, round]);
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -461,7 +466,8 @@ export function ClientsList() {
 
   return (
     <section className="flex flex-col gap-3" aria-labelledby="pedidos-cliente">
-      <h2 id="pedidos-cliente" className="font-display text-[24px] font-extrabold">Pedidos de faxina por cliente</h2>
+      <h2 id="pedidos-cliente" className="font-display text-[24px] font-extrabold">Suas clientes</h2>
+      <NewClientPanel onCreated={() => setRound((value) => value + 1)} />
       <div className="flex flex-wrap gap-2">
         {[
           { label: "Desde o início", all: true },
@@ -513,10 +519,10 @@ export function ClientsList() {
                     <span className="min-w-0 flex-1">
                       <span className="block text-[19px] font-extrabold">{row.name}</span>
                       <span className="block text-[15px] font-bold text-stone">
-                        {[row.neighborhood, row.city].filter(Boolean).join(", ") || "sem local"} · último em {dateBR(row.last_at)}
+                        {[row.neighborhood, row.city].filter(Boolean).join(", ") || "sem local"} · {row.total === 0 ? "cadastro" : "último"} em {dateBR(row.last_at)}
                       </span>
                       <span className="mt-2 block text-[14px] font-bold text-stone">
-                        {row.fechados} fechados · {row.abertos} abertos · {row.perdidos} sem diarista ou cancelados
+                        {row.total === 0 ? "Ainda não pediu" : `${row.fechados} fechados · ${row.abertos} abertos · ${row.perdidos} sem diarista ou cancelados`}
                         {row.has_account ? " · tem conta" : ""}
                       </span>
                     </span>
@@ -531,9 +537,9 @@ export function ClientsList() {
                       <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-[15px] sm:grid-cols-4">
                         <Info label="Gastou em faxinas" value={formatBRL(Number(row.spent))} />
                         <Info label="Diaristas diferentes" value={String(row.pros)} />
-                        <Info label="Primeiro pedido" value={dateBR(row.first_at)} />
+                        <Info label={row.total === 0 ? "Cadastro" : "Primeiro pedido"} value={dateBR(row.first_at)} />
                         <Info label="Celular" value={row.phone} />
-                        {row.email ? <Info label="E-mail" value={row.email} wide /> : null}
+                        {row.email ? <Info label={isPhoneLogin(row.email) ? "Entra com o celular" : "E-mail"} value={loginLabel(row.email)} wide /> : null}
                       </div>
                       <ul className="flex flex-col divide-y divide-mist rounded-2xl bg-foam px-3">
                         {row.requests.map((request) => (
@@ -552,6 +558,13 @@ export function ClientsList() {
                         ))}
                       </ul>
                       {row.total > row.requests.length ? <p className="text-[14px] text-stone">Mostrando os {row.requests.length} pedidos mais recentes.</p> : null}
+                      <button
+                        type="button"
+                        onClick={() => requestFor({ id: row.user ?? "", name: row.name, phone: row.phone, email: row.email ?? "", neighborhood: row.neighborhood, address: row.address ?? "" })}
+                        className="min-h-12 rounded-2xl bg-primary px-4 text-[16px] font-extrabold text-primary-foreground"
+                      >
+                        Pedir faxina para {row.name.split(" ")[0]}
+                      </button>
                       <a
                         href={whatsappLink(row.phone, `Oi ${row.name.split(" ")[0] ?? ""}! Aqui é do Lustrei.`)}
                         target="_blank"

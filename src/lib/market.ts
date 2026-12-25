@@ -213,6 +213,7 @@ const ERRORS: Record<string, string> = {
   local_limite: "Chegou ao limite de 100 locais. Fale com o suporte.",
   hora_pronto: "Escolha até que horas o imóvel precisa ficar pronto.",
   troca_so_empresa: "Troca de hóspede é pedida em lustrei.com.br/temporada, com o imóvel cadastrado.",
+  cliente_sem_conta: "Não achamos o cadastro desta cliente. Volte ao painel e tente de novo.",
   local_nao_encontrado: "Esse local não existe mais. Atualize a página.",
   faxina_fechada: "Esta faxina já foi encerrada.",
   pre_lancamento: "Ainda não atendemos o seu bairro. Entre na lista de espera e avisamos você no WhatsApp.",
@@ -883,8 +884,8 @@ export async function jobDone(jobId: string): Promise<boolean> {
 }
 
 /** A equipe pede no lugar da cliente (WhatsApp, telefone). Nada fica guardado neste aparelho; volta o link dela. */
-export async function createRequestForClient(input: OpenRequestInput): Promise<{ ok: true; link: string } | { ok: false; error: string }> {
-  const { data: made, error } = await supabase!.rpc("admin_open_request", openRequestParams(input));
+export async function createRequestForClient(input: OpenRequestInput, clientId?: string): Promise<{ ok: true; link: string } | { ok: false; error: string }> {
+  const { data: made, error } = await supabase!.rpc("admin_open_request", { ...openRequestParams(input), ...(clientId ? { p_client: clientId } : {}) });
   const data = made as { id: string; token: string } | null;
   if (error || !data) return { ok: false, error: errorMessage(error?.message, "Não conseguimos enviar. Confira a internet e tente de novo.") };
   if (input.receiver) await anonRpc("request_set_receiver", { p_id: data.id, p_token: data.token, p_name: input.receiver.name, p_phone: input.receiver.phone });

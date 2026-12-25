@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { BarChart3, Rocket, Settings, Sun, Users, Wrench } from "lucide-react";
 import { PhoneBlocks, RequestsAdmin, ReviewsAdmin } from "@/components/lar/AdminOps";
 import { ChatRequestAdmin } from "@/components/lar/AdminChatRequest";
+import { NewClientPanel } from "@/components/lar/AdminNewClient";
 import { ReferencesAdmin } from "@/components/lar/AdminReferences";
 import { SafetyAdmin } from "@/components/lar/AdminSafety";
 import { FixedAdmin } from "@/components/lar/AdminFixed";
@@ -192,7 +193,12 @@ function Admin() {
             ))}
           </nav>
           <SafetyAdmin />
-          {tab === "dia" ? <DayAdmin /> : null}
+          {tab === "dia" ? (
+            <>
+              <NewClientPanel />
+              <DayAdmin />
+            </>
+          ) : null}
           {tab === "resumo" ? <Dashboard data={state.data} days={days} onDays={setDays} onRefresh={() => void load()} /> : null}
           {tab === "operar" ? (
             <>

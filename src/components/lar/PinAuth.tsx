@@ -22,7 +22,7 @@ const TITLES_PRO: Record<Step, [string, string]> = {
 };
 
 const TITLES_CLIENT: Record<Step, [string, string]> = {
-  entrar: ["Entrar na conta de cliente", "Use seu e-mail e o PIN de 6 números para ver seus pedidos de faxina."],
+  entrar: ["Entrar na conta de cliente", "Use seu e-mail ou celular e o PIN de 6 números para ver seus pedidos de faxina."],
   criar: ["Guardar meus pedidos", "Crie um PIN de 6 números. Com ele você vê seus pedidos em qualquer celular."],
   esqueci: ["Esqueci meu PIN", "Sem problema! O suporte cria um PIN provisório para você entrar."],
 };
@@ -57,8 +57,8 @@ export function PinAuth({ audience, initialStep, afterLogin }: { audience: Audie
   const after = afterLogin ?? (audience === "diarista" ? "/diarista" : audience === "parceiro" ? "/parceiro" : audience === "empresa" ? "/meu-negocio" : "/minha-conta");
   const TITLES = audience === "diarista" ? TITLES_PRO : audience === "parceiro" ? TITLES_PARTNER : audience === "empresa" ? TITLES_BUSINESS : TITLES_CLIENT;
   const [step, setStep] = useState<Step>(() => initialStep ?? "entrar");
-  // A diarista cadastrada pelo suporte pode entrar com o celular, sem e-mail.
-  const phoneOk = audience === "diarista" && !afterLogin;
+  // Quem foi cadastrada pelo suporte pode entrar com o celular, sem e-mail.
+  const phoneOk = (audience === "diarista" || audience === "cliente") && !afterLogin;
   const [email, setEmail] = useState(() => (phoneOk ? loginFromHash() : ""));
   const [pin, setPin] = useState("");
   const [pin2, setPin2] = useState("");
