@@ -96,7 +96,7 @@ export function FreeWatchCard({ requestId, neighborhood }: { requestId?: string;
       <div className="flex items-start gap-3">
         <Sun className="mt-0.5 size-6 shrink-0 text-manga-dark" aria-hidden="true" />
         <div>
-          <h2 id="aviso-livre" className="text-[17px] font-extrabold">{on ? "Avisos de dia livre ligados" : "Saber quando uma diarista ficar livre?"}</h2>
+          <h2 id="aviso-livre" className="text-[17px] font-extrabold">{on ? "Avisos de dia livre ligados" : "Quer saber quando uma diarista tiver um dia livre?"}</h2>
           <p className="text-[15px] font-bold text-stone">
             {on
               ? `Mandamos um e-mail quando uma diarista tiver um dia livre${neighborhood ? ` em ${neighborhood}` : ""}. No máximo um a cada três dias.`

@@ -21,7 +21,7 @@ function MenuRow({ icon: Icon, label, onClick, danger = false }: { icon: typeof 
 }
 
 function Conta() {
-  useTitle("Avisos e conta · Lustrei");
+  useTitle("Avisos, PIN e sair · Lustrei");
   const { mode, email, signOut, resetDemo } = useStore();
   const navigate = useNavigate();
   const demo = mode === "demo";
@@ -32,7 +32,7 @@ function Conta() {
     const result = await callApi<{ ok: boolean }>("/api/conta", { method: "DELETE" });
     if (!result.ok) return toast.error(result.error);
     await signOut();
-    toast.success("Conta excluída. Obrigada por ter usado o Lustrei.");
+    toast.success("Conta excluída. Obrigado por ter usado o Lustrei.");
     navigate({ to: "/" });
   };
 

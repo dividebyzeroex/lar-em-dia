@@ -54,7 +54,7 @@ function Predios() {
           Condomínios parceiros mostram as diaristas do prédio para os moradores. Se tiver vaga, é só entrar: você aparece na página do prédio com os seus dias livres.
         </p>
         <p className="mt-2 text-[15px] font-semibold text-stone">
-          Entrar no grupo não cria vínculo com o prédio nem garante faxinas: os pedidos dos moradores chegam primeiro para o grupo, por 30 minutos. Você sai se o plano vencer, e o Lustrei pode tirar do grupo quem faltar ou tiver reclamações.{" "}
+          Entrar no grupo não cria vínculo com o prédio nem garante faxinas: os pedidos dos moradores chegam primeiro para o grupo, por 30 minutos. Se o seu plano vencer, você sai do grupo. O Lustrei também pode tirar quem faltar ou tiver reclamações.{" "}
           <Link to="/termos" hash="grupo-predio" className="font-extrabold text-primary underline">
             Regras
           </Link>
@@ -86,7 +86,7 @@ function Predios() {
                 <MapPin className="size-4" aria-hidden="true" /> {item.street ? `${item.street} · ` : ""}
                 {item.neighborhood}
               </p>
-              <p className="text-[15px] font-semibold text-stone">{item.requests} pedido(s) de moradores nos últimos 30 dias</p>
+              <p className="text-[15px] font-semibold text-stone">{item.requests} {item.requests === 1 ? "pedido de morador" : "pedidos de moradores"} nos últimos 30 dias</p>
               <Button variant="ghost" sending={busy === item.id} icon={<LogOut className="size-5" aria-hidden="true" />} onClick={() => void leave(item.id, item.name)}>
                 Sair deste prédio
               </Button>
@@ -112,7 +112,7 @@ function Predios() {
                   {kindLabel(item.kind)} · {item.neighborhood}
                 </p>
                 <p className="flex items-center gap-2 text-[16px] font-bold">
-                  <Users className="size-4" aria-hidden="true" /> {free > 0 ? `${free} vaga${free > 1 ? "s" : ""} de ${item.slots}` : "Sem vagas agora"}
+                  <Users className="size-4" aria-hidden="true" /> {free > 0 ? `${free} ${free > 1 ? "vagas livres" : "vaga livre"}` : "Sem vagas agora"}
                 </p>
                 {free > 0 ? (
                   <Button sending={busy === item.id} disabled={!list.active || list.mine >= list.max} onClick={() => void join(item.id, item.name)}>

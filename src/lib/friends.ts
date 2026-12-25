@@ -91,8 +91,8 @@ const FRIEND_ERRORS: Record<string, string> = {
   amiga_indisponivel: "A conta dela está pausada agora.",
   amiga_outra_cidade: "Ela atende em outra cidade.",
   amiga_nao_faz: "Ela não faz esse tipo de faxina.",
-  amiga_ocupada: "Ela já está com a agenda cheia nesse dia ou já atende essa cliente o máximo da semana.",
-  amiga_ja_respondeu: "Ela já respondeu essa solicitação.",
+  amiga_ocupada: "Ela já está com a agenda cheia nesse dia ou já tem 2 faxinas com essa cliente na semana.",
+  amiga_ja_respondeu: "Ela já respondeu a esse pedido.",
   faxina_nao_passa: "Essa faxina não pode mais ser passada.",
 };
 

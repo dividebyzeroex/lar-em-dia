@@ -72,7 +72,7 @@ function Pedidos() {
       <div>
         <h1 className="font-display text-[34px] font-extrabold leading-tight">Solicitações</h1>
         <p className="mt-1 text-[18px] text-stone">
-          Toque numa faxina e diga o seu preço. A cliente escolhe.
+          Aqui chegam os pedidos de faxina das clientes. Toque em um, diga o seu preço e a cliente escolhe quem vai.
         </p>
       </div>
 
@@ -83,7 +83,7 @@ function Pedidos() {
       ) : null}
       {!plan.active ? (
         <Link to="/diarista/plano" className="rounded-3xl bg-error-bg p-5 text-[17px] font-bold text-error-deep">
-          Seu plano está pausado: você vê as solicitações, mas só responde com o plano ativo. Toque aqui.
+          Seu plano está pausado. Você vê os pedidos, mas para responder precisa pagar o plano. Toque aqui.
         </Link>
       ) : null}
 
@@ -103,7 +103,7 @@ function Pedidos() {
                 : "Avisamos aqui quando aparecer. Deixe seus dias livres e seus serviços em dia."}
             </p>
             <Link to="/diarista/servicos" className="mt-1 font-extrabold text-primary underline">
-              Ver meus serviços
+              Ver meus serviços e preços
             </Link>
           </div>
         ) : (

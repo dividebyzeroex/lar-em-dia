@@ -758,11 +758,11 @@ export function planInfo(profile: Pick<Profile, "planStatus" | "trialEndsAt" | "
   const short = (key: string) => dayInfo(key).long.split(", ")[1];
   if (paidUntil && paidUntil >= today && profile.planStatus === "overdue") {
     // A renovação falhou, mas ainda está na folga: continua recebendo até pagar ou vencer.
-    return { status: "overdue", active: true, daysLeft: daysBetween(today, paidUntil), until: paidUntil, label: `A renovação não passou. Você continua recebendo solicitações até ${short(paidUntil)}.` };
+    return { status: "overdue", active: true, daysLeft: daysBetween(today, paidUntil), until: paidUntil, label: `O pagamento do plano não passou. Você recebe pedidos até ${short(paidUntil)}.` };
   }
   if (paidUntil && paidUntil >= today && profile.planStatus !== "canceled") {
     const daysLeft = daysBetween(today, paidUntil);
-    if (profile.cancelAt) return { status: "canceled", active: true, daysLeft, until: paidUntil, label: `Assinatura cancelada. Vale até ${short(paidUntil)}.` };
+    if (profile.cancelAt) return { status: "canceled", active: true, daysLeft, until: paidUntil, label: `Plano cancelado. Vale até ${short(paidUntil)}.` };
     return { status: "active", active: true, daysLeft, until: paidUntil, label: `Plano em dia até ${short(paidUntil)}` };
   }
   if (profile.planStatus === "trial" && trialUntil && trialUntil >= today) {
@@ -772,18 +772,18 @@ export function planInfo(profile: Pick<Profile, "planStatus" | "trialEndsAt" | "
       active: true,
       daysLeft,
       until: trialUntil,
-      label: daysLeft === 0 ? "Seu teste grátis acaba hoje" : `Teste grátis: faltam ${daysLeft} ${daysLeft === 1 ? "dia" : "dias"}`,
+      label: daysLeft === 0 ? "Seus dias grátis acabam hoje" : daysLeft === 1 ? "Falta 1 dia grátis" : `Faltam ${daysLeft} dias grátis`,
     };
   }
   if (paidUntil && profile.planStatus === "canceled" && paidUntil >= today) {
-    return { status: "canceled", active: true, daysLeft: daysBetween(today, paidUntil), until: paidUntil, label: "Assinatura cancelada. Vale até o fim do período pago." };
+    return { status: "canceled", active: true, daysLeft: daysBetween(today, paidUntil), until: paidUntil, label: "Plano cancelado. Vale até o fim do mês já pago." };
   }
   return {
     status: profile.planStatus === "canceled" ? "canceled" : "overdue",
     active: false,
     daysLeft: paidUntil ? daysBetween(today, paidUntil) : trialUntil ? daysBetween(today, trialUntil) : 0,
     until: paidUntil ?? trialUntil,
-    label: "Suas solicitações estão pausadas até o plano ser pago.",
+    label: "Seu plano está pausado. Pague para voltar a responder pedidos.",
   };
 }
 

@@ -57,7 +57,7 @@ function Amigas() {
         <p className="text-[17px] font-bold text-stone">Uma ajuda a outra</p>
         <h1 className="font-display text-[34px] font-extrabold leading-tight">Amigas da faxina</h1>
         <p className="mt-2 text-[16px] font-bold text-stone">
-          Quando não puder pegar uma faxina, indique para uma amiga em vez de só recusar. Se já estava confirmada, você pode passar para ela: a cliente é avisada.
+          São colegas que também usam o Lustrei. Não pode pegar uma faxina? Indique para uma amiga. A faxina já está marcada? Passe para ela, e a cliente é avisada.
         </p>
       </div>
 

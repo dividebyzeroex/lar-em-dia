@@ -53,7 +53,7 @@ export function ServiceTypesAdmin() {
     <Section
       id="adm-tipos"
       title="Tipos de faxina e preço mínimo"
-      intro="O que a cliente pode pedir. O preço mínimo vale para todas as diaristas: ninguém responde abaixo dele. Cada diarista liga em Meus serviços o que faz. Um tipo desligado some do pedido; os pedidos antigos continuam."
+      intro="O que a cliente pode pedir. O preço mínimo vale para todas as diaristas: ninguém responde abaixo dele. Cada diarista liga em Serviços e preços o que faz. Um tipo desligado some do pedido; os pedidos antigos continuam."
     >
       {rows === null ? <p className="text-stone">Carregando…</p> : null}
       {(rows ?? []).map((row) => (
@@ -93,7 +93,7 @@ function NewType({ onCreated }: { onCreated: () => void }) {
     setBusy(false);
     if (result.error) return void toast.error(result.error);
     clearServiceTypesCache();
-    toast.success(`${name.trim()} criado`, { description: "Já aparece em Meus serviços das diaristas. A cliente vê quando alguma diarista ligar." });
+    toast.success(`${name.trim()} criado`, { description: "Já aparece em Serviços e preços das diaristas. A cliente vê quando alguma diarista ligar." });
     setOpen(false);
     setName("");
     setDescription("");
@@ -139,7 +139,7 @@ function NewType({ onCreated }: { onCreated: () => void }) {
           ))}
         </div>
       </fieldset>
-      <p className="text-[14px] text-stone">Fica ligado na hora: as diaristas veem em Meus serviços (desligado para cada uma) e a cliente só vê quando alguma diarista ligar.</p>
+      <p className="text-[14px] text-stone">Fica ligado na hora: as diaristas veem em Serviços e preços (desligado para cada uma) e a cliente só vê quando alguma diarista ligar.</p>
       <div className="flex gap-2">
         <button type="button" disabled={busy || name.trim().length < 2} onClick={() => void create()} className="min-h-12 rounded-full bg-primary px-5 text-[16px] font-extrabold text-primary-foreground disabled:opacity-50">
           Criar

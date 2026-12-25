@@ -142,11 +142,11 @@ function DiaristaLayout() {
         </button>
       ) : registered && !plan.active && !isCadastro ? (
         <Link to="/diarista/plano" className="vt-badge absolute inset-x-4 top-[76px] z-20 rounded-2xl bg-error px-4 py-2 text-[15px] font-extrabold text-primary-foreground shadow-float">
-          Suas solicitações estão pausadas. Toque para pagar o plano.
+          Seu plano está pausado. Toque para pagar e voltar a responder pedidos.
         </Link>
       ) : registered && plan.status === "overdue" && !isCadastro ? (
         <Link to="/diarista/plano" className="vt-badge absolute inset-x-4 top-[76px] z-20 rounded-2xl bg-warning px-4 py-2 text-[15px] font-extrabold text-primary-foreground shadow-float">
-          A renovação do plano não passou. Toque para resolver.
+          O pagamento do plano não passou. Toque para resolver.
         </Link>
       ) : registered && plan.status === "trial" && plan.daysLeft <= 3 && !isCadastro ? (
         <Link to="/diarista/plano" className="vt-badge absolute left-4 top-[76px] z-20 rounded-full bg-sol-tint px-3 py-1 text-[14px] font-extrabold text-warning">

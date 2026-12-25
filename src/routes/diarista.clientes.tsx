@@ -49,8 +49,8 @@ function Clientes() {
       ) : null}
       {data.clients.length === 0 ? (
         <div className="card-lar flex flex-col gap-3 p-5 text-center">
-          <h2 className="font-display text-[24px] font-bold">Nenhum cliente ainda</h2>
-          <p className="text-[17px] text-stone">Quem escolher você no Lustrei aparece aqui. Você também pode cadastrar os clientes que já tem.</p>
+          <h2 className="font-display text-[24px] font-bold">Nenhuma cliente ainda</h2>
+          <p className="text-[17px] text-stone">Quem escolher você no Lustrei aparece aqui. Você também pode cadastrar as clientes que já tem.</p>
         </div>
       ) : null}
       <div className="flex flex-col gap-3">

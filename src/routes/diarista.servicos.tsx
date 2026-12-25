@@ -37,7 +37,7 @@ function Switch({ on, label, onChange }: { on: boolean; label: string; onChange:
 }
 
 function MeusServicos() {
-  useTitle("Meus serviços · Lustrei");
+  useTitle("Serviços e preços · Lustrei");
   const { data, saveProfile } = useStore();
   const profile = data.profile!;
   const navigate = useNavigate();
@@ -98,7 +98,7 @@ function MeusServicos() {
           <ArrowLeft className="size-5" aria-hidden="true" /> Voltar
         </button>
         <div className="flex items-end justify-between gap-3">
-          <h1 className="font-display text-[34px] font-extrabold leading-tight">Meus serviços</h1>
+          <h1 className="font-display text-[34px] font-extrabold leading-tight">Serviços e preços</h1>
           <span
             aria-live="polite"
             className={cn(
@@ -109,7 +109,7 @@ function MeusServicos() {
             <Check className="size-4" aria-hidden="true" /> {saved ? "Salvo" : ""}
           </span>
         </div>
-        <p className="mt-1 text-[18px] text-stone">Ligue o que você faz. Você só recebe solicitações desses tipos. O preço de sempre já vem preenchido quando você responde.</p>
+        <p className="mt-1 text-[18px] text-stone">Ligue o que você faz. Você só recebe pedidos desses tipos. O seu preço de sempre já aparece quando você responde, e dá para mudar em cada pedido.</p>
       </div>
 
       <div className="flex flex-col gap-3">
@@ -153,7 +153,7 @@ function MeusServicos() {
           <ClipboardList className="size-5" aria-hidden="true" /> Como funciona
         </h2>
         <p className="mt-2 text-[16px]">
-          A cliente solicita a faxina e você responde com seu preço. Ela vê seu preço, suas estrelas e as avaliações, e escolhe quem vai.
+          A cliente pede a faxina e você responde com o seu preço. Ela vê o preço e o perfil de cada diarista e escolhe quem vai.
         </p>
         <Link
           to="/$slug"

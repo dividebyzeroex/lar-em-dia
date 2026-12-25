@@ -12,7 +12,7 @@ import { useTitle } from "@/lib/useTitle";
 export const Route = createFileRoute("/diarista/perfil")({ component: Perfil });
 
 function Perfil() {
-  useTitle("Meus dados · Lustrei");
+  useTitle("Meus dias e bairros · Lustrei");
   const { data, saveProfile } = useStore();
   const navigate = useNavigate();
   const router = useRouter();
@@ -73,7 +73,7 @@ function Perfil() {
       <button type="button" onClick={() => router.history.back()} className="flex min-h-12 w-fit items-center gap-2 rounded-full bg-card px-4 text-[17px] font-extrabold text-primary shadow-sm">
         <ArrowLeft className="size-5" aria-hidden="true" /> Voltar
       </button>
-      <h1 className="font-display text-[32px] font-extrabold">Meus dados</h1>
+      <h1 className="font-display text-[32px] font-extrabold">Meus dados, dias e bairros</h1>
 
       <section className="card-lar flex flex-col gap-4 p-5">
         <h2 className="font-display text-[22px] font-bold">O que a cliente vê</h2>
@@ -96,7 +96,7 @@ function Perfil() {
 
       <section className="card-lar flex flex-col gap-4 p-5">
         <h2 className="font-display text-[22px] font-bold">Quando você trabalha</h2>
-        <p className="text-[16px] text-stone">Você só vê pedidos nos dias em que trabalha e ainda tem vaga.</p>
+        <p className="text-[16px] text-stone">Você só recebe pedidos para os dias marcados aqui, enquanto tiver lugar na agenda.</p>
         <WorkDaysPicker value={workDays} onChange={setWorkDays} />
         <fieldset>
           <legend className="mb-2 text-[17px] font-bold">Quantas faxinas por dia, no máximo?</legend>
@@ -116,8 +116,8 @@ function Perfil() {
       </section>
 
       <section id="colegas" className="card-lar flex scroll-mt-28 flex-col gap-4 p-5">
-        <h2 className="font-display text-[22px] font-bold">Colegas de confiança</h2>
-        <p className="text-[16px] text-stone">Quando você não puder ir, o app ajuda a indicar uma delas para o cliente.</p>
+        <h2 className="font-display text-[22px] font-bold">Colegas para indicar</h2>
+        <p className="text-[16px] text-stone">Para colegas que não usam o Lustrei. Quando você não puder ir, o nome e o celular de uma delas vão na mensagem para a cliente. Quem usa o Lustrei fica em Eu → Amigas da faxina.</p>
         {colleagues.map((colleague, index) => (
           <div key={index} className="flex flex-col gap-2 rounded-2xl border-2 border-mist p-3">
             <div className="flex gap-2">

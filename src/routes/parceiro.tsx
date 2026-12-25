@@ -70,7 +70,7 @@ function Parceiro() {
     return (
       <Frame>
         <p className="text-[18px] font-bold">
-          A área de empresas funciona só no Lustrei de verdade.
+          A área do parceiro funciona só no Lustrei de verdade.
         </p>
         <Link to="/empresas" className="font-extrabold text-primary underline">
           Conhecer a parceria
@@ -130,7 +130,7 @@ function Frame({
           <Link to="/empresas" className="flex items-center gap-2">
             <BrandMark className="size-9" />
             <span className="font-display text-[20px] font-extrabold">
-              Lustrei para empresas
+              Painel do parceiro
             </span>
           </Link>
           <button
@@ -277,7 +277,7 @@ function Cadastro({ onDone }: { onDone: () => void }) {
           <span>
             Li e aceito as regras: cada diarista gera um valor único, pago uma
             vez só (não é mensal); ele é liberado 30 dias após o primeiro
-            pagamento da diarista, se ela seguir ativa; pagamento por Pix no dia
+            pagamento da diarista, se ela continuar usando o Lustrei; pagamento por Pix no dia
             5, a partir de R$ 50; vale o último link que a diarista usou; não é
             permitido se cadastrar como diarista pelo próprio link nem oferecer
             dinheiro para alguém se cadastrar. A empresa só divulga: não
@@ -444,7 +444,7 @@ function Painel({ me, onChanged }: { me: PartnerMe; onChanged: () => void }) {
         />
         <Stat label="Já recebido" value={formatBRL(Number(me.totals.pago))} />
         <Stat label="Aguardando 30 dias" value={String(me.totals.aguardando)} />
-        <Stat label="Diaristas pagantes" value={String(me.totals.pagantes)} />
+        <Stat label="Diaristas que já pagaram" value={String(me.totals.pagantes)} />
       </section>
 
       <section className="card-lar flex flex-col gap-2 p-5">
@@ -455,7 +455,7 @@ function Painel({ me, onChanged }: { me: PartnerMe; onChanged: () => void }) {
           {formatBRL((price * rate10) / 100)} ({rate10}%).
         </p>
         <p className="text-[15px] font-semibold text-stone">
-          Liberado 30 dias após o primeiro pagamento, se ela seguir ativa. Pix
+          Liberado 30 dias após o primeiro pagamento, se ela continuar usando o Lustrei. Pix
           no dia 5 de cada mês, a partir de R$ 50.
         </p>
       </section>
@@ -539,7 +539,7 @@ function Residents({
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const link = residentsLink(me.code);
-  const shareText = `Moradores: agora temos uma página para pedir faxina com diaristas avaliadas que atendem ${me.neighborhood}. Você escolhe o dia e paga direto para a diarista: ${link}`;
+  const shareText = `Moradores: agora temos uma página para pedir faxina para as diaristas que atendem ${me.neighborhood}. Você escolhe o dia e paga direto para a diarista: ${link}`;
 
   const save = async (enabled: boolean) => {
     setError(null);
@@ -612,8 +612,7 @@ function Residents({
             {link}
           </p>
           <p className="text-[16px] font-bold">
-            {me.neighborhood}, {me.city} · {me.residents.pros} diarista(s)
-            atendem o bairro
+            {me.neighborhood}, {me.city} · {me.residents.pros === 1 ? "1 diarista atende" : `${me.residents.pros} diaristas atendem`} o bairro
           </p>
           <p className="rounded-xl bg-background p-3 text-[16px] font-semibold">
             <b>
@@ -757,8 +756,8 @@ function Cartaz({
               Precisa de faxina?
             </h1>
             <p className="text-[26px] font-bold leading-snug">
-              Diaristas avaliadas que atendem {me.neighborhood}. Você escolhe o
-              dia e paga direto para ela.
+              Diaristas que atendem {me.neighborhood}. Você vê o preço de cada
+              uma, escolhe e paga direto para ela.
             </p>
             <p className="rounded-2xl bg-[#FFD166] px-6 py-3 text-[28px] font-extrabold">
               Peça pelo celular

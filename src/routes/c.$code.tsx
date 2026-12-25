@@ -124,7 +124,7 @@ function Moradores() {
           <div>
             <p className="text-[18px] font-extrabold text-sol">{where}</p>
             <h1 className="mt-1 font-display text-[36px] font-extrabold leading-[1.05] sm:text-[48px]">
-              Faxina com diarista avaliada, perto de você.
+              Faxina com diarista perto de você.
             </h1>
             <p className="mt-3 flex items-center gap-2 text-[19px] font-bold text-white">
               <MapPin className="size-5 shrink-0" aria-hidden="true" />{" "}
@@ -363,7 +363,7 @@ function Moradores() {
           {[
             "Você diz o dia, o horário e o tamanho da casa.",
             "As diaristas da região respondem com o preço delas.",
-            "Você escolhe pela nota, pelas avaliações e pelo preço.",
+            "Você compara o preço e o perfil de cada uma e escolhe.",
             "Depois da faxina, você paga direto para a diarista e avalia.",
           ].map((text, index) => (
             <p

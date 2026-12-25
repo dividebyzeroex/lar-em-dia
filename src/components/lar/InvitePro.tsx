@@ -26,9 +26,9 @@ export function InviteProCard({ name, neighborhood, city, prelaunch = false }: {
     const code = await ensureMyInvite(name.trim(), neighborhood.trim(), city.trim());
     setBusy(false);
     if (!code) return void toast.error("Não conseguimos criar o convite agora. Tente de novo.");
-    const founder = campaign ? ` Agora, no lançamento em ${campaign.city}, quem entra é Diarista Fundadora e não paga nada até abrirmos.` : "";
+    const founder = campaign ? ` Agora, no lançamento em ${campaign.city}, quem entra é Diarista Fundadora: os dias grátis só começam quando ela responder ao primeiro pedido.` : "";
     const message =
-      `Oi! Aqui é ${first ? `a ${first}` : "sua cliente"}. Estou usando o Lustrei para pedir faxina e lembrei de você. ` +
+      `Oi! Aqui é ${first || "sua cliente"}. Estou usando o Lustrei para pedir faxina e lembrei de você. ` +
       `Lá a diarista recebe pedidos de clientes da região, escolhe o próprio preço e não paga comissão sobre as faxinas.${founder} ` +
       `Cadastre-se pelo meu link: ${inviteLink(code)}`;
     openExternal(`https://wa.me/?text=${encodeURIComponent(message)}`);
@@ -46,7 +46,7 @@ export function InviteProCard({ name, neighborhood, city, prelaunch = false }: {
       </div>
       <p className="text-[17px] leading-6">
         {prelaunch
-          ? "Convide ela para o Lustrei. Quanto mais diaristas da sua região entrarem, mais cedo os pedidos começam."
+          ? "Convide ela para o Lustrei. Quanto mais diaristas da sua região entrarem, mais opções você tem para escolher."
           : "Convide ela para o Lustrei. Ela recebe pedidos de clientes da região e escolhe o próprio preço, sem comissão."}
       </p>
       {joined.length > 0 ? (

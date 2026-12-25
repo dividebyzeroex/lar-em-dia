@@ -23,7 +23,7 @@ export type PartnerStage = "cadastrou" | "em_teste" | "pagou" | "aguardando" | "
 
 export const STAGE_LABEL: Record<PartnerStage, string> = {
   cadastrou: "Começou o cadastro",
-  em_teste: "Em teste grátis",
+  em_teste: "Nos dias grátis",
   pagou: "Pagou a 1ª mensalidade",
   aguardando: "Pagou · liberação em 30 dias",
   liberada: "Valor liberado",
@@ -278,7 +278,7 @@ const BUILDING_ERRORS: Record<string, string> = {
   cidade_fechada: "Por enquanto, o Lustrei atende só a cidade de São Paulo.",
   predio_plano_inativo: "Seu plano precisa estar em dia para entrar em um prédio.",
   predio_nao_encontrado: "Este prédio não está mais recebendo diaristas.",
-  predio_fora_da_area: "Este prédio fica fora dos bairros que você atende. Inclua o bairro no seu perfil.",
+  predio_fora_da_area: "Este prédio fica fora dos bairros que você atende. Inclua o bairro em Eu → Meus dias e bairros.",
   predio_limite: "Você já está em 5 prédios, o máximo. Saia de um para entrar em outro.",
   predio_removida: "Você não pode voltar para este prédio. Fale com o suporte.",
   predio_sem_vaga: "As vagas deste prédio acabaram de ser preenchidas.",

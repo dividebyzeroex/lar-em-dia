@@ -20,20 +20,20 @@ export const Route = createFileRoute("/")({ component: Landing });
 
 const steps = [
   { icon: CalendarDays, title: "Diga o dia e a faxina", text: "Leva 2 minutos. Não precisa baixar nada." },
-  { icon: Users, title: "Veja as diaristas livres", text: "Cada uma mostra o preço e as estrelas." },
+  { icon: Users, title: "Veja quem pode ir", text: "Cada diarista manda o preço dela. Compare e veja o perfil de cada uma." },
   { icon: QrCode, title: "Escolha e pague no Pix", text: "Você paga direto para ela, depois da faxina. Gostou? Deixe ela como sua diarista fixa." },
 ];
 
 const faqs = [
-  { q: "Pedir faxina é pago?", a: "Não. Pedir é grátis e você paga a faxina direto para a diarista. Só o pedido urgente, para hoje ou amanhã, tem uma taxa, mostrada antes de você pedir." },
+  { q: "Pedir faxina é pago?", a: "Não. Pedir é grátis e você paga a faxina direto para a diarista. Só o pedido urgente, para hoje ou amanhã, tem uma taxa do Lustrei. Ela aparece antes de você pedir, e você só paga quando escolher a diarista." },
   { q: "Preciso baixar aplicativo?", a: "Não. Tudo funciona aqui no site, pelo celular." },
-  { q: "Como sei se a diarista é boa?", a: "Cada diarista mostra as estrelas e o que outras clientes falaram dela." },
+  { q: "Como sei se a diarista é boa?", a: "No perfil dela você vê as estrelas, os comentários e as recomendações que ela já tem. Quem está começando aparece como “Nova no Lustrei”." },
   { q: "Posso pedir faxina para a casa dos meus pais?", a: "Pode. Você pede e paga pelo celular, de onde estiver. Avisamos quando a diarista chegar e quando ela terminar." },
-  { q: "Quando eu pago?", a: "Depois da faxina, por Pix, direto para a diarista. O Lustrei não tira nada do valor da faxina." },
+  { q: "Quando eu pago?", a: "Você paga a faxina depois que ela termina, no Pix, direto para a diarista. O Lustrei não desconta nada desse valor. No pedido urgente, só a taxa é paga antes, quando você escolhe a diarista." },
 ];
 
 function Landing() {
-  useTitle("Lustrei · faxina com diarista avaliada");
+  useTitle("Lustrei · faxina com diarista em São Paulo");
   useTopColor("primary");
   const [types, setTypes] = useState(SERVICE_TYPES);
   useEffect(() => {
@@ -55,7 +55,7 @@ function Landing() {
             <WelcomeBack />
             <div>
               <h1 className="font-display text-[40px] font-extrabold leading-[1.05] sm:text-[54px]">Peça sua faxina. Escolha quem vai.</h1>
-              <p className="mt-3 text-[21px] font-bold leading-8 text-white">Diaristas com estrelas e preço justo. Você paga no Pix.</p>
+              <p className="mt-3 text-[21px] font-bold leading-8 text-white">Cada diarista diz o preço dela. Você compara, escolhe e paga no Pix.</p>
               <p className="mt-2 text-[18px] font-extrabold text-sol">{ONLY_HERE}</p>
             </div>
             <div className="flex flex-col gap-3" role="group" aria-label="O que você quer fazer?">
@@ -87,8 +87,11 @@ function Landing() {
                   <Link to={enterTo} className="flex min-h-16 items-center justify-center rounded-2xl bg-card px-3 text-center text-[19px] font-extrabold text-primary">
                     Diarista
                   </Link>
+                  <Link to="/meu-negocio" className="col-span-2 flex min-h-14 items-center justify-center rounded-2xl bg-card px-3 text-center text-[18px] font-extrabold text-primary">
+                    Empresa que pede faxina
+                  </Link>
                   <Link to="/parceiro" className="col-span-2 flex min-h-14 items-center justify-center rounded-2xl bg-card px-3 text-center text-[18px] font-extrabold text-primary">
-                    Empresa parceira
+                    Parceiro que indica diaristas
                   </Link>
                 </div>
               ) : null}
@@ -128,7 +131,7 @@ function Landing() {
                   <HandCoins className="size-7 shrink-0 text-primary" aria-hidden="true" /> O preço de cada uma
                 </li>
                 <li className="flex items-center gap-3">
-                  <Star className="size-7 shrink-0 fill-sol text-sol" aria-hidden="true" /> As estrelas que ela ganhou
+                  <Star className="size-7 shrink-0 fill-sol text-sol" aria-hidden="true" /> As estrelas e os comentários que ela já tem
                 </li>
                 <li className="flex items-center gap-3">
                   <Users className="size-7 shrink-0 text-primary" aria-hidden="true" /> Toque em "Escolher" e pronto
@@ -164,18 +167,20 @@ function Landing() {
           <section className="mx-auto max-w-3xl px-5 pt-10 sm:px-8" aria-labelledby="empresas-title">
             <div className="card-lar flex flex-col gap-3 border-2 border-primary p-6">
               <h2 id="empresas-title" className="flex items-center gap-2 font-display text-[28px] font-extrabold leading-tight">
-                <Building2 className="size-7 shrink-0 text-primary" aria-hidden="true" /> Para condomínios e empresas
+                <Building2 className="size-7 shrink-0 text-primary" aria-hidden="true" /> Para empresas e condomínios
               </h2>
-              <p className="text-[19px] font-semibold">Imóvel de temporada, escritório, consultório, loja ou imobiliária: peça faxina com diaristas avaliadas.</p>
               <p className="text-[19px] font-semibold">
-                Condomínios, imobiliárias e administradoras ganham uma página para os moradores pedirem faxina com diaristas do prédio e do bairro, e recebem um valor único por diarista indicada que assinar o Lustrei.
+                <strong className="font-extrabold">Precisa de faxina?</strong> Peça para o seu imóvel de temporada, escritório, consultório, loja ou para os imóveis da sua imobiliária.
+              </p>
+              <p className="text-[19px] font-semibold">
+                <strong className="font-extrabold">Quer indicar diaristas?</strong> Seja parceiro: você recebe um valor por diarista que indicar e que assinar o Lustrei. Condomínio ganha também uma página para os moradores pedirem faxina.
               </p>
               <Link to="/negocios" className="flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-manga px-4 text-[18px] font-extrabold text-night">
-                Preciso de faxina na empresa <ArrowRight className="size-5" aria-hidden="true" />
+                Pedir faxina para a empresa <ArrowRight className="size-5" aria-hidden="true" />
               </Link>
               <div className="grid gap-2 sm:grid-cols-2">
                 <Link to="/empresas" className="flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-primary px-4 text-[18px] font-extrabold text-primary-foreground">
-                  Conhecer a parceria <ArrowRight className="size-5" aria-hidden="true" />
+                  Ver como ser parceiro <ArrowRight className="size-5" aria-hidden="true" />
                 </Link>
                 <Link to="/parceiro" className="flex min-h-14 items-center justify-center rounded-2xl border-2 border-mist bg-card px-4 text-[18px] font-extrabold text-primary">
                   Já sou parceiro: entrar

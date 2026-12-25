@@ -47,7 +47,7 @@ function ConviteParceiro() {
       </p>
       <ul className="mt-6 flex flex-col gap-3">
         {[
-          { icon: ClipboardList, text: "Pedidos de faxina do seu bairro" },
+          { icon: ClipboardList, text: "Pedidos de faxina na cidade de São Paulo" },
           { icon: Users, text: "Clientes, agenda e avaliações num lugar só" },
           { icon: QrCode, text: "A cliente paga no Pix, direto para você" },
           { icon: BadgeCheck, text: "Cancele quando quiser, sem multa" },

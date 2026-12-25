@@ -93,19 +93,19 @@ export function PlanCard({ profile, plan, demo, onChanged }: { profile: Profile;
       window.location.href = result.data.url;
       return;
     }
-    toast.success("Assinatura retomada. Ela renova normalmente.");
+    toast.success("Pronto! O plano continua e renova todo mês no cartão.");
     await onChanged();
     await load();
   };
 
   const cancel = async () => {
-    if (!window.confirm("Cancelar a assinatura? Você continua recebendo solicitações até o fim do período pago.")) return;
+    if (!window.confirm("Cancelar o plano? Você continua recebendo pedidos até o fim do mês já pago.")) return;
     if (demo) return void toast("Na demonstração nada é cobrado.");
     setBusy("cancelar");
     const result = await callApi<{ ok: boolean; cancelAt?: string }>("/api/assinatura", { method: "DELETE" });
     setBusy(null);
     if (!result.ok) return toast.error(result.error);
-    toast.success("Assinatura cancelada. Vale até o fim do período pago.");
+    toast.success("Plano cancelado. Vale até o fim do mês já pago.");
     await onChanged();
     await load();
   };
@@ -131,7 +131,7 @@ export function PlanCard({ profile, plan, demo, onChanged }: { profile: Profile;
             <AlertTriangle className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
             {issue}
           </p>
-          <p className="text-[16px] font-semibold text-error-deep">Pague agora ou troque o cartão para não ficar sem solicitações.</p>
+          <p className="text-[16px] font-semibold text-error-deep">Pague agora ou troque o cartão para não ficar sem pedidos.</p>
           <Button variant="success" sending={busy === "assinar"} icon={<Receipt className="size-5" aria-hidden="true" />} onClick={() => void go("assinar")}>
             Pagar agora{openInvoice ? ` ${formatBRL(openInvoice.amount)}` : ""}
           </Button>
@@ -144,9 +144,9 @@ export function PlanCard({ profile, plan, demo, onChanged }: { profile: Profile;
       {subscription && hasSubscription ? (
         <div className="flex flex-col gap-1 text-[16px] font-semibold text-stone">
           {subscription.cancelAtPeriodEnd ? (
-            <p>Cancelada. Vale até {dateBR(subscription.renewsAt)} e não renova.</p>
+            <p>Plano cancelado. Vale até {dateBR(subscription.renewsAt)} e não renova.</p>
           ) : issue ? null : subscription.status === "trialing" ? (
-            <p>A primeira cobrança é em {dateBR(subscription.renewsAt)}, no fim do teste grátis.</p>
+            <p>A primeira cobrança é em {dateBR(subscription.renewsAt)}, quando acabarem os dias grátis.</p>
           ) : (
             <p>Próxima cobrança em {dateBR(subscription.renewsAt)}.</p>
           )}
@@ -165,8 +165,8 @@ export function PlanCard({ profile, plan, demo, onChanged }: { profile: Profile;
 
       {plan.prelaunch ? (
         <p className="text-[16px] font-semibold text-stone">
-          Seus {profile.launch?.founderDays ?? 30} dias grátis só começam quando você responder ao primeiro pedido ou fechar a primeira faxina pelo Lustrei. Até lá, nada é cobrado e não conta tempo. Depois deles, {formatBRL(PLAN_PRICE)} por mês no
-          Pix ou no cartão, sem comissão sobre as faxinas.
+          Seus {profile.launch?.founderDays ?? 30} dias grátis só começam quando você responder ao primeiro pedido ou fechar a primeira faxina pelo Lustrei. Até lá, você não paga nada. Quando os dias grátis acabarem, o plano custa {formatBRL(PLAN_PRICE)} por mês, no
+          Pix ou no cartão, se você quiser continuar. O dinheiro das faxinas é todo seu.
         </p>
       ) : !hasSubscription ? (
         <>
@@ -177,24 +177,24 @@ export function PlanCard({ profile, plan, demo, onChanged }: { profile: Profile;
           ) : null}
           <p className="text-[16px] font-semibold text-stone">
             {plan.status === "trial" && plan.active
-              ? "Pague só quando o teste grátis acabar: no cartão (renova sozinho) ou com Pix (um mês por vez)."
+              ? "Você só precisa pagar quando os dias grátis acabarem."
               : plan.status === "active" && plan.active
                 ? "O próximo mês começa quando o atual acabar. Você não perde nenhum dia."
-                : "Pague para voltar a receber solicitações."}{" "}
-            Sem comissão sobre suas faxinas.
+                : "Pague para voltar a responder pedidos."}{" "}
+            No Pix, você paga um mês de cada vez. No cartão, renova sozinho. O dinheiro das faxinas é todo seu.
           </p>
           <Button variant="success" sending={busy === "pix"} icon={<PixIcon />} onClick={() => void go("pix")}>
             Pagar 1 mês com Pix · {formatBRL(PLAN_PRICE)}
           </Button>
           <Button variant="secondary" sending={busy === "assinar"} icon={<CreditCard className="size-5" aria-hidden="true" />} onClick={() => void go("assinar")}>
-            Assinar no cartão (renova sozinho)
+            Pagar todo mês no cartão
           </Button>
         </>
       ) : (
         <div className="flex flex-col gap-2">
           {subscription?.cancelAtPeriodEnd ? (
             <Button variant="success" sending={busy === "retomar"} icon={<RotateCcw className="size-5" aria-hidden="true" />} onClick={() => void go("retomar")}>
-              Continuar assinando
+              Continuar com o plano
             </Button>
           ) : null}
           <Button variant="secondary" sending={busy === "portal"} icon={<Settings2 className="size-5" aria-hidden="true" />} onClick={() => void go("portal")}>
@@ -202,7 +202,7 @@ export function PlanCard({ profile, plan, demo, onChanged }: { profile: Profile;
           </Button>
           {!subscription?.cancelAtPeriodEnd ? (
             <Button variant="ghost" sending={busy === "cancelar"} onClick={() => void cancel()}>
-              Cancelar assinatura
+              Cancelar o plano
             </Button>
           ) : null}
         </div>

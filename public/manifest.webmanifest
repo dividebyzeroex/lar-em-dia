@@ -1,7 +1,7 @@
 {
   "name": "Lustrei",
   "short_name": "Lustrei",
-  "description": "Faxina com preço justo: clientes pedem, diaristas respondem.",
+  "description": "Peça sua faxina, veja o preço de cada diarista e escolha quem vai.",
   "lang": "pt-BR",
   "start_url": "/",
   "scope": "/",

@@ -20,12 +20,12 @@ function ClientForm({ client, onDone }: { client: Client | null; onDone: (saved:
   const [saving, setSaving] = useState(false);
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (name.trim().length < 2) return toast.error("Escreva o nome do cliente.");
+    if (name.trim().length < 2) return toast.error("Escreva o nome da cliente.");
     setSaving(true);
     const saved = await saveClient({ id: client?.id, name, phone, address, neighborhood, notes });
     setSaving(false);
     if (!saved) return toast.error("Não conseguimos salvar. Tente de novo.");
-    toast.success("Cliente salvo.");
+    toast.success("Cliente salva.");
     onDone(saved);
   };
   return (
@@ -73,7 +73,7 @@ function ClienteDetalhe() {
         <button type="button" onClick={() => (client ? setEditing(false) : back())} className="flex min-h-12 w-fit items-center gap-2 rounded-full bg-card px-4 text-[17px] font-extrabold text-primary shadow-sm">
           <ArrowLeft className="size-5" aria-hidden="true" /> Voltar
         </button>
-        <h1 className="font-display text-[32px] font-extrabold">{client ? `Editar ${client.name}` : "Cliente novo"}</h1>
+        <h1 className="font-display text-[32px] font-extrabold">{client ? `Editar ${client.name}` : "Cliente nova"}</h1>
         <ClientForm
           client={client}
           onDone={(saved) => {
@@ -88,7 +88,7 @@ function ClienteDetalhe() {
   if (!client) {
     return (
       <div className="flex min-h-[600px] flex-col items-center justify-center gap-4 px-5 pt-24 text-center">
-        <h1 className="font-display text-3xl font-extrabold">Cliente não encontrado</h1>
+        <h1 className="font-display text-3xl font-extrabold">Cliente não encontrada</h1>
         <Link to="/diarista/clientes" className="font-extrabold text-primary underline">
           Ver meus clientes
         </Link>
@@ -125,7 +125,7 @@ function ClienteDetalhe() {
         <div className="mt-5 flex gap-2">
           <StatPill value={String(history.length)} label="faxinas" />
           <StatPill value={formatBRLShort(received)} label="recebido" />
-          <StatPill value={rating === "Novo" ? "Novo" : `★ ${rating}`} label="nota" />
+          <StatPill value={rating === "Novo" ? "Nova" : `★ ${rating}`} label="nota" />
         </div>
       </section>
 

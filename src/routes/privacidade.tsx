@@ -73,7 +73,7 @@ function Privacidade() {
       </p>
       <h2>Segurança</h2>
       <p>
-        Os dados trafegam com criptografia (HTTPS) e cada diarista só acessa os próprios dados. O cliente acompanha o pedido por um código secreto guardado só no aparelho dele.
+        Os dados trafegam com criptografia (HTTPS) e cada diarista só acessa os próprios dados. A cliente acompanha o pedido por um código secreto guardado só no aparelho dela.
       </p>
       <h2>Mudanças</h2>
       <p>Avisaremos no app ou por e-mail se esta política mudar de forma importante.</p>

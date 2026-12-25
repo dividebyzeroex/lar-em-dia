@@ -71,7 +71,7 @@ function PublicPro() {
           <ProSummary pro={profile} light />
           <div className="mt-3 flex flex-wrap gap-2">
             <Badge tone="verified" client>
-              <ShieldCheck className="mr-1 size-4" aria-hidden="true" /> Pagamento por Pix direto a ela
+              <ShieldCheck className="mr-1 size-4" aria-hidden="true" /> Você paga direto para ela, no Pix
             </Badge>
             {since ? (
               <Badge tone="waiting" client>
@@ -144,7 +144,7 @@ function PublicPro() {
             ) : (
               <>
                 <p className="mt-2 text-[16px]">
-                  {first} não está recebendo pedidos agora. Solicite sua faxina no Lustrei: você vê as diaristas disponíveis no dia, com o preço e as avaliações de cada uma, e escolhe.
+                  {first} não está recebendo pedidos agora. Faça um pedido para todas: as diaristas que podem ir mandam o preço, e você escolhe.
                 </p>
                 <Link to="/pedir" className="mt-4 block">
                   <Button client variant="success" icon={<Sparkles className="size-5" aria-hidden="true" />}>

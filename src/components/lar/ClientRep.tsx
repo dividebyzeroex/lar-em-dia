@@ -92,7 +92,7 @@ export function RateClient({ requestId, clientName }: { requestId: string; clien
     const problem = await reviewClient(requestId, rating, tags, quote.trim());
     setSending(false);
     if (problem) return toast.error(problem);
-    toast.success("Avaliação salva. Obrigada!");
+    toast.success("Avaliação salva. Obrigado!");
     setSaved({ rating, tags, quote: quote.trim(), createdAt: new Date().toISOString() });
     setEditing(false);
   };

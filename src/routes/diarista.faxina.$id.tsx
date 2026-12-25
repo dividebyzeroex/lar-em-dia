@@ -66,7 +66,7 @@ function FaxinaDetalhe() {
     if (!window.confirm(text)) return;
     if (why === "cliente") await cancelJob(job.id);
     else await notifyAbsence(job.id, null);
-    toast.success("Anotado. Obrigada por avisar.");
+    toast.success("Anotado. Obrigado por avisar.");
   };
 
   const confirm = async () => {
@@ -104,7 +104,7 @@ function FaxinaDetalhe() {
 
 
         <section className="card-lar flex flex-col gap-4 p-4">
-          <IconChip icon={MapPin} label={fullAddress || "Endereço a combinar com o cliente"} tone="manga" />
+          <IconChip icon={MapPin} label={fullAddress || "Endereço a combinar com a cliente"} tone="manga" />
           <JobShortcuts job={job} proName={proName} />
         </section>
 

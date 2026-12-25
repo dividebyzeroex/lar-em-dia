@@ -16,13 +16,13 @@ import { supabase } from "@/lib/supabase";
 type Step = "entrar" | "criar" | "esqueci";
 
 const TITLES_PRO: Record<Step, [string, string]> = {
-  entrar: ["Entrar", "Use seu e-mail ou celular e o PIN de 6 números."],
+  entrar: ["Entrar na área da diarista", "Use seu e-mail ou celular e o PIN de 6 números."],
   criar: ["Criar minha conta", "Escolha um PIN de 6 números. Ele é a sua senha para entrar."],
   esqueci: ["Esqueci meu PIN", "Sem problema! O suporte cria um PIN provisório para você entrar."],
 };
 
 const TITLES_CLIENT: Record<Step, [string, string]> = {
-  entrar: ["Minha conta", "Entre com seu e-mail e PIN para ver seus pedidos de faxina."],
+  entrar: ["Entrar na conta de cliente", "Use seu e-mail e o PIN de 6 números para ver seus pedidos de faxina."],
   criar: ["Guardar meus pedidos", "Crie um PIN de 6 números. Com ele você vê seus pedidos em qualquer celular."],
   esqueci: ["Esqueci meu PIN", "Sem problema! O suporte cria um PIN provisório para você entrar."],
 };
@@ -30,16 +30,24 @@ const TITLES_CLIENT: Record<Step, [string, string]> = {
 export type Audience = "diarista" | "cliente" | "parceiro" | "empresa";
 
 const TITLES_BUSINESS: Record<Step, [string, string]> = {
-  entrar: ["Meu negócio", "Entre com o e-mail e o PIN de 6 números."],
+  entrar: ["Entrar na conta da empresa", "Use o e-mail e o PIN de 6 números para pedir faxina para a empresa."],
   criar: ["Criar conta da empresa", "Crie um PIN de 6 números. Com ele você pede faxina para a empresa."],
   esqueci: ["Esqueci meu PIN", "Sem problema! O suporte cria um PIN provisório para você entrar."],
 };
 
 const TITLES_PARTNER: Record<Step, [string, string]> = {
-  entrar: ["Área de empresas", "Entre com o e-mail e o PIN de 6 números da sua empresa."],
-  criar: ["Cadastrar minha empresa", "Crie um PIN de 6 números. Com ele você entra no painel de parceiro."],
+  entrar: ["Entrar na área do parceiro", "Para quem indica diaristas ou tem a página dos moradores. Use o e-mail e o PIN de 6 números."],
+  criar: ["Quero ser parceiro", "Crie um PIN de 6 números. Com ele você entra no painel de parceiro."],
   esqueci: ["Esqueci meu PIN", "Sem problema! O suporte cria um PIN provisório para você entrar."],
 };
+
+/** Cada pessoa entra por uma porta: quem errou acha a certa aqui. */
+const AREAS = [
+  { audience: "cliente", to: "/minha-conta", label: "Sou cliente" },
+  { audience: "diarista", to: "/entrar", label: "Sou diarista" },
+  { audience: "empresa", to: "/meu-negocio", label: "Minha empresa pede faxina" },
+  { audience: "parceiro", to: "/parceiro", label: "Sou parceiro" },
+] as const;
 
 const validEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 
@@ -137,7 +145,7 @@ export function PinAuth({ audience, initialStep, afterLogin }: { audience: Audie
     else if (step === "criar") void signUp();
   };
 
-  const [title, subtitle] = TITLES[step];
+  const [title, subtitle] = afterLogin ? ["Entrar no painel", "Use o e-mail e o PIN de 6 números da equipe."] : TITLES[step];
 
   return (
     <main className="min-h-screen bg-night sm:p-5">
@@ -248,6 +256,18 @@ export function PinAuth({ audience, initialStep, afterLogin }: { audience: Audie
             </>
           ) : null}
         </form>
+        {step === "entrar" && !afterLogin ? (
+          <nav className="px-5 pb-6" aria-label="Entrar em outra área">
+            <p className="text-center text-[16px] font-bold text-stone">Não é aqui? Escolha a sua área:</p>
+            <div className="mt-2 flex flex-wrap justify-center gap-2">
+              {AREAS.filter((area) => area.audience !== audience).map((area) => (
+                <Link key={area.to} to={area.to} className="flex min-h-12 items-center rounded-full border-2 border-mist bg-card px-4 text-[16px] font-extrabold text-primary">
+                  {area.label}
+                </Link>
+              ))}
+            </div>
+          </nav>
+        ) : null}
         <div className={step === "esqueci" ? "hidden" : "px-5 pb-8"}>
           <HelpButton text="Oi! Não estou conseguindo entrar no Lustrei." label="Não consegue entrar? Chame no WhatsApp" />
         </div>

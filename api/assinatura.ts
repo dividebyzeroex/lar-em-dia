@@ -117,7 +117,7 @@ export async function POST(request: Request): Promise<Response> {
     if (action === "cartao") return json({ url: await portalUrl(customer, base, subscription ? "payment_method_update" : undefined) });
     if (action === "portal") return json({ url: await portalUrl(customer, base) });
     if (action === "retomar") {
-      if (!subscription) return fail("Você não tem assinatura para retomar.");
+      if (!subscription) return fail("Você não tem plano no cartão para continuar.");
       await stripe(`/subscriptions/${subscription.id}`, { cancel_at_period_end: false });
       await updateProfile(profile.id, { cancel_at: null });
       return json({ ok: true });
@@ -125,7 +125,7 @@ export async function POST(request: Request): Promise<Response> {
 
     if (action === "pix") {
       if (subscription && LIVE.has(subscription.status) && !subscription.cancel_at_period_end) {
-        return fail("Você já paga no cartão todo mês. Para trocar para Pix, cancele a assinatura do cartão primeiro.");
+        return fail("Você já paga no cartão todo mês. Para trocar para Pix, cancele o plano no cartão primeiro.");
       }
       const metadata = { profile_id: profile.id, kind: "pix_mes" };
       const session = await stripe<{ url: string }>("/checkout/sessions", {
@@ -245,7 +245,7 @@ export async function DELETE(request: Request): Promise<Response> {
   try {
     const profile = await findProfile(`id=eq.${user.id}`);
     const subscription = profile ? await currentSubscription(profile) : null;
-    if (!profile || !subscription || !LIVE.has(subscription.status)) return fail("Você não tem assinatura ativa.");
+    if (!profile || !subscription || !LIVE.has(subscription.status)) return fail("Você não tem plano no cartão para cancelar.");
     const updated = await stripe<Subscription>(`/subscriptions/${subscription.id}`, { cancel_at_period_end: true });
     const cancelAt = new Date(updated.current_period_end * 1000).toISOString().slice(0, 10);
     await updateProfile(profile.id, { cancel_at: cancelAt });

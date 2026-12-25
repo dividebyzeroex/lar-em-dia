@@ -431,8 +431,8 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
     title: "Sua conta está pronta",
     greeting: hello(s(d.primeiro)),
     paragraphs: [
-      "Para pedir uma faxina é simples: diga o dia e o que precisa. As diaristas da sua região respondem com o preço e você escolhe quem vai, vendo as estrelas e as avaliações de outras clientes.",
-      "O pagamento é direto para a diarista, no Pix, no dia da faxina.",
+      "Para pedir uma faxina é simples: diga o dia e o que precisa. As diaristas que podem ir mandam o preço (orçamento), e você escolhe quem vai, vendo o preço e o perfil de cada uma.",
+      "O pagamento é direto para a diarista, no Pix, depois da faxina.",
     ],
     button: { label: "Pedir uma faxina", url: `${SITE}/pedir` },
   }),
@@ -449,12 +449,12 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
         pre
           ? `Os pedidos já começaram${city ? ` em ${city}` : ""}. Você vê os da cidade toda e responde os que puder fazer. Seus dias grátis só começam quando você responder ao primeiro pedido.`
           : until
-            ? `Seu teste grátis vai até ${until}. Nesse tempo você recebe pedidos sem pagar nada.`
+            ? `Seus dias grátis vão até ${until}. Nesse tempo você recebe e responde pedidos sem pagar nada.`
             : "Agora você já pode receber pedidos de faxina.",
         "Para começar bem:",
       ],
       details: [
-        ["1", "Complete seu perfil: foto, bairros que atende e dias livres."],
+        ["1", "Confira seus serviços, seus preços, os bairros que atende e os dias em que trabalha."],
         ["2", "Ligue os avisos no celular para saber dos pedidos na hora."],
         ["3", "Responda os pedidos com o seu preço. A cliente escolhe quem vai."],
       ],
@@ -513,8 +513,8 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
     greeting: hello(s(d.cliente_primeiro)),
     paragraphs: [
       d.direto === true && s(d.diarista_primeiro)
-        ? `Seu pedido foi enviado para ${s(d.diarista_primeiro)}. Assim que ela responder com o preço, avisamos você.`
-        : "Seu pedido já foi enviado para as diaristas da sua região. Quando chegarem as respostas, você vê o preço e as avaliações de cada uma e escolhe quem vai.",
+        ? `Seu pedido foi enviado para ${s(d.diarista_primeiro)}. Assim que ela mandar o orçamento, avisamos você.`
+        : "Seu pedido já foi enviado para as diaristas da sua região. Quando chegarem os orçamentos, você vê o preço e o perfil de cada uma e escolhe quem vai.",
     ],
     details: [
       ["Serviço", s(d.servico)],
@@ -581,21 +581,21 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
   }),
 
   primeira_resposta: (d) => ({
-    subject: "Uma diarista respondeu ao seu pedido",
+    subject: "Chegou um orçamento para a sua faxina",
     title: "Chegou o primeiro orçamento",
     greeting: hello(s(d.cliente_primeiro)),
     paragraphs: [
-      `Chegou a primeira resposta para o seu pedido de ${s(d.servico).toLowerCase() || "faxina"} ${day(d.data)}.`,
-      "Veja o preço, as estrelas e as avaliações e escolha quem vai. Outras diaristas ainda podem responder.",
+      `Uma diarista mandou o preço para o seu pedido de ${s(d.servico).toLowerCase() || "faxina"} ${day(d.data)}.`,
+      "Veja o preço e o perfil dela. Outras diaristas ainda podem mandar o preço delas.",
     ],
-    button: { label: "Ver as respostas", url: requestLink(d) },
+    button: { label: "Ver os orçamentos", url: requestLink(d) },
   }),
 
   lembrete_escolha: (d) => {
     const service = s(d.servico).toLowerCase() || "faxina";
     // Mandado pelo painel: diz quantas propostas esperam e até quando.
     const n = Number(d.propostas) || 0;
-    const waiting = n === 1 ? "1 proposta" : `${n} propostas`;
+    const waiting = n === 1 ? "1 orçamento" : `${n} orçamentos`;
     const again = Number(d.vez) === 2;
     return {
       subject: n ? `Você tem ${waiting} para a faxina de ${day(d.data)}` : again ? `Falta escolher a diarista para ${day(d.data)}` : `Já tem diarista para a sua faxina de ${day(d.data)}`,
@@ -603,10 +603,10 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
       greeting: hello(s(d.cliente_primeiro)),
       paragraphs: [
         n
-          ? `Veja o preço, as estrelas e as avaliações e escolha quem vai fazer a sua ${service}. Ela só fica marcada quando você escolhe.`
+          ? `Veja o preço e o perfil de cada diarista e escolha quem vai fazer a sua ${service}. A faxina só fica marcada quando você escolhe.`
           : again
-            ? `Sua ${service} de ${day(d.data)} ainda não está marcada. Ela só fica certa quando você escolhe a diarista.`
-            : `Tem diarista disponível para a sua ${service} de ${day(d.data)}. Veja o preço, as estrelas e as avaliações e escolha quem vai.`,
+            ? `Sua ${service} de ${day(d.data)} ainda não está marcada. Para marcar, escolha a diarista.`
+            : `Tem diarista disponível para a sua ${service} de ${day(d.data)}. Veja o preço e o perfil e escolha quem vai.`,
         "Mudou de ideia? Na mesma tela dá para cancelar o pedido.",
       ],
       details: n
@@ -630,7 +630,7 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
       greeting: hello(s(d.cliente_primeiro)),
       paragraphs: [
         `${n === 1 ? "1 diarista espera" : `${n} diaristas esperam`} a sua resposta para a faxina de ${day(d.data)}. Ela só fica marcada quando você escolhe.`,
-        ...(last ? ["Se você não escolher até lá, o pedido fecha."] : []),
+        ...(last ? ["Se você não escolher até lá, o pedido fecha e a faxina não acontece."] : []),
         "Mudou de ideia? Na mesma tela dá para cancelar o pedido.",
       ],
       details: [["Escolha até", moment(d.prazo)]],
@@ -738,7 +738,7 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
     greeting: hello(s(d.cliente_primeiro)),
     paragraphs: [
       `A faxina marcada para ${day(d.data)}${s(d.hora) ? ` às ${s(d.hora)}` : ""} com ${s(d.diarista_primeiro) || "a diarista"} foi cancelada. Pedimos desculpas pelo transtorno.`,
-      "Se ainda precisar, peça de novo: as diaristas da região costumam responder rápido.",
+      "Se ainda precisar, é só pedir de novo.",
     ],
     button: { label: "Pedir de novo", url: `${SITE}/pedir` },
   }),
@@ -752,7 +752,7 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
         : d.reaberto !== true
         ? "Toque no botão para escolher outro dia. O mesmo pedido vai para as outras diaristas, sem preencher tudo de novo."
         : answers > 0
-          ? "Seu pedido já está aberto de novo e já tem diarista disponível. Toque no botão para ver o preço e escolher."
+          ? "Seu pedido já está aberto de novo e já tem diarista que pode ir. Toque no botão para ver o preço e escolher."
           : "Seu pedido já está aberto de novo e estamos chamando outras diaristas. Avisamos por aqui quando a primeira responder. Se preferir, escolha outro dia na mesma tela.";
     return {
       subject: `${pro} não vai conseguir ir: sua faxina de ${day(d.data)}`,
@@ -1216,7 +1216,7 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
       `${s(d.cliente_primeiro) || "A cliente"} não confirmou o contato a tempo, e a faxina de ${day(d.data)}${s(d.hora) ? `, às ${s(d.hora)}` : ""}, saiu da sua agenda.`,
       "Isso não conta como falta. Você já pode responder outros pedidos para esse dia.",
     ],
-    button: { label: "Ver pedidos", url: `${SITE}/diarista/pedidos` },
+    button: { label: "Ver solicitações", url: `${SITE}/diarista/pedidos` },
   }),
 
   admin_precisa_voce: (d) => {
@@ -1284,25 +1284,25 @@ news.length ? `Ontem: ${news.join(", ")}.` : "Ontem não teve pedido, proposta n
   },
 
   teste_acabando: (d) => ({
-    subject: "Seu teste grátis acaba em 3 dias",
-    title: "Seu teste grátis acaba em 3 dias",
+    subject: "Seus dias grátis acabam em 3 dias",
+    title: "Seus dias grátis acabam em 3 dias",
     greeting: hello(s(d.primeiro)),
     paragraphs: [
-      `Seu teste grátis no Lustrei vai até ${dateBR(d.teste_ate)}.`,
-      `Para continuar recebendo pedidos, assine o plano: ${planPrice} por mês, no Pix ou no cartão. Se não chegar nenhum pedido no seu primeiro mês, devolvemos o dinheiro.`,
+      `Seus dias grátis no Lustrei vão até ${dateBR(d.teste_ate)}.`,
+      `Para continuar, pague o plano: ${planPrice} por mês, no Pix ou no cartão. Se não chegar nenhum pedido no seu primeiro mês, devolvemos o dinheiro.`,
     ],
-    button: { label: "Assinar o plano", url: planLink },
+    button: { label: "Pagar o plano", url: planLink },
   }),
 
   teste_acabou: (d) => ({
-    subject: "Seu teste grátis acabou",
-    title: "Seu teste grátis acabou",
+    subject: "Seus dias grátis acabaram",
+    title: "Seus dias grátis acabaram",
     greeting: hello(s(d.primeiro)),
     paragraphs: [
-      "Seu teste grátis no Lustrei terminou, e os pedidos pararam de chegar para você.",
-      `Para voltar a receber, assine o plano: ${planPrice} por mês, no Pix ou no cartão. Se não chegar nenhum pedido no seu primeiro mês, devolvemos o dinheiro.`,
+      "Seus dias grátis no Lustrei acabaram. Para responder pedidos, agora é preciso pagar o plano.",
+      `O plano custa ${planPrice} por mês, no Pix ou no cartão. Se não chegar nenhum pedido no seu primeiro mês, devolvemos o dinheiro.`,
     ],
-    button: { label: "Assinar o plano", url: planLink },
+    button: { label: "Pagar o plano", url: planLink },
   }),
 
   pagamento_recebido: (d) => ({

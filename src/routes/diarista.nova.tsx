@@ -51,7 +51,7 @@ function NovaFaxina() {
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const amount = Number(value.replace(",", "."));
-    if (!chosen && name.trim().length < 2) return toast.error("Escreva o nome do cliente.");
+    if (!chosen && name.trim().length < 2) return toast.error("Escreva o nome da cliente.");
     if (!(amount > 0)) return toast.error("Coloque o valor da faxina.");
     setSaving(true);
     const client = chosen ?? (await saveClient({ name, phone, address, neighborhood }));
@@ -83,11 +83,12 @@ function NovaFaxina() {
         <ArrowLeft className="size-5" aria-hidden="true" /> Voltar
       </button>
       <h1 className="font-display text-[32px] font-extrabold leading-tight">Anotar faxina</h1>
+      <p className="-mt-2 text-[17px] text-stone">Para faxina que você combinou direto com a cliente, fora do Lustrei. Ela entra na sua agenda e nos seus ganhos.</p>
 
       {data.clients.length > 0 ? (
         <Field label="Cliente">
           <select className={inputClass} value={clientId} onChange={(event) => pickClient(event.target.value)}>
-            <option value="">+ Cliente novo</option>
+            <option value="">+ Cliente nova</option>
             {data.clients.map((client) => (
               <option key={client.id} value={client.id}>
                 {client.name}
@@ -98,10 +99,10 @@ function NovaFaxina() {
       ) : null}
       {!chosen ? (
         <>
-          <Field label="Nome do cliente">
+          <Field label="Nome da cliente">
             <input className={inputClass} value={name} onChange={(event) => setName(event.target.value)} maxLength={80} />
           </Field>
-          <Field label="Celular do cliente (opcional)">
+          <Field label="Celular da cliente (opcional)">
             <input className={inputClass} value={phone} onChange={(event) => setPhone(maskPhone(event.target.value))} inputMode="tel" />
           </Field>
         </>

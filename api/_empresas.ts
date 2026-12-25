@@ -233,14 +233,14 @@ export async function businessAction(user: AuthUser, action: string, base: strin
   const live = subscription && LIVE.has(subscription.status) ? subscription : null;
 
   if (action === "empresa_cancelar") {
-    if (!live) return fail("Você não tem assinatura no cartão.");
+    if (!live) return fail("Você não tem plano no cartão.");
     const updated = await stripe<BusinessSubscription>(`/subscriptions/${live.id}`, { cancel_at_period_end: true });
     const cancelAt = isoDate(updated.current_period_end);
     await updateBusiness(business.id, { cancel_at: cancelAt });
     return json({ ok: true, cancelAt });
   }
   if (action === "empresa_retomar") {
-    if (!live) return fail("Você não tem assinatura para retomar.");
+    if (!live) return fail("Você não tem plano no cartão para continuar.");
     await stripe(`/subscriptions/${live.id}`, { cancel_at_period_end: false });
     await updateBusiness(business.id, { cancel_at: null });
     return json({ ok: true });
@@ -272,7 +272,7 @@ export async function businessAction(user: AuthUser, action: string, base: strin
   if (action !== "empresa_assinar" && action !== "empresa_pix") return fail("Pedido inválido.");
 
   const places = await placeCount(business.id);
-  if (business.kind === "temporada" && places === 0) return fail("Cadastre o primeiro imóvel antes de assinar.");
+  if (business.kind === "temporada" && places === 0) return fail("Cadastre o primeiro imóvel antes de pagar o plano.");
   const quantity = business.kind === "temporada" ? places : 1;
   const key = business.kind === "temporada" ? "biz_temporada" : "biz_negocio";
   const price = Number((await supabaseRest<{ value: number }[]>(`app_settings?key=eq.${key}&select=value`))[0]?.value);
@@ -280,7 +280,7 @@ export async function businessAction(user: AuthUser, action: string, base: strin
   const product_data = { name: LABEL[business.kind], description: business.kind === "temporada" ? "Por imóvel, por mês. A faxina é paga à parte, direto para a diarista." : "Por mês. A faxina é paga à parte, direto para a diarista." };
 
   if (live && !(action === "empresa_pix" && live.cancel_at_period_end)) {
-    if (action === "empresa_pix") return fail("Você já paga no cartão todo mês. Para trocar para Pix, cancele a assinatura do cartão primeiro.");
+    if (action === "empresa_pix") return fail("Você já paga no cartão todo mês. Para trocar para Pix, cancele o plano no cartão primeiro.");
     const invoice = typeof live.latest_invoice === "object" ? live.latest_invoice : null;
     return json({ url: invoice?.status === "open" && invoice.hosted_invoice_url ? invoice.hosted_invoice_url : await portal() });
   }

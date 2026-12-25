@@ -17,7 +17,7 @@ const steps = [
   { icon: Building2, title: "Cadastre a empresa", text: "Leva 2 minutos. A nossa equipe aprova em até 1 dia útil." },
   { icon: QrCode, title: "Divulgue seu link", text: "Você recebe um link, um QR code e um cartaz pronto para imprimir." },
   { icon: Users, title: "Diaristas se cadastram", text: "Quem entra pelo seu link ganha 30 dias grátis no Lustrei." },
-  { icon: HandCoins, title: "Você recebe por Pix", text: "Quando ela paga a primeira mensalidade, você recebe um valor único por ela." },
+  { icon: HandCoins, title: "Você recebe por Pix", text: "30 dias depois que ela paga a primeira mensalidade, se continuar usando o Lustrei, liberamos um valor único por ela." },
 ];
 
 const who = [
@@ -40,19 +40,18 @@ const faqs = [
 ];
 
 function Empresas() {
-  useTitle("Lustrei para empresas · Parcerias");
+  useTitle("Parceria Lustrei · Condomínios e empresas");
   useTopColor("night");
-  const enterTo = liveEnabled ? "/entrar" : "/demo";
   return (
     <div className="min-h-screen bg-background">
       <header className="bg-linear-to-br from-night via-brand-deep to-primary px-5 pb-10 pt-5 text-primary-foreground sm:px-10">
         <div className="mx-auto flex max-w-3xl flex-col gap-6">
-          <SiteTop enterTo={enterTo} />
+          <SiteTop enterTo="/parceiro" />
           <div>
-            <p className="text-[19px] font-extrabold text-sol">Lustrei para empresas</p>
-            <h1 className="mt-1 font-display text-[38px] font-extrabold leading-[1.05] sm:text-[52px]">Indique diaristas e ganhe a cada cadastro pago.</h1>
+            <p className="text-[19px] font-extrabold text-sol">Parceria Lustrei</p>
+            <h1 className="mt-1 font-display text-[38px] font-extrabold leading-[1.05] sm:text-[52px]">Indique diaristas e ganhe por cada uma que assinar.</h1>
             <p className="mt-3 text-[20px] font-bold leading-8 text-white">
-              Condomínios, imobiliárias e administradoras conhecem muitas diaristas. Ajude-as a conseguir mais faxinas e receba {formatBRL((PLAN_PRICE * RATE) / 100)} por cada uma que assinar.
+              Condomínios, imobiliárias e administradoras conhecem muitas diaristas. Ajude-as a conseguir mais faxinas e receba {formatBRL((PLAN_PRICE * RATE) / 100)} por cada uma que assinar o plano do Lustrei.
             </p>
             <p className="mt-2 text-[18px] font-extrabold text-sol">{ONLY_HERE}</p>
           </div>
@@ -60,13 +59,13 @@ function Empresas() {
             to="/parceiro"
             className="flex min-h-[72px] items-center justify-center gap-2 rounded-[22px] bg-manga px-6 text-[22px] font-extrabold text-night shadow-[0_4px_0_var(--manga-escura)] transition active:translate-y-[2px]"
           >
-            Quero ser parceira
+            Quero ser parceiro
           </Link>
           <Link to="/negocios" className="text-center text-[18px] font-extrabold text-white underline underline-offset-4">
-            Quero faxina para a minha empresa
+            Preciso de faxina para a minha empresa
           </Link>
           <Link to="/parceiro" className="text-center text-[18px] font-extrabold text-white underline underline-offset-4">
-            Já sou parceira: entrar
+            Já sou parceiro: entrar
           </Link>
         </div>
       </header>
@@ -109,7 +108,7 @@ function Empresas() {
               <Home className="size-7 text-primary" aria-hidden="true" /> Página dos moradores
             </h2>
             <p className="text-[18px] font-semibold">
-              Condomínios e imobiliárias ganham uma página própria, com o selo de parceiro, onde moradores e clientes pedem faxina com diaristas avaliadas do bairro. As diaristas indicadas por vocês aparecem primeiro.
+              Condomínios e imobiliárias ganham uma página própria, com o selo de parceiro, onde moradores e clientes pedem faxina para as diaristas do bairro. As diaristas que vocês indicarem aparecem primeiro.
             </p>
             <ul className="flex flex-col gap-2 text-[17px] font-bold">
               {["Endereço do prédio já preenchido no pedido", "Cartaz com QR code para o elevador ou o mural", "Você acompanha quantos pedidos saíram pela página"].map((item) => (
@@ -122,7 +121,7 @@ function Empresas() {
         </section>
 
         <section className="mx-auto max-w-3xl px-5 pt-10 sm:px-8" aria-labelledby="quem-title">
-          <h2 id="quem-title" className="font-display text-[32px] font-extrabold leading-tight">Quem pode ser parceira</h2>
+          <h2 id="quem-title" className="font-display text-[32px] font-extrabold leading-tight">Quem pode ser parceiro</h2>
           <ul className="mt-4 grid gap-2 sm:grid-cols-2">
             {who.map((item) => (
               <li key={item} className="flex items-center gap-3 text-[19px] font-bold">
@@ -136,7 +135,7 @@ function Empresas() {
           <h2 id="bom-title" className="font-display text-[32px] font-extrabold leading-tight">Bom para todo mundo</h2>
           <ul className="mt-4 flex flex-col gap-3 text-[18px] font-semibold">
             <li className="flex gap-3"><Megaphone className="mt-1 size-6 shrink-0 text-primary" aria-hidden="true" /> A diarista ganha 30 dias grátis e mais clientes, sem comissão nas faxinas.</li>
-            <li className="flex gap-3"><ShieldCheck className="mt-1 size-6 shrink-0 text-primary" aria-hidden="true" /> Moradores e clientes encontram diaristas avaliadas.</li>
+            <li className="flex gap-3"><ShieldCheck className="mt-1 size-6 shrink-0 text-primary" aria-hidden="true" /> Moradores e clientes comparam os preços e escolhem a diarista.</li>
             <li className="flex gap-3"><HandCoins className="mt-1 size-6 shrink-0 text-primary" aria-hidden="true" /> A empresa recebe por Pix e acompanha tudo num painel.</li>
           </ul>
         </section>

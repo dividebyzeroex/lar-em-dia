@@ -21,7 +21,7 @@ const DEMO: ReferralInfo = {
 const shortDate = (iso: string) => new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit" }).format(new Date(iso));
 
 function statusOf(item: ReferralInfoItem): { label: string; tone: "paid" | "waiting" | "absence" } {
-  if (!item.rewarded) return { label: "No teste grátis", tone: "waiting" };
+  if (!item.rewarded) return { label: "Nos dias grátis", tone: "waiting" };
   if (item.kind !== "pix") return { label: "Você ganhou 1 mês", tone: "paid" };
   const value = formatBRL(item.amount ?? 0);
   if (item.status === "paga") return { label: `${value} pago`, tone: "paid" };
@@ -82,7 +82,7 @@ export function ReferralCard({ slug, demo }: { slug: string; demo: boolean }) {
           {(
             [
               ["mes", "1 mês grátis", `Desconto de ${formatBRL(PLAN_PRICE)} na sua mensalidade`],
-              ["pix", `${formatBRL(cash)} no Pix`, "Depois que a colega passar o 1º mês e trabalhar pelo Lustrei"],
+              ["pix", `${formatBRL(cash)} no Pix`, "Sai depois que a colega completar o 1º mês pago e responder a um pedido ou anotar uma faxina"],
             ] as const
           ).map(([kind, title, text]) => (
             <button
@@ -106,10 +106,10 @@ export function ReferralCard({ slug, demo }: { slug: string; demo: boolean }) {
           ))}
           {info.reward === "pix" ? (
             info.pixKey ? (
-              <p className="text-[15px] font-semibold text-stone">O Pix vai para a chave do seu perfil: {info.pixKey}</p>
+              <p className="text-[15px] font-semibold text-stone">O Pix vai para a sua chave: {info.pixKey}</p>
             ) : (
               <Link to="/diarista/perfil" className="text-[16px] font-extrabold text-goiaba underline">
-                Cadastre sua chave Pix no perfil para receber
+                Cadastre sua chave Pix para receber
               </Link>
             )
           ) : null}

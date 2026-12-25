@@ -135,7 +135,7 @@ function Area() {
       <Shell demo={false}>
         <TermsGate kind="empresa" />
         <div className="flex flex-col gap-4 px-5 pb-8 pt-6">
-          <h1 className="font-display text-[32px] font-extrabold leading-tight">Conte da sua empresa</h1>
+          <h1 className="font-display text-[32px] font-extrabold leading-tight">Conte sobre a sua empresa</h1>
           <BusinessForm initial={null} startKind={BUSINESS_KINDS.some((item) => item.id === saved) ? saved : null} onSaved={() => void load()} />
         </div>
       </Shell>
@@ -354,7 +354,7 @@ function PlaceForm({ kind, initial, onDone }: { kind: BusinessKind; initial: Bus
         }}
       />
       <NeighborhoodSelect city={SERVED_CITY} value={neighborhood} onChange={(value) => { setNeighborhood(value); setErrors((current) => ({ ...current, neighborhood: "" })); }} error={errors.neighborhood} inputClassName="min-h-12 text-[17px]" />
-      <Field label="Endereço (só a escolhida vê)" error={errors.address}>
+      <Field label="Endereço (só a diarista escolhida vê)" error={errors.address}>
         <input className={small} value={address} onChange={(event) => { setAddress(event.target.value); setErrors({ ...errors, address: "" }); }} maxLength={200} placeholder="Rua, número, apto ou sala" />
       </Field>
       <HousePicker value={house} onChange={setHouse} extras={[]} title={kind === "negocio" ? "Como é o local?" : "Como é o imóvel?"} />
@@ -396,7 +396,7 @@ function PlanSection({ business, onChanged }: { business: Business; onChanged: (
     return (
       <section className="card-lar flex flex-col gap-2 p-5" aria-labelledby="plano-title">
         <h2 id="plano-title" className="text-[20px] font-extrabold">Quanto custa</h2>
-        <p className="text-[17px] font-bold">{feeAgency > 0 ? `${formatBRLShort(feeAgency)} por limpeza, sem mensalidade. Você paga quando escolher a diarista. Se a limpeza não acontecer, devolvemos.` : "Por enquanto, o Lustrei não cobra pela limpeza."}</p>
+        <p className="text-[17px] font-bold">{feeAgency > 0 ? `Taxa do Lustrei: ${formatBRLShort(feeAgency)} por limpeza, sem mensalidade. Você só paga quando escolher a diarista. Se a limpeza não acontecer, devolvemos.` : "Por enquanto, o Lustrei não cobra taxa por limpeza."}</p>
         <p className="text-[16px] font-bold text-stone">A limpeza é paga à parte, direto para a diarista.</p>
       </section>
     );
@@ -422,7 +422,7 @@ function PlanSection({ business, onChanged }: { business: Business; onChanged: (
         {trial ? `Você usa sem pagar até ${new Date(trial).toLocaleDateString("pt-BR")}. ` : ""}
         {paid && !business.subscribed ? `Pago até ${dateText(paid)}. ` : ""}
         {business.subscribed ? (business.cancelAt ? `Cancelado. Vale até ${dateText(business.cancelAt)}. ` : "Renova todo mês no cartão. ") : ""}
-        A faxina é paga à parte, direto para a diarista.
+        Este valor é do Lustrei. A faxina é paga à parte, direto para a diarista.
       </p>
       {needsPlace ? (
         <p className="rounded-2xl bg-brand-pale p-3 text-[16px] font-bold text-brand-deep">Cadastre o primeiro imóvel. Depois, o pagamento aparece aqui.</p>
@@ -450,7 +450,7 @@ function PlanSection({ business, onChanged }: { business: Business; onChanged: (
           <Button client variant="secondary" sending={busy === "pix"} disabled={busy !== ""} icon={<QrCode className="size-5" aria-hidden="true" />} onClick={() => void run("pix")}>
             {onlyPix ? "Pagar mais 1 mês no Pix" : "Pagar 1 mês no Pix"}
           </Button>
-          {business.trialEndsAt || business.paidUntil ? <p className="text-[15px] font-bold text-stone">O que você já tem não se perde: o mês novo conta depois.</p> : null}
+          {business.trialEndsAt || business.paidUntil ? <p className="text-[15px] font-bold text-stone">Pode pagar antes: o mês novo só começa quando acabarem os dias que você já tem.</p> : null}
         </>
       )}
     </section>

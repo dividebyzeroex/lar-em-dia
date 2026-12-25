@@ -35,7 +35,7 @@ function timeLeft(iso: string): string {
 }
 
 function PedidoCliente() {
-  useTitle("Minha solicitação · Lustrei");
+  useTitle("Meu pedido · Lustrei");
   const { id } = Route.useParams();
   // Link do e-mail traz a chave do pedido (?t=...): guarda neste aparelho para a tela abrir.
   if (typeof window !== "undefined" && !isDemoMarket() && !tokenFor(id)) {
@@ -211,7 +211,7 @@ function PedidoCliente() {
   };
 
   const cancel = async () => {
-    if (!window.confirm("Cancelar a solicitação?")) return;
+    if (!window.confirm("Cancelar o pedido?")) return;
     const result = await cancelRequest(id);
     if (!result.ok) return toast.error(result.error);
     void load();
@@ -377,7 +377,7 @@ function PedidoCliente() {
                   </h1>
                   <span className="text-[14px] font-extrabold text-stone">escolha em até {timeLeft(request.expiresAt)}</span>
                 </div>
-                <p className="text-[15px] font-bold text-stone">Compare preço e avaliações e escolha quem vai.</p>
+                <p className="text-[15px] font-bold text-stone">Veja o preço e o perfil de cada uma e toque em Escolher.</p>
                 {request.bids.map((bid) => (
                   <article key={bid.id} className="bubble-in card-lar flex flex-col gap-3 p-4">
                     <div className="flex items-start justify-between gap-2">
@@ -422,7 +422,7 @@ function PedidoCliente() {
               </details>
             ) : null}
             <Button client variant="ghost" icon={<X className="size-5" aria-hidden="true" />} onClick={() => void cancel()}>
-              Cancelar solicitação
+              Cancelar pedido
             </Button>
           </>
         ) : request.contactState === "parado" ? null : request.status === "expirado" && request.pickDay && !request.leftPro ? (
@@ -433,7 +433,7 @@ function PedidoCliente() {
             <NewDayCard requestId={request.id} start={request.start} phone={request.phone} onSaved={() => void load()} />
           </>
         ) : request.status === "expirado" ? (
-          <Celebration art={<SentIllustration className="w-full max-w-[200px]" />} title="A solicitação expirou" text="Nenhuma diarista foi escolhida a tempo. Solicite de novo, de preferência com um ou dois dias de antecedência.">
+          <Celebration art={<SentIllustration className="w-full max-w-[200px]" />} title="O prazo do pedido acabou" text="Nenhuma diarista foi escolhida a tempo. Peça de novo. Com um ou dois dias de antecedência fica mais fácil.">
             <Button client className="min-h-14 text-[18px]" onClick={newRequest}>
               Pedir de novo
             </Button>
@@ -446,7 +446,7 @@ function PedidoCliente() {
           </Celebration>
         ) : request.jobStatus === "falta" ? (
           demo ? (
-            <Celebration art={<SentIllustration className="w-full max-w-[200px]" />} title={`${pro} não vai conseguir ir`} text="Solicite de novo para ver outras diaristas disponíveis.">
+            <Celebration art={<SentIllustration className="w-full max-w-[200px]" />} title={`${pro} não vai conseguir ir`} text="Peça de novo para ver outras diaristas disponíveis.">
               <Button client className="min-h-14 text-[18px]" onClick={newRequest}>
                 Pedir de novo
               </Button>
@@ -467,7 +467,7 @@ function PedidoCliente() {
             </>
           )
         ) : request.jobStatus === "cancelada" ? (
-          <Celebration art={<SentIllustration className="w-full max-w-[200px]" />} title="Faxina cancelada" text="Solicite de novo para ver outras diaristas disponíveis.">
+          <Celebration art={<SentIllustration className="w-full max-w-[200px]" />} title="Faxina cancelada" text="Peça de novo para ver outras diaristas disponíveis.">
             <Button client className="min-h-14 text-[18px]" onClick={newRequest}>
               Pedir de novo
             </Button>
@@ -476,7 +476,7 @@ function PedidoCliente() {
           <Celebration art={<JobDoneIllustration className="w-full max-w-[240px]" />} title="Faxina feita e paga!" text={`Obrigado por chamar ${pro}.`} />
         ) : due && noShow ? (
           <>
-          <Celebration art={<SentIllustration className="w-full max-w-[200px]" />} title="Sentimos muito" text={`Você contou que ${pro} não veio. A equipe do Lustrei vai olhar o que aconteceu. ${demo ? "Solicite de novo para ver outras diaristas." : "Escolha outro dia e chamamos outras diaristas, sem preencher de novo."}`}>
+          <Celebration art={<SentIllustration className="w-full max-w-[200px]" />} title="Sentimos muito" text={`Você contou que ${pro} não veio. A equipe do Lustrei vai olhar o que aconteceu. ${demo ? "Peça de novo para ver outras diaristas." : "Escolha outro dia e chamamos outras diaristas, sem preencher de novo."}`}>
             {demo ? (
               <Button client className="min-h-14 text-[18px]" onClick={newRequest}>
                 Pedir de novo
@@ -512,7 +512,7 @@ function PedidoCliente() {
               </h1>
             </div>
             {request.pixKey ? (
-              <PixPaymentCard pixKey={request.pixKey} pixKeyType={request.pixKeyType} amount={request.value ?? 0} name={request.proName} city={request.pixCity} client caption={`Pix direto para ${pro}. Sem taxa.`} demo={demo} />
+              <PixPaymentCard pixKey={request.pixKey} pixKeyType={request.pixKeyType} amount={request.value ?? 0} name={request.proName} city={request.pixCity} client caption={`Pix direto para ${pro}. O Lustrei não desconta nada.`} demo={demo} />
             ) : null}
           </>
         ) : (

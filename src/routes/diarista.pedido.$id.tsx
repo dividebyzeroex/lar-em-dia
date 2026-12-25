@@ -182,7 +182,7 @@ function PedidoLance() {
           <div className="rounded-3xl bg-warning-bg p-5 text-[18px] font-bold text-warning">Esta solicitação foi encerrada.</div>
         ) : !plan.active ? (
           <Link to="/diarista/plano" className="rounded-3xl bg-error-bg p-5 text-[18px] font-bold text-error-deep">
-            Seu plano está pausado. Para responder, ative o plano. Toque aqui.
+            Seu plano está pausado. Para responder, pague o plano. Toque aqui.
           </Link>
         ) : null}
 
@@ -223,7 +223,7 @@ function PedidoLance() {
             <p className="text-[15px] text-stone">
               {item.direct
                 ? `Só você recebeu este pedido. ${item.clientName} vê seu preço e confirma.`
-                : "Ela vê seu preço, suas estrelas e a última avaliação. Considere os cômodos e os extras pedidos."}
+                : "Antes de dar o preço, veja o tamanho da casa e o que ela pediu a mais. A cliente vê o seu preço e o seu perfil."}
             </p>
             {profile.launch && !active ? (
               <p className="rounded-2xl bg-brand-pale p-3 text-[15px] font-bold text-brand-deep">

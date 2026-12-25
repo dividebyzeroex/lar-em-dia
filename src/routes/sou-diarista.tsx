@@ -32,12 +32,12 @@ const good = [
 
 const faqs = [
   { q: "Preciso pagar para testar?", a: "TRIAL_ANSWER" },
-  { q: "Posso pagar com Pix?", a: `Pode. Cada Pix de ${formatBRL(PLAN_PRICE)} vale um mês. Se preferir, assine no cartão e ele renova sozinho.` },
-  { q: "E se não chegar pedido?", a: `Você não perde nada. Se no seu primeiro mês pago nenhum pedido de faxina chegar para você, devolvemos os ${formatBRL(PLAN_PRICE)}.` },
+  { q: "Posso pagar com Pix?", a: `Pode. Cada Pix de ${formatBRL(PLAN_PRICE)} vale um mês. Se preferir, pague no cartão, que renova sozinho todo mês.` },
+  { q: "E se não chegar pedido?", a: `Se nenhum pedido de faxina chegar para você no seu primeiro mês pago, devolvemos os ${formatBRL(PLAN_PRICE)}.` },
   { q: "Vocês ficam com parte do meu dinheiro?", a: "Não. A cliente paga a faxina direto na sua chave Pix." },
   { q: "Posso parar quando quiser?", a: "Sim. Você cancela pelo app, sem multa." },
-  { q: "Quantas faxinas posso fazer na mesma casa?", a: `Até ${MAX_PER_CLIENT_WEEK} por semana na mesma casa. Em casas diferentes, quantas você quiser.` },
-  { q: "Ganho algo se indicar uma amiga?", a: "Sim. Ela ganha 30 dias grátis. Quando ela pagar o primeiro mês, você escolhe o prêmio: um mês grátis ou R$ 30 no Pix, sem limite de indicações." },
+  { q: "Quantas faxinas posso fazer na mesma casa?", a: `Até ${MAX_PER_CLIENT_WEEK} por semana na mesma casa. Mais do que isso pode virar emprego doméstico, com carteira assinada. Em casas diferentes, quantas você quiser.` },
+  { q: "Ganho algo se indicar uma amiga?", a: "Sim. Ela ganha 30 dias grátis. Quando ela pagar a primeira mensalidade, você ganha o prêmio que escolheu no app: 1 mês grátis ou R$ 30 no Pix. O Pix sai depois que ela completar o primeiro mês. Não tem limite de indicações." },
 ];
 
 function SouDiarista() {

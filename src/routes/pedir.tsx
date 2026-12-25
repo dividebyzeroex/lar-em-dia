@@ -463,11 +463,11 @@ function Pedir() {
             ) : (
             <div className="bg-linear-to-br from-primary to-brand-bright px-5 pb-6 pt-6 text-primary-foreground">
               <p className="flex items-center gap-2 text-[15px] font-extrabold text-sol">
-                <ShieldCheck className="size-4" aria-hidden="true" /> Diaristas avaliadas, preço justo
+                <ShieldCheck className="size-4" aria-hidden="true" /> Você vê o preço antes de escolher
               </p>
               <h1 className="mt-2 font-display text-[32px] font-extrabold leading-tight">Peça sua faxina. Escolha quem vai.</h1>
               <ol className="mt-3 flex flex-col gap-2 text-[17px] font-bold">
-                {["Você conta o que precisa", "As diaristas mandam o orçamento", "Você escolhe quem vai"].map((item, index) => (
+                {["Você conta o que precisa", "As diaristas mandam o preço (orçamento)", "Você escolhe quem vai"].map((item, index) => (
                   <li key={item} className="flex items-center gap-3">
                     <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-sol font-display text-[18px] font-extrabold text-night" aria-hidden="true">
                       {index + 1}
@@ -476,8 +476,8 @@ function Pedir() {
                   </li>
                 ))}
               </ol>
-              <p className="mt-3 text-[15px] font-bold text-brand-soft">Pedir é grátis. Você paga a diarista direto para ela, depois da faxina. {ONLY_HERE}</p>
-              <Link to="/minha-conta" className="mt-4 flex min-h-12 items-center gap-2 rounded-2xl bg-card/15 px-4 text-[16px] font-extrabold">
+              <p className="mt-3 text-[15px] font-bold text-brand-soft">Pedir é grátis.{feeUrgent > 0 ? ` Só pedido para hoje ou amanhã tem taxa, de ${formatBRLShort(feeUrgent)}.` : ""} Você paga a faxina direto para a diarista, depois que ela termina. {ONLY_HERE}</p>
+              <Link to="/minha-conta" className="mt-4 flex min-h-12 items-center gap-2 rounded-2xl bg-card/15 px-4 py-2 text-[16px] font-extrabold">
                 {memory && memory.requests.length > 0 ? "Meus pedidos e minha conta" : "Já pediu antes? Entrar na minha conta"} <ChevronRight className="ml-auto size-5" aria-hidden="true" />
               </Link>
             </div>
@@ -580,7 +580,7 @@ function Pedir() {
               <ChoiceRow label="Com que frequência?" options={FREQUENCIES} value={frequency} onChange={setFrequency} />
               {frequency !== "Só uma vez" ? (
                 <p className="mt-2 rounded-2xl bg-card p-3 text-[15px] font-bold text-stone">
-                  Cada diarista faz no máximo {MAX_PER_CLIENT_WEEK} faxinas por semana na mesma casa. Assim a diária continua diária, como manda a lei.
+                  Este pedido marca só a primeira faxina. Depois dela, você pode deixar as próximas marcadas com a mesma diarista, até {MAX_PER_CLIENT_WEEK} por semana.
                 </p>
               ) : null}
             </div>

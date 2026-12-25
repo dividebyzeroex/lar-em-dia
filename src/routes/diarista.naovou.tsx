@@ -52,7 +52,7 @@ function NaoVou() {
     <div className="flex flex-col gap-5 px-5 pb-8 pt-28">
       <div>
         <h1 className="font-display text-[32px] font-extrabold leading-tight">Não vai conseguir ir? Tudo bem.</h1>
-        <p className="mt-2 text-[18px] text-stone">Avise o cliente e, se puder, indique alguém de confiança.</p>
+        <p className="mt-2 text-[18px] text-stone">Avise a cliente o quanto antes. Se puder, indique alguém de confiança.</p>
       </div>
       {!notified ? <NoContact job={job} hint /> : null}
       {!notified && job.status !== "cancelada" ? (
@@ -75,8 +75,9 @@ function NaoVou() {
       </div>
       <div className="flex items-center gap-2">
         <HeartHandshake className="size-6 text-primary" aria-hidden="true" />
-        <h2 className="font-display text-[26px] font-bold">Quem vai no seu lugar?</h2>
+        <h2 className="font-display text-[26px] font-bold">Quer indicar uma colega?</h2>
       </div>
+      <p className="-mt-3 text-[17px] text-stone">O nome e o celular dela vão na mensagem para a cliente, que decide se quer.</p>
       <div className="flex flex-col gap-3">
         {[...colleagues, null].map((item) => {
           const key = item?.name ?? null;
@@ -103,7 +104,7 @@ function NaoVou() {
         })}
         {colleagues.length === 0 ? (
           <Link to="/diarista/perfil" hash="colegas" className="flex min-h-14 items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-mist text-[17px] font-extrabold text-primary">
-            <UserPlus className="size-5" aria-hidden="true" /> Cadastrar colegas de confiança
+            <UserPlus className="size-5" aria-hidden="true" /> Cadastrar uma colega para indicar
           </Link>
         ) : null}
       </div>

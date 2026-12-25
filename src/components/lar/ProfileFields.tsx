@@ -154,7 +154,7 @@ export function SlotsEditor({ value, onChange }: { value: Slot[]; onChange: (val
   const update = (index: number, patch: Partial<Slot>) => onChange(value.map((slot, i) => (i === index ? { ...slot, ...patch } : slot)));
   return (
     <fieldset className="flex flex-col gap-3">
-      <legend className="mb-1 text-[17px] font-bold">Horários que o cliente pode escolher</legend>
+      <legend className="mb-1 text-[17px] font-bold">Horários que a cliente pode escolher</legend>
       {value.map((slot, index) => (
         <div key={index} className="flex items-end gap-2 rounded-2xl border-2 border-mist bg-card p-3">
           <label className="flex flex-1 flex-col gap-1 text-[14px] font-bold text-stone">

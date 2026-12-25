@@ -84,7 +84,7 @@ export function DemandBoard({ tone = "light" }: { tone?: "light" | "plain" }) {
       <div>
         <p className="text-[15px] font-extrabold text-primary">Para diaristas</p>
         <h2 id="vitrine-titulo" className="font-display text-[28px] font-extrabold leading-tight">
-          Quem está procurando faxina
+          Clientes procurando diarista
         </h2>
       </div>
       {demand ? (
