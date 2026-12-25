@@ -26,6 +26,8 @@ interface Candidate {
   name: string;
   /** Livre no dia e faz esse serviço. */
   ready: boolean;
+  /** Por que ela não aparece como livre. */
+  reasons: string[];
   /** O preço que ela já respondeu pelo app. */
   price: number | null;
 }
@@ -207,7 +209,7 @@ export function AssignPro({ row, onAssigned }: { row: AssignRow; onAssigned: () 
   const groups = [
     { label: "Já responderam pelo app", items: pros.filter((pro) => pro.price !== null) },
     { label: "Livres neste dia", items: pros.filter((pro) => pro.price === null && pro.ready) },
-    { label: "Outras da cidade", items: pros.filter((pro) => pro.price === null && !pro.ready) },
+    { label: "Outras diaristas", items: pros.filter((pro) => pro.price === null && !pro.ready) },
   ].filter((group) => group.items.length > 0);
 
   const choose = (id: string) => {
@@ -254,7 +256,7 @@ export function AssignPro({ row, onAssigned }: { row: AssignRow; onAssigned: () 
           <p className="text-[15px] text-stone">Carregando…</p>
         )
       ) : pros.length === 0 ? (
-        <p className="text-[15px] font-bold">Não há diarista nesta cidade.</p>
+        <p className="text-[15px] font-bold">Ainda não há diarista cadastrada.</p>
       ) : (
         <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-3">
           <p className="text-[15px] font-semibold">Use quando ela confirmou por WhatsApp e a cliente concordou com o valor.</p>
@@ -275,7 +277,7 @@ export function AssignPro({ row, onAssigned }: { row: AssignRow; onAssigned: () 
             </select>
           </label>
           {chosen && !chosen.ready ? (
-            <p className="text-[15px] font-bold text-warning">Ela não marcou este serviço no perfil, ou está sem agenda neste dia. Confirme com ela antes.</p>
+            <p className="text-[15px] font-bold text-warning">Atenção: ela {chosen.reasons.join(", ") || "não aparece como livre"}. Só feche se ela já disse que vai.</p>
           ) : null}
           <label className="flex flex-col gap-1">
             <span className="text-[16px] font-extrabold">Valor combinado (R$)</span>

@@ -20,6 +20,7 @@ interface RequestRow {
   name: string;
   phone: string;
   city: string;
+  neighborhood: string | null;
   address: string;
   service_id: string;
   date: string;
@@ -37,8 +38,14 @@ interface BidRow {
 interface ProRow {
   id: string;
   name: string;
+  phone: string;
   city: string;
   extra_cities: string[] | null;
+  neighborhoods: string[] | null;
+  work_days: number[] | null;
+  max_per_day: number;
+  services: { id: string; enabled?: boolean }[] | null;
+  plan_active: boolean;
 }
 
 interface JobRow {
@@ -52,6 +59,7 @@ interface JobRow {
   status: string;
 }
 
+const phoneKey = (value: string) => value.replace(/\D/g, "").slice(-9);
 const placeKey = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 
 async function requireAdmin(request: Request): Promise<void> {
@@ -63,34 +71,77 @@ async function requireAdmin(request: Request): Promise<void> {
 
 async function findRequest(id: unknown): Promise<RequestRow> {
   if (typeof id !== "string" || !UUID.test(id)) throw new Refused("nao_encontrado", 404);
-  const [row] = await supabaseRest<RequestRow[]>(`booking_requests?id=eq.${id}&select=id,client_token,status,name,phone,city,address,service_id,date,expires_at`);
+  const [row] = await supabaseRest<RequestRow[]>(`booking_requests?id=eq.${id}&select=id,client_token,status,name,phone,city,neighborhood,address,service_id,date,expires_at`);
   if (!row) throw new Refused("nao_encontrado", 404);
   return row;
 }
 
-async function minPrice(serviceId: string): Promise<number> {
-  const [type] = await supabaseRest<{ min_price: number }[]>(`service_types?id=eq.${encodeURIComponent(serviceId)}&select=min_price`);
-  return Number(type?.min_price ?? 1);
+async function serviceType(serviceId: string): Promise<{ name: string; min_price: number }> {
+  const [type] = await supabaseRest<{ name: string; min_price: number }[]>(`service_types?id=eq.${encodeURIComponent(serviceId)}&select=name,min_price`);
+  return { name: type?.name ?? "Faxina", min_price: Number(type?.min_price ?? 1) };
 }
 
-/** Quem pode ir: primeiro quem está livre e faz o serviço, depois as outras da cidade. */
+const DAYS_OFF = ["aos domingos", "às segundas", "às terças", "às quartas", "às quintas", "às sextas", "aos sábados"];
+
+/** Segunda e domingo da semana desta data. */
+function weekOf(date: string): [string, string] {
+  const day = new Date(`${date}T12:00:00Z`);
+  const shift = (days: number) => new Date(day.getTime() + days * 86_400_000).toISOString().slice(0, 10);
+  const fromMonday = (day.getUTCDay() + 6) % 7;
+  return [shift(-fromMonday), shift(6 - fromMonday)];
+}
+
+/**
+ * Todas as diaristas ativas. Quem não aparece como livre vem com o motivo:
+ * o painel avisa, mas não impede o administrador de chamar.
+ */
 async function candidates(row: RequestRow) {
-  const [ready, bids, pros, min] = await Promise.all([
+  const [monday, sunday] = weekOf(row.date);
+  const [ready, bids, pros, type, off, jobs, nudges] = await Promise.all([
     supabaseRest<string[] | null>("rpc/push_targets_for_request", { method: "POST", body: JSON.stringify({ p_request: row.id, p_wave: 0 }) }),
     supabaseRest<BidRow[]>(`bids?request_id=eq.${row.id}&status=eq.ativo&select=id,owner,price,message,status`),
-    supabaseRest<ProRow[]>("profiles?name=neq.&blocked_at=is.null&select=id,name,city,extra_cities&order=name"),
-    minPrice(row.service_id),
+    supabaseRest<ProRow[]>("profiles?name=neq.&blocked_at=is.null&select=id,name,phone,city,extra_cities,neighborhoods,work_days,max_per_day,services,plan_active&order=name"),
+    serviceType(row.service_id),
+    supabaseRest<{ owner: string }[]>(`blocked_days?date=eq.${row.date}&select=owner`),
+    supabaseRest<{ owner: string; date: string; client_phone: string | null }[]>(
+      `jobs?date=gte.${monday}&date=lte.${sunday}&status=not.in.(cancelada,falta)&select=owner,date,client_phone`,
+    ),
+    supabaseRest<{ profile_id: string; created_at: string }[]>(`request_nudges?request_id=eq.${row.id}&select=profile_id,created_at`),
   ]);
   const readyIds = new Set(ready ?? []);
   const city = placeKey(row.city);
+  const weekday = new Date(`${row.date}T12:00:00Z`).getUTCDay();
+  const phone = phoneKey(row.phone);
+  const reasons = (pro: ProRow): string[] => {
+    const mine = jobs.filter((job) => job.owner === pro.id);
+    return [
+      (pro.work_days ?? []).includes(weekday) ? "" : `não marcou que trabalha ${DAYS_OFF[weekday]}`,
+      off.some((day) => day.owner === pro.id) ? "marcou folga neste dia" : "",
+      mine.filter((job) => job.date === row.date).length >= pro.max_per_day ? "já tem faxina neste dia" : "",
+      (pro.services ?? []).some((item) => item.id === row.service_id && item.enabled !== false) ? "" : "não marcou este tipo de faxina",
+      [pro.city, ...(pro.extra_cities ?? [])].some((item) => placeKey(item ?? "") === city) ? "" : `é de ${pro.city || "outra cidade"}`,
+      pro.plan_active ? "" : "plano parado",
+      mine.filter((job) => phoneKey(job.client_phone ?? "") === phone).length >= 2 ? "já tem 2 faxinas com esta cliente na semana" : "",
+    ].filter(Boolean);
+  };
   return {
-    min_price: min,
-    pros: pros
-      .filter((pro) => readyIds.has(pro.id) || [pro.city, ...(pro.extra_cities ?? [])].some((item) => placeKey(item ?? "") === city))
-      .map((pro) => {
-        const bid = bids.find((item) => item.owner === pro.id);
-        return { id: pro.id, name: pro.name.trim(), ready: readyIds.has(pro.id), price: bid ? Number(bid.price) : null };
-      }),
+    service: type.name,
+    min_price: type.min_price,
+    pros: pros.map((pro) => {
+      const bid = bids.find((item) => item.owner === pro.id);
+      const ready = readyIds.has(pro.id);
+      const hoods = (pro.neighborhoods ?? []).map(placeKey);
+      return {
+        id: pro.id,
+        name: pro.name.trim(),
+        phone: pro.phone,
+        ready,
+        near: hoods.includes("cidade toda") || hoods.includes(placeKey(row.neighborhood ?? "")),
+        reasons: ready ? [] : reasons(pro),
+        nudged_at: nudges.find((item) => item.profile_id === pro.id)?.created_at ?? null,
+        price: bid ? Number(bid.price) : null,
+      };
+    }),
   };
 }
 
@@ -200,7 +251,7 @@ export async function POST(request: Request): Promise<Response> {
     const [pro] = await supabaseRest<{ name: string }[]>(`profiles?id=eq.${proId}&name=neq.&blocked_at=is.null&select=name`);
     if (!pro) throw new Refused("atribuir_sem_diarista");
     const price = Math.round(Number(body.price) * 100) / 100;
-    if (!(price >= (await minPrice(row.service_id)) && price < 10_000)) throw new Refused("atribuir_valor");
+    if (!(price >= (await serviceType(row.service_id)).min_price && price < 10_000)) throw new Refused("atribuir_valor");
 
     // Sem rua e número a faxina não fecha. O painel manda o endereço quando a cliente passou por fora.
     const address = typeof body.address === "string" ? body.address.trim() : "";
@@ -219,8 +270,13 @@ export async function POST(request: Request): Promise<Response> {
     });
     if (!bid) throw new Error("resposta não gravada");
     try {
-      // A mesma função do app: confere agenda, limite da semana e plano, cria a faxina e fecha o pedido.
-      await supabaseRest("rpc/accept_bid", { method: "POST", body: JSON.stringify({ p_id: row.id, p_token: row.client_token, p_bid: bid.id }) });
+      // Pelo painel vale a palavra do administrador: folga, dia cheio e plano parado não impedem. O limite da semana continua.
+      const accept = { method: "POST", body: JSON.stringify({ p_id: row.id, p_token: row.client_token, p_bid: bid.id }) };
+      await supabaseRest("rpc/admin_accept_bid", accept).catch((error) => {
+        // A função ainda não existe no banco: usa a do app, que confere a agenda.
+        if (error instanceof Error && error.message.includes("PGRST202")) return supabaseRest("rpc/accept_bid", accept);
+        throw error;
+      });
     } catch (error) {
       const message = error instanceof Error ? error.message : "";
       // Nada foi fechado: a resposta dela volta a ser o que era. Só mexe se ela continua em aberto.
@@ -229,6 +285,7 @@ export async function POST(request: Request): Promise<Response> {
         ? { method: "PATCH", body: JSON.stringify({ price: before.price, message: before.message, status: before.status }) }
         : { method: "DELETE" };
       await supabaseRest(mine, undo).catch((failure) => console.error("atribuir: não desfez a resposta", bid.id, failure));
+      if (message.includes("limite_semana")) throw new Refused("limite_semana", 409);
       if (message.includes("lance_indisponivel")) throw new Refused("atribuir_ocupada", 409);
       if (message.includes("endereco_incompleto")) throw new Refused("endereco_incompleto");
       if (message.includes("pedido_fechado")) throw new Refused("pedido_fechado", 409);

@@ -4,8 +4,9 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { FixContact, RequestAddress } from "@/components/lar/AdminContact";
 import { AssignPro, DealContacts, ReleaseButton, ReleasedNotice, whenText, type Released } from "@/components/lar/AdminAssign";
-import { adminCall, dateBR, dateTimeBR } from "@/lib/admin";
+import { adminCall, adminError, dateBR, dateTimeBR } from "@/lib/admin";
 import { formatBRLShort, maskPhone, todayKey, whatsappLink } from "@/lib/model";
+import { callApi } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 
 const chip = (active: boolean) =>
@@ -64,21 +65,76 @@ interface RequestPro {
   nudged_at: string | null;
 }
 
-function nudgeMessage(row: NotifyRow, pro: RequestPro): string {
+/** Diarista que não aparece como livre. O administrador pode chamar mesmo assim. */
+interface OtherPro {
+  id: string;
+  name: string;
+  phone: string;
+  ready: boolean;
+  near: boolean;
+  reasons: string[];
+  nudged_at: string | null;
+  price: number | null;
+}
+
+interface Others {
+  service: string;
+  min_price: number;
+  pros: OtherPro[];
+}
+
+/** Sem link: o app não mostra o pedido para quem não marcou o dia. Ela responde no próprio WhatsApp. */
+function askMessage(row: NotifyRow, pro: OtherPro, info: Others): string {
+  return [
+    `Oi, ${pro.name.split(" ")[0]}! Aqui é do Lustrei. Tem uma faxina em ${row.neighborhood || row.city} ${whenText(row.date, row.start_time)} (${info.service}). O valor começa em ${formatBRLShort(info.min_price)}.`,
+    "Você consegue ir? Se puder, me responda por aqui com o seu preço.",
+  ].join("\n\n");
+}
+
+function nudgeMessage(row: NotifyRow, pro: RequestPro, service: string): string {
   const first = pro.name.split(" ")[0];
   const link = `${window.location.origin}/diarista/pedido/${row.id}`;
   const when = whenText(row.date, row.start_time);
   const place = row.neighborhood || row.city;
   return row.direct_pro
-    ? `Oi, ${first}! Aqui é do Lustrei. Uma cliente pediu ${row.service} direto para você em ${place}, ${when}. Toque aqui para responder com o seu preço: ${link}`
-    : `Oi, ${first}! Aqui é do Lustrei. Tem uma faxina em ${place} ${when} (${row.service}). Toque aqui para responder com o seu preço: ${link}`;
+    ? `Oi, ${first}! Aqui é do Lustrei. Uma cliente pediu ${service} direto para você em ${place}, ${when}. Toque aqui para responder com o seu preço: ${link}`
+    : `Oi, ${first}! Aqui é do Lustrei. Tem uma faxina em ${place} ${when} (${service}). Toque aqui para responder com o seu preço: ${link}`;
 }
 
-/** Diaristas que podem atender o pedido, com o WhatsApp pronto para cada uma. */
+function ProLine({ name, detail, answered, nudged, onSend }: { name: string; detail: string; answered: boolean; nudged: boolean; onSend: () => void }) {
+  return (
+    <li className="flex flex-col gap-2 rounded-2xl bg-card p-3">
+      <div className="min-w-0">
+        <p className="text-[16px] font-extrabold">{name}</p>
+        <p className="text-[14px] font-semibold text-stone first-letter:uppercase">{detail}</p>
+      </div>
+      {answered ? (
+        <span className="flex items-center gap-1 text-[15px] font-extrabold text-success-deep">
+          <Check className="size-4" aria-hidden="true" /> Já respondeu
+        </span>
+      ) : (
+        <button
+          type="button"
+          onClick={onSend}
+          className={cn(
+            "flex min-h-11 items-center justify-center gap-2 rounded-full px-4 text-[15px] font-extrabold",
+            nudged ? "border-2 border-mist bg-card text-success-deep" : "bg-success text-primary-foreground",
+          )}
+        >
+          <MessageCircle className="size-4" aria-hidden="true" /> {nudged ? "Avisar de novo" : "Avisar no WhatsApp"}
+        </button>
+      )}
+    </li>
+  );
+}
+
+/** Todas as diaristas, com o WhatsApp pronto: primeiro quem está livre, depois as outras com o motivo. */
 export function NotifyPros({ row, startOpen = row.answers === 0 }: { row: NotifyRow; startOpen?: boolean }) {
   const [open, setOpen] = useState(startOpen);
   const [pros, setPros] = useState<RequestPro[] | null>(null);
+  const [info, setInfo] = useState<Others | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [othersError, setOthersError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open || pros) return;
@@ -86,11 +142,22 @@ export function NotifyPros({ row, startOpen = row.answers === 0 }: { row: Notify
       setError(result.error);
       setPros(result.data ?? []);
     });
+    void callApi<Others>(`/api/atribuir?id=${row.id}`).then((result) => {
+      if (!result.ok) setOthersError(adminError(result.error));
+      else if (result.data.pros) setInfo(result.data);
+    });
   }, [open, pros, row.id]);
 
-  const nudge = async (pro: RequestPro) => {
-    window.open(whatsappLink(pro.phone, nudgeMessage(row, pro)), "_blank", "noopener,noreferrer");
-    setPros((list) => (list ?? []).map((item) => (item.id === pro.id ? { ...item, nudged_at: new Date().toISOString() } : item)));
+  const free = new Set((pros ?? []).map((pro) => pro.id));
+  const others = (info?.pros ?? [])
+    .filter((pro) => !free.has(pro.id))
+    .sort((a, b) => a.reasons.length - b.reasons.length || Number(b.near) - Number(a.near) || a.name.localeCompare(b.name));
+
+  const send = async (pro: { id: string; phone: string }, message: string) => {
+    window.open(whatsappLink(pro.phone, message), "_blank", "noopener,noreferrer");
+    const now = new Date().toISOString();
+    setPros((list) => (list ?? []).map((item) => (item.id === pro.id ? { ...item, nudged_at: now } : item)));
+    setInfo((value) => value && { ...value, pros: value.pros.map((item) => (item.id === pro.id ? { ...item, nudged_at: now } : item)) });
     await adminCall<boolean>("admin_mark_nudged", { p_request: row.id, p_profile: pro.id });
   };
 
@@ -107,7 +174,7 @@ export function NotifyPros({ row, startOpen = row.answers === 0 }: { row: Notify
     <div className="flex flex-col gap-2 rounded-2xl bg-brand-pale p-3">
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-11 items-center gap-2 text-left text-[16px] font-extrabold text-brand-deep">
         <BellRing className="size-5 shrink-0" aria-hidden="true" />
-        <span className="flex-1">Avisar diaristas{pros ? ` (${pros.length})` : ""}</span>
+        <span className="flex-1">Avisar diaristas{pros && (info || othersError) ? ` (${pros.length + others.length})` : ""}</span>
         <ChevronDown className={cn("size-5 shrink-0 transition", open && "rotate-180")} aria-hidden="true" />
       </button>
       {open ? (
@@ -115,35 +182,49 @@ export function NotifyPros({ row, startOpen = row.answers === 0 }: { row: Notify
           <p className="text-[15px] font-bold text-error-deep">{error}</p>
         ) : pros === null ? (
           <p className="text-[15px] text-stone">Carregando…</p>
-        ) : pros.length === 0 ? (
-          <p className="text-[15px] font-bold">Nenhuma diarista está livre para este pedido. Fale com a cliente para combinar outro dia.</p>
         ) : (
-          <ul className="flex flex-col gap-2">
-            {pros.map((pro) => (
-              <li key={pro.id} className="flex flex-col gap-2 rounded-2xl bg-card p-3">
-                <div className="min-w-0">
-                  <p className="text-[16px] font-extrabold">{pro.name}</p>
-                  <p className="text-[14px] font-semibold text-stone">{status(pro)}</p>
-                </div>
-                {pro.answered ? (
-                  <span className="flex items-center gap-1 text-[15px] font-extrabold text-success-deep">
-                    <Check className="size-4" aria-hidden="true" /> Já respondeu
-                  </span>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => void nudge(pro)}
-                    className={cn(
-                      "flex min-h-11 items-center justify-center gap-2 rounded-full px-4 text-[15px] font-extrabold",
-                      pro.nudged_at ? "border-2 border-mist bg-card text-success-deep" : "bg-success text-primary-foreground",
-                    )}
-                  >
-                    <MessageCircle className="size-4" aria-hidden="true" /> {pro.nudged_at ? "Avisar de novo" : "Avisar no WhatsApp"}
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
+          <>
+            {pros.length > 0 ? (
+              <ul className="flex flex-col gap-2">
+                {pros.map((pro) => (
+                  <ProLine
+                    key={pro.id}
+                    name={pro.name}
+                    detail={status(pro)}
+                    answered={pro.answered}
+                    nudged={Boolean(pro.nudged_at)}
+                    onSend={() => void send(pro, nudgeMessage(row, pro, row.service || info?.service || "faxina"))}
+                  />
+                ))}
+              </ul>
+            ) : (
+              <p className="text-[15px] font-bold">Nenhuma diarista marcou este dia como livre. Você pode chamar qualquer uma das de baixo.</p>
+            )}
+            {othersError ? (
+              <p className="text-[15px] font-bold text-error-deep">{othersError}</p>
+            ) : !info ? (
+              <p className="text-[15px] text-stone">Carregando as outras diaristas…</p>
+            ) : others.length > 0 ? (
+              <>
+                <h3 className="pt-2 text-[16px] font-extrabold">Outras diaristas ({others.length})</h3>
+                <p className="text-[15px] font-semibold">Elas respondem no WhatsApp. Se uma aceitar, feche em “Escolher a diarista por aqui”.</p>
+                <ul className="flex flex-col gap-2">
+                  {others.map((pro) => (
+                    <ProLine
+                      key={pro.id}
+                      name={pro.name}
+                      detail={[pro.near ? "Atende este bairro" : null, pro.reasons.join(", ") || "não aparece como livre", pro.nudged_at ? `WhatsApp em ${dateTimeBR(pro.nudged_at)}` : null]
+                        .filter(Boolean)
+                        .join(" · ")}
+                      answered={pro.price !== null}
+                      nudged={Boolean(pro.nudged_at)}
+                      onSend={() => void send(pro, askMessage(row, pro, info))}
+                    />
+                  ))}
+                </ul>
+              </>
+            ) : null}
+          </>
         )
       ) : null}
     </div>
@@ -245,7 +326,7 @@ export function RequestsAdmin() {
               <div className="flex flex-col-reverse items-start gap-2 sm:flex-row sm:justify-between">
                 <div className="min-w-0">
                   <p className="text-[18px] font-extrabold">
-                    {row.name} · {row.service}
+                    {[row.name, row.service].filter(Boolean).join(" · ")}
                   </p>
                   <p className="text-[15px] font-bold text-stone">
                     {dateBR(row.date)} às {row.start_time} · {[row.neighborhood, row.city].filter(Boolean).join(", ")}
