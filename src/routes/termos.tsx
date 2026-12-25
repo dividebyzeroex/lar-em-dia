@@ -8,7 +8,7 @@ import { useTitle } from "@/lib/useTitle";
 export const Route = createFileRoute("/termos")({ component: Termos });
 
 function Termos() {
-  const { trialDays, referralTrialDays, referralCash, feeUrgent, feeAgency, bizRental, bizOffice, bizTrialDays } = useAppSettings();
+  const { trialDays, referralTrialDays, referralCash, feeUrgent, feeAgency, feeBusiness, bizFree, bizPlan, bizRental, bizOffice, bizTrialDays } = useAppSettings();
   useTitle("Termos de uso · Lustrei");
   const price = formatBRL(PLAN_PRICE);
   return (
@@ -308,30 +308,40 @@ function Termos() {
           antes de enviar o pedido e só é pago quando a cliente escolhe a diarista. Quem não escolhe ninguém não paga. A taxa não garante que haverá diarista livre.
         </li>
         <li>
-          <strong>Imobiliária:</strong> {feeAgency > 0 ? `paga ${formatBRL(feeAgency)} por limpeza pedida, sem mensalidade` : "pode ter uma taxa por limpeza pedida, sem mensalidade"}, também só quando escolhe a diarista. Nesses pedidos não há taxa de urgência.
+          <strong>Empresas:</strong> {feeBusiness > 0 ? `imóvel de temporada, escritório, consultório e loja pagam uma taxa de ${formatBRL(feeBusiness)} por faxina` : "imóvel de temporada, escritório, consultório e loja podem ter uma taxa por faxina"}.{" "}
+          {feeAgency > 0 ? `Imobiliária paga ${formatBRL(feeAgency)} por limpeza` : "Imobiliária pode ter uma taxa por limpeza"}. Não há mensalidade obrigatória. O valor aparece antes de enviar o pedido e só é pago quando a empresa escolhe a
+          diarista. Nesses pedidos não há taxa de urgência. A diarista fixa (seção 4) não está incluída para empresas que pagam por faxina.
+        </li>
+        {bizFree > 0 ? (
+          <li>
+            <strong>Sem taxa no começo:</strong> {bizFree === 1 ? "a primeira faxina de cada empresa é" : `as ${bizFree} primeiras faxinas de cada empresa são`} sem taxa. Se houver mais de um pedido aberto, vale para o que for fechado primeiro. A faxina
+            que não aconteceu não conta. Contas com o mesmo celular, CPF ou CNPJ são a mesma empresa.
+          </li>
+        ) : null}
+        {bizPlan ? (
+          <li>
+            <strong>Plano por mês, se a empresa quiser:</strong> {formatBRL(bizRental)} por mês por imóvel de temporada cadastrado, ou {formatBRL(bizOffice)} por mês para escritório, consultório ou loja, com quantos locais precisar, até o
+            limite do app. Com o plano em dia, não há taxa por faxina.{bizTrialDays > 0 ? ` Empresas novas usam ${bizTrialDays} dias grátis.` : ""} Imóvel incluído ou retirado muda o valor a partir do próximo pagamento.
+          </li>
+        ) : null}
+        <li>
+          <strong>Pagamento:</strong> pelo Stripe, no cartão ou no Pix, uma vez por pedido.{bizPlan ? " O plano no cartão renova sozinho todo mês, até ser cancelado. No Pix, cada pagamento do plano vale um mês e não renova sozinho. Se o plano não for pago, a empresa volta a pagar por faxina." : ""}
         </li>
         <li>
-          <strong>Plano para empresas:</strong> {formatBRL(bizRental)} por mês por imóvel de temporada cadastrado, ou {formatBRL(bizOffice)} por mês para escritório, consultório ou loja, com quantos locais precisar, até o limite do
-          app. O plano permite pedir faxina para os locais da empresa, sem taxa de urgência.{bizTrialDays > 0 ? ` Empresas novas usam ${bizTrialDays} dias grátis.` : ""} Imóvel incluído ou retirado muda o valor a partir do próximo pagamento.
+          <strong>Devolução da taxa:</strong> devolvemos o valor inteiro da taxa, pelo mesmo meio de pagamento e sem precisar pedir, se o pedido for cancelado ou se a faxina não acontecer. Se a diarista faltar e outra fizer a
+          faxina, a taxa não é cobrada de novo nem devolvida. No Pix, a devolução costuma cair no mesmo dia; no cartão, pode aparecer em até duas faturas.
         </li>
         <li>
-          <strong>Pagamento:</strong> pelo Stripe, no cartão ou no Pix. O plano no cartão renova sozinho todo mês, até ser cancelado. No Pix, cada pagamento vale um mês e não renova sozinho. Se o pagamento falhar ou o mês
-          acabar, a empresa não faz pedidos novos até pagar; as faxinas já combinadas continuam.
+          <strong>Desistência em 7 dias:</strong> quem contrata pela internet pode desistir em até 7 dias do pagamento e receber de volta o valor inteiro, enquanto a faxina não tiver acontecido.{bizPlan ? " No plano, vale em até 7 dias do primeiro pagamento." : ""} Basta pedir pelo {SUPPORT_EMAIL} ou pelo WhatsApp de ajuda.
         </li>
+        {bizPlan ? (
+          <li>
+            <strong>Cancelamento do plano:</strong> a empresa cancela quando quiser, em Meu negócio, sem multa. O plano vale até o fim do mês já pago. Fora a desistência e os casos em que a lei exigir, não há devolução proporcional do mês
+            iniciado.
+          </li>
+        ) : null}
         <li>
-          <strong>Devolução da taxa:</strong> devolvemos o valor inteiro da taxa urgente ou da imobiliária, pelo mesmo meio de pagamento e sem precisar pedir, se o pedido for cancelado ou se a faxina não acontecer. Se a
-          diarista faltar e outra fizer a faxina, a taxa não é cobrada de novo nem devolvida. No Pix, a devolução costuma cair no mesmo dia; no cartão, pode aparecer em até duas faturas.
-        </li>
-        <li>
-          <strong>Desistência em 7 dias:</strong> quem contrata pela internet pode desistir em até 7 dias do primeiro pagamento do plano e receber de volta o valor inteiro. Na taxa por pedido, vale enquanto a faxina não
-          tiver acontecido. Basta pedir pelo {SUPPORT_EMAIL} ou pelo WhatsApp de ajuda.
-        </li>
-        <li>
-          <strong>Cancelamento do plano:</strong> a empresa cancela quando quiser, em Meu negócio, sem multa. O plano vale até o fim do mês já pago. Fora a desistência e os casos em que a lei exigir, não há devolução
-          proporcional do mês iniciado.
-        </li>
-        <li>
-          <strong>Mudança de preço:</strong> mudança no plano é avisada com pelo menos 30 dias de antecedência e vale a partir da cobrança seguinte. A taxa por pedido é sempre a mostrada na hora de pedir.
+          <strong>Mudança de preço:</strong> a taxa é sempre a mostrada na hora de pedir. Mudança de preço não muda pedido já feito.{bizPlan ? " Mudança no plano é avisada com pelo menos 30 dias de antecedência e vale a partir da cobrança seguinte." : ""}
         </li>
         <li>
           <strong>Responsabilidades da empresa:</strong> ter autorização para mandar limpar o imóvel, informar endereço, acesso e riscos do local, oferecer condições seguras de trabalho e pagar a diarista pelo valor combinado.

@@ -194,18 +194,27 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
   // ---------- Empresas que pedem faxina ----------
   empresa_bem_vinda: (d) => {
     const agency = s(d.tipo) === "imobiliaria";
-    const free = dateBR(d.teste_ate);
+    const word = agency ? "limpeza" : "faxina";
+    const days = dateBR(d.teste_ate);
+    const free = Number(d.gratis ?? 0);
+    const rate = Number(d.por_faxina ?? 0);
     return {
       subject: `${s(d.empresa)}: conta criada no Lustrei`,
       title: "A sua empresa já está no Lustrei",
       greeting: hello(s(d.contato)),
       paragraphs: [
-        agency
-          ? `Agora é só cadastrar o imóvel e pedir a limpeza de entrada ou de saída. O Lustrei cobra ${money(d.por_limpeza)} por limpeza, e só quando você escolher a diarista.`
-          : free
-            ? `Você pode pedir faxina sem mensalidade até ${free}. Depois, o plano custa ${money(d.mensal)} por mês${s(d.tipo) === "temporada" ? " por imóvel" : ""}.`
-            : `Cadastre o local e ative o plano para começar a pedir. O plano custa ${money(d.mensal)} por mês${s(d.tipo) === "temporada" ? " por imóvel" : ""}.`,
-        "A faxina é paga à parte, direto para a diarista, depois do serviço.",
+        agency ? "Agora é só cadastrar o imóvel e pedir a limpeza de entrada ou de saída." : "Agora é só cadastrar o local e pedir a faxina.",
+        ...(rate > 0
+          ? [
+              [
+                days ? `Até ${days}, você não paga nada ao Lustrei.` : free === 1 ? `A primeira ${word} é sem taxa.` : free > 1 ? `As ${free} primeiras ${word}s são sem taxa.` : "",
+                `${days || free > 0 ? "Depois, o" : "O"} Lustrei cobra ${money(rate)} por ${word}, só quando você escolher a diarista. Se a ${word} não acontecer, devolvemos.${d.plano ? "" : " Não tem mensalidade."}`,
+              ]
+                .filter(Boolean)
+                .join(" "),
+            ]
+          : []),
+        `O valor da ${word} é à parte: você paga direto para a diarista, depois do serviço.`,
       ],
       button: { label: "Abrir a minha empresa", url: `${SITE}/meu-negocio` },
     };
@@ -227,7 +236,7 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
     subject: "Não conseguimos cobrar o plano da sua empresa",
     title: "O pagamento do plano não passou",
     greeting: hello(s(d.contato)),
-    paragraphs: [s(d.motivo), "Troque o cartão na área da empresa para continuar pedindo faxina. As faxinas já marcadas continuam valendo."],
+    paragraphs: [s(d.motivo), "Troque o cartão na área da empresa para continuar com o plano. As faxinas já marcadas continuam valendo."],
     button: { label: "Resolver o pagamento", url: `${SITE}/meu-negocio` },
   }),
 
@@ -235,7 +244,7 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
     subject: `O plano da sua empresa vai até ${shortDate(d.pago_ate)}`,
     title: "Hora de pagar mais um mês",
     greeting: hello(s(d.contato)),
-    paragraphs: [`O mês pago por Pix vai até ${shortDate(d.pago_ate)}. Pague mais um mês para continuar pedindo faxina. As faxinas já marcadas continuam valendo.`],
+    paragraphs: [`O mês pago por Pix vai até ${shortDate(d.pago_ate)}. Pague mais um mês para continuar com o plano, sem taxa por faxina. As faxinas já marcadas continuam valendo.`],
     button: { label: "Pagar mais um mês", url: `${SITE}/meu-negocio` },
   }),
 

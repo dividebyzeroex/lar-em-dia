@@ -62,6 +62,7 @@ const ERRORS: Record<string, string> = {
   dias_convite_invalidos: "O teste com convite vai de 1 a 120 dias.",
   taxa_invalida: "A taxa vai de R$ 0 a R$ 200.",
   plano_invalido: "O plano vai de R$ 10 a R$ 1.000.",
+  gratis_invalido: "As faxinas sem taxa vão de 0 a 10.",
   dias_empresa_invalidos: "Os dias grátis para empresas vão de 0 a 90.",
   taxa_mudou_admin: "A situação da taxa mudou. Atualize a página.",
   nao_pode_se_remover: "Você não pode tirar a si mesmo. Peça a outro administrador.",

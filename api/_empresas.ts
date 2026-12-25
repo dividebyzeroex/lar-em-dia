@@ -1,5 +1,5 @@
-// Dinheiro que entra fora do plano da diarista: a taxa por pedido (faxina urgente e limpeza de
-// imobiliária) e o plano mensal das empresas. Usado por assinatura, stripe-webhook, garantia e conta.
+// Dinheiro que entra fora do plano da diarista: a taxa por pedido (faxina urgente, da empresa e
+// da imobiliária) e o plano mensal das empresas, que liga e desliga em Ajustes. Usado por assinatura, stripe-webhook, garantia e conta.
 import { addMonths, env, fail, json, stripe, StripeError, supabaseRest, type AuthUser } from "./_lib.js";
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -26,6 +26,7 @@ export interface PaidSession {
 
 const FEE_NAME: Record<string, string> = {
   urgente: "Lustrei: faxina urgente",
+  empresa: "Lustrei: faxina para a empresa",
   imobiliaria: "Lustrei: limpeza de entrada ou saída de imóvel",
 };
 
@@ -188,6 +189,8 @@ const updateBusiness = (id: string, patch: Record<string, unknown>) =>
 
 const findBusiness = async (id: string) => (await supabaseRest<Business[]>(`business_accounts?id=eq.${id}&select=*`))[0] ?? null;
 
+const setting = async (key: string) => Number((await supabaseRest<{ value: number }[]>(`app_settings?key=eq.${key}&select=value`))[0]?.value);
+
 async function placeCount(id: string): Promise<number> {
   return (await supabaseRest<{ id: string }[]>(`business_places?business_id=eq.${id}&removed_at=is.null&select=id`)).length;
 }
@@ -270,12 +273,14 @@ export async function businessAction(user: AuthUser, action: string, base: strin
     ).url;
   if (action === "empresa_portal") return json({ url: await portal() });
   if (action !== "empresa_assinar" && action !== "empresa_pix") return fail("Pedido inválido.");
+  // Quem já tem plano continua podendo acertar o pagamento, mesmo com a venda desligada.
+  if (!live && !(business.paid_until && business.paid_until >= isoDate(Date.now() / 1000)) && (await setting("biz_plano")) !== 1) return fail("Por enquanto não há plano por mês. Você paga só por faxina.");
 
   const places = await placeCount(business.id);
   if (business.kind === "temporada" && places === 0) return fail("Cadastre o primeiro imóvel antes de pagar o plano.");
   const quantity = business.kind === "temporada" ? places : 1;
   const key = business.kind === "temporada" ? "biz_temporada" : "biz_negocio";
-  const price = Number((await supabaseRest<{ value: number }[]>(`app_settings?key=eq.${key}&select=value`))[0]?.value);
+  const price = await setting(key);
   if (!(price > 0)) return fail("Não conseguimos carregar o preço. Tente de novo em instantes.", 502);
   const product_data = { name: LABEL[business.kind], description: business.kind === "temporada" ? "Por imóvel, por mês. A faxina é paga à parte, direto para a diarista." : "Por mês. A faxina é paga à parte, direto para a diarista." };
 

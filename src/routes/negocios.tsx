@@ -3,7 +3,7 @@ import { ArrowRight, BriefcaseBusiness, Building2, CalendarCheck2, Check, HandCo
 import { useEffect, useState } from "react";
 import { SiteFooter } from "@/components/lar/SiteFooter";
 import { SiteTop } from "@/components/lar/SiteTop";
-import type { BusinessKind } from "@/lib/business";
+import { freeText, type BusinessKind } from "@/lib/business";
 import { ONLY_HERE } from "@/lib/coverage";
 import { getServiceTypes } from "@/lib/market";
 import { formatBRLShort, SERVICE_TYPES } from "@/lib/model";
@@ -17,32 +17,38 @@ export const Route = createFileRoute("/negocios")({ component: Negocios });
 const steps = [
   { icon: MapPin, title: "Cadastre o local uma vez", text: "Endereço, tamanho e como a diarista entra." },
   { icon: CalendarCheck2, title: "Peça em poucos toques", text: "Escolha o dia, a hora e o tipo de faxina." },
-  { icon: Star, title: "Escolha a diarista", text: "Você vê o preço e o perfil de cada uma." },
+  { icon: Star, title: "Escolha a diarista", text: "Você vê o preço e o perfil de cada uma. A taxa do Lustrei só entra aqui." },
   { icon: HandCoins, title: "Pague a faxina no Pix", text: "Direto para a diarista, depois do serviço." },
 ];
 
 function Negocios() {
   useTitle("Lustrei para empresas · Faxina para o seu negócio");
   useTopColor("night");
-  const { bizRental, bizOffice, feeAgency, bizTrialDays } = useAppSettings();
+  const { bizRental, bizOffice, bizTrialDays, bizFree, bizPlan, feeAgency, feeBusiness } = useAppSettings();
   const [types, setTypes] = useState(SERVICE_TYPES);
   useEffect(() => {
     void getServiceTypes().then(setTypes);
   }, []);
   const standard = (types.find((item) => item.id === "padrao") ?? types[0])?.minPrice ?? 0;
-  const free = bizTrialDays > 0 ? `${bizTrialDays} dias grátis para testar` : "";
-  const options: { kind: BusinessKind; icon: typeof KeyRound; title: string; price: string; per: string; items: string[] }[] = [
-    { kind: "temporada", icon: KeyRound, title: "Imóvel de temporada", price: formatBRLShort(bizRental), per: "por imóvel, por mês", items: ["Limpeza entre um hóspede e outro", "Faça quantos pedidos precisar", "Pedido para hoje ou amanhã sem taxa de urgência", ...(free ? [free] : [])] },
-    { kind: "negocio", icon: BriefcaseBusiness, title: "Escritório, consultório ou loja", price: formatBRLShort(bizOffice), per: "por mês", items: ["O mesmo plano para todos os seus locais", "Faça quantos pedidos precisar", "Pedido para hoje ou amanhã sem taxa de urgência", ...(free ? [free] : [])] },
-    { kind: "imobiliaria", icon: Building2, title: "Imobiliária", price: feeAgency > 0 ? formatBRLShort(feeAgency) : "Grátis", per: feeAgency > 0 ? "por limpeza" : "por enquanto", items: ["Limpeza de entrada ou saída de inquilino", "Sem mensalidade", ...(feeAgency > 0 ? ["Só paga quando escolher a diarista"] : [])] },
+  const cards: { kind: BusinessKind; icon: typeof KeyRound; title: string; word: "faxina" | "limpeza"; fee: number; use: string }[] = [
+    { kind: "temporada", icon: KeyRound, title: "Imóvel de temporada", word: "faxina", fee: feeBusiness, use: "Limpeza entre um hóspede e outro" },
+    { kind: "negocio", icon: BriefcaseBusiness, title: "Escritório, consultório ou loja", word: "faxina", fee: feeBusiness, use: "Para quantos locais você tiver" },
+    { kind: "imobiliaria", icon: Building2, title: "Imobiliária", word: "limpeza", fee: feeAgency, use: "Limpeza de entrada ou saída de inquilino" },
   ];
+  const anyFee = feeBusiness > 0 || feeAgency > 0;
+  const plan = bizPlan && feeBusiness > 0;
   const faqs = [
-    { q: "A faxina está incluída no preço?", a: "Não. São dois valores. O do Lustrei é para você encontrar as diaristas e organizar os pedidos. O da faxina você paga à parte, direto para a diarista." },
+    { q: "A faxina está incluída no preço?", a: "Não. São dois valores. A taxa do Lustrei é para você encontrar as diaristas e organizar os pedidos. A faxina você paga à parte, direto para a diarista." },
+    ...(anyFee
+      ? [
+          { q: "Quando eu pago a taxa do Lustrei?", a: `Só quando você escolher a diarista, no Pix ou no cartão. Pedir e ver os preços é grátis.${bizFree > 0 ? ` ${freeText(bizFree)}.` : ""}` },
+          { q: "E se a faxina não acontecer?", a: "Devolvemos a taxa inteira, sem você precisar pedir. Se era a sua faxina sem taxa, você continua com ela." },
+        ]
+      : []),
+    { q: "Tem mensalidade?", a: plan ? "Só se você quiser. Você pode pagar por faxina ou escolher o plano por mês, que não tem taxa por faxina." : "Não. Se em um mês você não fechar nenhuma faxina, não paga nada." },
     { q: "O preço da faxina é fixo?", a: "Cada diarista manda o preço dela. Você compara e escolhe." },
-    { q: "E se nenhuma diarista fizer a faxina?", a: feeAgency > 0 ? `Na imobiliária, devolvemos os ${formatBRLShort(feeAgency)}. Nos planos por mês, você pede de novo sem pagar nada a mais ao Lustrei.` : "É só pedir de novo, sem pagar nada a mais." },
-    { q: "Posso cancelar?", a: "Pode, quando quiser, pelo próprio site. O plano vale até o fim do mês já pago." },
-    { q: "A mesma diarista pode vir sempre?", a: "Pode. Depois da primeira faxina, você pode convidar a diarista para ser fixa. Cada uma faz no máximo 2 faxinas por semana para a mesma empresa. Se precisar de mais dias, chame outras diaristas." },
-    { q: "Como eu pago o plano?", a: "No cartão, ele renova sozinho todo mês. No Pix, você paga um mês de cada vez." },
+    { q: "A mesma diarista pode vir sempre?", a: "Pode, se ela tiver o dia livre: quando ela responder ao seu pedido, é só escolher. Cada uma faz no máximo 2 faxinas por semana para a mesma empresa. Se precisar de mais dias, chame outras diaristas." },
+    ...(plan ? [{ q: "Como eu pago o plano?", a: "No cartão, ele renova sozinho todo mês. No Pix, você paga um mês de cada vez. Pode cancelar quando quiser: ele vale até o fim do mês já pago." }] : []),
     { q: "Sou de um condomínio. É aqui?", a: "Para condomínios e administradoras, a parceria é gratuita e tem uma página para os moradores. Veja em Parceria com condomínios, no fim desta página." },
   ];
   return (
@@ -65,9 +71,9 @@ function Negocios() {
       <main className="pb-12">
         <section className="mx-auto max-w-3xl px-5 pt-10 sm:px-8" aria-labelledby="opcoes-title">
           <h2 id="opcoes-title" className="font-display text-[32px] font-extrabold leading-tight">Qual é o seu caso?</h2>
-          <p className="mt-4 rounded-2xl bg-sol-tint p-4 text-[18px] font-bold">São dois pagamentos: um para o Lustrei, para encontrar e organizar as diaristas, e outro para a diarista, por cada faxina.</p>
+          <p className="mt-4 rounded-2xl bg-sol-tint p-4 text-[18px] font-bold">{anyFee ? "Em cada faxina, você paga dois valores: a taxa do Lustrei e o valor da diarista." : "Você paga só o valor da diarista."}{anyFee && bizFree > 0 ? ` ${freeText(bizFree)}.` : ""}</p>
           <div className="mt-5 flex flex-col gap-4">
-            {options.map(({ kind, icon: Icon, title, price, per, items }) => (
+            {cards.map(({ kind, icon: Icon, title, word, fee, use }) => (
               <article key={kind} className="card-lar flex flex-col gap-3 p-5">
                 <h3 className="flex items-center gap-3 text-[22px] font-extrabold leading-tight">
                   <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-brand-pale text-primary">
@@ -77,16 +83,17 @@ function Negocios() {
                 </h3>
                 <div>
                   <p className="text-[17px] font-extrabold">Você paga ao Lustrei</p>
-                  <span className="font-display text-[40px] font-extrabold leading-none text-primary">{price}</span> <span className="text-[18px] font-bold text-stone">{per}</span>
+                  <span className="font-display text-[40px] font-extrabold leading-none text-primary">{fee > 0 ? formatBRLShort(fee) : "Grátis"}</span> <span className="text-[18px] font-bold text-stone">{fee > 0 ? `por ${word}` : "por enquanto"}</span>
+                  {fee > 0 && bizFree > 0 ? <p className="mt-1 text-[18px] font-extrabold text-success">{freeText(bizFree, word)}</p> : null}
                 </div>
                 <div className="rounded-2xl bg-sol-tint p-3">
-                  <p className="text-[18px] font-extrabold">+ o valor de cada faxina</p>
+                  <p className="text-[18px] font-extrabold">+ o valor da diarista</p>
                   <p className="text-[16px] font-bold">
-                    Você paga direto para a diarista. Ela diz o preço antes{standard > 0 ? `: faxina padrão a partir de ${formatBRLShort(standard)}` : ""}.
+                    Você paga direto para ela. Ela diz o preço antes{standard > 0 ? `: faxina padrão a partir de ${formatBRLShort(standard)}` : ""}.
                   </p>
                 </div>
                 <ul className="flex flex-col gap-1.5 text-[18px] font-bold">
-                  {items.map((item) => (
+                  {[use, ...(fee > 0 ? ["Só paga quando escolher a diarista", `Se a ${word} não acontecer, devolvemos`] : []), "Sem mensalidade", ...(kind === "imobiliaria" ? [] : ["Hoje ou amanhã, sem taxa de urgência"])].map((item) => (
                     <li key={item} className="flex items-start gap-2">
                       <Check className="mt-1 size-5 shrink-0 text-success" aria-hidden="true" /> {item}
                     </li>
@@ -102,6 +109,15 @@ function Negocios() {
               </article>
             ))}
           </div>
+          {plan ? (
+            <div className="card-lar mt-4 flex flex-col gap-2 border-2 border-primary p-5">
+              <h3 className="text-[22px] font-extrabold">Pede muito? Tem plano por mês</h3>
+              <p className="text-[18px] font-bold">
+                Sem taxa por faxina: {formatBRLShort(bizRental)} por mês por imóvel de temporada, ou {formatBRLShort(bizOffice)} por mês para escritório, consultório ou loja.{bizTrialDays > 0 ? ` Os primeiros ${bizTrialDays} dias são grátis.` : ""}
+              </p>
+              <p className="text-[16px] font-bold text-stone">O valor da diarista continua à parte. Você escolhe o plano depois de criar a conta.</p>
+            </div>
+          ) : null}
         </section>
 
         <section className="mx-auto max-w-3xl px-5 pt-10 sm:px-8" aria-labelledby="como-title">

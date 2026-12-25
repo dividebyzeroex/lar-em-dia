@@ -164,7 +164,7 @@ function Area() {
           </p>
         ) : null}
 
-        {business.active && business.places.length > 0 ? (
+        {!business.blocked && business.places.length > 0 ? (
           <Button client className="min-h-16 text-[20px]" icon={<Plus className="size-6" aria-hidden="true" />} onClick={() => setAsking(business.places.length === 1 ? business.places[0]!.id : "")}>
             Pedir faxina
           </Button>
@@ -194,6 +194,7 @@ function Area() {
           </Button>
         </section>
 
+        <CostSection business={business} />
         <PlanSection business={business} onChanged={() => void load()} />
 
         {past.length > 0 ? <Requests title="Histórico" items={past} /> : null}
@@ -211,6 +212,7 @@ function Area() {
           <PlaceForm
             key={place === "novo" ? "novo" : place.id}
             kind={business.kind}
+            planned={hasPlan(business)}
             initial={place === "novo" ? null : place}
             onDone={() => {
               setPlace(null);
@@ -307,7 +309,7 @@ function BusinessForm({ initial, startKind, onSaved }: { initial: Business | nul
   );
 }
 
-function PlaceForm({ kind, initial, onDone }: { kind: BusinessKind; initial: BusinessPlace | null; onDone: () => void }) {
+function PlaceForm({ kind, planned, initial, onDone }: { kind: BusinessKind; planned: boolean; initial: BusinessPlace | null; onDone: () => void }) {
   const info = kindInfo(kind);
   const [name, setName] = useState(initial?.name ?? "");
   const [neighborhood, setNeighborhood] = useState(initial?.neighborhood ?? "");
@@ -365,7 +367,7 @@ function PlaceForm({ kind, initial, onDone }: { kind: BusinessKind; initial: Bus
         <textarea className={cn(small, "min-h-20 py-3")} value={notes} onChange={(event) => setNotes(event.target.value)} maxLength={200} placeholder="Ex.: trocar a roupa de cama. Produtos no local." />
       </Field>
       <p className="text-[15px] font-bold text-stone">Neste último campo, não escreva endereço nem senha: todas as diaristas que recebem o pedido podem ler.</p>
-      {kind === "temporada" && !initial ? <p className="rounded-2xl bg-sol-tint p-3 text-[16px] font-bold">Cada imóvel conta na mensalidade. Se o plano já está pago, o novo entra a partir do próximo pagamento.</p> : null}
+      {kind === "temporada" && planned && !initial ? <p className="rounded-2xl bg-sol-tint p-3 text-[16px] font-bold">Cada imóvel conta no plano por mês. O novo entra a partir do próximo pagamento.</p> : null}
       <Button client className="min-h-14 text-[18px]" sending={sending} onClick={() => void save()}>
         Salvar
       </Button>
@@ -378,8 +380,41 @@ function PlaceForm({ kind, initial, onDone }: { kind: BusinessKind; initial: Bus
   );
 }
 
+/** Tem plano por mês em andamento, no cartão ou no Pix. */
+const hasPlan = (business: Business) => business.subscribed || Boolean(business.paidUntil && business.paidUntil >= todayKey());
+
+function CostSection({ business }: { business: Business }) {
+  const { feeAgency, feeBusiness } = useAppSettings();
+  const agency = business.kind === "imobiliaria";
+  const word = agency ? "limpeza" : "faxina";
+  const full = agency ? feeAgency : feeBusiness;
+  if (hasPlan(business)) return null;
+  const trial = business.active && business.trialEndsAt ? new Date(business.trialEndsAt).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }) : "";
+  return (
+    <section className="card-lar flex flex-col gap-2 p-5" aria-labelledby="custo-title">
+      <h2 id="custo-title" className="text-[20px] font-extrabold">Quanto custa</h2>
+      {full > 0 ? (
+        <>
+          <p>
+            <span className="font-display text-[34px] font-extrabold leading-none text-primary">{formatBRLShort(full)}</span> <span className="text-[17px] font-bold text-stone">por {word}, para o Lustrei</span>
+          </p>
+          {trial ? (
+            <p className="text-[17px] font-extrabold text-success">Até {trial}, você não paga esta taxa.</p>
+          ) : business.freeLeft > 0 ? (
+            <p className="text-[17px] font-extrabold text-success">{business.freeLeft === 1 ? `A sua próxima ${word} é sem taxa.` : `As suas próximas ${business.freeLeft} ${word}s são sem taxa.`}</p>
+          ) : null}
+          <p className="text-[16px] font-bold">Você só paga quando escolher a diarista. Se a {word} não acontecer, devolvemos.</p>
+        </>
+      ) : (
+        <p className="text-[17px] font-bold">Por enquanto, o Lustrei não cobra taxa por {word}.</p>
+      )}
+      <p className="text-[16px] font-bold text-stone">O valor da diarista é à parte, pago direto para ela.</p>
+    </section>
+  );
+}
+
 function PlanSection({ business, onChanged }: { business: Business; onChanged: () => void }) {
-  const { bizRental, bizOffice, feeAgency } = useAppSettings();
+  const { bizRental, bizOffice, bizPlan } = useAppSettings();
   const [busy, setBusy] = useState("");
   const run = async (action: "assinar" | "pix" | "portal" | "retomar" | "cancelar") => {
     if (action === "cancelar" && !window.confirm("Cancelar o plano? Ele vale até o fim do mês já pago.")) return;
@@ -392,37 +427,28 @@ function PlanSection({ business, onChanged }: { business: Business; onChanged: (
     onChanged();
   };
 
-  if (business.kind === "imobiliaria") {
-    return (
-      <section className="card-lar flex flex-col gap-2 p-5" aria-labelledby="plano-title">
-        <h2 id="plano-title" className="text-[20px] font-extrabold">Quanto custa</h2>
-        <p className="text-[17px] font-bold">{feeAgency > 0 ? `Taxa do Lustrei: ${formatBRLShort(feeAgency)} por limpeza, sem mensalidade. Você só paga quando escolher a diarista. Se a limpeza não acontecer, devolvemos.` : "Por enquanto, o Lustrei não cobra taxa por limpeza."}</p>
-        <p className="text-[16px] font-bold text-stone">A limpeza é paga à parte, direto para a diarista.</p>
-      </section>
-    );
-  }
+  if (business.kind === "imobiliaria" || (!bizPlan && !hasPlan(business))) return null;
 
   const count = Math.max(1, business.places.length);
   const rental = business.kind === "temporada";
   const price = rental ? bizRental * count : bizOffice;
-  const trial = business.trialEndsAt && Date.parse(business.trialEndsAt) > Date.now() ? business.trialEndsAt : null;
   const paid = business.paidUntil && business.paidUntil >= todayKey() ? business.paidUntil : null;
   const needsPlace = rental && business.places.length === 0;
   const onlyPix = !business.subscribed && Boolean(paid);
   return (
-    <section className={cn("card-lar flex flex-col gap-3 p-5", !business.active && "border-2 border-primary")} aria-labelledby="plano-title">
+    <section className={cn("card-lar flex flex-col gap-3 p-5", business.paymentIssue && "border-2 border-primary")} aria-labelledby="plano-title">
       <h2 id="plano-title" className="flex items-center gap-2 text-[20px] font-extrabold">
-        <BriefcaseBusiness className="size-6 text-primary" aria-hidden="true" /> {business.active ? "Seu plano" : "Ative o plano para pedir"}
+        <BriefcaseBusiness className="size-6 text-primary" aria-hidden="true" /> {hasPlan(business) ? "Seu plano" : "Plano por mês, se quiser"}
       </h2>
       {business.paymentIssue ? <p className="rounded-2xl bg-sol-tint p-3 text-[16px] font-bold">{business.paymentIssue}</p> : null}
       <p>
         <span className="font-display text-[34px] font-extrabold leading-none text-primary">{formatBRLShort(price)}</span> <span className="text-[17px] font-bold text-stone">por mês{rental ? ` · ${count} ${count === 1 ? "imóvel" : "imóveis"} de ${formatBRLShort(bizRental)}` : ""}</span>
       </p>
       <p className="text-[16px] font-bold text-stone">
-        {trial ? `Você usa sem pagar até ${new Date(trial).toLocaleDateString("pt-BR")}. ` : ""}
+        Com o plano, você não paga taxa por faxina.{" "}
         {paid && !business.subscribed ? `Pago até ${dateText(paid)}. ` : ""}
         {business.subscribed ? (business.cancelAt ? `Cancelado. Vale até ${dateText(business.cancelAt)}. ` : "Renova todo mês no cartão. ") : ""}
-        Este valor é do Lustrei e não inclui a faxina. Cada faxina é paga à parte, direto para a diarista.
+        O valor da diarista é à parte, pago direto para ela.
       </p>
       {needsPlace ? (
         <p className="rounded-2xl bg-brand-pale p-3 text-[16px] font-bold text-brand-deep">Cadastre o primeiro imóvel. Depois, o pagamento aparece aqui.</p>
@@ -511,8 +537,8 @@ const FIRST: Record<BusinessKind, string[]> = {
 function Ask({ business, placeId, onBack }: { business: Business; placeId: string; onBack: () => void }) {
   const navigate = useNavigate();
   const info = kindInfo(business.kind);
-  const { feeAgency } = useAppSettings();
-  const fee = business.kind === "imobiliaria" ? feeAgency : 0;
+  const word = business.kind === "imobiliaria" ? "limpeza" : "faxina";
+  const fee = business.freeLeft > 0 ? 0 : business.rate;
   const [types, setTypes] = useState(SERVICE_TYPES);
   const [place, setPlace] = useState(placeId);
   const [service, setService] = useState("");
@@ -612,7 +638,11 @@ function Ask({ business, placeId, onBack }: { business: Business; placeId: strin
           </Field>
           {fee > 0 ? (
             <p className="rounded-2xl bg-sol-tint p-4 text-[16px] font-bold">
-              <strong className="font-extrabold">Taxa do Lustrei: {formatBRLShort(fee)} por limpeza.</strong> Você paga só quando escolher a diarista. Se a limpeza não acontecer, devolvemos.
+              <strong className="font-extrabold">Taxa do Lustrei: {formatBRLShort(fee)}.</strong> Você paga só quando escolher a diarista. Se a {word} não acontecer, devolvemos. O valor da diarista é à parte.
+            </p>
+          ) : business.rate > 0 ? (
+            <p className="rounded-2xl bg-success-bg p-4 text-[16px] font-bold text-success-deep">
+              <strong className="font-extrabold">Esta {word} é sem taxa do Lustrei.</strong> Você paga só o valor da diarista, direto para ela.
             </p>
           ) : null}
           <Button client variant="success" className="min-h-14 text-[18px]" disabled={!ready} sending={sending} onClick={() => void send()}>

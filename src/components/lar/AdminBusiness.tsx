@@ -26,13 +26,14 @@ interface BusinessRow {
   issue: string;
   places: number;
   requests: number;
+  free_used: number;
   total: number;
   created_at: string;
 }
 
 interface FeeRow {
   id: string;
-  kind: "urgente" | "imobiliaria";
+  kind: "urgente" | "imobiliaria" | "empresa";
   amount: number;
   status: "pendente" | "paga" | "devolver" | "devolvida";
   reason: string;
@@ -48,6 +49,7 @@ interface Data {
   month_plans: number;
   month_urgent: number;
   month_agency: number;
+  month_business: number;
   businesses: BusinessRow[];
   fees: FeeRow[];
 }
@@ -76,7 +78,7 @@ export function BusinessAdmin() {
   };
 
   const giveDays = (row: BusinessRow) => {
-    const answer = window.prompt(`Quantos dias grátis para ${row.name}?`, "30");
+    const answer = window.prompt(`Quantos dias sem taxa para ${row.name}?`, "30");
     if (answer === null) return;
     void run(row.id, "admin_business_set", { p_id: row.id, p_days: Number(answer.replace(/\D/g, "")), p_blocked: null }, "Dias liberados.");
   };
@@ -90,7 +92,7 @@ export function BusinessAdmin() {
       <dl className="grid grid-cols-3 gap-2 text-center">
         {(
           [
-            ["Planos", data.month_plans],
+            ["Empresas", Number(data.month_business) + Number(data.month_plans)],
             ["Urgentes", data.month_urgent],
             ["Imobiliárias", data.month_agency],
           ] as const
@@ -108,8 +110,8 @@ export function BusinessAdmin() {
         <details key={row.id} className="card-lar p-4">
           <summary className="flex cursor-pointer flex-wrap items-center gap-2">
             <span className="flex-1 text-[18px] font-extrabold">{row.name}</span>
-            <span className={cn("rounded-full px-3 py-1 text-[13px] font-extrabold", row.blocked ? "bg-mist text-stone" : row.active ? "bg-success/15 text-success" : "bg-warning-bg text-warning")}>
-              {row.blocked ? "Parada" : row.active ? "Ativa" : "Sem plano"}
+            <span className={cn("rounded-full px-3 py-1 text-[13px] font-extrabold", row.blocked ? "bg-mist text-stone" : "bg-success/15 text-success")}>
+              {row.blocked ? "Parada" : row.active ? "Sem taxa agora" : "Paga por faxina"}
             </span>
           </summary>
           <div className="mt-3 flex flex-col gap-2 text-[16px]">
@@ -120,11 +122,12 @@ export function BusinessAdmin() {
               {row.contact} · {row.phone}
               <span className="block break-all">{row.email}</span>
             </p>
-            {row.kind !== "imobiliaria" ? (
+            {row.free_used > 0 ? <p>Já usou {row.free_used === 1 ? "1 faxina" : `${row.free_used} faxinas`} sem taxa.</p> : null}
+            {row.subscribed || row.paid_until || row.trial_ends_at ? (
               <p>
-                {row.subscribed ? "Cartão, renova todo mês. " : ""}
-                {row.paid_until ? `Pago até ${dateBR(row.paid_until)}. ` : ""}
-                {row.trial_ends_at ? `Grátis até ${dateBR(row.trial_ends_at)}. ` : ""}
+                {row.subscribed ? "Plano no cartão, renova todo mês. " : ""}
+                {row.paid_until ? `Plano pago até ${dateBR(row.paid_until)}. ` : ""}
+                {row.trial_ends_at ? `Dias sem taxa até ${dateBR(row.trial_ends_at)}. ` : ""}
                 {row.cancel_at ? `Cancelou: sai em ${dateBR(row.cancel_at)}.` : ""}
               </p>
             ) : null}
@@ -133,17 +136,15 @@ export function BusinessAdmin() {
               <a href={whatsappLink(row.phone, `Oi, ${row.contact.split(" ")[0]}! Aqui é do Lustrei. Conseguiu pedir a sua faxina? Qualquer coisa, estou por aqui: https://lustrei.com.br/meu-negocio`)} target="_blank" rel="noopener noreferrer" className={smallButton}>
                 <MessageCircle className="size-4" aria-hidden="true" /> WhatsApp
               </a>
-              {row.kind !== "imobiliaria" ? (
-                <button type="button" className={smallButton} disabled={busy === row.id} onClick={() => giveDays(row)}>
-                  Dar dias grátis
-                </button>
-              ) : null}
+              <button type="button" className={smallButton} disabled={busy === row.id} onClick={() => giveDays(row)}>
+                Dar dias sem taxa
+              </button>
               <button
                 type="button"
                 className={smallButton}
                 disabled={busy === row.id}
                 onClick={() => {
-                  if (!row.blocked && !window.confirm(`Parar o acesso de ${row.name}? Ela não consegue pedir faxina até você liberar. A cobrança no cartão continua; cancele no Stripe se precisar.`)) return;
+                  if (!row.blocked && !window.confirm(`Parar o acesso de ${row.name}? Ela não consegue pedir faxina até você liberar. ${row.subscribed ? " A cobrança do plano no cartão continua; cancele no Stripe se precisar." : ""}`)) return;
                   void run(row.id, "admin_business_set", { p_id: row.id, p_days: null, p_blocked: !row.blocked }, row.blocked ? "Liberada." : "Acesso parado.");
                 }}
               >
@@ -161,7 +162,7 @@ export function BusinessAdmin() {
             {data.fees.map((fee) => (
               <li key={fee.id} className="flex flex-wrap items-center gap-2 border-b border-mist/70 pb-3 last:border-0">
                 <span className="min-w-0 flex-1 text-[16px]">
-                  <b>{fee.client || "Pedido apagado"}</b> · {fee.kind === "urgente" ? "Urgente" : "Imobiliária"} · {formatBRLShort(fee.amount)}
+                  <b>{fee.client || "Pedido apagado"}</b> · {fee.kind === "urgente" ? "Urgente" : fee.kind === "empresa" ? "Empresa" : "Imobiliária"} · {formatBRLShort(fee.amount)}
                   <span className="block text-[15px] text-stone">
                     {FEE_LABEL[fee.status]}
                     {fee.failed && fee.status === "devolver" ? " (falhou, confira no Stripe)" : ""}
@@ -188,22 +189,28 @@ export function BusinessAdmin() {
   );
 }
 
-const PRICES: { key: string; field: keyof AppSettings; label: string; hint: string; unit: "R$" | "dias" }[] = [
+type PriceField = { [K in keyof AppSettings]: AppSettings[K] extends number ? K : never }[keyof AppSettings];
+/** "plan": só aparece com o plano por mês ligado. */
+const PRICES: { key: string; field: PriceField; label: string; hint: string; unit: "R$" | "dias" | "faxinas"; plan?: true }[] = [
   { key: "fee_urgente", field: "feeUrgent", label: "Faxina urgente (hoje ou amanhã)", hint: "Paga pela cliente ao escolher. Zero desliga.", unit: "R$" },
+  { key: "fee_empresa", field: "feeBusiness", label: "Temporada, escritório ou loja, por faxina", hint: "Paga ao escolher a diarista. Zero desliga.", unit: "R$" },
   { key: "fee_imobiliaria", field: "feeAgency", label: "Imobiliária, por limpeza", hint: "Paga ao escolher a diarista. Zero desliga.", unit: "R$" },
-  { key: "biz_temporada", field: "bizRental", label: "Imóvel de temporada, por mês", hint: "Por imóvel. Quem já assina no cartão continua no preço antigo.", unit: "R$" },
-  { key: "biz_negocio", field: "bizOffice", label: "Escritório ou loja, por mês", hint: "Quem já assina no cartão continua no preço antigo.", unit: "R$" },
-  { key: "biz_trial_days", field: "bizTrialDays", label: "Dias grátis para empresas novas", hint: "Zero: paga desde o começo.", unit: "dias" },
+  { key: "biz_gratis", field: "bizFree", label: "Faxinas sem taxa para empresa nova", hint: "Vale também para imobiliária. Zero: paga desde a primeira.", unit: "faxinas" },
+  { key: "biz_temporada", field: "bizRental", label: "Imóvel de temporada, por mês", hint: "Por imóvel. Quem já assina no cartão continua no preço antigo.", unit: "R$", plan: true },
+  { key: "biz_negocio", field: "bizOffice", label: "Escritório ou loja, por mês", hint: "Quem já assina no cartão continua no preço antigo.", unit: "R$", plan: true },
+  { key: "biz_trial_days", field: "bizTrialDays", label: "Dias grátis no plano para empresas novas", hint: "Zero: paga desde o começo.", unit: "dias", plan: true },
 ];
 
 export function PricesAdmin() {
   const [values, setValues] = useState<Record<string, string> | null>(null);
   const [saved, setSaved] = useState<Record<string, string>>({});
+  const [plan, setPlan] = useState(false);
   useEffect(() => {
     void loadAppSettings(true).then((settings) => {
       const next = Object.fromEntries(PRICES.map((item) => [item.key, String(settings[item.field])]));
       setValues(next);
       setSaved(next);
+      setPlan(settings.bizPlan);
     });
   }, []);
 
@@ -216,6 +223,15 @@ export function PricesAdmin() {
     toast.success("Salvo. Os textos do site mudam junto.");
   };
 
+  const switchPlan = async () => {
+    if (!window.confirm(plan ? "Parar de vender o plano por mês? Quem já paga continua com ele." : "Ligar o plano por mês? As empresas passam a poder escolher entre pagar por faxina ou por mês.")) return;
+    const result = await adminCall("admin_set_setting", { p_key: "biz_plano", p_value: plan ? 0 : 1 });
+    if (result.error) return void toast.error(result.error);
+    setPlan(!plan);
+    void loadAppSettings(true);
+    toast.success(plan ? "Plano por mês desligado." : "Plano por mês ligado. Os textos do site mudam junto.");
+  };
+
   if (!values) return null;
   return (
     <section className="flex flex-col gap-3" aria-labelledby="adm-precos">
@@ -223,7 +239,7 @@ export function PricesAdmin() {
         Preços para clientes e empresas
       </h2>
       <div className="card-lar flex flex-col gap-4 p-4">
-        {PRICES.map((item) => (
+        {PRICES.filter((item) => plan || !item.plan).map((item) => (
           <div key={item.key} className="flex flex-wrap items-end gap-2">
             <label className="flex flex-col gap-1 text-[15px] font-bold">
               {item.label}
@@ -235,7 +251,7 @@ export function PricesAdmin() {
                   value={values[item.key]}
                   onChange={(event) => setValues({ ...values, [item.key]: event.target.value.replace(/\D/g, "").slice(0, 4) })}
                 />
-                {item.unit === "dias" ? <span className="text-[16px]">dias</span> : null}
+                {item.unit !== "R$" ? <span className="text-[16px]">{item.unit}</span> : null}
               </span>
               <span className="text-[13px] font-semibold text-stone">{item.hint}</span>
             </label>
@@ -246,6 +262,15 @@ export function PricesAdmin() {
             ) : null}
           </div>
         ))}
+        <div className="flex flex-col gap-2 border-t border-mist pt-4">
+          <p className="text-[15px] font-bold">
+            Plano por mês para empresas: {plan ? "ligado" : "desligado"}
+            <span className="block text-[13px] font-semibold text-stone">Quem paga o plano não paga taxa por faxina. Vale a pena oferecer quando algumas empresas pedirem 3 ou mais faxinas por mês.</span>
+          </p>
+          <button type="button" className={cn(smallButton, "self-start")} onClick={() => void switchPlan()}>
+            {plan ? "Desligar o plano" : "Ligar o plano"}
+          </button>
+        </div>
       </div>
     </section>
   );

@@ -140,8 +140,10 @@ export interface RequestView {
   /** Quem recebe a diarista, quando não é quem pediu. */
   receiver?: string;
   receiverPhone?: string;
-  /** Taxa do pedido (urgente ou imobiliária). */
+  /** Taxa do pedido (urgente, empresa ou imobiliária). */
   fee?: RequestFee | null;
+  /** Empresa: taxa que só vale se outra faxina for fechada antes desta. */
+  waivedFee?: number;
   /** Pedido feito na área de empresas. */
   business?: boolean;
   /** Nome do imóvel ou do local da empresa. */
@@ -149,7 +151,7 @@ export interface RequestView {
 }
 
 export interface RequestFee {
-  kind: "urgente" | "imobiliaria";
+  kind: "urgente" | "imobiliaria" | "empresa";
   amount: number;
   status: "pendente" | "paga" | "devolver" | "devolvida";
 }
@@ -204,7 +206,7 @@ const ERRORS: Record<string, string> = {
   empresa_tipo: "Escolha o tipo da empresa.",
   empresa_nome: "Escreva o nome da empresa.",
   empresa_documento: "Confira o CPF ou CNPJ, ou deixe em branco.",
-  plano_empresa: "Ative o plano para pedir faxina por aqui.",
+  empresa_sem_fixa: "Por enquanto, a diarista fixa não está disponível para empresas. Peça uma faxina por vez.",
   local_nome: "Dê um nome para o local.",
   local_bairro: "Escolha o bairro do local.",
   local_limite: "Chegou ao limite de 100 locais. Fale com o suporte.",
@@ -1070,6 +1072,7 @@ export async function getRequest(id: string): Promise<RequestView | null> {
     sameDay: row.same_day === true,
     fee: (row.fee as RequestFee | null | undefined) ?? null,
     business: row.business === true,
+    waivedFee: Number(row.waived_fee ?? 0),
     place: text(row.place),
   };
 }

@@ -14,6 +14,9 @@ export const BUSINESS_KINDS: { id: BusinessKind; title: string; text: string; pl
 ];
 export const kindInfo = (kind: BusinessKind) => BUSINESS_KINDS.find((item) => item.id === kind)!;
 
+/** "A primeira faxina é sem taxa." Vazio quando não há faxina sem taxa. */
+export const freeText = (count: number, word = "faxina") => (count <= 0 ? "" : count === 1 ? `A primeira ${word} é sem taxa` : `As ${count} primeiras ${word}s são sem taxa`);
+
 export interface BusinessPlace {
   id: string;
   name: string;
@@ -50,7 +53,12 @@ export interface Business {
   doc: string;
   contactName: string;
   phone: string;
+  /** Tem plano pago ou dias grátis: não paga taxa por faxina. */
   active: boolean;
+  /** Taxa por faxina, já contando o plano (R$). */
+  rate: number;
+  /** Quantas faxinas ainda pode pedir sem taxa. */
+  freeLeft: number;
   blocked: boolean;
   trialEndsAt: string | null;
   paidUntil: string | null;
@@ -79,6 +87,8 @@ export async function myBusiness(): Promise<Business | null | undefined> {
     contactName: text(row.contact_name),
     phone: text(row.phone),
     active: row.active === true,
+    rate: Number(row.rate ?? 0),
+    freeLeft: Number(row.free_left ?? 0),
     blocked: row.blocked === true,
     trialEndsAt: orNull(row.trial_ends_at),
     paidUntil: orNull(row.paid_until),

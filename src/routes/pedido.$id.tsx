@@ -302,6 +302,10 @@ function PedidoCliente() {
           </p>
         ) : request.fee ? (
           <FeeNote fee={request.fee} open={request.status === "aberto"} />
+        ) : request.waivedFee && request.status === "aberto" ? (
+          <p className="rounded-3xl bg-sol-tint p-4 text-[16px] font-bold" role="status">
+            Se você fechar esta faxina antes das outras, ela é sem taxa. Se já tiver fechado outra, a taxa do Lustrei é {formatBRLShort(request.waivedFee)}, só quando você escolher a diarista.
+          </p>
         ) : null}
         {checking && request.contactState ? (
           <ContactCheckCard key={request.contactState} requestId={request.id} state={request.contactState} pro={pro} until={request.contactDeadline ?? ""} onDone={() => void load()} />
@@ -628,7 +632,7 @@ function PedidoCliente() {
             <p className="text-[15px] font-bold text-stone">Seu telefone e endereço vão só para ela.</p>
             {feeDue > 0 ? (
               <p className="rounded-2xl bg-sol-tint p-4 text-[16px] font-bold">
-                <strong className="font-extrabold">{request.fee?.kind === "imobiliaria" ? "Taxa do Lustrei" : "Faxina urgente"}: {formatBRLShort(feeDue)}, uma vez só.</strong> Pague agora por Pix ou cartão para fechar com {firstName(choosing.pro.fullName)}. Se a faxina não acontecer, devolvemos.
+                <strong className="font-extrabold">{request.fee?.kind === "urgente" ? "Faxina urgente" : "Taxa do Lustrei"}: {formatBRLShort(feeDue)}, uma vez só.</strong> Pague agora por Pix ou cartão para fechar com {firstName(choosing.pro.fullName)}. Se a faxina não acontecer, devolvemos.
               </p>
             ) : null}
             <Button client variant="success" sending={busy} onClick={() => void confirmChoice()}>
@@ -650,7 +654,7 @@ function FeeNote({ fee, open }: { fee: RequestFee; open: boolean }) {
   const text =
     fee.status === "pendente"
       ? open
-        ? `${fee.kind === "imobiliaria" ? "Taxa do Lustrei" : "Faxina urgente"}: ${value}, só quando você escolher a diarista.`
+        ? `${fee.kind === "urgente" ? "Faxina urgente" : "Taxa do Lustrei"}: ${value}, só quando você escolher a diarista.`
         : ""
       : fee.status === "paga"
         ? open
