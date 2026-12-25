@@ -93,8 +93,8 @@ export async function refundFees(): Promise<{ devolvidas: number; erros: number 
   return result;
 }
 
-/** A cliente escolheu a diarista: abre o pagamento da taxa. O pedido só fecha depois de pago. */
-export async function startFee(body: Record<string, unknown>, base: string): Promise<Response> {
+/** A cliente escolheu a diarista: abre o pagamento da taxa. O pedido só fecha depois de pago. withToken: ela ainda não abriu o pedido neste celular. */
+export async function startFee(body: Record<string, unknown>, base: string, withToken = false): Promise<Response> {
   const { id, token, bid } = body;
   if (typeof id !== "string" || typeof token !== "string" || typeof bid !== "string" || ![id, token, bid].every((value) => uuid.test(value))) return fail("Pedido não encontrado.", 404);
   let start: { free: boolean; amount: number; kind: string; session: string | null; date: string; email: string };
@@ -136,8 +136,8 @@ export async function startFee(body: Record<string, unknown>, base: string): Pro
     ],
     metadata,
     payment_intent_data: { metadata, description: FEE_NAME[start.kind] },
-    success_url: `${base}/pedido/${id}?taxa=ok`,
-    cancel_url: `${base}/pedido/${id}`,
+    success_url: `${base}/pedido/${id}?taxa=ok${withToken ? `&t=${token}` : ""}`,
+    cancel_url: `${base}/pedido/${id}${withToken ? `?t=${token}` : ""}`,
   });
   await supabaseRest(`request_fees?request_id=eq.${id}&status=eq.pendente`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ session_id: session.id }) });
   return json({ url: session.url });

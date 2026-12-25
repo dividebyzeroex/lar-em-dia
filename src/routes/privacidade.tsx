@@ -51,6 +51,10 @@ function Privacidade() {
         <li>Stripe: cobrança, recebimento e devolução dos planos e das taxas.</li>
         <li>Anthropic (Estados Unidos): inteligência artificial que lê o texto do pedido, já sem os dados acima, quando a cliente ou a equipe usa esse recurso. O texto pode ficar guardado lá por até 30 dias, por segurança.</li>
         <li>Hostinger: envio dos e-mails do Lustrei.</li>
+        <li>
+          Atendimento no WhatsApp: pode ser feito por um programa de inteligência artificial contratado pelo Lustrei. Ele lê a conversa e, a seu pedido, faz o pedido de faxina ou o cadastro por você. Ele só vê
+          os pedidos feitos com o seu WhatsApp. Você pode pedir para falar com a equipe quando quiser.
+        </li>
         <li>Serviços de aviso dos navegadores e celulares (Google, Apple, Mozilla, Microsoft): entrega dos avisos no celular, sem o conteúdo da sua conta além do texto do aviso.</li>
         <li>Autoridades públicas, quando a lei exigir ou houver ordem judicial.</li>
       </ul>

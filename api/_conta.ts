@@ -2,7 +2,7 @@
 import { stopBusiness } from "./_empresas.js";
 import { deleteAuthUser, env, fail, findProfile, getUser, json, stripe } from "./_lib.js";
 
-export async function DELETE(request: Request): Promise<Response> {
+export async function deleteAccount(request: Request): Promise<Response> {
   if (!env.serviceKey) return fail("Exclusão ainda não configurada. Fale com o suporte.", 503);
   const user = await getUser(request);
   if (!user) return fail("Entre na sua conta de novo.", 401);

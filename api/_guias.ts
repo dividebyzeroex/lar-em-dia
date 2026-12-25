@@ -1,6 +1,25 @@
 // O que cada faxina inclui e as perguntas de cada tipo. Usado pelo site e pela rota /api/pedido-ia.
 // Só dados, sem importar nada: roda no navegador e na Vercel.
 
+/** Data da última mudança dos termos. Mudou o texto: mudar aqui, para as pessoas aceitarem de novo. */
+export const TERMS_VERSION = "2026-12-25.3";
+
+/** Assuntos que a IA do WhatsApp passa para a equipe. Usado pelo MCP, pelo e-mail e pelo painel. */
+export const TEAM_SUBJECTS: Record<string, string> = {
+  diarista_nao_chegou: "Diarista não chegou",
+  faxina_marcada: "Cancelar ou mudar faxina marcada",
+  pin_esquecido: "PIN esquecido",
+  dinheiro: "Pagamento, devolução ou prêmio",
+  reclamacao: "Reclamação",
+  dano_ou_furto: "Dano ou furto",
+  perigo: "Perigo, violência ou acidente",
+  ajuda_para_pedir: "Precisa de ajuda para pedir",
+  ajuda_no_cadastro: "Precisa de ajuda no cadastro",
+  dados_pessoais: "Excluir conta ou dados",
+  empresa_ou_parceria: "Empresa ou parceria",
+  outro: "Outro assunto",
+};
+
 export const FREQUENCIES = ["Só uma vez", "Toda semana", "A cada 15 dias"];
 
 /** Horários que a cliente pode escolher para a diarista chegar. */

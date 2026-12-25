@@ -9,5 +9,5 @@ export const COMPANY_DOC = doc ? `${doc.replace(/\D/g, "").length === 11 ? "CPF"
 /** Endereço físico que a lei do comércio eletrônico pede (Decreto 7.962/2013). */
 export const COMPANY_ADDRESS = ((import.meta.env.VITE_COMPANY_ADDRESS as string | undefined) ?? "").trim();
 export const LEGAL_UPDATED = "25 de dezembro de 2026";
-/** Versão dos termos de uso. Mude junto com LEGAL_UPDATED: quem já usa precisa aceitar de novo. */
-export const TERMS_VERSION = "2026-12-25.3";
+/** Versão dos termos de uso. Mude (em api/_guias.ts) junto com LEGAL_UPDATED: quem já usa precisa aceitar de novo. */
+export { TERMS_VERSION } from "../../api/_guias";

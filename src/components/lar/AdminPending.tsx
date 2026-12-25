@@ -2,6 +2,7 @@
 import { AlertTriangle, Check, MessageCircle, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
+import { TeamAlertItem, type TeamAlert } from "@/components/lar/AdminAi";
 import { ReleaseButton, ReleasedNotice, whenText, type Released } from "@/components/lar/AdminAssign";
 import { ClientNotice } from "@/components/lar/AdminClientNotice";
 import { RequestAddress } from "@/components/lar/AdminContact";
@@ -304,10 +305,13 @@ export function PendingAdmin({ onChanged }: { onChanged?: () => void }) {
   const [items, setItems] = useState<Pending[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [released, setReleased] = useState<{ item: Pending; value: Released } | null>(null);
+  /** Recados que a IA do WhatsApp passou. */
+  const [alerts, setAlerts] = useState<TeamAlert[]>([]);
 
   const load = useCallback(async () => {
-    const result = await adminCall<Pending[]>("admin_pending");
-    setError(result.error);
+    const [result, team] = await Promise.all([adminCall<Pending[]>("admin_pending"), adminCall<TeamAlert[]>("admin_team_alerts")]);
+    if (team.data) setAlerts(team.data);
+    setError(result.error ?? team.error);
     if (result.data) setItems(result.data);
   }, []);
 
@@ -325,12 +329,14 @@ export function PendingAdmin({ onChanged }: { onChanged?: () => void }) {
     };
   }, [load]);
 
+  const total = (items?.length ?? 0) + alerts.length;
+
   return (
     <section className="flex flex-col gap-3" aria-labelledby="adm-pendente">
       <div className="flex items-center justify-between gap-2">
         <h2 id="adm-pendente" className="flex items-center gap-2 font-display text-[24px] font-extrabold">
-          {items?.length ? <AlertTriangle className="size-6 shrink-0 text-warning" aria-hidden="true" /> : null}
-          Precisa de você{items?.length ? ` (${items.length})` : ""}
+          {total ? <AlertTriangle className="size-6 shrink-0 text-warning" aria-hidden="true" /> : null}
+          Precisa de você{total ? ` (${total})` : ""}
         </h2>
         <button type="button" onClick={() => void load()} aria-label="Atualizar a lista" className="flex size-12 items-center justify-center rounded-full text-primary">
           <RefreshCw className="size-5" aria-hidden="true" />
@@ -338,10 +344,17 @@ export function PendingAdmin({ onChanged }: { onChanged?: () => void }) {
       </div>
       {error ? <p role="alert" className="text-[17px] font-bold text-error-deep">Não conseguimos carregar as pendências. {error}</p> : null}
       {released ? <ReleasedNotice row={releaseRow(released.item)} released={released.value} /> : null}
+      {alerts.length ? (
+        <ul className="flex flex-col gap-3">
+          {alerts.map((item) => (
+            <TeamAlertItem key={item.id} item={item} onDone={() => void load()} />
+          ))}
+        </ul>
+      ) : null}
       {items === null ? (
         error ? null : <p className="text-stone">Carregando…</p>
       ) : items.length === 0 ? (
-        error ? null : (
+        error || alerts.length ? null : (
           <p className="card-lar flex items-center gap-2 p-4 text-[17px] font-bold text-success-deep">
             <Check className="size-5 shrink-0" aria-hidden="true" /> Nada parado agora.
           </p>

@@ -1,6 +1,7 @@
 // E-mails automáticos. O banco põe cada e-mail na fila (email_outbox) e chama esta rota;
 // ela pega os pendentes, monta o texto pelo tipo e envia pelo contato@lustrei.com.br.
 import { env, fail, json, optoutToken, supabaseRest, validHook } from "./_lib.js";
+import { TEAM_SUBJECTS } from "./_guias.js";
 import { Mailer, renderMail, SITE, SMTP_PASSWORD, type MailContent } from "./_mail.js";
 
 type Data = Record<string, unknown>;
@@ -1253,6 +1254,22 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
       title: "Tem coisa parada no Lustrei",
       paragraphs: ["No painel, cada pendência já tem o WhatsApp com a mensagem pronta."],
       details: items.map((item): [string, string] => [`${day(item.data)}${s(item.hora) ? `, ${s(item.hora)}` : ""}`, `${pendingText(item)}${s(item.bairro) ? ` (${s(item.bairro)})` : ""}`]),
+      button: { label: "Abrir o painel", url: `${SITE}/admin#dia` },
+    };
+  },
+
+  // A IA do WhatsApp passou o caso para a equipe.
+  admin_recado_ia: (d) => {
+    const subject = TEAM_SUBJECTS[s(d.assunto)] ?? "Outro assunto";
+    return {
+      subject: `${d.teste === true ? "[Teste] " : ""}${d.urgente === true ? "Urgente: " : "WhatsApp: "}${subject}${s(d.nome) ? `, ${s(d.nome)}` : ""}`,
+      title: d.urgente === true ? "Um caso urgente no WhatsApp" : "Um caso do WhatsApp para você",
+      paragraphs: ["A IA do atendimento passou esta conversa para a equipe e disse que vocês continuam por lá.", s(d.resumo)],
+      details: [
+        ["Assunto", subject],
+        ...(s(d.nome) ? [["Nome", s(d.nome)] as [string, string]] : []),
+        ["WhatsApp", s(d.telefone) || "Não informado"],
+      ],
       button: { label: "Abrir o painel", url: `${SITE}/admin#dia` },
     };
   },

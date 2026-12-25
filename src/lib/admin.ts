@@ -17,6 +17,7 @@ const ERRORS: Record<string, string> = {
   cliente_sem_conta: "Não achamos o cadastro desta cliente. Volte ao painel e tente de novo.",
   login_de_outra_area: "Esse e-mail ou celular já entra em outra área do Lustrei (diarista, parceiro ou equipe). Use outro e-mail, ou faça só o pedido, sem cadastro.",
   email_de_admin: "Esse e-mail é de um administrador. Use outro.",
+  chaves_demais: "Já existem 5 chaves ligadas. Desligue uma antes de criar outra.",
   referencia_nao_recomenda: "Esta pessoa não recomendou. Não dá para publicar.",
   premio_invalido: "O prêmio precisa ficar abaixo da mensalidade.",
   indicacao_sem_pix: "Ela ainda não tem chave Pix no perfil. Peça para ela cadastrar em Eu → Minha chave Pix.",

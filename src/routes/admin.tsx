@@ -12,6 +12,7 @@ import { PartnersAdmin } from "@/components/lar/AdminPartners";
 import { BusinessAdmin, PricesAdmin } from "@/components/lar/AdminBusiness";
 import { ReferralCashAdmin, RetentionAdmin } from "@/components/lar/AdminReferrals";
 import { NeighborhoodsAdmin } from "@/components/lar/AdminPlaces";
+import { AiAdmin } from "@/components/lar/AdminAi";
 import { AdminsAdmin, EmailAdmin, EmailLogAdmin, NoticeAdmin, ServiceTypesAdmin, TrialAdmin } from "@/components/lar/AdminSettings";
 import { Link2, LogOut, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
@@ -238,6 +239,7 @@ function Admin() {
               <TrialAdmin />
               <PricesAdmin />
               <NoticeAdmin />
+              <AiAdmin />
               <EmailLogAdmin />
               <AdminsAdmin />
             </>

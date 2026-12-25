@@ -5,6 +5,14 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
+      "source": "/mcp",
+      "destination": "/api/mcp"
+    },
+    {
+      "source": "/api/conta",
+      "destination": "/api/cadastro"
+    },
+    {
       "source": "/((?!api/).*)",
       "destination": "/index.html"
     }

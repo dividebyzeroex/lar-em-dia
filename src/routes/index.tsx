@@ -141,7 +141,7 @@ function Landing() {
             </div>
             <div className="mt-6 rounded-[22px] bg-brand-pale p-5">
               <p className="text-[21px] font-extrabold leading-tight">Ainda ficou com dúvida?</p>
-              <p className="mb-3 mt-1 text-[18px] font-semibold">Chame a gente. Uma pessoa responde.</p>
+              <p className="mb-3 mt-1 text-[18px] font-semibold">Chame a gente. A gente ajuda você a pedir.</p>
               <HelpButton text="Oi! Quero pedir uma faxina e estou com uma dúvida." label="Perguntar no WhatsApp" />
             </div>
           </section>
