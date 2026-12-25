@@ -25,7 +25,14 @@ declare module "@tanstack/react-router" {
 }
 
 // Contagem de visitas sem cookies (Vercel Web Analytics). Só liga em produção.
-if (import.meta.env.PROD) inject({ mode: "production" });
+// O endereço vai sem os códigos dos links (pedido, convite, senha): só fica a origem da visita.
+function publicUrl(address: string): string {
+  const url = new URL(address);
+  for (const key of [...url.searchParams.keys()]) if (key !== "origem" && !key.startsWith("utm_")) url.searchParams.delete(key);
+  url.hash = "";
+  return url.toString();
+}
+if (import.meta.env.PROD) inject({ mode: "production", beforeSend: (event) => ({ ...event, url: publicUrl(event.url) }) });
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
