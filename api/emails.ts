@@ -1,6 +1,6 @@
 // E-mails automáticos. O banco põe cada e-mail na fila (email_outbox) e chama esta rota;
 // ela pega os pendentes, monta o texto pelo tipo e envia pelo contato@lustrei.com.br.
-import { env, fail, json, supabaseRest, validHook } from "./_lib.js";
+import { env, fail, json, optoutToken, supabaseRest, validHook } from "./_lib.js";
 import { Mailer, renderMail, SITE, SMTP_PASSWORD, type MailContent } from "./_mail.js";
 
 type Data = Record<string, unknown>;
@@ -119,6 +119,8 @@ function fixedDetails(d: Data, who: "cliente" | "diarista"): [string, string][] 
     dates(d) ? ["Próximas datas", dates(d)] : ["Primeiro dia", day(d.dia)],
   ];
 }
+
+const openJobs = (d: Data): Data[] => (Array.isArray(d.faxinas) ? (d.faxinas as Data[]) : []);
 
 /** Pedido novo, para a equipe: leva ao painel, onde dá para avisar as diaristas no WhatsApp. */
 function adminRequest(d: Data, subject: string, title: string): MailContent {
@@ -406,6 +408,24 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
     button: { label: "Ver e responder", url: `${SITE}/diarista/pedido/${s(d.request_id)}` },
     after: ["Para saber na hora, ligue os avisos no celular: abra o Lustrei e toque em \"Quero ser avisada\"."],
   }),
+
+  faxinas_abertas: (d) => {
+    const jobs = openJobs(d);
+    const one = jobs.length === 1 ? jobs[0]! : null;
+    const off = jobs.some((job) => job.fora === true);
+    return {
+      subject: one ? `Faxina${s(one.bairro) ? ` em ${s(one.bairro)}` : ""}: ${day(one.data)}` : `${jobs.length} faxinas esperando diarista`,
+      title: one ? "Tem uma faxina esperando diarista" : `Tem ${jobs.length} faxinas esperando diarista`,
+      greeting: hello(s(d.primeiro)),
+      paragraphs: [one ? "Você pode ir? Toque no botão e mande o seu preço. A cliente escolhe quem vai." : "Veja as que você pode fazer. Toque no botão e mande o seu preço. A cliente escolhe quem vai."],
+      details: jobs.map((job): [string, string] => [
+        day(job.data),
+        [s(job.servico), hours(job), s(job.bairro)].filter(Boolean).join(" · ") + (job.fora === true ? " (fora dos seus dias)" : ""),
+      ]),
+      button: one ? { label: "Ver e dar meu preço", url: `${SITE}/diarista/pedido/${s(one.id)}` } : { label: "Ver as faxinas", url: `${SITE}/diarista/pedidos` },
+      after: off ? ["“Fora dos seus dias” quer dizer que você não marcou esse dia como dia de trabalho. Só responda se puder ir."] : [],
+    };
+  },
 
   pedido_direto: (d) => ({
     subject: `${s(d.cliente_primeiro) || "Uma cliente"} pediu faxina direto para você`,
@@ -1133,7 +1153,7 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
 
 export const EMAIL_KINDS = Object.keys(TEMPLATES);
 
-export function renderOutbox(kind: string, data: Data): { subject: string; html: string; text: string } | null {
+export function renderOutbox(kind: string, data: Data, unsubscribe = ""): { subject: string; html: string; text: string } | null {
   const template = TEMPLATES[kind];
   if (!template) return null;
   const content = template(data);
@@ -1143,10 +1163,13 @@ export function renderOutbox(kind: string, data: Data): { subject: string; html:
     ? "Você recebe porque ligou os avisos na página de acompanhamento. Para desligar, abra a mesma página."
     : kind === "dia_livre"
     ? `Você recebe porque ligou os avisos de dia livre. <a href="${SITE}/avisos/${encodeURIComponent(s(data.codigo))}" style="color:inherit">Desligar os avisos</a>`
+    : unsubscribe
+    ? `Você recebe porque é diarista no Lustrei. <a href="${unsubscribe}" style="color:inherit">Não quero mais receber estes e-mails</a>`
     : "Mensagem automática sobre os seus pedidos e a sua conta no Lustrei.";
   const mail = renderMail(content, footer);
   // A versão só de texto não tem rodapé: o link para desligar vai no fim.
   if (kind === "dia_livre") mail.text += `\nDesligar os avisos: ${SITE}/avisos/${s(data.codigo)}`;
+  if (unsubscribe) mail.text += `\nNão quer mais receber estes e-mails? ${unsubscribe}`;
   return { subject: content.subject, ...mail };
 }
 
@@ -1168,7 +1191,8 @@ export async function POST(request: Request): Promise<Response> {
       const rows = await supabaseRest<OutboxRow[]>("rpc/email_claim", { method: "POST", body: JSON.stringify({ p_limit: 10 }) });
       if (!rows.length) break;
       for (const row of rows) {
-        const mail = renderOutbox(row.kind, row.data ?? {});
+        const unsubscribe = row.kind === "faxinas_abertas" ? `${SITE}/api/email?sair=${encodeURIComponent(row.to_email)}&t=${optoutToken(row.to_email)}` : "";
+        const mail = renderOutbox(row.kind, row.data ?? {}, unsubscribe);
         if (!mail) {
           await done(row.id, false, `modelo desconhecido: ${row.kind}`);
           failed += 1;
@@ -1187,6 +1211,7 @@ export async function POST(request: Request): Promise<Response> {
             subject: mail.subject,
             text: mail.text,
             html: mail.html,
+            ...(unsubscribe ? { headers: { "List-Unsubscribe": `<${unsubscribe}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } } : {}),
           });
           await done(row.id, true);
           sent += 1;

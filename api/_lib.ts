@@ -1,4 +1,5 @@
 // Funções compartilhadas pelas rotas /api (rodam na Vercel, nunca no navegador).
+import { createHmac } from "node:crypto";
 
 export const env = {
   supabaseUrl: process.env.SUPABASE_URL ?? process.env.VITE_SUPABASE_URL ?? "",
@@ -93,6 +94,11 @@ export async function supabaseRest<T>(path: string, init: RequestInit = {}): Pro
   if (!response.ok) throw new Error(`supabase ${response.status}: ${await response.text()}`);
   const text = await response.text();
   return (text ? JSON.parse(text) : null) as T;
+}
+
+/** Assinatura do link "não quero mais receber". */
+export function optoutToken(email: string): string {
+  return createHmac("sha256", `optout:${env.serviceKey}`).update(email.toLowerCase()).digest("base64url").slice(0, 32);
 }
 
 export async function isAdmin(userId: string): Promise<boolean> {

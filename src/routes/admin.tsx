@@ -5,6 +5,7 @@ import { ChatRequestAdmin } from "@/components/lar/AdminChatRequest";
 import { ReferencesAdmin } from "@/components/lar/AdminReferences";
 import { SafetyAdmin } from "@/components/lar/AdminSafety";
 import { FixedAdmin } from "@/components/lar/AdminFixed";
+import { JobMailAdmin } from "@/components/lar/AdminJobMail";
 import { PendingAdmin } from "@/components/lar/AdminPending";
 import { PartnersAdmin } from "@/components/lar/AdminPartners";
 import { ReferralCashAdmin, RetentionAdmin } from "@/components/lar/AdminReferrals";
@@ -194,6 +195,7 @@ function Admin() {
           {tab === "operar" ? (
             <>
               <ChatRequestAdmin />
+              <JobMailAdmin />
               <RequestsAdmin />
               <FixedAdmin />
               <PinHelp />

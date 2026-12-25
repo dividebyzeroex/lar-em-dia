@@ -1,6 +1,6 @@
 // E-mail personalizado enviado pelo painel (contato@lustrei.com.br, pela Hostinger).
-import { createHmac, timingSafeEqual } from "node:crypto";
-import { env, fail, getUser, isAdmin, json, supabaseRest } from "./_lib.js";
+import { timingSafeEqual } from "node:crypto";
+import { env, fail, getUser, isAdmin, json, optoutToken, supabaseRest } from "./_lib.js";
 import { Mailer, renderMail, SITE, SMTP_PASSWORD } from "./_mail.js";
 const BATCH = 25;
 
@@ -8,10 +8,6 @@ type Audience = "clientes" | "diaristas" | "teste" | "um";
 interface Person {
   email: string;
   nome: string;
-}
-
-function optoutToken(email: string): string {
-  return createHmac("sha256", `optout:${env.serviceKey}`).update(email.toLowerCase()).digest("base64url").slice(0, 32);
 }
 
 function validToken(email: string, token: string): boolean {
