@@ -422,7 +422,7 @@ function PlanSection({ business, onChanged }: { business: Business; onChanged: (
         {trial ? `Você usa sem pagar até ${new Date(trial).toLocaleDateString("pt-BR")}. ` : ""}
         {paid && !business.subscribed ? `Pago até ${dateText(paid)}. ` : ""}
         {business.subscribed ? (business.cancelAt ? `Cancelado. Vale até ${dateText(business.cancelAt)}. ` : "Renova todo mês no cartão. ") : ""}
-        Este valor é do Lustrei. A faxina é paga à parte, direto para a diarista.
+        Este valor é do Lustrei e não inclui a faxina. Cada faxina é paga à parte, direto para a diarista.
       </p>
       {needsPlace ? (
         <p className="rounded-2xl bg-brand-pale p-3 text-[16px] font-bold text-brand-deep">Cadastre o primeiro imóvel. Depois, o pagamento aparece aqui.</p>

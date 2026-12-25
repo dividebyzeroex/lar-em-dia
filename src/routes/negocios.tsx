@@ -1,10 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, BriefcaseBusiness, Building2, CalendarCheck2, Check, HandCoins, KeyRound, MapPin, Star } from "lucide-react";
+import { useEffect, useState } from "react";
 import { SiteFooter } from "@/components/lar/SiteFooter";
 import { SiteTop } from "@/components/lar/SiteTop";
 import type { BusinessKind } from "@/lib/business";
 import { ONLY_HERE } from "@/lib/coverage";
-import { formatBRLShort } from "@/lib/model";
+import { getServiceTypes } from "@/lib/market";
+import { formatBRLShort, SERVICE_TYPES } from "@/lib/model";
 import { useAppSettings } from "@/lib/settings";
 import { liveEnabled } from "@/lib/supabase";
 import { useTitle } from "@/lib/useTitle";
@@ -23,10 +25,15 @@ function Negocios() {
   useTitle("Lustrei para empresas · Faxina para o seu negócio");
   useTopColor("night");
   const { bizRental, bizOffice, feeAgency, bizTrialDays } = useAppSettings();
+  const [types, setTypes] = useState(SERVICE_TYPES);
+  useEffect(() => {
+    void getServiceTypes().then(setTypes);
+  }, []);
+  const standard = (types.find((item) => item.id === "padrao") ?? types[0])?.minPrice ?? 0;
   const free = bizTrialDays > 0 ? `${bizTrialDays} dias grátis para testar` : "";
   const options: { kind: BusinessKind; icon: typeof KeyRound; title: string; price: string; per: string; items: string[] }[] = [
-    { kind: "temporada", icon: KeyRound, title: "Imóvel de temporada", price: formatBRLShort(bizRental), per: "por imóvel, por mês", items: ["Limpeza entre um hóspede e outro", "Peça quantas faxinas precisar", "Pode ser para hoje ou amanhã, sem pagar a mais", ...(free ? [free] : [])] },
-    { kind: "negocio", icon: BriefcaseBusiness, title: "Escritório, consultório ou loja", price: formatBRLShort(bizOffice), per: "por mês", items: ["O mesmo preço para todos os seus locais", "Peça quantas faxinas precisar", "Pode ser para hoje ou amanhã, sem pagar a mais", ...(free ? [free] : [])] },
+    { kind: "temporada", icon: KeyRound, title: "Imóvel de temporada", price: formatBRLShort(bizRental), per: "por imóvel, por mês", items: ["Limpeza entre um hóspede e outro", "Faça quantos pedidos precisar", "Pedido para hoje ou amanhã sem taxa de urgência", ...(free ? [free] : [])] },
+    { kind: "negocio", icon: BriefcaseBusiness, title: "Escritório, consultório ou loja", price: formatBRLShort(bizOffice), per: "por mês", items: ["O mesmo plano para todos os seus locais", "Faça quantos pedidos precisar", "Pedido para hoje ou amanhã sem taxa de urgência", ...(free ? [free] : [])] },
     { kind: "imobiliaria", icon: Building2, title: "Imobiliária", price: feeAgency > 0 ? formatBRLShort(feeAgency) : "Grátis", per: feeAgency > 0 ? "por limpeza" : "por enquanto", items: ["Limpeza de entrada ou saída de inquilino", "Sem mensalidade", ...(feeAgency > 0 ? ["Só paga quando escolher a diarista"] : [])] },
   ];
   const faqs = [
@@ -58,7 +65,7 @@ function Negocios() {
       <main className="pb-12">
         <section className="mx-auto max-w-3xl px-5 pt-10 sm:px-8" aria-labelledby="opcoes-title">
           <h2 id="opcoes-title" className="font-display text-[32px] font-extrabold leading-tight">Qual é o seu caso?</h2>
-          <p className="mt-4 rounded-2xl bg-sol-tint p-4 text-[18px] font-bold">Os preços abaixo são do serviço do Lustrei. A faxina é paga à parte, direto para a diarista, depois do serviço.</p>
+          <p className="mt-4 rounded-2xl bg-sol-tint p-4 text-[18px] font-bold">São dois pagamentos: um para o Lustrei, para encontrar e organizar as diaristas, e outro para a diarista, por cada faxina.</p>
           <div className="mt-5 flex flex-col gap-4">
             {options.map(({ kind, icon: Icon, title, price, per, items }) => (
               <article key={kind} className="card-lar flex flex-col gap-3 p-5">
@@ -68,9 +75,16 @@ function Negocios() {
                   </span>
                   {title}
                 </h3>
-                <p>
+                <div>
+                  <p className="text-[17px] font-extrabold">Você paga ao Lustrei</p>
                   <span className="font-display text-[40px] font-extrabold leading-none text-primary">{price}</span> <span className="text-[18px] font-bold text-stone">{per}</span>
-                </p>
+                </div>
+                <div className="rounded-2xl bg-sol-tint p-3">
+                  <p className="text-[18px] font-extrabold">+ o valor de cada faxina</p>
+                  <p className="text-[16px] font-bold">
+                    Você paga direto para a diarista. Ela diz o preço antes{standard > 0 ? `: faxina padrão a partir de ${formatBRLShort(standard)}` : ""}.
+                  </p>
+                </div>
                 <ul className="flex flex-col gap-1.5 text-[18px] font-bold">
                   {items.map((item) => (
                     <li key={item} className="flex items-start gap-2">
