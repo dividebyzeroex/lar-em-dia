@@ -55,7 +55,7 @@ function title(item: Pending): string {
       if (item.direct) return `${pro} ainda não respondeu para ${client}`;
       return `Nenhuma diarista respondeu para ${client}`;
     case "sem_escolha":
-      return `${client} ainda não escolheu (${item.answers === 1 ? "1 orçamento" : `${item.answers} orçamentos`})`;
+      return `${client} ainda não escolheu (${item.answers === 1 ? "1 proposta" : `${item.answers} propostas`})`;
     case "sem_endereco":
       return `Falta o endereço de ${client}`;
     case "desistiu":
@@ -300,7 +300,7 @@ function Item({ item, onChanged, onReleased }: { item: Pending; onChanged: () =>
   );
 }
 
-export function PendingAdmin() {
+export function PendingAdmin({ onChanged }: { onChanged?: () => void }) {
   const [items, setItems] = useState<Pending[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [released, setReleased] = useState<{ item: Pending; value: Released } | null>(null);
@@ -349,10 +349,19 @@ export function PendingAdmin() {
       ) : (
         <ul className="flex flex-col gap-3">
           {items.map((item) => (
-            <Item key={`${item.kind}-${item.job_id ?? item.request_id}`} item={item} onChanged={() => void load()} onReleased={(done, value) => {
-              setReleased({ item: done, value });
-              void load();
-            }} />
+            <Item
+              key={`${item.kind}-${item.job_id ?? item.request_id}`}
+              item={item}
+              onChanged={() => {
+                void load();
+                onChanged?.();
+              }}
+              onReleased={(done, value) => {
+                setReleased({ item: done, value });
+                void load();
+                onChanged?.();
+              }}
+            />
           ))}
         </ul>
       )}

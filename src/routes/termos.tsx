@@ -77,7 +77,8 @@ function Termos() {
 
       <h2 id="pedidos">4. Como funcionam os pedidos</h2>
       <ul>
-        <li>A cliente solicita a faxina informando o tipo de faxina, o dia, o horário, a cidade e o bairro. A solicitação fica aberta por até 24 horas ou até o dia da faxina.</li>
+        <li>A cliente solicita a faxina informando o tipo de faxina, o dia, o horário, a cidade e o bairro. A solicitação fica aberta por até 24 horas ou até o dia da faxina. Se já houver diarista
+          disponível e a cliente ainda não tiver escolhido, o prazo aumenta sozinho, no máximo até a véspera da faxina.</li>
         <li>As diaristas com plano ativo, que atendem aquela cidade, fazem aquele tipo de faxina e estão livres naquele dia podem responder com o preço delas. A cliente vê as respostas, com as avaliações, e escolhe uma.</li>
         <li>Cada tipo de faxina tem um preço mínimo publicado no app. Nenhuma diarista pode responder com preço abaixo dele.</li>
         <li>Telefone e endereço da cliente só aparecem para a diarista escolhida. A cliente pode cancelar o pedido enquanto ele estiver aberto.</li>

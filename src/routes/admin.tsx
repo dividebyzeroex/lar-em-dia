@@ -1,12 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { BarChart3, Rocket, Settings, Users, Wrench } from "lucide-react";
+import { BarChart3, Rocket, Settings, Sun, Users, Wrench } from "lucide-react";
 import { PhoneBlocks, RequestsAdmin, ReviewsAdmin } from "@/components/lar/AdminOps";
 import { ChatRequestAdmin } from "@/components/lar/AdminChatRequest";
 import { ReferencesAdmin } from "@/components/lar/AdminReferences";
 import { SafetyAdmin } from "@/components/lar/AdminSafety";
 import { FixedAdmin } from "@/components/lar/AdminFixed";
 import { JobMailAdmin } from "@/components/lar/AdminJobMail";
-import { PendingAdmin } from "@/components/lar/AdminPending";
+import { DayAdmin } from "@/components/lar/AdminDay";
 import { PartnersAdmin } from "@/components/lar/AdminPartners";
 import { ReferralCashAdmin, RetentionAdmin } from "@/components/lar/AdminReferrals";
 import { NeighborhoodsAdmin } from "@/components/lar/AdminPlaces";
@@ -94,10 +94,11 @@ const DESTINOS = [
 const SUGESTOES = ["grupo-diaristas", "encontro-igreja", "instagram", "tiktok", "google", "meta-anuncio", "condominio", "imobiliaria", "grupo-bairro"];
 
 const TABS = [
-  { id: "resumo", label: "Resumo", icon: BarChart3 },
+  { id: "dia", label: "Meu dia", icon: Sun },
   { id: "operar", label: "Operar", icon: Wrench },
   { id: "pessoas", label: "Pessoas", icon: Users },
   { id: "crescer", label: "Crescer", icon: Rocket },
+  { id: "resumo", label: "Números", icon: BarChart3 },
   { id: "ajustes", label: "Ajustes", icon: Settings },
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
@@ -108,7 +109,7 @@ function Admin() {
   const [days, setDays] = useState(7);
   const [tab, setTab] = useState<TabId>(() => {
     const hash = typeof window === "undefined" ? "" : window.location.hash.slice(1);
-    return TABS.some((item) => item.id === hash) ? (hash as TabId) : "resumo";
+    return TABS.some((item) => item.id === hash) ? (hash as TabId) : "dia";
   });
 
   const load = useCallback(async () => {
@@ -190,7 +191,7 @@ function Admin() {
             ))}
           </nav>
           <SafetyAdmin />
-          {tab === "resumo" || tab === "operar" ? <PendingAdmin /> : null}
+          {tab === "dia" ? <DayAdmin /> : null}
           {tab === "resumo" ? <Dashboard data={state.data} days={days} onDays={setDays} onRefresh={() => void load()} /> : null}
           {tab === "operar" ? (
             <>

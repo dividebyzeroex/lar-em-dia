@@ -122,6 +122,28 @@ function fixedDetails(d: Data, who: "cliente" | "diarista"): [string, string][] 
 
 const openJobs = (d: Data): Data[] => (Array.isArray(d.faxinas) ? (d.faxinas as Data[]) : []);
 
+/** Uma pendência do painel em uma frase. */
+function pendingText(item: Data): string {
+  const client = s(item.cliente) || "cliente";
+  const pro = s(item.diarista) || "a diarista";
+  switch (s(item.tipo)) {
+    case "sem_resposta":
+      return `nenhuma diarista respondeu para ${client}`;
+    case "sem_escolha":
+      return `${client} ainda não escolheu a diarista`;
+    case "sem_endereco":
+      return `falta o endereço da faxina de ${client} com ${pro}`;
+    case "desistiu":
+      return `${pro} não vai mais, e ${client} está sem diarista`;
+    case "atrasada":
+      return `${pro} ainda não marcou a chegada na casa de ${client}`;
+    case "avisar_cliente":
+      return `falta avisar ${client} que a diarista não vai mais`;
+    default:
+      return item.so_cliente === true ? `${client} não confirmou que vai estar em casa` : `${pro} não confirmou a faxina de ${client}`;
+  }
+}
+
 /** Pedido novo, para a equipe: leva ao painel, onde dá para avisar as diaristas no WhatsApp. */
 function adminRequest(d: Data, subject: string, title: string): MailContent {
   const pros = Number(d.diaristas);
@@ -478,6 +500,38 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
             ["Escolha até", moment(d.prazo)],
           ]
         : [],
+      button: { label: "Ver e escolher", url: requestLink(d) },
+    };
+  },
+
+  prazo_acabando: (d) => {
+    const n = Number(d.propostas) || 1;
+    const last = d.final === true;
+    return {
+      subject: `${last ? "Último aviso: escolha" : "Escolha"} a diarista até ${moment(d.prazo)}`,
+      title: last ? "Último aviso para escolher" : "O prazo para escolher está acabando",
+      greeting: hello(s(d.cliente_primeiro)),
+      paragraphs: [
+        `${n === 1 ? "1 diarista espera" : `${n} diaristas esperam`} a sua resposta para a faxina de ${day(d.data)}. Ela só fica marcada quando você escolhe.`,
+        ...(last ? ["Se você não escolher até lá, o pedido fecha."] : []),
+        "Mudou de ideia? Na mesma tela dá para cancelar o pedido.",
+      ],
+      details: [["Escolha até", moment(d.prazo)]],
+      button: { label: "Ver e escolher", url: requestLink(d) },
+    };
+  },
+
+  prazo_maior: (d) => {
+    const n = Number(d.propostas) || 1;
+    return {
+      subject: `Você tem mais tempo para escolher a diarista de ${day(d.data)}`,
+      title: "Demos mais tempo para você escolher",
+      greeting: hello(s(d.cliente_primeiro)),
+      paragraphs: [
+        `Seu pedido continua aberto e ${n === 1 ? "1 diarista ainda espera" : `${n} diaristas ainda esperam`} a sua resposta. Veja o preço e as avaliações e escolha quem vai.`,
+        "Mudou de ideia? Na mesma tela dá para cancelar o pedido.",
+      ],
+      details: [["Escolha até", moment(d.prazo)]],
       button: { label: "Ver e escolher", url: requestLink(d) },
     };
   },
@@ -1050,32 +1104,47 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
 
   admin_precisa_voce: (d) => {
     const items = (Array.isArray(d.itens) ? d.itens : []) as Data[];
-    const what = (item: Data): string => {
-      const client = s(item.cliente) || "cliente";
-      const pro = s(item.diarista) || "a diarista";
-      switch (s(item.tipo)) {
-        case "sem_resposta":
-          return `nenhuma diarista respondeu para ${client}`;
-        case "sem_escolha":
-          return `${client} ainda não escolheu a diarista`;
-        case "sem_endereco":
-          return `falta o endereço da faxina de ${client} com ${pro}`;
-        case "desistiu":
-          return `${pro} não vai mais, e ${client} está sem diarista`;
-        case "atrasada":
-          return `${pro} ainda não marcou a chegada na casa de ${client}`;
-        case "avisar_cliente":
-          return `falta avisar ${client} que a diarista não vai mais`;
-        default:
-          return `${pro} não confirmou a faxina de ${client}`;
-      }
-    };
     return {
-      subject: items.length === 1 ? `Precisa de você: ${what(items[0]!)}` : `Precisa de você: ${items.length} pendências`,
+      subject: items.length === 1 ? `Precisa de você: ${pendingText(items[0]!)}` : `Precisa de você: ${items.length} pendências`,
       title: "Tem coisa parada no Lustrei",
       paragraphs: ["No painel, cada pendência já tem o WhatsApp com a mensagem pronta."],
-      details: items.map((item): [string, string] => [`${day(item.data)}${s(item.hora) ? `, ${s(item.hora)}` : ""}`, `${what(item)}${s(item.bairro) ? ` (${s(item.bairro)})` : ""}`]),
-      button: { label: "Abrir o painel", url: `${SITE}/admin#operar` },
+      details: items.map((item): [string, string] => [`${day(item.data)}${s(item.hora) ? `, ${s(item.hora)}` : ""}`, `${pendingText(item)}${s(item.bairro) ? ` (${s(item.bairro)})` : ""}`]),
+      button: { label: "Abrir o painel", url: `${SITE}/admin#dia` },
+    };
+  },
+
+  admin_resumo: (d) => {
+    const list = (value: unknown): Data[] => (Array.isArray(value) ? (value as Data[]) : []);
+    const items = list(d.itens);
+    const jobs = list(d.faxinas);
+    const lost = list(d.fechados);
+    const past = (d.ontem ?? {}) as Data;
+    const failed = Number(d.emails_erro) || 0;
+    const todayJobs = jobs.filter((job) => s(job.data) === s(d.data));
+    const count = (value: unknown, one: string, many: string) => `${Number(value) || 0} ${Number(value) === 1 ? one : many}`;
+    const news = [
+      [past.pedidos, "pedido novo", "pedidos novos"],
+      [past.propostas, "proposta", "propostas"],
+      [past.marcadas, "faxina marcada", "faxinas marcadas"],
+      [past.diaristas, "diarista nova", "diaristas novas"],
+    ].flatMap(([n, one, many]) => (Number(n) > 0 ? [count(n, String(one), String(many))] : []));
+    return {
+      subject: `${items.length ? `${count(items.length, "coisa precisa", "coisas precisam")} de você` : "Nada depende de você agora"} · ${count(todayJobs.length, "faxina", "faxinas")} hoje`,
+      title: items.length ? "Bom dia! O que depende de você" : "Bom dia! Nada depende de você agora",
+      paragraphs: [
+news.length ? `Ontem: ${news.join(", ")}.` : "Ontem não teve pedido, proposta nem cadastro novo.",
+        ...(jobs.length ? [] : ["Nenhuma faxina hoje nem amanhã."]),
+        ...(failed ? [`${count(failed, "e-mail não saiu", "e-mails não saíram")} nas últimas 24 horas. Veja em Ajustes, no painel.`] : []),
+      ],
+      details: [
+        ...items.map((item): [string, string] => ["Precisa de você", `${pendingText(item)}, ${day(item.data)}${s(item.hora) ? ` às ${s(item.hora)}` : ""}`]),
+        ...jobs.map((job): [string, string] => [
+          `${s(job.data) === s(d.data) ? "Hoje" : "Amanhã"}, ${s(job.hora)}`,
+          `${s(job.diarista)} na casa de ${s(job.cliente)}${s(job.bairro) ? ` (${s(job.bairro)})` : ""}${job.confirmada === true ? "" : ", falta a diarista confirmar"}`,
+        ]),
+        ...lost.map((item): [string, string] => ["Fechou sem diarista", `${s(item.cliente)}, ${day(item.data)}${s(item.bairro) ? ` (${s(item.bairro)})` : ""}`]),
+      ],
+      button: { label: "Abrir o Meu dia", url: `${SITE}/admin#dia` },
     };
   },
 

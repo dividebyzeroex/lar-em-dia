@@ -25,7 +25,7 @@ function message(row: { date: string; start_time: string }, notice: Notice): str
   return [
     `Oi, ${firstName(notice.client.name)}! Aqui é do Lustrei. Você tem ${proposals(notice.answers)} para a sua faxina ${whenText(row.date, row.start_time)}${price}.`,
     `Toque aqui para ver as avaliações, escolher a diarista e fechar: ${notice.client.link}`,
-    `Escolha até ${dateTimeBR(notice.expires_at).replace(", ", ", às ")}. Depois disso o pedido fecha.`,
+    `Escolha até ${dateTimeBR(notice.expires_at).replace(", ", ", às ")}.`,
   ].join("\n\n");
 }
 
