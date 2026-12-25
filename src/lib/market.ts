@@ -417,6 +417,7 @@ function feedFromRow(row: Row): FeedItem {
     bidCount: Number(row.bid_count ?? 0),
     inMyArea: Boolean(row.in_my_area),
     building: (row.building as string | null) ?? null,
+    offDay: row.off_day === true,
     mine: row.mine_status ? { price: Number(row.mine_price), message: text(row.mine_message), status: row.mine_status as BidStatus } : null,
     createdAt: text(row.created_at),
   };

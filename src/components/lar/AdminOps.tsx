@@ -72,6 +72,8 @@ interface OtherPro {
   phone: string;
   ready: boolean;
   near: boolean;
+  /** Consegue mandar o preço pelo link. */
+  can_answer: boolean;
   reasons: string[];
   nudged_at: string | null;
   price: number | null;
@@ -83,11 +85,13 @@ interface Others {
   pros: OtherPro[];
 }
 
-/** Sem link: o app não mostra o pedido para quem não marcou o dia. Ela responde no próprio WhatsApp. */
+/** O link abre o pedido no app para ela dar o preço, mesmo sem ter marcado o dia. */
 function askMessage(row: NotifyRow, pro: OtherPro, info: Others): string {
   return [
     `Oi, ${pro.name.split(" ")[0]}! Aqui é do Lustrei. Tem uma faxina em ${row.neighborhood || row.city} ${whenText(row.date, row.start_time)} (${info.service}). O valor começa em ${formatBRLShort(info.min_price)}.`,
-    "Você consegue ir? Se puder, me responda por aqui com o seu preço.",
+    pro.can_answer
+      ? `Você consegue ir? Toque aqui para ver a faxina e dar o seu preço: ${window.location.origin}/diarista/pedido/${row.id}`
+      : "Você consegue ir? Se puder, me responda por aqui com o seu preço.",
   ].join("\n\n");
 }
 
@@ -158,7 +162,9 @@ export function NotifyPros({ row, startOpen = row.answers === 0 }: { row: Notify
     const now = new Date().toISOString();
     setPros((list) => (list ?? []).map((item) => (item.id === pro.id ? { ...item, nudged_at: now } : item)));
     setInfo((value) => value && { ...value, pros: value.pros.map((item) => (item.id === pro.id ? { ...item, nudged_at: now } : item)) });
-    await adminCall<boolean>("admin_mark_nudged", { p_request: row.id, p_profile: pro.id });
+    // É esta marca que libera o pedido no app dela.
+    const marked = await adminCall<boolean>("admin_mark_nudged", { p_request: row.id, p_profile: pro.id });
+    if (marked.error) toast.error("O link pode não abrir para ela. Toque em “Avisar de novo”.");
   };
 
   const status = (pro: RequestPro) =>
@@ -207,7 +213,7 @@ export function NotifyPros({ row, startOpen = row.answers === 0 }: { row: Notify
             ) : others.length > 0 ? (
               <>
                 <h3 className="pt-2 text-[16px] font-extrabold">Outras diaristas ({others.length})</h3>
-                <p className="text-[15px] font-semibold">Elas respondem no WhatsApp. Se uma aceitar, feche em “Escolher a diarista por aqui”.</p>
+                <p className="text-[15px] font-semibold">A mensagem leva o link para ela dar o preço no aplicativo. Se ela responder só no WhatsApp, feche em “Escolher a diarista por aqui”.</p>
                 <ul className="flex flex-col gap-2">
                   {others.map((pro) => (
                     <ProLine

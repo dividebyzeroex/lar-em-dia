@@ -206,6 +206,9 @@ function PedidoLance() {
         {showForm ? (
           <section className="card-lar flex flex-col gap-4 p-5">
             <h2 className="text-[22px] font-extrabold">{active ? "Mudar meu preço" : "Aceita? Quanto você cobra?"}</h2>
+            {item.offDay ? (
+              <p className="rounded-2xl bg-warning-bg p-3 text-[16px] font-bold text-warning">Este dia não está livre na sua agenda. Só mande o preço se você puder ir.</p>
+            ) : null}
             <PriceStepper value={price} min={item.minPrice} label="Seu preço" onChange={setPrice} />
             <label className="flex flex-col gap-2 text-[17px] font-bold">
               Recado para {item.clientName} (opcional)

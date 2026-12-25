@@ -25,6 +25,7 @@ interface RequestRow {
   service_id: string;
   date: string;
   expires_at: string;
+  direct_to: string | null;
 }
 
 interface BidRow {
@@ -71,7 +72,7 @@ async function requireAdmin(request: Request): Promise<void> {
 
 async function findRequest(id: unknown): Promise<RequestRow> {
   if (typeof id !== "string" || !UUID.test(id)) throw new Refused("nao_encontrado", 404);
-  const [row] = await supabaseRest<RequestRow[]>(`booking_requests?id=eq.${id}&select=id,client_token,status,name,phone,city,neighborhood,address,service_id,date,expires_at`);
+  const [row] = await supabaseRest<RequestRow[]>(`booking_requests?id=eq.${id}&select=id,client_token,status,name,phone,city,neighborhood,address,service_id,date,expires_at,direct_to`);
   if (!row) throw new Refused("nao_encontrado", 404);
   return row;
 }
@@ -112,6 +113,7 @@ async function candidates(row: RequestRow) {
   const city = placeKey(row.city);
   const weekday = new Date(`${row.date}T12:00:00Z`).getUTCDay();
   const phone = phoneKey(row.phone);
+  const weekFull = (pro: ProRow) => jobs.filter((job) => job.owner === pro.id && phoneKey(job.client_phone ?? "") === phone).length >= 2;
   const reasons = (pro: ProRow): string[] => {
     const mine = jobs.filter((job) => job.owner === pro.id);
     return [
@@ -121,7 +123,7 @@ async function candidates(row: RequestRow) {
       (pro.services ?? []).some((item) => item.id === row.service_id && item.enabled !== false) ? "" : "não marcou este tipo de faxina",
       [pro.city, ...(pro.extra_cities ?? [])].some((item) => placeKey(item ?? "") === city) ? "" : `é de ${pro.city || "outra cidade"}`,
       pro.plan_active ? "" : "plano parado",
-      mine.filter((job) => phoneKey(job.client_phone ?? "") === phone).length >= 2 ? "já tem 2 faxinas com esta cliente na semana" : "",
+      weekFull(pro) ? "já tem 2 faxinas com esta cliente na semana" : "",
     ].filter(Boolean);
   };
   return {
@@ -137,6 +139,8 @@ async function candidates(row: RequestRow) {
         phone: pro.phone,
         ready,
         near: hoods.includes("cidade toda") || hoods.includes(placeKey(row.neighborhood ?? "")),
+        // Chamada pelo painel, ela responde no app fora dos dias dela. Só estes casos o banco recusa.
+        can_answer: pro.plan_active && !weekFull(pro) && (!row.direct_to || row.direct_to === pro.id),
         reasons: ready ? [] : reasons(pro),
         nudged_at: nudges.find((item) => item.profile_id === pro.id)?.created_at ?? null,
         price: bid ? Number(bid.price) : null,

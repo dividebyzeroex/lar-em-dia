@@ -423,6 +423,8 @@ export interface FeedItem {
   inMyArea: boolean;
   /** Pedido de morador de um prédio em que ela está no grupo. */
   building?: string | null;
+  /** O Lustrei chamou para um dia que ela não marcou como livre. */
+  offDay?: boolean;
   mine: { price: number; message: string; status: BidStatus } | null;
   createdAt: string;
 }
