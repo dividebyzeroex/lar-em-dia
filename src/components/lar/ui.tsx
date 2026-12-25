@@ -169,7 +169,8 @@ export function Avatar({
   );
 }
 
-export function SpeechButton() {
+/** Lê a tela em voz alta. Com target, lê só aquele pedaço. */
+export function SpeechButton({ target: selector }: { target?: string } = {}) {
   const [speaking, setSpeaking] = useState(false);
 
   useEffect(() => {
@@ -186,7 +187,7 @@ export function SpeechButton() {
       setSpeaking(false);
       return;
     }
-    const target = document.querySelector<HTMLElement>("[data-speech]") ?? document.querySelector<HTMLElement>("main");
+    const target = (selector ? document.querySelector<HTMLElement>(selector) : null) ?? document.querySelector<HTMLElement>("[data-speech]") ?? document.querySelector<HTMLElement>("main");
     // innerText lê só o que está à vista e separa os botões, para a voz não emendar um no outro.
     const text = target?.innerText.replace(/([.!?:])?\s*\n\s*/g, (_, mark: string | undefined) => `${mark ?? "."} `).replace(/\s+/g, " ").trim();
     if (!text) return;

@@ -2,12 +2,12 @@ import { ONLY_HERE } from "@/lib/coverage";
 import { useTopColor } from "@/lib/useTopColor";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { SiteNotice } from "@/components/lar/SiteNotice";
-import { useEffect, useState } from "react";
-import { ArrowRight, Building2, CalendarDays, ChevronRight, HandCoins, LogIn, QrCode, Sparkles, Star, UserRound, Users } from "lucide-react";
-import { DemandBoard } from "@/components/lar/DemandBoard";
+import { useEffect, useRef, useState } from "react";
+import { ArrowDown, ArrowRight, Building2, ChevronRight, Sparkles, UserRound } from "lucide-react";
+import { ClientSteps } from "@/components/lar/ClientSteps";
 import { HelpButton } from "@/components/lar/Easy";
 import { ServiceIcon } from "@/components/lar/ServiceIcon";
-import { PhoneShot, SiteTop } from "@/components/lar/SiteTop";
+import { SiteTop } from "@/components/lar/SiteTop";
 import { SiteFooter } from "@/components/lar/SiteFooter";
 import { SERVICE_TYPES, TURN_ID, firstName } from "@/lib/model";
 import { isStandalone } from "@/lib/install";
@@ -18,18 +18,15 @@ import { useTitle } from "@/lib/useTitle";
 
 export const Route = createFileRoute("/")({ component: Landing });
 
-const steps = [
-  { icon: CalendarDays, title: "Diga o dia e a faxina", text: "Leva 2 minutos. Não precisa baixar nada." },
-  { icon: Users, title: "Veja quem pode ir", text: "Cada diarista manda o preço dela. Compare e veja o perfil de cada uma." },
-  { icon: QrCode, title: "Escolha e pague no Pix", text: "Você paga direto para ela, depois da faxina. Gostou? Deixe ela como sua diarista fixa." },
-];
-
 const faqs = [
-  { q: "Pedir faxina é pago?", a: "Não. Pedir é grátis e você paga a faxina direto para a diarista. Só o pedido urgente, para hoje ou amanhã, tem uma taxa do Lustrei. Ela aparece antes de você pedir, e você só paga quando escolher a diarista." },
-  { q: "Preciso baixar aplicativo?", a: "Não. Tudo funciona aqui no site, pelo celular." },
+  { q: "Preciso criar conta ou baixar aplicativo?", a: "Não. Você pede aqui mesmo, pelo celular, sem senha e sem cartão." },
+  { q: "Quanto custa pedir?", a: "Nada. Você só paga a faxina, direto para a diarista, depois que ela termina. Só o pedido urgente, para hoje ou amanhã, tem uma taxa do Lustrei. Ela aparece antes de você pedir, e você só paga quando escolher a diarista." },
+  { q: "Já pedi. Onde vejo os preços?", a: "Abra esta página no mesmo celular em que você pediu: aparece um aviso no alto com o seu pedido. Se preferir, toque no botão do e-mail que mandamos para você." },
+  { q: "Quanto tempo demora para receber um preço?", a: "Depende de quem está livre no dia. O pedido fica aberto por até 1 dia, e avisamos no seu e-mail quando chegar o primeiro preço. Quem pede com alguns dias de antecedência dá mais tempo para as diaristas responderem." },
   { q: "Como sei se a diarista é boa?", a: "No perfil dela você vê as estrelas, os comentários e as recomendações que ela já tem. Quem está começando aparece como “Nova no Lustrei”." },
+  { q: "Errei alguma coisa no pedido. E agora?", a: "Abra o seu pedido. Telefone e e-mail você corrige ali mesmo. Se errou o dia ou o tipo de faxina, toque em “Cancelar pedido” e faça outro. Não paga nada por isso." },
+  { q: "E se a diarista não vier?", a: "Avise na página do seu pedido. A gente chama outras diaristas, sem você preencher tudo de novo." },
   { q: "Posso pedir faxina para a casa dos meus pais?", a: "Pode. Você pede e paga pelo celular, de onde estiver. Avisamos quando a diarista chegar e quando ela terminar." },
-  { q: "Quando eu pago?", a: "Você paga a faxina depois que ela termina, no Pix, direto para a diarista. O Lustrei não desconta nada desse valor. No pedido urgente, só a taxa é paga antes, quando você escolhe a diarista." },
 ];
 
 function Landing() {
@@ -39,6 +36,17 @@ function Landing() {
   useEffect(() => {
     void getServiceTypes().then(setTypes);
   }, []);
+  const shown = types.filter((type) => type.id !== TURN_ID);
+  const [allPrices, setAllPrices] = useState(false);
+  // O botão de pedir fica sempre à mão: quando o de cima sai da tela, aparece outro embaixo.
+  const mainCta = useRef<HTMLDivElement>(null);
+  const [ctaAway, setCtaAway] = useState(false);
+  useEffect(() => {
+    if (!mainCta.current || !("IntersectionObserver" in window)) return;
+    const watcher = new IntersectionObserver(([entry]) => setCtaAway(Boolean(entry && !entry.isIntersecting && entry.boundingClientRect.top < 0)));
+    watcher.observe(mainCta.current);
+    return () => watcher.disconnect();
+  }, []);
   const enterTo = liveEnabled ? "/entrar" : "/demo";
   const [entering, setEntering] = useState(false);
   const openEnter = () => {
@@ -46,106 +54,53 @@ function Landing() {
     window.setTimeout(() => document.getElementById("entrar-opcoes")?.scrollIntoView({ behavior: "smooth", block: "center" }), 50);
   };
   return (
-    <div className="min-h-screen bg-background">
+    <div className={ctaAway ? "min-h-screen bg-background pb-[88px]" : "min-h-screen bg-background"}>
       <div data-speech>
         <header className="bg-linear-to-br from-primary to-brand-bright px-5 pb-10 pt-5 text-primary-foreground sm:px-10">
           <div className="mx-auto flex max-w-3xl flex-col gap-6">
             <SiteTop enterTo={enterTo} onEnter={openEnter} />
             <SiteNotice audience="clientes" />
             <WelcomeBack />
+            {entering ? <EnterOptions enterTo={enterTo} /> : null}
             <div>
-              <h1 className="font-display text-[40px] font-extrabold leading-[1.05] sm:text-[54px]">Peça sua faxina. Escolha quem vai.</h1>
-              <p className="mt-3 text-[21px] font-bold leading-8 text-white">Cada diarista diz o preço dela. Você compara, escolhe e paga no Pix.</p>
+              <h1 className="font-display text-[40px] font-extrabold leading-[1.05] sm:text-[54px]">Precisa de faxina? Peça aqui.</h1>
+              <p className="mt-3 text-[21px] font-bold leading-8 text-white">Você conta o que precisa. As diaristas mandam o preço. Você escolhe quem vai.</p>
               <p className="mt-2 text-[18px] font-extrabold text-sol">{ONLY_HERE}</p>
             </div>
-            <div className="flex flex-col gap-3" role="group" aria-label="O que você quer fazer?">
-              <p className="text-[19px] font-extrabold text-sol">O que você quer fazer?</p>
-              <Choice to="/pedir" icon={<Sparkles className="size-8" aria-hidden="true" />} title="Quero uma faxina" text="Para a minha casa ou a dos meus pais" tone="manga" />
-              <Choice to="/sou-diarista" icon={<UserRound className="size-8" aria-hidden="true" />} title="Sou diarista" text="Quero receber pedidos" />
-              <Choice to="/negocios" icon={<Building2 className="size-8" aria-hidden="true" />} title="Sou empresa" text="Airbnb e temporada, escritório, imobiliária" />
-              <button
-                type="button"
-                aria-expanded={entering}
-                onClick={() => (entering ? setEntering(false) : openEnter())}
-                className="flex min-h-[84px] items-center gap-4 rounded-[22px] bg-card px-4 py-3 text-left text-foreground shadow-[0_4px_0_rgba(0,0,0,0.18)] transition active:translate-y-[2px]"
+            <div ref={mainCta} className="flex flex-col gap-3">
+              <Link
+                to="/pedir"
+                className="flex min-h-[76px] items-center justify-center gap-3 rounded-[22px] bg-manga px-4 text-[26px] font-extrabold text-night shadow-[0_4px_0_var(--manga-escura)] transition active:translate-y-[2px]"
               >
-                <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-brand-pale text-primary">
-                  <LogIn className="size-8" aria-hidden="true" />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[22px] font-extrabold leading-tight">Já tenho conta</span>
-                  <span className="block text-[16px] font-bold opacity-80">Entrar com e-mail e PIN</span>
-                </span>
-                <ChevronRight className={`size-7 shrink-0 transition ${entering ? "rotate-90" : ""}`} aria-hidden="true" />
-              </button>
-              {entering ? (
-                <div id="entrar-opcoes" className="bubble-in grid grid-cols-2 gap-3 rounded-[22px] bg-night/25 p-3">
-                  <p className="col-span-2 text-[18px] font-extrabold">Você é:</p>
-                  <Link to="/minha-conta" className="flex min-h-16 items-center justify-center rounded-2xl bg-card px-3 text-center text-[19px] font-extrabold text-primary">
-                    Cliente
-                  </Link>
-                  <Link to={enterTo} className="flex min-h-16 items-center justify-center rounded-2xl bg-card px-3 text-center text-[19px] font-extrabold text-primary">
-                    Diarista
-                  </Link>
-                  <Link to="/meu-negocio" className="col-span-2 flex min-h-14 items-center justify-center rounded-2xl bg-card px-3 text-center text-[18px] font-extrabold text-primary">
-                    Empresa que pede faxina
-                  </Link>
-                  <Link to="/parceiro" className="col-span-2 flex min-h-14 items-center justify-center rounded-2xl bg-card px-3 text-center text-[18px] font-extrabold text-primary">
-                    Parceiro que indica diaristas
-                  </Link>
-                </div>
-              ) : null}
+                <Sparkles className="size-8 shrink-0" aria-hidden="true" /> Pedir faxina
+              </Link>
+              <p className="text-center text-[17px] font-extrabold">Pedir é grátis. Sem senha e sem cartão.</p>
+              <a href="#passo-a-passo" className="flex min-h-14 items-center justify-center gap-2 rounded-[18px] border-2 border-card/50 px-4 text-[19px] font-extrabold">
+                Ver como funciona <ArrowDown className="size-5 shrink-0" aria-hidden="true" />
+              </a>
             </div>
+            <nav aria-label="Outras opções">
+              <p className="text-[17px] font-extrabold text-sol">Não quer faxina para casa?</p>
+              <div className="mt-2 grid grid-cols-2 gap-3">
+                <Link to="/sou-diarista" className="flex min-h-16 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl bg-card px-2 text-[17px] font-extrabold text-primary">
+                  <UserRound className="size-5 shrink-0" aria-hidden="true" /> Sou diarista
+                </Link>
+                <Link to="/negocios" className="flex min-h-16 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl bg-card px-2 text-[17px] font-extrabold text-primary">
+                  <Building2 className="size-5 shrink-0" aria-hidden="true" /> Sou empresa
+                </Link>
+              </div>
+            </nav>
           </div>
         </header>
 
         <main>
-          <div className="mx-auto max-w-3xl px-5 pt-8 sm:px-8">
-            <DemandBoard />
-          </div>
-          <section className="mx-auto max-w-3xl px-5 pt-10 sm:px-8" aria-labelledby="como-title">
-            <h2 id="como-title" className="font-display text-[32px] font-extrabold leading-tight">Como funciona</h2>
-            <ol className="mt-5 flex flex-col gap-3">
-              {steps.map(({ icon: Icon, title, text }, index) => (
-                <li key={title} className="card-lar flex items-center gap-4 p-4">
-                  <span className="relative flex size-16 shrink-0 items-center justify-center rounded-full bg-brand-pale text-primary">
-                    <Icon className="size-8" aria-hidden="true" />
-                    <span className="absolute -left-1 -top-1 flex size-8 items-center justify-center rounded-full bg-sol text-[18px] font-extrabold text-night" aria-hidden="true">
-                      {index + 1}
-                    </span>
-                  </span>
-                  <span>
-                    <span className="block text-[21px] font-extrabold leading-tight">{title}</span>
-                    <span className="mt-1 block text-[18px] font-semibold text-foreground/80">{text}</span>
-                  </span>
-                </li>
-              ))}
-            </ol>
-          </section>
-
-          <section className="mx-auto grid max-w-3xl items-center gap-6 px-5 pt-10 sm:grid-cols-[1fr_auto] sm:px-8" aria-labelledby="tela-title">
-            <div>
-              <h2 id="tela-title" className="font-display text-[32px] font-extrabold leading-tight">É assim que você escolhe</h2>
-              <ul className="mt-4 flex flex-col gap-3 text-[19px] font-bold">
-                <li className="flex items-center gap-3">
-                  <HandCoins className="size-7 shrink-0 text-primary" aria-hidden="true" /> O preço de cada uma
-                </li>
-                <li className="flex items-center gap-3">
-                  <Star className="size-7 shrink-0 fill-sol text-sol" aria-hidden="true" /> As estrelas e os comentários que ela já tem
-                </li>
-                <li className="flex items-center gap-3">
-                  <Users className="size-7 shrink-0 text-primary" aria-hidden="true" /> Toque em "Escolher" e pronto
-                </li>
-              </ul>
-            </div>
-            <PhoneShot src="/telas/escolher-diarista.webp" height={1085} alt="Tela do Lustrei com duas diaristas disponíveis, o preço e as estrelas de cada uma, e o botão Escolher." />
-          </section>
+          <ClientSteps />
 
           <section className="mx-auto max-w-3xl px-5 pt-10 sm:px-8" aria-labelledby="precos-title">
             <h2 id="precos-title" className="font-display text-[32px] font-extrabold leading-tight">Quanto custa</h2>
-            <p className="mt-2 text-[18px] font-semibold text-foreground/80">Cada diarista diz o preço dela. Nenhuma cobra menos que:</p>
+            <p className="mt-2 text-[19px] font-semibold">Cada diarista diz o preço dela, e você vê antes de escolher. Estes são os menores preços:</p>
             <ul className="mt-4 flex flex-col gap-2">
-              {types.filter((type) => type.id !== TURN_ID).map((type) => (
+              {(allPrices ? shown : shown.slice(0, 3)).map((type) => (
                 <li key={type.id} className="flex min-h-16 items-center gap-3 rounded-[20px] border-2 border-mist bg-card px-3">
                   <ServiceIcon icon={type.icon} className="size-11" />
                   <span className="flex-1 text-[19px] font-extrabold">{type.name}</span>
@@ -156,12 +111,39 @@ function Landing() {
                 </li>
               ))}
             </ul>
+            {!allPrices && shown.length > 3 ? (
+              <button type="button" onClick={() => setAllPrices(true)} className="mt-2 flex min-h-14 w-full items-center justify-center gap-2 rounded-[18px] text-[18px] font-extrabold text-primary underline underline-offset-4">
+                Ver os outros {shown.length - 3} tipos
+              </button>
+            ) : null}
             <Link
               to="/pedir"
               className="mt-5 flex min-h-16 items-center justify-center gap-2 rounded-[18px] bg-manga px-7 text-[21px] font-extrabold text-night shadow-[0_4px_0_var(--manga-escura)] transition active:translate-y-[2px]"
             >
-              Quero uma faxina <ArrowRight className="size-6" aria-hidden="true" />
+              Pedir faxina <ArrowRight className="size-6" aria-hidden="true" />
             </Link>
+          </section>
+
+          <section className="mx-auto max-w-3xl px-5 pt-10 sm:px-8" aria-labelledby="duvidas-title">
+            <h2 id="duvidas-title" className="font-display text-[32px] font-extrabold">Dúvidas</h2>
+            <div className="mt-4 flex flex-col gap-3">
+              {faqs.map(({ q, a }) => (
+                <details key={q} className="group rounded-2xl border-2 border-mist bg-card p-5">
+                  <summary className="cursor-pointer list-none text-[20px] font-extrabold marker:hidden">
+                    <span className="flex items-center justify-between gap-3">
+                      {q}
+                      <ChevronRight className="size-6 shrink-0 text-primary transition group-open:rotate-90" aria-hidden="true" />
+                    </span>
+                  </summary>
+                  <p className="mt-3 text-[19px] font-semibold text-foreground/85">{a}</p>
+                </details>
+              ))}
+            </div>
+            <div className="mt-6 rounded-[22px] bg-brand-pale p-5">
+              <p className="text-[21px] font-extrabold leading-tight">Ainda ficou com dúvida?</p>
+              <p className="mb-3 mt-1 text-[18px] font-semibold">Chame a gente. Uma pessoa responde.</p>
+              <HelpButton text="Oi! Quero pedir uma faxina e estou com uma dúvida." label="Perguntar no WhatsApp" />
+            </div>
           </section>
 
           <section className="mx-auto max-w-3xl px-5 pt-10 sm:px-8" aria-labelledby="empresas-title">
@@ -192,54 +174,43 @@ function Landing() {
             </div>
           </section>
 
-          <section className="mx-auto max-w-3xl px-5 py-10 sm:px-8" aria-labelledby="duvidas-title">
-            <h2 id="duvidas-title" className="font-display text-[32px] font-extrabold">Dúvidas</h2>
-            <div className="mt-4 flex flex-col gap-3">
-              {faqs.map(({ q, a }) => (
-                <details key={q} className="group rounded-2xl border-2 border-mist bg-card p-5">
-                  <summary className="cursor-pointer list-none text-[20px] font-extrabold marker:hidden">
-                    <span className="flex items-center justify-between gap-3">
-                      {q}
-                      <ChevronRight className="size-6 shrink-0 text-primary transition group-open:rotate-90" aria-hidden="true" />
-                    </span>
-                  </summary>
-                  <p className="mt-3 text-[19px] font-semibold text-foreground/85">{a}</p>
-                </details>
-              ))}
-            </div>
-            <div className="mt-6">
-              <HelpButton />
-            </div>
-            <Link to="/sou-diarista" className="mt-6 flex min-h-14 items-center justify-between gap-3 rounded-2xl bg-brand-pale px-5 text-[19px] font-extrabold text-brand-deep">
-              É diarista? Veja como funciona para você <ChevronRight className="size-6 shrink-0" aria-hidden="true" />
+          <section className="mx-auto max-w-3xl px-5 pb-10 pt-6 sm:px-8" aria-label="Para diaristas">
+            <Link to="/sou-diarista" className="flex min-h-16 items-center justify-between gap-3 rounded-[22px] bg-sol-tint px-5 py-3 text-[19px] font-extrabold">
+              É diarista? Veja os pedidos abertos e como trabalhar com a gente <ChevronRight className="size-6 shrink-0" aria-hidden="true" />
             </Link>
           </section>
         </main>
       </div>
       <SiteFooter />
+      {ctaAway ? (
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-mist bg-card/95 px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
+          <Link to="/pedir" className="mx-auto flex min-h-14 max-w-md items-center justify-center gap-2 rounded-[18px] bg-manga px-4 text-[21px] font-extrabold text-night shadow-[0_3px_0_var(--manga-escura)]">
+            <Sparkles className="size-6 shrink-0" aria-hidden="true" /> Pedir faxina
+          </Link>
+        </div>
+      ) : null}
     </div>
   );
 }
 
-function Choice({ to, icon, title, text, tone = "light" }: { to: string; icon: React.ReactNode; title: string; text: string; tone?: "manga" | "light" }) {
+/** Quem já tem conta escolhe a sua porta. */
+function EnterOptions({ enterTo }: { enterTo: "/entrar" | "/demo" }) {
   return (
-    <Link
-      to={to}
-      className={
-        tone === "manga"
-          ? "flex min-h-[84px] items-center gap-4 rounded-[22px] bg-manga px-4 py-3 text-night shadow-[0_4px_0_var(--manga-escura)] transition active:translate-y-[2px]"
-          : "flex min-h-[84px] items-center gap-4 rounded-[22px] bg-card px-4 py-3 text-foreground shadow-[0_4px_0_rgba(0,0,0,0.18)] transition active:translate-y-[2px]"
-      }
-    >
-      <span className={tone === "manga" ? "flex size-14 shrink-0 items-center justify-center rounded-full bg-card text-manga-dark" : "flex size-14 shrink-0 items-center justify-center rounded-full bg-brand-pale text-primary"}>
-        {icon}
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-[22px] font-extrabold leading-tight">{title}</span>
-        <span className="block text-[16px] font-bold opacity-80">{text}</span>
-      </span>
-      <ChevronRight className="size-7 shrink-0" aria-hidden="true" />
-    </Link>
+    <div id="entrar-opcoes" className="bubble-in grid grid-cols-2 gap-3 rounded-[22px] bg-night/25 p-3">
+      <p className="col-span-2 text-[18px] font-extrabold">Você é:</p>
+      <Link to="/minha-conta" className="flex min-h-16 items-center justify-center rounded-2xl bg-card px-3 text-center text-[19px] font-extrabold text-primary">
+        Cliente
+      </Link>
+      <Link to={enterTo} className="flex min-h-16 items-center justify-center rounded-2xl bg-card px-3 text-center text-[19px] font-extrabold text-primary">
+        Diarista
+      </Link>
+      <Link to="/meu-negocio" className="col-span-2 flex min-h-14 items-center justify-center rounded-2xl bg-card px-3 text-center text-[18px] font-extrabold text-primary">
+        Empresa que pede faxina
+      </Link>
+      <Link to="/parceiro" className="col-span-2 flex min-h-14 items-center justify-center rounded-2xl bg-card px-3 text-center text-[18px] font-extrabold text-primary">
+        Parceiro que indica diaristas
+      </Link>
+    </div>
   );
 }
 

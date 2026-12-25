@@ -100,10 +100,10 @@ export function QuestionField({ question, answers, onChange, error }: { question
               onClick={() => onChange(toggleAnswer(question, answers, option))}
               className={cn(
                 "flex min-h-12 items-center gap-2 rounded-2xl border-2 px-3 py-2 text-left text-[15px] font-extrabold leading-tight transition active:scale-[0.96]",
-                active ? "border-primary bg-brand-pale text-brand-deep" : "border-mist bg-card",
+                active ? "gap-1 border-primary bg-brand-pale px-2.5 text-brand-deep" : "border-mist bg-card",
               )}
             >
-              {active ? <Check className="size-5 shrink-0 text-primary" aria-hidden="true" /> : null}
+              {active ? <Check className="size-4 shrink-0 text-primary" aria-hidden="true" /> : null}
               {option}
             </button>
           );

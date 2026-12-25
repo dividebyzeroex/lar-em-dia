@@ -479,25 +479,14 @@ function Pedir() {
             ) : team ? (
               <h1 className="px-5 pt-6 font-display text-[28px] font-extrabold leading-tight">{name.trim() ? `Pedido para ${firstName(name)}` : "Pedido para a cliente"}</h1>
             ) : (
-            <div className="bg-linear-to-br from-primary to-brand-bright px-5 pb-6 pt-6 text-primary-foreground">
-              <p className="flex items-center gap-2 text-[15px] font-extrabold text-sol">
-                <ShieldCheck className="size-4" aria-hidden="true" /> Você vê o preço antes de escolher
-              </p>
-              <h1 className="mt-2 font-display text-[32px] font-extrabold leading-tight">Peça sua faxina. Escolha quem vai.</h1>
-              <ol className="mt-3 flex flex-col gap-2 text-[17px] font-bold">
-                {["Você conta o que precisa", "As diaristas mandam o preço (orçamento)", "Você escolhe quem vai"].map((item, index) => (
-                  <li key={item} className="flex items-center gap-3">
-                    <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-sol font-display text-[18px] font-extrabold text-night" aria-hidden="true">
-                      {index + 1}
-                    </span>
-                    {item}
-                  </li>
-                ))}
-              </ol>
-              <p className="mt-3 text-[15px] font-bold text-brand-soft">Pedir é grátis.{feeUrgent > 0 ? ` Só pedido para hoje ou amanhã tem taxa, de ${formatBRLShort(feeUrgent)}.` : ""} Você paga a faxina direto para a diarista, depois que ela termina. {ONLY_HERE}</p>
-              <Link to="/minha-conta" className="mt-4 flex min-h-12 items-center gap-2 rounded-2xl bg-card/15 px-4 py-2 text-[16px] font-extrabold">
-                {memory && memory.requests.length > 0 ? "Meus pedidos e minha conta" : "Já pediu antes? Entrar na minha conta"} <ChevronRight className="ml-auto size-5" aria-hidden="true" />
-              </Link>
+            <div className="bg-linear-to-br from-primary to-brand-bright px-5 pb-5 pt-5 text-primary-foreground">
+              <h1 className="font-display text-[30px] font-extrabold leading-tight">Peça sua faxina</h1>
+              <p className="mt-1 text-[17px] font-bold">Você conta o que precisa, as diaristas mandam o preço e você escolhe quem vai. Pedir é grátis.</p>
+              <p className="mt-1 text-[15px] font-extrabold text-sol">{ONLY_HERE}</p>
+              <div className="mt-2 flex flex-wrap gap-x-5 text-[16px] font-extrabold underline underline-offset-4">
+                <Link to="/" hash="passo-a-passo" className="flex min-h-11 items-center">Ver o passo a passo</Link>
+                <Link to="/minha-conta" className="flex min-h-11 items-center">{memory && memory.requests.length > 0 ? "Meus pedidos" : "Já tenho conta"}</Link>
+              </div>
             </div>
             )}
             {team ? (
@@ -509,7 +498,9 @@ function Pedir() {
                 onFailed={(text) => setMessage((value) => value || text.trim().slice(0, MESSAGE_MAX))}
               />
             )}
+            <Progress done={1} />
             <Section title="O que você precisa?">
+              <p className="-mt-1 text-[17px] font-bold">Passo 1 de 4. Toque no tipo de faxina.</p>
               <div className="flex flex-col gap-2">
                 {shownTypes.map((item) => (
                   <button
@@ -521,6 +512,7 @@ function Pedir() {
                     <ServiceIcon icon={item.icon} className="size-11" />
                     <span className="min-w-0 flex-1">
                       <span className="block text-[18px] font-extrabold">{item.name}</span>
+                      {item.id === "padrao" ? <span className="my-0.5 inline-block rounded-full bg-sol px-2.5 py-0.5 text-[14px] font-extrabold text-night">Na dúvida, é esta</span> : null}
                       <span className="block text-[15px] font-bold leading-snug text-stone">{item.description}</span>
                       <span className="mt-0.5 flex items-center gap-1 text-[14px] font-extrabold text-primary">
                         <Clock3 className="size-4" aria-hidden="true" /> Umas {item.hours} horas
@@ -541,8 +533,8 @@ function Pedir() {
           </>
         ) : step === "detalhes" ? (
           <>
-            <StepTop title="Como é a faxina?" subtitle={`Passo 1 de 3 · ${type.name}`} onBack={() => goTo("tipo", undefined, true)} />
-            <Progress done={1} />
+            <StepTop title="Como é a faxina?" subtitle={`Passo 2 de 4 · ${type.name}`} onBack={() => goTo("tipo", undefined, true)} />
+            <Progress done={2} />
             {filled ? <FilledNotice missing={missing} team={team} /> : null}
             <div className="flex flex-col gap-4 px-5 pb-8 pt-5">
               <section className="card-lar flex flex-col gap-3 p-4">
@@ -592,8 +584,8 @@ function Pedir() {
           </>
         ) : step === "quando" ? (
           <>
-            <StepTop title="Dia e horário" subtitle={`Passo 2 de 3 · ${type.name}`} onBack={() => goTo("detalhes", tipo, true)} />
-            <Progress done={2} />
+            <StepTop title="Dia e horário" subtitle={`Passo 3 de 4 · ${type.name}`} onBack={() => goTo("detalhes", tipo, true)} />
+            <Progress done={3} />
             <div className="px-5 pt-5">
               <ChoiceRow label="Com que frequência?" options={FREQUENCIES} value={frequency} onChange={setFrequency} />
               {frequency !== "Só uma vez" ? (
@@ -683,8 +675,8 @@ function Pedir() {
           </>
         ) : (
           <>
-            <StepTop title="Endereço e contato" subtitle="Passo 3 de 3" onBack={() => goTo("quando", tipo, true)} />
-            <Progress done={3} />
+            <StepTop title="Endereço e contato" subtitle="Passo 4 de 4" onBack={() => goTo("quando", tipo, true)} />
+            <Progress done={4} />
             {filled ? <FilledNotice missing={0} team={team} /> : null}
             <div className="flex flex-col gap-5 px-5 pb-8 pt-5">
               {filled ? <WhoFor other={other} onChange={pickHome} team={team} /> : null}
@@ -796,8 +788,8 @@ function ContactCheck({ label, text, warn, onFix, children }: { label: string; t
 
 function Progress({ done }: { done: number }) {
   return (
-    <div className="flex gap-1.5 bg-card px-5 pb-3 pt-1" role="progressbar" aria-label="Andamento do pedido" aria-valuemin={0} aria-valuemax={3} aria-valuenow={done}>
-      {[1, 2, 3].map((item) => (
+    <div className="flex gap-1.5 bg-card px-5 pb-3 pt-1" role="progressbar" aria-label="Andamento do pedido" aria-valuemin={0} aria-valuemax={4} aria-valuenow={done}>
+      {[1, 2, 3, 4].map((item) => (
         <span key={item} className={cn("h-2 flex-1 rounded-full", item <= done ? "bg-primary" : "bg-mist")} />
       ))}
     </div>
