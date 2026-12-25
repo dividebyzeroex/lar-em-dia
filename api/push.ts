@@ -231,7 +231,7 @@ async function notify(request: Request, body: Record<string, unknown>): Promise<
       await firstTime("segunda_onda", row.id);
     }
     const sent = await send(await subsOfProfiles(targets), {
-      title: direct ? `${row.name.trim().split(/\s+/)[0] || "Uma cliente"} pediu faxina direto para você` : row.same_day ? "Faxina para hoje: você pode ir?" : nearby ? "Pedido de faxina no seu bairro" : "Nova solicitação de faxina",
+      title: direct ? `${row.name.trim().split(/\s+/)[0] || "Uma cliente"} pediu faxina direto para você` : row.same_day ? "Faxina para hoje: você pode ir?" : nearby ? "Pedido de faxina no seu bairro" : "Novo pedido de faxina",
       body: `${row.neighborhood ? `${row.neighborhood}, ` : ""}${dayLabel(row.date)}. Toque para ver e responder${direct ? " com o seu preço" : ""}.`,
       url: direct ? `/diarista/pedido/${row.id}` : "/diarista/pedidos",
       tag: `pedido-${row.id}`,
@@ -256,7 +256,7 @@ async function notify(request: Request, body: Record<string, unknown>): Promise<
       if (!building && minutesSince(row.created_at) > 70) continue;
       if (!(await firstTime("segunda_onda", row.id))) continue;
       sent += await send(await subsOfProfiles(await waveTargets(row.id, building ? 4 : 2)), {
-        title: "Nova solicitação de faxina",
+        title: "Novo pedido de faxina",
         body: `${row.neighborhood ? `${row.neighborhood}, ` : ""}${dayLabel(row.date)}. Toque para ver e responder.`,
         url: "/diarista/pedidos",
         tag: `pedido-${row.id}`,
@@ -299,7 +299,7 @@ async function notify(request: Request, body: Record<string, unknown>): Promise<
     const answered = await supabaseRest<{ owner: string }[]>(`bids?request_id=eq.${row.id}&select=owner`);
     const known = new Set(answered.map((bid) => bid.owner));
     const sent = await send(await subsOfProfiles((targets ?? []).filter((id) => !known.has(id))), {
-      title: "Nova solicitação de faxina",
+      title: "Novo pedido de faxina",
       body: `${row.neighborhood ? `${row.neighborhood}, ` : ""}${dayLabel(row.date)}. Toque para ver e responder.`,
       url: "/diarista/pedidos",
       tag: `pedido-${row.id}`,

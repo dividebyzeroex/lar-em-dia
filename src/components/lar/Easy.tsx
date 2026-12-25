@@ -103,7 +103,7 @@ export function NotifyCard({ who, watch, heading, message }: { who: "diarista" |
   const text =
     message ??
     (who === "diarista"
-      ? "O celular toca quando chegar uma solicitação na sua cidade ou quando uma cliente escolher você, mesmo com o Lustrei fechado."
+      ? "O celular toca quando chegar um pedido na sua cidade ou quando uma cliente escolher você, mesmo com o Lustrei fechado."
       : "O celular avisa assim que chegar a primeira resposta. Não precisa ficar abrindo a página.");
 
   return (

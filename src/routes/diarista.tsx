@@ -19,7 +19,7 @@ export const Route = createFileRoute("/diarista")({ component: DiaristaLayout })
 
 const tabs = [
   { to: "/diarista", label: "Hoje", icon: Home },
-  { to: "/diarista/pedidos", label: "Solicitações", icon: ClipboardList },
+  { to: "/diarista/pedidos", label: "Pedidos", icon: ClipboardList },
   { to: "/diarista/agenda", label: "Agenda", icon: CalendarDays },
   { to: "/diarista/clientes", label: "Clientes", icon: Users },
   { to: "/diarista/eu", label: "Eu", icon: UserRound },
@@ -56,7 +56,7 @@ function DiaristaLayout() {
       if (before === now) continue;
       const open = () => navigate({ to: "/diarista/pedido/$id", params: { id: item.id } });
       if (before === undefined && item.status === "aberto" && !item.mine) {
-        toast(`Solicitação nova: ${item.service}`, {
+        toast(`Pedido novo: ${item.service}`, {
           description: `${relativeDay(item.date)}, ${hour(item.start)}${item.neighborhood ? ` · ${item.neighborhood}` : ""}`,
           action: { label: "Ver", onClick: open },
           duration: 10000,
@@ -172,7 +172,7 @@ function DiaristaLayout() {
                 <span className={cn("relative flex h-8 w-12 items-center justify-center rounded-full transition duration-200", active && "bg-brand-pale")}>
                   <Icon className="size-6" strokeWidth={2} aria-hidden="true" />
                   {pending > 0 ? (
-                    <span className="absolute -right-1 -top-1 flex size-5 items-center justify-center rounded-full bg-manga text-[12px] font-extrabold text-night" aria-label={`${pending} solicitações novas`}>
+                    <span className="absolute -right-1 -top-1 flex size-5 items-center justify-center rounded-full bg-manga text-[12px] font-extrabold text-night" aria-label={pending === 1 ? "1 pedido novo" : `${pending} pedidos novos`}>
                       {pending}
                     </span>
                   ) : null}

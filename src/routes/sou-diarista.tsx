@@ -110,7 +110,7 @@ function SouDiarista() {
               <h2 id="tela-title" className="font-display text-[32px] font-extrabold leading-tight">Os pedidos chegam assim</h2>
               <p className="mt-3 text-[19px] font-bold">Você vê o dia, o bairro e o tamanho da casa. Toque no pedido e mande seu preço. A cliente escolhe.</p>
             </div>
-            <PhoneShot src="/telas/solicitacoes-diarista.webp" height={788} alt="Tela do Lustrei com pedidos de faxina: dia, tipo de faxina, bairro e preço mínimo." />
+            <PhoneShot src="/telas/pedidos-diarista.webp" height={788} alt="Tela do Lustrei com pedidos de faxina: dia, tipo de faxina, bairro e preço mínimo." />
           </section>
 
           <section className="mx-auto max-w-3xl px-5 pt-10 sm:px-8" aria-labelledby="plano-title">

@@ -64,7 +64,7 @@ function Ganhos() {
                 : "Nada nos próximos 7 dias"}
             </p>
           ) : (
-            <p className="mt-2 text-[17px] font-bold text-stone">Nenhuma faxina marcada ainda. Responda às solicitações para encher a agenda.</p>
+            <p className="mt-2 text-[17px] font-bold text-stone">Nenhuma faxina marcada ainda. Responda aos pedidos para encher a agenda.</p>
           )}
           {toReceive.overdue.count > 0 && toReceive.overdue.first ? (
             <Link

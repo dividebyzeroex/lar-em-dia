@@ -164,7 +164,7 @@ export function DemandBoard({ tone = "light" }: { tone?: "light" | "plain" }) {
             ) : (
               <p className="text-[16px] font-bold text-stone">{TRIAL_DAYS} dias grátis, sem cartão.</p>
             )}
-            {chosen.kind === "pedido" ? <p className="text-[15px] text-stone">Se o pedido ainda estiver aberto quando você terminar, ele aparece em Solicitações.</p> : null}
+            {chosen.kind === "pedido" ? <p className="text-[15px] text-stone">Se o pedido ainda estiver aberto quando você terminar, ele aparece em Pedidos.</p> : null}
             <Button
               variant="success"
               onClick={() => {

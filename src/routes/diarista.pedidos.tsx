@@ -59,7 +59,7 @@ function FeedCard({ item }: { item: FeedItem }) {
 }
 
 function Pedidos() {
-  useTitle("Solicitações · Lustrei");
+  useTitle("Pedidos · Lustrei");
   const { data, feed, plan } = useStore();
   const profile = data.profile!;
   const declined = useDeclined();
@@ -70,7 +70,7 @@ function Pedidos() {
   return (
     <div className="flex flex-col gap-5 px-5 pb-8 pt-28">
       <div>
-        <h1 className="font-display text-[34px] font-extrabold leading-tight">Solicitações</h1>
+        <h1 className="font-display text-[34px] font-extrabold leading-tight">Pedidos</h1>
         <p className="mt-1 text-[18px] text-stone">
           Aqui chegam os pedidos de faxina das clientes. Toque em um, diga o seu preço e a cliente escolhe quem vai.
         </p>
@@ -78,7 +78,7 @@ function Pedidos() {
 
       {!profile.city ? (
         <Link to="/diarista/perfil" className="rounded-3xl bg-warning-bg p-5 text-[17px] font-bold text-warning">
-          Diga em que cidade você trabalha para ver as solicitações. Toque aqui.
+          Diga em que cidade você trabalha para ver os pedidos. Toque aqui.
         </Link>
       ) : null}
       {!plan.active ? (
@@ -94,7 +94,7 @@ function Pedidos() {
         {waiting.length === 0 ? (
           <div className="card-lar flex flex-col items-center gap-2 p-6 text-center">
             <ClipboardList className="size-10 text-primary" aria-hidden="true" />
-            <p className="text-[18px] font-bold">{data.profile?.launch && data.profile.launch.pilot.length === 0 ? `Os pedidos começam quando o Lustrei abrir em ${data.profile.launch.city}.` : "Nenhuma solicitação nova agora."}</p>
+            <p className="text-[18px] font-bold">{data.profile?.launch && data.profile.launch.pilot.length === 0 ? `Os pedidos começam quando o Lustrei abrir em ${data.profile.launch.city}.` : "Nenhum pedido novo agora."}</p>
             <p className="text-[16px] text-stone">
               {data.profile?.launch && data.profile.launch.pilot.length > 0
                 ? `Já estamos recebendo pedidos em ${isWholeCity(data.profile.launch.pilot) ? `todos os bairros de ${data.profile.launch.city}. Você vê todos, mesmo fora dos seus bairros` : data.profile.launch.pilot.join(", ")}. Avisamos você quando chegar um. Deixe seus dias livres e seus preços em dia.`

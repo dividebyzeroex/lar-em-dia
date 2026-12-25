@@ -20,7 +20,7 @@ import { useTitle } from "@/lib/useTitle";
 export const Route = createFileRoute("/diarista/pedido/$id")({ component: PedidoLance });
 
 function PedidoLance() {
-  useTitle("Solicitação · Lustrei");
+  useTitle("Pedido · Lustrei");
   const { id } = Route.useParams();
   const { data, feed, plan, placeBid, withdrawBid } = useStore();
   const navigate = useNavigate();
@@ -48,10 +48,10 @@ function PedidoLance() {
   if (!item) {
     return (
       <div className="flex min-h-[600px] flex-col items-center justify-center gap-4 px-5 pt-24 text-center">
-        <h1 className="font-display text-3xl font-extrabold">Solicitação encerrada</h1>
+        <h1 className="font-display text-3xl font-extrabold">Pedido encerrado</h1>
         <p className="text-[18px] text-stone">Outra diarista pode ter sido escolhida ou a cliente cancelou.</p>
         <Link to="/diarista/pedidos" className="font-extrabold text-primary underline">
-          Ver outras solicitações
+          Ver outros pedidos
         </Link>
       </div>
     );
@@ -85,7 +85,7 @@ function PedidoLance() {
     }
     setSharing(false);
     setDeclined(item.id, true);
-    toast.success(`Indicada para ${friend.name.split(" ")[0]}`, { description: "Ela vê a solicitação destacada e manda o preço dela." });
+    toast.success(`Pedido indicado para ${friend.name.split(" ")[0]}`, { description: "Ela vê o pedido em destaque e manda o preço dela." });
     navigate({ to: "/diarista/pedidos" });
     return true;
   };
@@ -141,7 +141,7 @@ function PedidoLance() {
       </section>
       <div className="relative -mt-8 flex flex-col gap-4 px-5">
         <section className="card-lar flex flex-col gap-4 p-5">
-          <h2 className="text-[22px] font-extrabold">Solicitação de {item.clientName}</h2>
+          <h2 className="text-[22px] font-extrabold">Pedido de {item.clientName}</h2>
           <IconChip icon={Sparkles} label={`${item.service} · ${item.hours} horas`} tone="green" />
           <IconChip icon={MapPin} label={[item.neighborhood, item.city].filter(Boolean).join(" · ") + (item.inMyArea ? " (seu bairro)" : "")} tone="manga" />
           {item.house || !item.size ? null : <IconChip icon={Home} label={`Casa ${item.size.toLowerCase()} · ${item.rooms} cômodos`} />}
@@ -179,7 +179,7 @@ function PedidoLance() {
             {item.clientName} escolheu outra diarista desta vez. Seu preço era {formatBRLShort(item.mine.price)}.
           </div>
         ) : !open ? (
-          <div className="rounded-3xl bg-warning-bg p-5 text-[18px] font-bold text-warning">Esta solicitação foi encerrada.</div>
+          <div className="rounded-3xl bg-warning-bg p-5 text-[18px] font-bold text-warning">Este pedido foi encerrado.</div>
         ) : !plan.active ? (
           <Link to="/diarista/plano" className="rounded-3xl bg-error-bg p-5 text-[18px] font-bold text-error-deep">
             Seu plano está pausado. Para responder, pague o plano. Toque aqui.
@@ -266,7 +266,7 @@ function PedidoLance() {
       <PickFriendSheet
         open={sharing}
         title="Indicar para uma amiga"
-        intro={`Não pode ir? Indique a solicitação de ${item.clientName} para uma amiga. Ela vê destacada e manda o preço dela.`}
+        intro={`Não pode ir? Indique o pedido de ${item.clientName} para uma amiga. Ela vê em destaque e manda o preço dela.`}
         friends={friends}
         confirmLabel="Indicar para"
         onClose={() => setSharing(false)}

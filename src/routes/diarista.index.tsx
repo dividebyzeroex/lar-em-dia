@@ -135,7 +135,7 @@ function Hoje() {
             </span>
             <span className="min-w-0 flex-1">
               <span className="block text-[19px] font-extrabold">
-                {openFeed.length === 1 ? "1 solicitação nova" : `${openFeed.length} solicitações novas`}
+                {openFeed.length === 1 ? "1 pedido novo" : `${openFeed.length} pedidos novos`}
               </span>
               <span className="block text-[17px] font-semibold">
                 {nearby > 0 ? `${nearby} no seu bairro · ` : ""}
@@ -215,9 +215,9 @@ function Hoje() {
         {todayJobs.length === 0 && tomorrowJobs.length === 0 && openFeed.length === 0 ? (
           <section className="card-lar flex flex-col gap-3 p-5">
             <h2 className="font-display text-[24px] font-bold">Nenhuma faxina hoje nem amanhã</h2>
-            <p className="text-[17px] text-stone">Quando uma cliente pedir, a solicitação aparece aqui. Você responde com o seu preço.</p>
+            <p className="text-[17px] text-stone">Quando uma cliente pedir faxina, o pedido aparece aqui. Você responde com o seu preço.</p>
             <Button icon={<ClipboardList className="size-5" aria-hidden="true" />} onClick={() => navigate({ to: "/diarista/pedidos" })}>
-              Ver solicitações
+              Ver pedidos
             </Button>
             <Button variant="secondary" onClick={() => navigate({ to: "/diarista/nova" })}>
               Anotar uma faxina

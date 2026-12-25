@@ -89,7 +89,7 @@ function Agenda() {
             </span>
             <h3 className="font-display text-[26px] font-bold">Dia fechado</h3>
             <p className="text-[18px] font-semibold text-stone">
-              {offDay && !blocked ? "Você não trabalha neste dia da semana. Mude em Eu → Meus dias e bairros." : "Você não recebe solicitações para este dia."}
+              {offDay && !blocked ? "Você não trabalha neste dia da semana. Mude em Eu → Meus dias e bairros." : "Você não recebe pedidos para este dia."}
             </p>
             {blocked ? (
               <Button variant="secondary" icon={<LockOpen className="size-5" aria-hidden="true" />} onClick={() => void toggleBlockedDay(selected)}>
@@ -103,9 +103,9 @@ function Agenda() {
           <div className="screen-enter card-lar flex flex-col items-center gap-4 p-5 text-center">
             <EmptyAgendaIllustration className="w-full max-w-[280px]" />
             <h3 className="font-display text-[26px] font-bold">Dia livre</h3>
-            <p className="text-[18px] font-semibold text-stone">Veja as solicitações abertas ou feche o dia se não for trabalhar.</p>
+            <p className="text-[18px] font-semibold text-stone">Veja os pedidos abertos ou feche o dia se não for trabalhar.</p>
             <Button variant="secondary" icon={<ClipboardList className="size-5" aria-hidden="true" />} onClick={() => navigate({ to: "/diarista/pedidos" })}>
-              Ver solicitações
+              Ver pedidos
             </Button>
             {selected !== today ? (
               <Button variant="ghost" icon={<Ban className="size-5" aria-hidden="true" />} onClick={() => void toggleBlockedDay(selected)}>

@@ -265,7 +265,7 @@ function Cadastro() {
         </p>
         <ol className="mb-6 mt-6 flex flex-col gap-3">
           {[
-            { icon: ClipboardList, text: "Quando chegar um pedido de faxina, ele aparece em Solicitações." },
+            { icon: ClipboardList, text: "Quando chegar um pedido de faxina, ele aparece em Pedidos." },
             { icon: Check, text: "Toque em “Quero fazer” e mande seu preço." },
             { icon: CalendarDays, text: "Se a cliente escolher você, a faxina entra na sua agenda." },
             { icon: Bell, text: "Ligue os avisos para o celular tocar quando chegar pedido." },

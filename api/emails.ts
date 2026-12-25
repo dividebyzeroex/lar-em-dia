@@ -1017,7 +1017,7 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
       dates(d) ? `Continuam na sua agenda: ${dates(d)}.` : "Não ficou nenhuma data marcada.",
       "Os outros dias já estão livres para novas faxinas.",
     ],
-    button: { label: "Ver solicitações", url: `${SITE}/diarista/pedidos` },
+    button: { label: "Ver pedidos", url: `${SITE}/diarista/pedidos` },
   }),
 
   // ---------- Véspera ----------
@@ -1216,7 +1216,7 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
       `${s(d.cliente_primeiro) || "A cliente"} não confirmou o contato a tempo, e a faxina de ${day(d.data)}${s(d.hora) ? `, às ${s(d.hora)}` : ""}, saiu da sua agenda.`,
       "Isso não conta como falta. Você já pode responder outros pedidos para esse dia.",
     ],
-    button: { label: "Ver solicitações", url: `${SITE}/diarista/pedidos` },
+    button: { label: "Ver pedidos", url: `${SITE}/diarista/pedidos` },
   }),
 
   admin_precisa_voce: (d) => {
