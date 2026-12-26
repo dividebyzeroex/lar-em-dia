@@ -301,6 +301,10 @@ function Termos() {
         acessar contas alheias ou prejudicar o funcionamento do serviço.
       </p>
       <p>
+        O <Link to="/codigo-de-conduta">código de conduta</Link> detalha o que não pode e faz parte destes termos. Clientes e diaristas podem denunciar e bloquear outras pessoas pelo botão Denunciar ou bloquear. O bloqueio
+        impede novos pedidos e respostas entre as duas pessoas, mas não desmarca uma faxina já combinada. Denúncia falsa, feita para prejudicar alguém, também é proibida.
+      </p>
+      <p>
         O Lustrei pode remover avaliações falsas, ofensivas ou sem relação com a faxina, e pode advertir, limitar, suspender ou encerrar contas que descumprirem estes termos, inclusive tirando a diarista
         dos grupos de prédio. Nos casos graves a medida pode ser imediata. Quem discordar pode pedir revisão pelo {SUPPORT_EMAIL}.
       </p>

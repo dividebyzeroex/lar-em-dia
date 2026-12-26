@@ -49,6 +49,7 @@ export function TermsGate({ kind }: { kind: TermsKind }) {
           <li>A faxina é paga direto para a diarista. O Lustrei cobra só o plano da diarista e as taxas mostradas antes de pedir.</li>
           <li>Se a diarista atrasar ou faltar, ajudamos a chamar outra, mas não garantimos que haverá uma livre.</li>
           <li>O Lustrei não responde por furto, dano ou acidente durante a faxina.</li>
+          <li>Ofensa, assédio, preconceito, golpe e conteúdo proibido levam à suspensão. Você pode denunciar e bloquear quem fizer isso.</li>
         </ul>
         <p className="mt-2 text-[16px] font-semibold">Os termos trazem também as regras de garantia, prêmios, diarista fixa, parceiros e grupos de prédio.</p>
         </div>
@@ -58,6 +59,9 @@ export function TermsGate({ kind }: { kind: TermsKind }) {
           </Link>
           <Link to="/privacidade" target="_blank" className="text-primary underline">
             Privacidade
+          </Link>
+          <Link to="/codigo-de-conduta" target="_blank" className="text-primary underline">
+            Código de conduta
           </Link>
         </p>
         <label className="mt-3 flex shrink-0 items-start gap-3 rounded-2xl bg-brand-pale p-3 text-[16px] font-bold">

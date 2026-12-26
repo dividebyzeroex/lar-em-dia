@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { HandHelping } from "lucide-react";
+import { BlockedList } from "@/components/lar/FlagPerson";
 import { TrustedCard } from "@/components/lar/Safety";
 import { SubPage } from "@/components/lar/SubPage";
 import { useStore } from "@/lib/store";
@@ -19,6 +20,7 @@ function Seguranca() {
           No dia da faxina, o botão <strong>Preciso de ajuda</strong> aparece na tela Hoje. Em perigo, ligue 190.
         </span>
       </p>
+      <BlockedList empty />
     </SubPage>
   );
 }

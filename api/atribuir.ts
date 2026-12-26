@@ -318,7 +318,12 @@ export async function POST(request: Request): Promise<Response> {
       method: "POST",
       headers: { Prefer: "resolution=merge-duplicates,return=representation" },
       body: JSON.stringify({ request_id: row.id, owner: proId, price, message: before?.message ?? "", status: "ativo", updated_at: new Date().toISOString() }),
+    }).catch((error) => {
+      if (error instanceof Error && error.message.includes("pessoas_bloqueadas")) throw new Refused("pessoas_bloqueadas", 409);
+      throw error;
     });
+    // Já tinha respondido antes do bloqueio: o banco guarda a resposta como retirada.
+    if (bid && bid.status !== "ativo") throw new Refused("pessoas_bloqueadas", 409);
     if (!bid) throw new Error("resposta não gravada");
     try {
       // Pelo painel vale a palavra do administrador: folga, dia cheio e plano parado não impedem. O limite da semana continua.

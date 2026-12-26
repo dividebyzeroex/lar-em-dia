@@ -66,11 +66,11 @@ Sem esse passo, o app baixado da loja abre com uma barra de endereço no topo.
 
 ### 4.2 Acesso ao app
 - Escolha **Todas ou algumas funcionalidades estão restritas**.
-- **Peça ao Claude as contas de teste antes deste passo.** O Google precisa entrar no app para analisar.
+- As duas contas de teste já existem. O Claude passou o usuário e o PIN na conversa: não apague nem troque.
 - Toque em **Adicionar instruções** e preencha uma vez para cada conta:
-  - Nome: `Diarista de teste` · Usuário e PIN: os que o Claude criar.
+  - Nome: `Diarista de teste` · Usuário e PIN: os que o Claude passou.
     Instruções: `Toque em Entrar, depois em Diarista. Digite o usuário e o PIN de 6 números.`
-  - Nome: `Cliente de teste` · Usuário e PIN: os que o Claude criar.
+  - Nome: `Cliente de teste` · Usuário e PIN: os que o Claude passou.
     Instruções: `Toque em Entrar, depois em Cliente. Digite o usuário e o PIN de 6 números. Não é preciso ter conta para começar um pedido em "Pedir faxina". Por favor, não envie pedidos: eles vão para diaristas de verdade.`
 
 ### 4.3 Anúncios
@@ -83,6 +83,9 @@ Sem esse passo, o app baixado da loja abre com uma barra de endereço no topo.
 3. Interação entre usuários: **Sim** (clientes e diaristas trocam informações).
    Mostra a localização atual da pessoa para outras: **Não** (o endereço é digitado; o app não usa GPS).
    Compras digitais: **Não** (nesta versão não há compra dentro do app).
+   Dá para denunciar pessoas ou conteúdo? **Sim**. Dá para bloquear pessoas? **Sim**.
+   (Botão "Denunciar ou bloquear" no pedido, na faxina, na ficha da cliente, nas amigas e na página da diarista.)
+   Tem regras contra conteúdo proibido? **Sim**: `https://lustrei.com.br/codigo-de-conduta`
 4. **Salvar** → **Enviar**.
 
 ### 4.5 Público-alvo

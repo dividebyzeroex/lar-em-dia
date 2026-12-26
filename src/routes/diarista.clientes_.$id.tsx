@@ -3,8 +3,9 @@ import { ArrowLeft, CalendarPlus, ChevronRight, MessageCircle, Pencil, Receipt }
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { bondWarning, clientRating, jobsOf, toneFor } from "@/components/lar/clients";
+import { FlagButton } from "@/components/lar/FlagPerson";
 import { Avatar, Badge, Button, Field, inputClass, StatPill, WarningBox } from "@/components/lar/ui";
-import { dayInfo, formatBRLShort, hour, initialOf, maskPhone, openExternal, relativeDay, todayKey, whatsappLink, type Client } from "@/lib/model";
+import { dayInfo, firstName, formatBRLShort, hour, initialOf, maskPhone, openExternal, relativeDay, todayKey, whatsappLink, type Client } from "@/lib/model";
 import { useStore } from "@/lib/store";
 import { useTitle } from "@/lib/useTitle";
 
@@ -189,6 +190,7 @@ function ClienteDetalhe() {
             ))}
           </section>
         ) : null}
+        <FlagButton target={{ from: "diarista", kind: "cliente", ref: client.id }} name={firstName(client.name)} canBlock={Boolean(client.phone)} jobStays={upcoming.length > 0} />
       </div>
     </div>
   );

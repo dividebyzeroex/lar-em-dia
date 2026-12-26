@@ -3,11 +3,13 @@ import { areaSummary } from "@/lib/places";
 import { ClipboardList, Loader2, MapPin, ShieldCheck, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
 import { ProSummary, Shell } from "@/components/lar/ClientShell";
+import { FlagButton } from "@/components/lar/FlagPerson";
 import { ReferenceList } from "@/components/lar/References";
 import { ServiceIcon } from "@/components/lar/ServiceIcon";
 import { Badge, Button } from "@/components/lar/ui";
 import { getPublicProfile, isDemoMarket, type PublicProfile } from "@/lib/market";
 import { firstName } from "@/lib/model";
+import { useStore } from "@/lib/store";
 import { useTitle } from "@/lib/useTitle";
 
 export const Route = createFileRoute("/$slug")({ component: PublicPro });
@@ -22,6 +24,8 @@ function sinceLabel(since: string): string | null {
 function PublicPro() {
   const { slug } = Route.useParams();
   const demo = isDemoMarket();
+  const { mode, userId, data } = useStore();
+  const signedIn = mode === "demo" || Boolean(userId);
   const [profile, setProfile] = useState<PublicProfile | null | undefined>(undefined);
   useTitle(profile ? `${profile.fullName} no Lustrei` : "Lustrei");
 
@@ -61,6 +65,7 @@ function PublicPro() {
   }
 
   const first = firstName(profile.fullName);
+  const mine = data.profile?.slug === profile.slug;
   const since = sinceLabel(profile.since);
   const area = areaSummary(profile.neighborhoods, profile.city, profile.extraCities ?? []);
 
@@ -154,6 +159,7 @@ function PublicPro() {
               </>
             )}
           </section>
+          {mine ? null : <FlagButton target={{ from: "pagina", slug: profile.slug }} name={first} canBlock={signedIn} />}
         </div>
       </div>
     </Shell>

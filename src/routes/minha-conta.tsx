@@ -1,5 +1,6 @@
 import { inStoreApp } from "@/lib/storeApp";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { BlockedList } from "@/components/lar/FlagPerson";
 import { TermsGate } from "@/components/lar/TermsGate";
 import { CityPicker, NeighborhoodSelect } from "@/components/lar/PlaceFields";
 import { isServedCity } from "@/lib/coverage";
@@ -183,6 +184,7 @@ function ContaLogada() {
         </section>
 
         <FreeWatchCard key={account.neighborhood} neighborhood={account.neighborhood} />
+        <BlockedList />
         <InviteProCard name={account.name} neighborhood={account.neighborhood} city={account.city} />
 
         <section className="card-lar flex flex-col px-4 py-1">

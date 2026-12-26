@@ -2,6 +2,7 @@
 import { supabase } from "@/lib/supabase";
 
 const ERRORS: Record<string, string> = {
+  pessoas_bloqueadas: "A cliente ou a diarista bloqueou a outra. Escolha outra diarista.",
   sessao_expirada: "Sua sessão acabou. Entre de novo no painel.",
   pro_nome_invalido: "Confira o nome dela (de 2 a 80 letras).",
   cidade_fechada: "O cadastro está aberto só para a cidade de São Paulo.",

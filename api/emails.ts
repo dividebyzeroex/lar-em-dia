@@ -65,6 +65,13 @@ function phone(value: unknown): string {
 const hours = (d: Data) => d.troca === true ? `chega às ${s(d.hora)}, pronto até ${s(d.fim)}` : [s(d.hora), s(d.fim)].filter(Boolean).join(" às ");
 const place = (d: Data) => [s(d.bairro), s(d.cidade)].filter(Boolean).join(", ");
 /** De quem é a casa: de quem recebe a diarista, ou de quem pediu. */
+const FLAG_REASONS: Record<string, string> = {
+  ofensa: "Ofensa ou ameaça",
+  assedio: "Assédio ou conteúdo sexual",
+  discriminacao: "Preconceito ou discriminação",
+  golpe: "Golpe ou informação falsa",
+  conteudo: "Texto ou foto que não pode",
+};
 const homeOf = (d: Data) => s(d.recebe) || s(d.cliente_primeiro);
 const hello = (name: string) => (name ? `Olá, ${name}!` : "Olá!");
 /** "amanhã" ou "hoje", como o banco mandou. */
@@ -979,6 +986,19 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
       ["Telefone da cliente", s(d.telefone_cliente)],
     ],
     button: { label: "Abrir o painel", url: `${SITE}/admin#operar` },
+  }),
+
+  admin_denuncia: (d) => ({
+    subject: `Nova denúncia sobre ${s(d.denunciada) || "uma pessoa"}`,
+    title: "Chegou uma denúncia",
+    paragraphs: ["Leia no painel e decida o que fazer. A pessoa denunciada não foi avisada."],
+    details: [
+      ["Sobre", `${s(d.denunciada) || "Sem nome"} (${s(d.lado)})`],
+      ["Motivo", FLAG_REASONS[s(d.motivo)] ?? "Outro problema"],
+      ["Relato", s(d.relato) || "Sem relato escrito"],
+      ["De", s(d.quem_lado) === "visitante" ? "Alguém sem conta" : `${s(d.quem) || "Sem nome"} (${s(d.quem_lado)})`],
+    ],
+    button: { label: "Abrir o painel", url: `${SITE}/admin#dia` },
   }),
 
   // ---------- Diarista fixa ----------

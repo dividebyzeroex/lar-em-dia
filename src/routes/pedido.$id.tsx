@@ -1,6 +1,7 @@
 import { inStoreApp } from "@/lib/storeApp";
 import { AutoOffer, AutoPicked, AutoTerms, momentText } from "@/components/lar/AutoChoice";
 import { InstallCard, NotifyCard } from "@/components/lar/Easy";
+import { BlockedList, FlagButton } from "@/components/lar/FlagPerson";
 import { AddressField, MissingAddressCard } from "@/components/lar/AddressCard";
 import { FreeWatchCard } from "@/components/lar/FreeDay";
 import { ReceiverCard } from "@/components/lar/Receiver";
@@ -57,6 +58,11 @@ function PedidoCliente() {
   const [quote, setQuote] = useState("");
   const [hasAccount, setHasAccount] = useState(true);
   const [otherDay, setOtherDay] = useState(false);
+  const [blocks, setBlocks] = useState(0);
+  const blocked = () => {
+    setBlocks((count) => count + 1);
+    void load();
+  };
 
   useEffect(() => {
     if (!demo) void getClientAccount().then((account) => setHasAccount(Boolean(account)));
@@ -467,6 +473,7 @@ function PedidoCliente() {
                         </Link>
                       ) : null}
                     </div>
+                    {bid.pro.slug ? <FlagButton target={{ from: "cliente", requestId: request.id, slug: bid.pro.slug }} name={firstName(bid.pro.fullName)} onBlocked={blocked} className="-my-2" /> : null}
                   </article>
                 ))}
                 <StatusLine tone="wait">Outras diaristas ainda podem aparecer.</StatusLine>
@@ -676,6 +683,15 @@ function PedidoCliente() {
             Solicitar outra faxina
           </Button>
         ) : null}
+        {request.status === "aceito" && request.pro?.slug ? (
+          <FlagButton
+            target={{ from: "cliente", requestId: request.id, slug: request.pro.slug }}
+            name={pro}
+            jobStays={!paid && request.jobStatus !== "falta" && request.jobStatus !== "cancelada"}
+            onBlocked={blocked}
+          />
+        ) : null}
+        <BlockedList requestId={request.id} version={blocks} onChange={() => void load()} />
       </div>
 
       <Sheet open={choosing !== null} title={choosing ? `Escolher ${firstName(choosing.pro.fullName)}?` : ""} onClose={() => setChoosing(null)}>

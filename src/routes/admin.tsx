@@ -5,6 +5,7 @@ import { ChatRequestAdmin } from "@/components/lar/AdminChatRequest";
 import { NewClientPanel } from "@/components/lar/AdminNewClient";
 import { ReferencesAdmin } from "@/components/lar/AdminReferences";
 import { SafetyAdmin } from "@/components/lar/AdminSafety";
+import { ReportsAdmin } from "@/components/lar/AdminReports";
 import { FixedAdmin } from "@/components/lar/AdminFixed";
 import { JobMailAdmin } from "@/components/lar/AdminJobMail";
 import { StepsAdmin } from "@/components/lar/AdminSteps";
@@ -195,6 +196,7 @@ function Admin() {
             ))}
           </nav>
           <SafetyAdmin />
+          <ReportsAdmin />
           {tab === "dia" ? (
             <>
               <NewClientPanel />
@@ -223,6 +225,7 @@ function Admin() {
               <ClientsList />
               <ReviewsAdmin />
               <ReferencesAdmin />
+              <ReportsAdmin solved />
             </>
           ) : null}
           {tab === "crescer" ? (

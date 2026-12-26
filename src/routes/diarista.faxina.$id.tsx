@@ -3,6 +3,7 @@ import { ArrowLeft, CalendarX2, Check, ChevronDown, ChevronRight, Clock3, HeartH
 import { toast } from "sonner";
 import { toneFor } from "@/components/lar/clients";
 import { RateClient } from "@/components/lar/ClientRep";
+import { FlagButton } from "@/components/lar/FlagPerson";
 import { PickFriendSheet } from "@/components/lar/Friends";
 import { ProHomeCard } from "@/components/lar/HomeCards";
 import { HouseSummary } from "@/components/lar/HouseDetails";
@@ -25,7 +26,7 @@ export const Route = createFileRoute("/diarista/faxina/$id")({ component: Faxina
 
 function FaxinaDetalhe() {
   const { id } = Route.useParams();
-  const { data, markArrived, confirmJob, cancelJob, notifyAbsence } = useStore();
+  const { data, markArrived, confirmJob, cancelJob, notifyAbsence, refresh } = useStore();
   const navigate = useNavigate();
   const router = useRouter();
   const job = data.jobs.find((item) => item.id === id);
@@ -247,6 +248,7 @@ function FaxinaDetalhe() {
             </div>
           </details>
         ) : null}
+        <FlagButton target={{ from: "diarista", kind: "faxina", ref: job.id }} name={clientFirst} canBlock={Boolean(job.clientPhone || job.requestId)} jobStays={open && !isPast} onBlocked={() => void refresh()} />
       </div>
       <PickFriendSheet
         open={passing}

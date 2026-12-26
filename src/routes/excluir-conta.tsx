@@ -68,6 +68,7 @@ function ExcluirConta() {
       <ul>
         <li>Registros de cobrança e de devolução, pelo prazo que a lei manda (em geral, 5 anos).</li>
         <li>A data em que você aceitou os termos, pelo mesmo prazo, para nos defender em caso de processo.</li>
+        <li>Denúncias feitas sobre você: nome, celular e o que foi contado, por 1 ano. As que você fez ficam sem o seu nome. Se uma diarista bloqueou você, o bloqueio do número continua.</li>
         <li>A diarista que já fez faxina para você pode ter o seu contato na lista de clientes dela. Peça a ela para apagar, ou fale com a gente.</li>
       </ul>
 

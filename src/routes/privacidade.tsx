@@ -73,6 +73,8 @@ function Privacidade() {
       <p>
         Enquanto a conta existir. Ao excluir a conta, apagamos na hora o perfil, a agenda, os endereços e os contatos. Os pedidos antigos da cliente ficam só como número, sem nome,
         telefone nem endereço. Cópias técnicas somem em até 30 dias. Guardamos o que a lei mandar (por exemplo, registros de cobrança e o aceite dos termos). As fotos da faxina são apagadas depois de 30 dias, ou antes, se a cliente ou a diarista apagar.
+        As denúncias, com o nome e o celular de quem foi denunciado, ficam guardadas por 1 ano para a segurança das outras pessoas, mesmo que a conta seja excluída. Só a equipe do Lustrei lê, e a pessoa denunciada não fica sabendo quem
+        denunciou. Quando uma diarista bloqueia uma cliente, guardamos o número do celular bloqueado até ela desbloquear ou excluir a conta.
       </p>
       <h2>Seus direitos</h2>
       <p>

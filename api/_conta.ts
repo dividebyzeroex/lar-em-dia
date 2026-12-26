@@ -6,6 +6,9 @@ const patch = (path: string, body: unknown) => supabaseRest(path, { method: "PAT
 const remove = (path: string) => supabaseRest(path, { method: "DELETE", headers: { Prefer: "return=minimal" } });
 const rpc = (name: string, body: unknown) => supabaseRest(`rpc/${name}`, { method: "POST", body: JSON.stringify(body) });
 
+/** Denúncia feita por quem excluiu a conta: fica o relato, sem dizer de quem era. */
+const FORGOTTEN = { reporter_name: "", reporter_phone: "", reporter_key: "" };
+
 /** Avisar o outro lado ajuda, mas não pode impedir a exclusão. */
 async function tryTo(what: string, action: () => Promise<unknown>): Promise<void> {
   try {
@@ -65,6 +68,11 @@ async function forgetClient(id: string, email: string | null | undefined): Promi
     await remove(`push_watch?request_id=in.(${ids})`);
     await remove(`request_contacts?request_id=in.(${ids})`);
   }
+  // Os bloqueios que ela fez somem. As denúncias que fez ficam sem o nome; as feitas sobre ela, por 1 ano.
+  for (const ids of slices) await remove(`person_blocks?by_side=eq.cliente&request_id=in.(${ids})`);
+  await remove(`person_blocks?by_side=eq.cliente&client_user=eq.${id}`);
+  for (const ids of slices) await patch(`person_reports?reporter_side=eq.cliente&request_id=in.(${ids})`, FORGOTTEN);
+  await patch(`person_reports?reporter_key=eq.conta:${id}`, FORGOTTEN);
   await patch(`fixed_plans?client_user=eq.${id}`, { name: "Cliente", phone: "0000000000", address: "", notes: "" });
   if (email) await remove(`email_outbox?to_email=eq.${encodeURIComponent(email)}&status=eq.enviado`);
 }
@@ -80,6 +88,7 @@ export async function deleteAccount(request: Request): Promise<Response> {
     }
     if (env.stripeKey) await stopBusiness(user.id);
     if (profile) await releaseJobs(user.id);
+    await patch(`person_reports?reporter_key=eq.pro:${user.id}`, FORGOTTEN);
     await forgetClient(user.id, user.email);
     // Apagar o usuário apaga em cascata perfil, clientes, agenda, pedidos e avaliações.
     await deleteAuthUser(user.id);

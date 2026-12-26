@@ -24,6 +24,7 @@ export function SiteFooter() {
           <Link to="/empresas" className="underline-offset-4 hover:underline">Parceria para condomínios</Link></>}
           <Link to="/termos" className="underline-offset-4 hover:underline">Termos de uso</Link>
           <Link to="/privacidade" className="underline-offset-4 hover:underline">Privacidade</Link>
+          <Link to="/codigo-de-conduta" className="underline-offset-4 hover:underline">Código de conduta</Link>
           <Link to="/excluir-conta" className="underline-offset-4 hover:underline">Excluir minha conta</Link>
           <a href={`mailto:${SUPPORT_EMAIL}`} className="underline-offset-4 hover:underline">{SUPPORT_EMAIL}</a>
           {SUPPORT_WHATSAPP ? (

@@ -194,6 +194,10 @@ export type Result = { ok: true } | { ok: false; error: string };
 // ---------- Mensagens de erro ----------
 
 const ERRORS: Record<string, string> = {
+  denuncia_motivo: "Marque o que aconteceu.",
+  denuncia_limite: "Já recebemos várias denúncias hoje. Escreva para contato@lustrei.com.br.",
+  bloqueio_sem_celular: "Falta o celular desta pessoa para bloquear. Mande só a denúncia.",
+  bloqueio_sem_conta: "Para bloquear, entre na sua conta.",
   confianca_nome: "Escreva o nome da pessoa.",
   confianca_propria: "Escolha outra pessoa, com o WhatsApp dela.",
   confianca_limite: "Este e-mail já mudou muitas vezes. Peça um link novo.",

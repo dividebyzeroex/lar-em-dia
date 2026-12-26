@@ -501,6 +501,7 @@ export function EmailAdmin() {
 const EMAIL_KIND_LABEL: Record<string, string> = {
   boas_vindas_cliente: "Boas-vindas (cliente)",
   boas_vindas_diarista: "Boas-vindas (diarista)",
+  admin_denuncia: "Aviso: denúncia",
   admin_nova_cliente: "Aviso: cliente criou conta",
   admin_nova_diarista: "Aviso: diarista nova",
   admin_novo_cliente: "Aviso: cliente nova pediu",

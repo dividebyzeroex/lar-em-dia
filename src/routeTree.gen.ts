@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SlugRouteImport } from './routes/$slug'
 import { Route as AdminRouteImport } from './routes/admin'
+import { Route as CodigoDeCondutaRouteImport } from './routes/codigo-de-conduta'
 import { Route as ComecarRouteImport } from './routes/comecar'
 import { Route as DemoRouteImport } from './routes/demo'
 import { Route as DiaristaRouteImport } from './routes/diarista'
@@ -75,6 +76,11 @@ const SlugRoute = SlugRouteImport.update({
 const AdminRoute = AdminRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CodigoDeCondutaRoute = CodigoDeCondutaRouteImport.update({
+  id: '/codigo-de-conduta',
+  path: '/codigo-de-conduta',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ComecarRoute = ComecarRouteImport.update({
@@ -327,6 +333,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/$slug': typeof SlugRoute
   '/admin': typeof AdminRoute
+  '/codigo-de-conduta': typeof CodigoDeCondutaRoute
   '/comecar': typeof ComecarRoute
   '/demo': typeof DemoRoute
   '/diarista': typeof DiaristaRouteWithChildren
@@ -381,6 +388,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/$slug': typeof SlugRoute
   '/admin': typeof AdminRoute
+  '/codigo-de-conduta': typeof CodigoDeCondutaRoute
   '/comecar': typeof ComecarRoute
   '/demo': typeof DemoRoute
   '/empresas': typeof EmpresasRoute
@@ -435,6 +443,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/$slug': typeof SlugRoute
   '/admin': typeof AdminRoute
+  '/codigo-de-conduta': typeof CodigoDeCondutaRoute
   '/comecar': typeof ComecarRoute
   '/demo': typeof DemoRoute
   '/diarista': typeof DiaristaRouteWithChildren
@@ -491,6 +500,7 @@ export interface FileRouteTypes {
     | '/'
     | '/$slug'
     | '/admin'
+    | '/codigo-de-conduta'
     | '/comecar'
     | '/demo'
     | '/diarista'
@@ -545,6 +555,7 @@ export interface FileRouteTypes {
     | '/'
     | '/$slug'
     | '/admin'
+    | '/codigo-de-conduta'
     | '/comecar'
     | '/demo'
     | '/empresas'
@@ -598,6 +609,7 @@ export interface FileRouteTypes {
     | '/'
     | '/$slug'
     | '/admin'
+    | '/codigo-de-conduta'
     | '/comecar'
     | '/demo'
     | '/diarista'
@@ -653,6 +665,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   SlugRoute: typeof SlugRoute
   AdminRoute: typeof AdminRoute
+  CodigoDeCondutaRoute: typeof CodigoDeCondutaRoute
   ComecarRoute: typeof ComecarRoute
   DemoRoute: typeof DemoRoute
   DiaristaRoute: typeof DiaristaRouteWithChildren
@@ -701,6 +714,13 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/codigo-de-conduta': {
+      id: '/codigo-de-conduta'
+      path: '/codigo-de-conduta'
+      fullPath: '/codigo-de-conduta'
+      preLoaderRoute: typeof CodigoDeCondutaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/comecar': {
@@ -1111,6 +1131,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   SlugRoute: SlugRoute,
   AdminRoute: AdminRoute,
+  CodigoDeCondutaRoute: CodigoDeCondutaRoute,
   ComecarRoute: ComecarRoute,
   DemoRoute: DemoRoute,
   DiaristaRoute: DiaristaRouteWithChildren,

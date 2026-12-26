@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { CalendarDays, Check, Copy, HeartHandshake, MapPin, Send, Trash2, UserPlus, X } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
+import { FlagButton } from "@/components/lar/FlagPerson";
 import { FriendRow } from "@/components/lar/Friends";
 import { HouseSummary } from "@/components/lar/HouseDetails";
 import { Button, inputClass } from "@/components/lar/ui";
@@ -95,6 +96,7 @@ function Amigas() {
                   Agora não
                 </Button>
               </div>
+              <FlagButton target={{ from: "diarista", kind: "amiga", ref: friend.proId }} name={friend.name.split(" ")[0]!} onBlocked={() => void reload()} className="-my-1" />
             </div>
           ))}
         </section>
@@ -134,7 +136,7 @@ function Amigas() {
           <p className="card-lar p-4 text-[16px] font-bold text-stone">Ainda nenhuma. Convide uma colega de confiança.</p>
         ) : (
           accepted.map((friend) => (
-            <div key={friend.id} className="card-lar flex items-center gap-2 p-3">
+            <div key={friend.id} className="card-lar flex flex-wrap items-center gap-2 p-3">
               <Link to="/$slug" params={{ slug: friend.slug }} className="min-w-0 flex-1">
                 <FriendRow friend={friend} />
               </Link>
@@ -151,6 +153,9 @@ function Amigas() {
               >
                 <Trash2 className="size-5" aria-hidden="true" />
               </button>
+              <div className="w-full">
+                <FlagButton target={{ from: "diarista", kind: "amiga", ref: friend.proId }} name={friend.name.split(" ")[0]!} onBlocked={() => void reload()} className="-my-1" />
+              </div>
             </div>
           ))
         )}

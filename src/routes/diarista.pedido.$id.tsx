@@ -3,6 +3,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { CalendarDays, Heart, ClipboardList, Clock3, HeartHandshake, Home, Lock, MapPin, Repeat2, Sparkles, ThumbsDown, Undo2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { FlagButton } from "@/components/lar/FlagPerson";
 import { ClientRepCard } from "@/components/lar/ClientRep";
 import { PickFriendSheet } from "@/components/lar/Friends";
 import { HouseSummary } from "@/components/lar/HouseDetails";
@@ -23,7 +24,7 @@ export const Route = createFileRoute("/diarista/pedido/$id")({ component: Pedido
 function PedidoLance() {
   useTitle("Pedido · Lustrei");
   const { id } = Route.useParams();
-  const { data, feed, plan, placeBid, withdrawBid } = useStore();
+  const { data, feed, plan, placeBid, withdrawBid, refresh } = useStore();
   const navigate = useNavigate();
   const item = feed.find((entry) => entry.id === id);
   const profile = data.profile!;
@@ -269,6 +270,15 @@ function PedidoLance() {
             )}
           </section>
         ) : null}
+        <FlagButton
+          target={{ from: "diarista", kind: "pedido", ref: item.id }}
+          name={item.clientName}
+          jobStays={won}
+          onBlocked={() => {
+            void refresh();
+            navigate({ to: "/diarista/pedidos" });
+          }}
+        />
       </div>
       <PickFriendSheet
         open={sharing}
