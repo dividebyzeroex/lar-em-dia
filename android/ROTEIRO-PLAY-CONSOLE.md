@@ -45,10 +45,9 @@ Você cai no **Painel** do app, com uma lista "Configurar o app". As partes 2 a 
 
 ## Parte 3 — ⚠️ Mande o código para mim
 
-**Menu: Testar e lançar → Configuração → Integridade do app → aba Assinatura de apps**
-(em algumas contas: **Configuração → Assinatura de apps**)
+**Menu: Protegido com o Google Play → Proteção da Google Play Store → Gerencie a Assinatura de Apps do Google Play**
 
-1. Procure o quadro **Certificado da chave de assinatura do app**.
+1. Procure o quadro **Chave de assinatura do app**.
 2. Copie a linha **Impressão digital do certificado SHA-256** (formato `AB:CD:12:...`).
 3. Mande esse código para o Claude. Ele coloca no site em poucos minutos.
 

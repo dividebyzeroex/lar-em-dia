@@ -1,10 +1,15 @@
 [
   {
-    "relation": ["delegate_permission/common.handle_all_urls"],
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
     "target": {
       "namespace": "android_app",
       "package_name": "br.com.lustrei.app",
-      "sha256_cert_fingerprints": ["C5:B7:62:5C:40:FC:82:FA:DB:09:76:60:14:0D:C8:A4:BD:49:43:E2:71:57:A9:E0:E5:9F:08:66:50:06:96:01"]
+      "sha256_cert_fingerprints": [
+        "7C:68:C1:AF:FB:4D:6A:00:6E:01:50:3E:8A:4C:CA:73:D0:EA:9F:94:A2:E7:AC:A9:3F:B5:60:90:D3:61:C9:1C",
+        "C5:B7:62:5C:40:FC:82:FA:DB:09:76:60:14:0D:C8:A4:BD:49:43:E2:71:57:A9:E0:E5:9F:08:66:50:06:96:01"
+      ]
     }
   }
 ]
