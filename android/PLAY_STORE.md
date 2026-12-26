@@ -50,31 +50,66 @@ a outro jeito de pagar. Por isso, enquanto o pagamento do Google não estiver li
 Peça faxina em São Paulo. As diaristas mandam o preço e você escolhe quem vai.
 
 **Descrição completa:**
-Precisa de faxina em São Paulo? Conte o que precisa, receba o preço das diaristas e escolha quem vai.
+Precisa de faxina em São Paulo? No Lustrei você conta o que precisa, recebe o preço das diaristas e escolhe quem vai. Simples, com letras grandes e uma pergunta por tela.
+
+COMO PEDIR UMA FAXINA
+1. Conte como é a casa: quartos, salas, banheiros e o que mais quiser limpar.
+2. Escolha o dia e a hora.
+3. Veja o preço, as avaliações e o perfil de cada diarista que respondeu.
+4. Escolha quem vai e combine os detalhes pelo WhatsApp.
+5. Pague direto para a diarista, no Pix, só depois da faxina.
+
+TIPOS DE SERVIÇO
+• Faxina padrão: chão, pó, cozinha e banheiros
+• Faxina pesada: janelas, azulejos, dentro do armário e da geladeira
+• Faxina rápida: só cozinha e banheiros
+• Limpeza pós-obra
+• Limpeza de mudança
+• Limpeza pós-festa
+• Passar roupa
+• Cozinhar para a semana
+• Organização de armários
 
 PARA QUEM PRECISA DE FAXINA
-• Conte como é a casa: quartos, salas, banheiros e o que mais quiser limpar.
-• Escolha o dia e a hora.
-• Veja o preço e o perfil de cada diarista antes de escolher.
-• Está em dúvida? O Lustrei pode escolher por você, até o valor que você disser.
-• A faxina pode ser na sua casa ou na casa de outra pessoa.
-• Pague direto para a diarista, no Pix, só depois da faxina.
-• Receba um aviso no celular quando um preço chegar.
+• Pedir é grátis e não precisa criar conta para começar.
+• Está em dúvida? O Lustrei pode escolher a diarista por você, até o valor que você disser.
+• A faxina pode ser na sua casa ou na casa de outra pessoa, como seus pais.
+• Gostou da diarista? Peça de novo direto para ela ou combine uma faxina fixa, toda semana ou a cada 15 dias.
+• Deixe anotado o combinado da casa: o que fazer, os cuidados e como entrar.
+• Receba um aviso no celular quando um preço chegar e um lembrete na véspera.
+• Seu telefone e seu endereço só aparecem para a diarista que você escolher.
 
 PARA DIARISTAS
 • Veja os pedidos de faxina da cidade de São Paulo.
 • Diga o seu preço. O dinheiro da faxina é todo seu.
+• Trabalhe nos dias, nos bairros e nos serviços que você quiser.
 • A faxina marcada já entra na agenda, com endereço e telefone.
-• Tenha clientes fixas, toda semana ou a cada 15 dias.
-• Escolha uma pessoa de confiança para saber se você chegou e saiu bem.
+• Tenha clientes fixas e acompanhe quanto você ganhou.
+• Tem um dia livre? Avise as clientes da sua região.
 • Teve um imprevisto? Passe a faxina para uma colega.
+• Tenha a sua página, com avaliações e referências, para mandar para novas clientes.
+• Faça o comprovante de trabalho em PDF com as faxinas que você recebeu.
+
+SEGURANÇA E RESPEITO
+• Clientes e diaristas se avaliam depois da faxina.
+• A diarista pode escolher uma pessoa de confiança para saber se ela chegou e saiu bem.
+• No dia da faxina, a diarista tem o botão "Preciso de ajuda".
+• Clientes e diaristas podem denunciar e bloquear quem desrespeitar as regras.
+• O código de conduta proíbe ofensa, assédio, preconceito, golpe e conteúdo impróprio.
 
 FÁCIL DE USAR
-Letras grandes, uma pergunta por tela e botão "Ouvir", que lê a tela em voz alta. Para entrar, basta o e-mail ou o celular e um PIN de 6 números.
+O aplicativo foi feito também para quem tem pouca prática com celular. Tem botões grandes, frases curtas e, na área da diarista, o botão "Ouvir", que lê a tela em voz alta. Para entrar na conta, basta o e-mail ou o celular e um PIN de 6 números.
 
-Pedir faxina é grátis. A diarista começa com dias grátis; depois deles, é preciso ter um plano para responder pedidos.
+QUANTO CUSTA
+Pedir faxina para a sua casa é grátis: você paga só a faxina, direto para a diarista. A diarista começa com dias grátis; depois deles, precisa ter um plano ativo para responder pedidos.
 
-Por enquanto, o Lustrei atende só a cidade de São Paulo.
+BOM SABER
+O Lustrei aproxima clientes e diaristas, que trabalham por conta própria. Quem faz a faxina é a diarista escolhida por você. Por enquanto, atendemos só a cidade de São Paulo.
+
+FALE COM A GENTE
+Dúvidas ou sugestões: contato@lustrei.com.br
+Código de conduta: lustrei.com.br/codigo-de-conduta
+Privacidade: lustrei.com.br/privacidade
 
 ## Gerar uma versão nova
 
