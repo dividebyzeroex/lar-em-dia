@@ -452,21 +452,28 @@ function Pedir() {
     );
   }
 
+  // Os avisos ficam sempre depois do topo da tela, para não cortar o cabeçalho ao meio.
+  const notices = (
+    <>
+      {step === "tipo" ? <SiteNotice audience="clientes" className="mx-5 mt-4" /> : null}
+      {recent ? (
+        <Link to="/pedido/$id" params={{ id: recent.id }} className="mx-5 mt-4 flex min-h-12 items-center gap-2 rounded-2xl bg-sol-tint px-4 py-3 text-[17px] font-extrabold text-warning">
+          <span className="flex-1">Ver o pedido que já enviei</span> <ChevronRight className="size-5 shrink-0" aria-hidden="true" />
+        </Link>
+      ) : null}
+      {resident && !other ? (
+        <p className="mx-5 mt-4 flex items-center gap-2 rounded-2xl bg-brand-pale px-4 py-3 text-[16px] font-extrabold text-primary">
+          <Building2 className="size-5 shrink-0" aria-hidden="true" /> Pedido de morador: {resident.name}
+        </p>
+      ) : null}
+    </>
+  );
+
   return (
     <Shell demo={demo}>
       <div key={step} className="vt-screen route-enter flex flex-1 flex-col bg-foam" data-speech>
-        {step === "tipo" ? <SiteNotice audience="clientes" className="m-4 mb-0" /> : null}
-        {recent && askIndex < 1 ? (
-          <Link to="/pedido/$id" params={{ id: recent.id }} className="mx-4 mt-4 flex min-h-12 items-center gap-2 rounded-2xl bg-sol-tint px-4 py-3 text-[16px] font-extrabold text-warning">
-            <span className="flex-1">Você já enviou um pedido. Ver os preços</span> <ChevronRight className="size-5 shrink-0" aria-hidden="true" />
-          </Link>
-        ) : null}
-        {resident && !other && askIndex < 1 ? (
-          <p className="mx-4 mt-4 flex items-center gap-2 rounded-2xl bg-brand-pale px-4 py-3 text-[15px] font-extrabold text-primary">
-            <Building2 className="size-5 shrink-0" aria-hidden="true" /> Pedido de morador · {resident.name}
-          </p>
-        ) : null}
         {prelaunch.length > 0 && !otherCity ? (
+          <>
           <Waitlist
             cities={prelaunch}
             initial={{ name, phone, city, neighborhood }}
@@ -480,10 +487,12 @@ function Pedir() {
               setOtherCity(true);
             }}
           />
+            {notices}
+          </>
         ) : step === "tipo" ? (
           <>
             {directPro ? (
-              <div className="bg-linear-to-br from-primary to-brand-deep px-5 pb-6 pt-6 text-primary-foreground">
+              <div className="rounded-b-[32px] bg-linear-to-b from-night to-primary px-5 pb-6 pt-4 text-primary-foreground">
                 <p className="flex items-center gap-2 text-[16px] font-extrabold text-white">
                   <Heart className="size-4" aria-hidden="true" /> Pedido direto
                 </p>
@@ -503,8 +512,8 @@ function Pedir() {
             ) : team ? (
               <h1 className="px-5 pt-6 font-display text-[28px] font-extrabold leading-tight">{name.trim() ? `Pedido para ${firstName(name)}` : "Pedido para a cliente"}</h1>
             ) : (
-            <div className="bg-linear-to-br from-primary to-brand-deep px-5 pb-5 pt-5 text-primary-foreground">
-              <h1 className="font-display text-[30px] font-extrabold leading-tight">Peça sua faxina</h1>
+            <div className="rounded-b-[32px] bg-linear-to-b from-night to-primary px-5 pb-4 pt-3 text-primary-foreground">
+              <h1 className="font-display text-[34px] font-extrabold leading-tight">Peça sua faxina</h1>
               <p className="mt-1 text-[17px] font-bold">Você conta o que precisa, as diaristas mandam o preço e você escolhe quem vai. Pedir é grátis.</p>
               <OnlyHere className="mt-1.5 text-[16px]" />
               <div className="mt-2 flex flex-wrap gap-x-5 text-[16px] font-extrabold underline underline-offset-4">
@@ -513,6 +522,7 @@ function Pedir() {
               </div>
             </div>
             )}
+            {notices}
             {team ? (
               <FilledNotice missing={0} team />
             ) : (
@@ -522,7 +532,7 @@ function Pedir() {
                 onFailed={(text) => setMessage((value) => value || text.trim().slice(0, MESSAGE_MAX))}
               />
             )}
-            <Progress done={1} />
+            <Progress done={1} plain />
             <Section title="O que você precisa?">
               <p className="-mt-1 text-[17px] font-bold">Passo 1 de 4. Toque no tipo de faxina.</p>
               <div className="flex flex-col gap-2">
@@ -563,6 +573,7 @@ function Pedir() {
               onBack={() => (askIndex > 0 ? goTo("detalhes", tipo, true, true, screens[askIndex - 1]) : goTo("tipo", undefined, true))}
             />
             <Progress done={1 + (askIndex + 1) / screens.length} />
+            {asking === "inicio" ? notices : null}
             <AskDetails
               type={type}
               guide={guide}
@@ -584,6 +595,7 @@ function Pedir() {
           <>
             <StepTop title="Como é a faxina?" subtitle={`Passo 2 de 4 · ${type.name}`} onBack={() => goTo("tipo", undefined, true)} />
             <Progress done={2} />
+            {notices}
             {filled ? <FilledNotice missing={missing} team={team} /> : null}
             <div className="flex flex-col gap-4 px-5 pb-8 pt-5">
               <section className="card-lar flex flex-col gap-3 p-4">
@@ -835,9 +847,10 @@ function ContactCheck({ label, text, warn, onFix, children }: { label: string; t
   );
 }
 
-function Progress({ done }: { done: number }) {
+/** `plain`: sem a faixa branca, quando não há uma barra de título logo acima. */
+function Progress({ done, plain = false }: { done: number; plain?: boolean }) {
   return (
-    <div className="flex gap-1.5 bg-card px-5 pb-3 pt-1" role="progressbar" aria-label="Andamento do pedido" aria-valuemin={0} aria-valuemax={4} aria-valuenow={Math.floor(done)}>
+    <div className={cn("flex gap-1.5 px-5", plain ? "pt-6" : "bg-card pb-3 pt-1")} role="progressbar" aria-label="Andamento do pedido" aria-valuemin={0} aria-valuemax={4} aria-valuenow={Math.floor(done)}>
       {[1, 2, 3, 4].map((item) => (
         <span key={item} className="h-2 flex-1 overflow-hidden rounded-full bg-mist">
           <span className="block h-full rounded-full bg-primary transition-[width] duration-300" style={{ width: `${Math.max(0, Math.min(1, done - item + 1)) * 100}%` }} />
