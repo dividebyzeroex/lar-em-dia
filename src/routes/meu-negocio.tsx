@@ -691,9 +691,9 @@ function Ask({ business, placeId, onBack }: { business: Business; placeId: strin
             </p>
           ) : null}
           <Button client variant="success" className="min-h-14 text-[18px]" disabled={!ready} sending={sending} onClick={() => void send()}>
-            Pedir orçamentos
+            Enviar pedido
           </Button>
-          <p className="-mt-1 text-center text-[16px] font-bold">{ready ? "Na próxima tela você espera os orçamentos e escolhe." : turn ? "Escolha o dia e as duas horas." : "Escolha o serviço, o dia e a hora."}</p>
+          <p className="-mt-1 text-center text-[16px] font-bold">{ready ? "Na próxima tela você espera os preços e escolhe." : turn ? "Escolha o dia e as duas horas." : "Escolha o serviço, o dia e a hora."}</p>
         </div>
       </div>
     </Shell>

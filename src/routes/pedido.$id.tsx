@@ -252,7 +252,7 @@ function PedidoCliente() {
             <h2 className="pt-2 text-[17px] font-extrabold">Para achar este pedido depois</h2>
             {request.status === "aberto" && trackLink ? (
               <a
-                href={whatsappLink(request.phone, `Meu pedido no Lustrei (${request.service}, ${dayInfo(request.date).short}). Os orçamentos aparecem aqui: ${trackLink}`)}
+                href={whatsappLink(request.phone, `Meu pedido no Lustrei (${request.service}, ${dayInfo(request.date).short}). Os preços aparecem aqui: ${trackLink}`)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex min-h-14 items-center gap-3 text-[17px] font-bold"
@@ -284,8 +284,8 @@ function PedidoCliente() {
             <ChevronLeft className="size-5" aria-hidden="true" /> Meu negócio
           </Link>
         ) : null}
-        <div className="rounded-3xl bg-linear-to-br from-primary to-brand-bright p-5 text-primary-foreground shadow-float">
-          <p className="text-[15px] font-extrabold text-sol">{request.service}</p>
+        <div className="rounded-3xl bg-linear-to-br from-primary to-brand-deep p-5 text-primary-foreground shadow-float">
+          <p className="text-[16px] font-extrabold text-white">{request.service}</p>
           <p className="font-display text-[26px] font-extrabold leading-tight">{dayInfo(request.date).short}, {hour(request.start)}</p>
           <p className="text-[15px] font-bold text-brand-soft">
             {request.place ? `${request.place} · ` : request.receiver ? `Casa de ${request.receiver} · ` : ""}
@@ -353,7 +353,7 @@ function PedidoCliente() {
               </section>
             ) : request.directPro && request.bids.length === 0 ? (
               <>
-                <Celebration art={<SentIllustration className="w-full max-w-[200px]" />} title={`Pedido enviado para ${directName}`} text={`Só ${directName} recebeu. O orçamento dela aparece aqui, nesta tela, e você confirma.`}>
+                <Celebration art={<SentIllustration className="w-full max-w-[200px]" />} title={`Pedido enviado para ${directName}`} text={`Só ${directName} recebeu. O preço dela aparece aqui, nesta tela, e você confirma.`}>
                   <StatusLine tone="wait">Esperando {directName}. Pode fechar a página: avisamos quando ela responder.</StatusLine>
                 </Celebration>
                 <div className="card-lar p-4">
@@ -368,7 +368,7 @@ function PedidoCliente() {
               </>
             ) : request.bids.length === 0 ? (
               <>
-                <Celebration art={<SentIllustration className="w-full max-w-[180px]" />} title="Pedido enviado! Aguarde os orçamentos" text="Eles aparecem aqui, nesta tela, com o preço e a nota de cada diarista.">
+                <Celebration art={<SentIllustration className="w-full max-w-[180px]" />} title="Pedido enviado! Agora espere os preços" text="Eles aparecem aqui, nesta tela, com a nota de cada diarista.">
                   <StatusLine tone="wait">Esperando as diaristas responderem{answerByText ? `. Elas podem responder até ${answerByText}` : ""}.</StatusLine>
                 </Celebration>
                 <WaitSteps />
@@ -674,7 +674,7 @@ function FeeNote({ fee, open }: { fee: RequestFee; open: boolean }) {
 function WaitSteps() {
   const steps = [
     { title: "Pedido enviado", text: "As diaristas da região já podem ver.", state: "ok" },
-    { title: "Orçamentos chegando", text: "Pode fechar esta tela. O pedido fica guardado, e avisamos no seu e-mail.", state: "now" },
+    { title: "Preços chegando", text: "Pode fechar esta tela. O pedido fica guardado, e avisamos no seu e-mail.", state: "now" },
     { title: "Você escolhe quem vai", text: "Depois é só combinar com ela pelo WhatsApp.", state: "next" },
   ] as const;
   return (

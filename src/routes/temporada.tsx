@@ -3,9 +3,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, BellRing, CalendarClock, Check, Home, Star, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { SiteFooter } from "@/components/lar/SiteFooter";
-import { SiteTop } from "@/components/lar/SiteTop";
+import { OnlyHere, SiteTop } from "@/components/lar/SiteTop";
 import { freeText } from "@/lib/business";
-import { ONLY_HERE } from "@/lib/coverage";
 import { getServiceTypes } from "@/lib/market";
 import { formatBRLShort, TURN_ID, type ServiceType } from "@/lib/model";
 import { serviceGuide } from "@/lib/serviceDetails";
@@ -55,10 +54,10 @@ function Temporada() {
         <div className="mx-auto flex max-w-3xl flex-col gap-6">
           <SiteTop enterTo="/meu-negocio" />
           <div>
-            <p className="text-[19px] font-extrabold text-sol">Para quem anuncia no Airbnb, no Booking e em outros sites</p>
+            <p className="text-[19px] font-extrabold text-white">Para quem anuncia no Airbnb, no Booking e em outros sites</p>
             <h1 className="mt-1 font-display text-[38px] font-extrabold leading-[1.05] sm:text-[52px]">Limpeza entre um hóspede e outro.</h1>
             <p className="mt-3 text-[20px] font-bold leading-8 text-white">Você diz até que horas o imóvel precisa ficar pronto. As diaristas mandam o preço, e você escolhe quem vai.</p>
-            <p className="mt-2 text-[18px] font-extrabold text-sol">{ONLY_HERE}</p>
+            <OnlyHere className="mt-3" />
           </div>
           <Start />
           <Link to="/meu-negocio" className="flex min-h-14 items-center justify-center rounded-[18px] border-2 border-white/60 px-6 text-[18px] font-extrabold text-white">

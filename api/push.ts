@@ -339,7 +339,7 @@ async function notify(request: Request, body: Record<string, unknown>): Promise<
     const opened = (await supabaseRest<{ direct_opened_at: string | null }[]>(`booking_requests?id=eq.${requestId}&select=direct_opened_at`))[0]?.direct_opened_at;
     if (!(await firstTime("resposta", opened ? `${requestId}:${opened}` : requestId))) return json({ ok: true, sent: 0 });
     const sent = await send(await subsWatching(requestId), {
-      title: "Chegou um orçamento para a sua faxina",
+      title: "Chegou um preço para a sua faxina",
       body: "Toque para ver o preço e escolher quem vai.",
       url: `/pedido/${requestId}`,
       tag: `resposta-${requestId}`,

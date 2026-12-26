@@ -8,7 +8,7 @@ import { BrandName } from "./ui";
 export function LegalPage({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="min-h-screen bg-background">
-      <header className="bg-linear-to-br from-primary to-brand-bright px-5 py-6 text-primary-foreground sm:px-8">
+      <header className="bg-linear-to-br from-primary to-brand-deep px-5 py-6 text-primary-foreground sm:px-8">
         <Link to="/" className="mx-auto flex max-w-3xl items-center gap-3">
           <BrandMark className="size-10" />
           <BrandName compact />

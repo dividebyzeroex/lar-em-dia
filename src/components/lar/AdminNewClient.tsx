@@ -163,7 +163,7 @@ function ClientForm({ onCancel, onSaved }: { onCancel: () => void; onSaved: (cli
       <Label title="WhatsApp" hint="Leia o número de volta para a cliente conferir.">
         <input className={input} value={phone} onChange={(event) => setPhone(maskPhone(event.target.value))} inputMode="tel" autoComplete="off" placeholder="(11) 91234-5678" />
       </Label>
-      <Label title="E-mail (se tiver)" hint="Os avisos de orçamento chegam no e-mail. Sem e-mail, você avisa pelo WhatsApp, e a cliente entra com o celular.">
+      <Label title="E-mail (se tiver)" hint="Os avisos de preço chegam no e-mail. Sem e-mail, você avisa pelo WhatsApp, e a cliente entra com o celular.">
         <input className={input} value={email} onChange={(event) => setEmail(event.target.value)} inputMode="email" autoCapitalize="none" autoComplete="off" placeholder="Pode deixar em branco" />
       </Label>
       {suggestion ? (
@@ -215,7 +215,7 @@ function Label({ title, hint, children }: { title: string; hint?: string; childr
 
 function SavedCard({ client, onClose, onRequest }: { client: Saved; onClose: () => void; onRequest: () => void }) {
   const first = firstName(client.name);
-  const message = `Oi, ${first}! Aqui é do Lustrei. Sua conta está pronta. Nela você pede faxina, vê os orçamentos e escolhe a diarista.\n\n${clientLoginText(client.email, client.pin ?? "")}`;
+  const message = `Oi, ${first}! Aqui é do Lustrei. Sua conta está pronta. Nela você pede faxina, vê os preços e escolhe a diarista.\n\n${clientLoginText(client.email, client.pin ?? "")}`;
   return (
     <div className="card-lar flex flex-col gap-3 border-2 border-success p-4" role="status">
       <p className="flex items-center gap-2 font-display text-[22px] font-extrabold">

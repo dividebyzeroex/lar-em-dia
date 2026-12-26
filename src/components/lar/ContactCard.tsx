@@ -142,7 +142,7 @@ export function ContactCard({ requestId, waiting }: { requestId: string; waiting
   return (
     <section className="card-lar flex flex-col gap-3 p-4" aria-labelledby="contato-titulo">
       <h2 id="contato-titulo" className="text-[18px] font-extrabold">
-        {!contact.email ? "Onde avisamos você?" : waiting ? "Avisamos neste e-mail quando chegar orçamento" : "Seu contato"}
+        {!contact.email ? "Onde avisamos você?" : waiting ? "Avisamos neste e-mail quando chegar um preço" : "Seu contato"}
       </h2>
       {contact.email ? (
         <p className="flex items-center gap-2 text-[17px] font-bold">

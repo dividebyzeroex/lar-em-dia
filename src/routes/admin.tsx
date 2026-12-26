@@ -7,6 +7,7 @@ import { ReferencesAdmin } from "@/components/lar/AdminReferences";
 import { SafetyAdmin } from "@/components/lar/AdminSafety";
 import { FixedAdmin } from "@/components/lar/AdminFixed";
 import { JobMailAdmin } from "@/components/lar/AdminJobMail";
+import { StepsAdmin } from "@/components/lar/AdminSteps";
 import { DayAdmin } from "@/components/lar/AdminDay";
 import { PartnersAdmin } from "@/components/lar/AdminPartners";
 import { BusinessAdmin, PricesAdmin } from "@/components/lar/AdminBusiness";
@@ -200,7 +201,12 @@ function Admin() {
               <DayAdmin />
             </>
           ) : null}
-          {tab === "resumo" ? <Dashboard data={state.data} days={days} onDays={setDays} onRefresh={() => void load()} /> : null}
+          {tab === "resumo" ? (
+            <>
+              <Dashboard data={state.data} days={days} onDays={setDays} onRefresh={() => void load()} />
+              <StepsAdmin days={days} />
+            </>
+          ) : null}
           {tab === "operar" ? (
             <>
               <ChatRequestAdmin />

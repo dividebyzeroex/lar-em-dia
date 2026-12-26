@@ -442,7 +442,7 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
     title: "Sua conta está pronta",
     greeting: hello(s(d.primeiro)),
     paragraphs: [
-      "Para pedir uma faxina é simples: diga o dia e o que precisa. As diaristas que podem ir mandam o preço (orçamento), e você escolhe quem vai, vendo o preço e o perfil de cada uma.",
+      "Para pedir uma faxina é simples: diga o dia e o que precisa. As diaristas que podem ir mandam o preço, e você escolhe quem vai, vendo o preço e o perfil de cada uma.",
       "O pagamento é direto para a diarista, no Pix, depois da faxina.",
     ],
     button: { label: "Pedir uma faxina", url: `${SITE}/pedir` },
@@ -524,8 +524,8 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
     greeting: hello(s(d.cliente_primeiro)),
     paragraphs: [
       d.direto === true && s(d.diarista_primeiro)
-        ? `Seu pedido foi enviado para ${s(d.diarista_primeiro)}. Assim que ela mandar o orçamento, avisamos você.`
-        : "Seu pedido já foi enviado para as diaristas da sua região. Quando chegarem os orçamentos, você vê o preço e o perfil de cada uma e escolhe quem vai.",
+        ? `Seu pedido foi enviado para ${s(d.diarista_primeiro)}. Assim que ela mandar o preço, avisamos você.`
+        : "Seu pedido já foi enviado para as diaristas da sua região. Quando chegarem os preços, você vê o valor e o perfil de cada uma e escolhe quem vai.",
     ],
     details: [
       ["Serviço", s(d.servico)],
@@ -592,21 +592,21 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
   }),
 
   primeira_resposta: (d) => ({
-    subject: "Chegou um orçamento para a sua faxina",
-    title: "Chegou o primeiro orçamento",
+    subject: "Chegou um preço para a sua faxina",
+    title: "Chegou o primeiro preço",
     greeting: hello(s(d.cliente_primeiro)),
     paragraphs: [
       `Uma diarista mandou o preço para o seu pedido de ${s(d.servico).toLowerCase() || "faxina"} ${day(d.data)}.`,
       "Veja o preço e o perfil dela. Outras diaristas ainda podem mandar o preço delas.",
     ],
-    button: { label: "Ver os orçamentos", url: requestLink(d) },
+    button: { label: "Ver os preços", url: requestLink(d) },
   }),
 
   lembrete_escolha: (d) => {
     const service = s(d.servico).toLowerCase() || "faxina";
     // Mandado pelo painel: diz quantas propostas esperam e até quando.
     const n = Number(d.propostas) || 0;
-    const waiting = n === 1 ? "1 orçamento" : `${n} orçamentos`;
+    const waiting = n === 1 ? "1 preço" : `${n} preços`;
     const again = Number(d.vez) === 2;
     return {
       subject: n ? `Você tem ${waiting} para a faxina de ${day(d.data)}` : again ? `Falta escolher a diarista para ${day(d.data)}` : `Já tem diarista para a sua faxina de ${day(d.data)}`,

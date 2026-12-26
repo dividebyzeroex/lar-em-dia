@@ -67,7 +67,7 @@ function PublicPro() {
   return (
     <Shell demo={demo}>
       <div className="flex flex-1 flex-col bg-foam">
-        <div className="bg-linear-to-br from-primary to-brand-bright px-5 pb-6 pt-6 text-primary-foreground">
+        <div className="bg-linear-to-br from-primary to-brand-deep px-5 pb-6 pt-6 text-primary-foreground">
           <ProSummary pro={profile} light />
           <div className="mt-3 flex flex-wrap gap-2">
             <Badge tone="verified" client>

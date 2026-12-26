@@ -21,6 +21,7 @@ export function HousePicker({
   title = "Como é a casa?",
   extras,
   error,
+  part,
 }: {
   value: HouseDetails;
   onChange: (value: HouseDetails) => void;
@@ -30,6 +31,8 @@ export function HousePicker({
   /** Extras que fazem sentido nesta faxina. Sem a lista, mostra todos. */
   extras?: string[];
   error?: string | undefined;
+  /** Uma pergunta por tela: só a contagem ou só os extras, sem título (ele já está na tela). */
+  part?: "comodos" | "extras";
 }) {
   const counts = bathroomsOnly ? HOUSE_COUNTS.filter((item) => item.key === "bathrooms") : HOUSE_COUNTS;
   const offered = extras ? CLEANING_EXTRAS.filter((item) => extras.includes(item.id)) : CLEANING_EXTRAS;
@@ -37,9 +40,10 @@ export function HousePicker({
     onChange({ ...value, extras: value.extras.includes(id) ? value.extras.filter((item) => item !== id) : [...value.extras, id] });
   return (
     <div className="flex flex-col gap-5">
-      <fieldset className={cn("card-lar flex flex-col gap-1 p-4", error && "border-2 border-error")}>
+      {part !== "extras" ? (
+      <fieldset className={cn("card-lar flex flex-col gap-1 p-4", part && "py-2", error && "border-2 border-error")}>
         <legend className="sr-only">{title}</legend>
-        <p className="mb-1 text-[17px] font-extrabold">{bathroomsOnly ? "Quantos banheiros?" : title}</p>
+        {part ? null : <p className="mb-1 text-[17px] font-extrabold">{bathroomsOnly ? "Quantos banheiros?" : title}</p>}
         {counts.map((item) => {
           const Icon = COUNT_ICONS[item.key];
           const n = value[item.key];
@@ -72,19 +76,20 @@ export function HousePicker({
           );
         })}
         <p className="pt-2 text-[14px] font-bold text-stone">Conte também o banheiro das suítes. A cozinha já está incluída.</p>
-        {error ? (
+        {error && !part ? (
           <p role="alert" className="pt-1 text-[15px] font-bold text-error-deep">
             {error}
           </p>
         ) : null}
       </fieldset>
+      ) : null}
 
-      {offered.length > 0 ? (
+      {offered.length > 0 && part !== "comodos" ? (
       <fieldset>
-        <legend className="mb-1 flex items-center gap-2 text-[16px] font-extrabold">
+        <legend className={part ? "sr-only" : "mb-1 flex items-center gap-2 text-[16px] font-extrabold"}>
           <Sparkles className="size-5 text-primary" aria-hidden="true" /> Quer acrescentar algo?
         </legend>
-        <p className="mb-2 text-[14px] font-bold text-stone">Só marque se precisar. Pode mudar o preço.</p>
+        {part ? null : <p className="mb-2 text-[14px] font-bold text-stone">Só marque se precisar. Pode mudar o preço.</p>}
         <div className="grid grid-cols-2 gap-2">
           {offered.map((item) => {
             const Icon = EXTRA_ICONS[item.id] ?? Sparkles;

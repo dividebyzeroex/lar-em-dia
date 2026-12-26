@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 // Pré-lançamento: cidades onde as diaristas já se cadastram, mas os pedidos ainda não abriram.
 import { currentOrigin } from "./origin";
 import { isWholeCity } from "./places";
+import { loadAppSettings } from "./settings";
 import { liveEnabled, supabase } from "./supabase";
 
 export interface PrelaunchCity {
@@ -72,6 +73,15 @@ export async function joinWaitlist(input: { name: string; phone: string; city: s
   });
   if (error) return { ok: false, error: "Não conseguimos guardar. Confira a internet e tente de novo." };
   return { ok: true, open: Boolean((data as { open?: boolean } | null)?.open) };
+}
+
+/** Dias grátis que valem hoje para quem se cadastra. No lançamento valem os da Fundadora; vazio até saber, para nunca mostrar dois números. */
+export function useTrialDays(): number | null {
+  const [days, setDays] = useState<number | null>(null);
+  useEffect(() => {
+    void Promise.all([prelaunchCities(), loadAppSettings()]).then(([list, settings]) => setDays(Math.max(settings.trialDays, list[0]?.founderDays ?? 0)));
+  }, []);
+  return days;
 }
 
 /** Faixa para as páginas de divulgação: "Seja Diarista Fundadora em ...". */

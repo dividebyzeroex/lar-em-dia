@@ -60,7 +60,7 @@ function Hoje() {
 
   return (
     <div className="pb-6">
-      <section className="relative overflow-hidden bg-linear-to-br from-primary to-brand-bright px-5 pb-20 pt-24 text-primary-foreground">
+      <section className="relative overflow-hidden bg-linear-to-br from-primary to-brand-deep px-5 pb-20 pt-24 text-primary-foreground">
         <SiteNotice audience="diaristas" className="mb-4" />
         <div className="flex items-center gap-3">
           <Avatar initial={name.slice(0, 1)} name={profile.name} size="sm" verified />

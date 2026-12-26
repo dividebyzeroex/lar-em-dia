@@ -121,7 +121,7 @@ export function DemandBoard({ tone = "light" }: { tone?: "light" | "plain" }) {
                     onClick={() => accept(item)}
                     className="min-h-12 w-full rounded-2xl bg-success text-[17px] font-extrabold text-primary-foreground shadow-[0_3px_0_rgba(0,0,0,0.18)] transition active:translate-y-[2px]"
                   >
-                    {item.kind === "pedido" ? "Aceitar?" : "Quero atender"}
+                    {item.kind === "pedido" ? "Dar meu preço" : "Quero atender"}
                   </button>
                 </li>
               ))}

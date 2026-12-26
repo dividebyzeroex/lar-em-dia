@@ -13,13 +13,13 @@ interface Step {
 
 const ASK: Step[] = [
   { title: "Toque em “Pedir faxina” e escolha o tipo", text: "Na dúvida, escolha Faxina padrão. É a limpeza da casa toda.", image: "passo-1", height: 516, alt: "Lista de tipos de faxina, com a Faxina padrão marcada para tocar." },
-  { title: "Conte como é a casa", text: "Quantos quartos e banheiros, se tem bicho, se você tem os produtos. É só tocar nas respostas.", image: "passo-2", height: 516, alt: "Botões de mais e menos para dizer quantos quartos, salas e banheiros." },
+  { title: "Conte como é a casa", text: "Quantos quartos e banheiros, se tem bicho, se você tem os produtos. É só tocar nas respostas.", image: "passo-2", height: 516, alt: "Desenho da casa e botões de mais e menos para dizer quantos quartos e salas." },
   { title: "Escolha o dia e a hora", text: "Toque no dia. Depois, toque na hora em que a diarista deve chegar.", image: "passo-3", height: 516, alt: "Calendário com os dias para tocar." },
   { title: "Escreva o endereço e o seu contato", text: "Bairro, rua, seu nome, WhatsApp e e-mail. Confira o número antes de enviar.", image: "passo-4", height: 516, alt: "Campos para escrever nome e celular.", note: "Seu telefone e seu endereço só aparecem para a diarista que você escolher." },
 ];
 
 const AFTER: Step[] = [
-  { title: "Espere os preços", text: "Cada diarista que pode ir manda o preço dela. Avisamos no seu e-mail quando chegar o primeiro. Pode fechar a página.", image: "passo-5", height: 516, alt: "Tela Pedido enviado, aguarde os orçamentos." },
+  { title: "Espere os preços", text: "Cada diarista que pode ir manda o preço dela. Avisamos no seu e-mail quando chegar o primeiro. Pode fechar a página.", image: "passo-5", height: 516, alt: "Tela Pedido enviado, agora espere os preços." },
   { title: "Escolha a diarista", text: "Veja o preço e o perfil de cada uma. Gostou? Toque em “Escolher”.", image: "passo-6", height: 516, alt: "Cartão de uma diarista com o preço e o botão Escolher.", note: "A faxina só fica marcada depois que você escolhe." },
   { title: "Pague só depois da faxina", text: "Ela vai no dia marcado. Quando terminar, você paga direto para ela, no Pix.", image: "passo-7", height: 516, alt: "Tela com o valor e a chave Pix da diarista." },
 ];

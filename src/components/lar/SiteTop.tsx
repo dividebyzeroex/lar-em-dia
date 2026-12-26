@@ -1,8 +1,20 @@
 import { Link } from "@tanstack/react-router";
+import { MapPin } from "lucide-react";
 import { BrandMark } from "@/components/lar/illustrations";
 import { BrandName, SpeechButton } from "@/components/lar/ui";
+import { ONLY_HERE } from "@/lib/coverage";
+import { cn } from "@/lib/utils";
 
 const enterClass = "flex min-h-12 items-center rounded-full bg-card px-5 text-[17px] font-extrabold text-primary shadow-[0_3px_0_rgba(0,0,0,0.15)]";
+
+/** Onde o Lustrei atende, em letra branca: amarelo sobre o verde não dava leitura. */
+export function OnlyHere({ className }: { className?: string }) {
+  return (
+    <p className={cn("flex items-start gap-1.5 text-[18px] font-extrabold leading-snug text-white", className)}>
+      <MapPin className="mt-0.5 size-5 shrink-0 text-sol" aria-hidden="true" /> {ONLY_HERE}
+    </p>
+  );
+}
 
 /** Topo das páginas públicas: marca, botão Ouvir e Entrar grande. */
 export function SiteTop({ enterTo, onEnter }: { enterTo: "/entrar" | "/demo" | "/meu-negocio" | "/parceiro"; onEnter?: () => void }) {

@@ -150,6 +150,10 @@
 .bubble-float { animation: bubble-float 4.5s ease-in-out infinite; transform-origin: center; }
 .bubble-float-delayed { animation: bubble-float 5.5s ease-in-out 700ms infinite; transform-origin: center; }
 .confetti-pop { animation: confetti-pop 900ms cubic-bezier(0.22, 1, 0.36, 1) both; transform-origin: center; }
+/* A casinha do pedido: o cômodo novo aparece e os outros abrem espaço. */
+.casinha-pop { animation: casinha-pop 340ms cubic-bezier(0.22, 1.4, 0.36, 1) both; transform-box: fill-box; transform-origin: 50% 100%; }
+.casinha-move { transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes casinha-pop { from { opacity: 0; transform: scale(0.4); } to { opacity: 1; transform: scale(1); } }
 .soft-pulse { animation: soft-pulse 2.8s ease-in-out infinite; }
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
@@ -161,6 +165,7 @@
 
 /* Movimento entre telas (View Transitions). Só a área da tela anda; cabeçalho e abas ficam paradas. */
 .vt-screen { view-transition-name: screen; }
+.vt-scene { view-transition-name: scene; }
 .vt-tabbar { view-transition-name: tabbar; }
 .vt-header { view-transition-name: app-header; }
 .vt-badge { view-transition-name: sample-badge; }

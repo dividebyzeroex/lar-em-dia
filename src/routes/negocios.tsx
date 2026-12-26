@@ -2,9 +2,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, BriefcaseBusiness, Building2, CalendarCheck2, Check, HandCoins, KeyRound, MapPin, Star } from "lucide-react";
 import { useEffect, useState } from "react";
 import { SiteFooter } from "@/components/lar/SiteFooter";
-import { SiteTop } from "@/components/lar/SiteTop";
+import { OnlyHere, SiteTop } from "@/components/lar/SiteTop";
 import { freeText, type BusinessKind } from "@/lib/business";
-import { ONLY_HERE } from "@/lib/coverage";
 import { getServiceTypes } from "@/lib/market";
 import { formatBRLShort, SERVICE_TYPES } from "@/lib/model";
 import { useAppSettings } from "@/lib/settings";
@@ -57,10 +56,10 @@ function Negocios() {
         <div className="mx-auto flex max-w-3xl flex-col gap-6">
           <SiteTop enterTo="/meu-negocio" />
           <div>
-            <p className="text-[19px] font-extrabold text-sol">Lustrei para empresas</p>
+            <p className="text-[19px] font-extrabold text-white">Lustrei para empresas</p>
             <h1 className="mt-1 font-display text-[38px] font-extrabold leading-[1.05] sm:text-[52px]">Faxina para o seu negócio, sem correr atrás.</h1>
             <p className="mt-3 text-[20px] font-bold leading-8 text-white">Para imóvel de temporada, escritório, consultório, loja e imobiliária. Você vê o preço de cada diarista e escolhe quem vai.</p>
-            <p className="mt-2 text-[18px] font-extrabold text-sol">{ONLY_HERE}</p>
+            <OnlyHere className="mt-3" />
           </div>
           <Link to="/meu-negocio" className="flex min-h-[64px] items-center justify-center rounded-[22px] border-2 border-white/60 px-6 text-[20px] font-extrabold text-white">
             Já tenho conta: entrar

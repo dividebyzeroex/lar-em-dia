@@ -12,7 +12,7 @@ export const cleanEmail = (value: string): string => value.trim().toLowerCase();
 
 export function emailProblem(value: string): string {
   const email = cleanEmail(value);
-  if (!email) return "Escreva seu e-mail. É por ele que avisamos quando chegar orçamento.";
+  if (!email) return "Escreva seu e-mail. É por ele que avisamos quando chegar um preço.";
   if (!email.includes("@")) return "Falta o @ no e-mail.";
   return EMAIL_RE.test(email) && email.length <= 120 ? "" : "Confira o e-mail, por exemplo nome@gmail.com.";
 }

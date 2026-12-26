@@ -5,6 +5,7 @@ import { Building2, Check, ChevronRight, Clock3, Heart, MessageCircle, MessageSq
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { ChoiceRow, ProSummary, Section, Shell, StepTop } from "@/components/lar/ClientShell";
+import { AskDetails, askScreens } from "@/components/lar/AskDetails";
 import { HousePicker } from "@/components/lar/HouseDetails";
 import { IncludedList, QuestionField, RequestNotes } from "@/components/lar/RequestDetails";
 import { FilledNotice, FreeRequest } from "@/components/lar/FreeRequest";
@@ -18,7 +19,7 @@ import { cleanEmail, emailProblem, emailSuggestion } from "@/lib/email";
 import { getClientAccount } from "@/lib/clientAccount";
 import { clientAccess, saveTeamDraft, teamDraft, type ClientAccess, type FilledRequest } from "@/lib/freeRequest";
 import { clientLoginText } from "@/lib/loginId";
-import { isServedCity, ONLY_HERE } from "@/lib/coverage";
+import { isServedCity } from "@/lib/coverage";
 import { isWholeCity } from "@/lib/places";
 import { findPrelaunch, notOpenYet, prelaunchCities, type PrelaunchCity } from "@/lib/launch";
 import { createOpenRequest, createRequestForClient, getClientMemory, getPublicProfile, getServiceTypes, isDemoMarket, type PublicProfile } from "@/lib/market";
@@ -28,6 +29,8 @@ import { DAYS_AHEAD } from "../../api/_guias";
 import { answered, buildNotes, houseFor, MESSAGE_MAX, serviceGuide, type Answers } from "@/lib/serviceDetails";
 import { loadAppSettings, useAppSettings } from "@/lib/settings";
 import { timesToday } from "@/lib/days";
+import { countStep } from "@/lib/funnel";
+import { OnlyHere } from "@/components/lar/SiteTop";
 import { useTitle } from "@/lib/useTitle";
 import { cn } from "@/lib/utils";
 
@@ -78,7 +81,7 @@ function saveJson(storage: "localStorage" | "sessionStorage", key: string, value
 }
 
 export const Route = createFileRoute("/pedir")({
-  validateSearch: (search: Record<string, unknown>): { tipo?: string; diarista?: string; passo?: Step; equipe?: boolean; para?: "outra"; dia?: string } => ({
+  validateSearch: (search: Record<string, unknown>): { tipo?: string; diarista?: string; passo?: Step; pergunta?: string; equipe?: boolean; para?: "outra"; dia?: string } => ({
     ...(typeof search.tipo === "string" ? { tipo: search.tipo } : {}),
     ...(typeof search.diarista === "string" && /^[a-z0-9-]{2,40}$/.test(search.diarista) ? { diarista: search.diarista } : {}),
     // O painel pede no lugar da cliente: nada deste aparelho entra no pedido nem fica guardado.
@@ -89,6 +92,8 @@ export const Route = createFileRoute("/pedir")({
     ...(typeof search.dia === "string" && /^\d{4}-\d{2}-\d{2}$/.test(search.dia) ? { dia: search.dia } : {}),
     // O passo fica no endereço: o botão voltar do celular volta um passo, sem sair do pedido.
     ...(STEPS.includes(search.passo as Step) ? { passo: search.passo as Step } : {}),
+    // Dentro do passo 2, uma pergunta por tela: ela também fica no endereço.
+    ...(typeof search.pergunta === "string" && /^[a-z]{2,12}$/.test(search.pergunta) ? { pergunta: search.pergunta } : {}),
   }),
   component: PedirPage,
 });
@@ -101,7 +106,7 @@ function PedirPage() {
 
 function Pedir() {
   useTitle("Solicitar faxina · Lustrei");
-  const { tipo, diarista, passo, equipe, para, dia } = Route.useSearch();
+  const { tipo, diarista, passo, pergunta, equipe, para, dia } = Route.useSearch();
   const demo = isDemoMarket();
   const team = Boolean(equipe) && !demo;
   const navigate = useNavigate();
@@ -244,21 +249,31 @@ function Pedir() {
   if (guide.rooms === "all" && (house.bathrooms < 1 || house.bedrooms + house.livingRooms < 1)) detailErrors.casa = "Conte os quartos, as salas e os banheiros no botão +.";
   if (guide.rooms === "bathrooms" && house.bathrooms < 1) detailErrors.casa = "Conte os banheiros no botão +.";
   for (const question of guide.questions) if (answered(question, answers).length === 0) detailErrors[question.id] = "Toque em uma opção.";
-  const detailed = Object.keys(detailErrors).length === 0;
+  const missing = Object.keys(detailErrors).length;
+  const detailed = missing === 0;
 
   // Nunca pula um passo sem resposta, mesmo abrindo o endereço direto.
   const wanted: Step = !chosenType ? "tipo" : (passo ?? "detalhes");
   const step: Step = wanted === "tipo" || wanted === "detalhes" ? wanted : !detailed ? "detalhes" : wanted === "dados" && !whenOk ? "quando" : wanted;
 
+  // Quem está contando pela primeira vez responde uma pergunta por tela. Quem volta para mudar algo
+  // (ou já tem quase tudo preenchido) vê as respostas juntas, numa página só.
+  const screens = askScreens(guide);
+  const together = team || filled;
+  const asking = step !== "detalhes" || together ? "" : pergunta && screens.includes(pergunta) ? pergunta : missing > 1 ? "inicio" : "";
+  const askIndex = screens.indexOf(asking);
+  const guided = useRef(false);
+  if (asking) guided.current = true;
+
   useEffect(() => {
     if (!team) saveJson("sessionStorage", DRAFT_KEY, { house, answers, message, date, start, frequency, other, receiverName, receiverPhone, ...(other ? { neighborhood, address } : {}) } satisfies Draft);
   }, [team, house, answers, message, date, start, frequency, other, receiverName, receiverPhone, neighborhood, address]);
 
-  const goTo = (next: Step, service = tipo, back = false, smooth = true) => {
+  const goTo = (next: Step, service = tipo, back = false, smooth = true, question = "") => {
     setErrors({});
     void navigate({
       to: "/pedir",
-      search: { ...(service && next !== "tipo" ? { tipo: service } : {}), ...(diarista ? { diarista } : {}), ...(team ? { equipe: true } : {}), ...(next === "tipo" ? {} : { passo: next }) },
+      search: { ...(service && next !== "tipo" ? { tipo: service } : {}), ...(diarista ? { diarista } : {}), ...(team ? { equipe: true } : {}), ...(next === "tipo" ? {} : { passo: next }), ...(question ? { pergunta: question } : {}) },
       replace: back,
       ...(smooth ? {} : { viewTransition: false }),
     });
@@ -267,8 +282,14 @@ function Pedir() {
   // Endereço adiantado (pedido preenchido por texto, link antigo): fica no passo que falta, sem pular sozinho quando ela responder.
   useEffect(() => {
     if (step !== wanted) goTo(step, tipo, true, false);
+    // Fixa a pergunta no endereço, para a tela não mudar de jeito no meio das respostas.
+    else if (asking && asking !== pergunta) goTo("detalhes", tipo, true, false, asking);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [passo, tipo]);
+  }, [passo, tipo, pergunta]);
+
+  useEffect(() => {
+    if (!team) countStep(asking && asking !== "inicio" ? `pergunta_${asking}` : step);
+  }, [team, step, asking]);
 
   /** O texto livre virou pedido: só entra o que ela contou; o que falta, cada passo pergunta. */
   const applyFilled = (got: FilledRequest) => {
@@ -305,7 +326,10 @@ function Pedir() {
   };
 
   const finishDetails = () => {
-    if (!detailed) return showErrors(detailErrors);
+    if (!detailed) {
+      if (!asking) return showErrors(detailErrors);
+      return goTo("detalhes", tipo, false, true, screens.find((id) => detailErrors[id]) ?? "inicio");
+    }
     if (!team && !other) saveJson("localStorage", HABITS_KEY, { ...readJson("localStorage", HABITS_KEY), ...Object.fromEntries(HABITS.filter((key) => answers[key]?.length).map((key) => [key, answers[key]!])) });
     goTo("quando");
   };
@@ -384,6 +408,7 @@ function Pedir() {
     }
     const result = await createOpenRequest(input);
     setSending(false);
+    if (result.ok) countStep("enviado");
     if (!result.ok) {
       toast.error(result.error);
       void loadAppSettings(true);
@@ -395,14 +420,14 @@ function Pedir() {
   };
 
   if (clientLink) {
-    const text = `Oi, ${firstName(name)}! Aqui é do Lustrei. Seu pedido de faxina já está no ar: ${dayInfo(date).long.toLowerCase()}, às ${hour(start)}. Os orçamentos aparecem neste link, e você escolhe quem vai: ${clientLink}${access ? `\n\nVocê também tem uma conta, para ver todos os seus pedidos. ${clientLoginText(access.email, access.pin)}` : ""}`;
+    const text = `Oi, ${firstName(name)}! Aqui é do Lustrei. Seu pedido de faxina já está no ar: ${dayInfo(date).long.toLowerCase()}, às ${hour(start)}. Os preços aparecem neste link, e você escolhe quem vai: ${clientLink}${access ? `\n\nVocê também tem uma conta, para ver todos os seus pedidos. ${clientLoginText(access.email, access.pin)}` : ""}`;
     return (
       <Shell demo={demo}>
         <div className="flex flex-1 flex-col gap-4 bg-foam px-5 py-8">
           <h1 className="flex items-center gap-2 font-display text-[28px] font-extrabold leading-tight">
             <Check className="size-8 shrink-0 text-success" aria-hidden="true" /> Pedido no ar
           </h1>
-          <p className="text-[17px] font-bold">O pedido já aparece para as diaristas. Mande o link para {firstName(name)} acompanhar, ver os orçamentos e escolher.</p>
+          <p className="text-[17px] font-bold">O pedido já aparece para as diaristas. Mande o link para {firstName(name)} acompanhar, ver os preços e escolher.</p>
           <p className="whitespace-pre-wrap break-words rounded-2xl bg-card p-4 text-[16px]">{text}</p>
           {access ? <p className="text-[15px] font-bold text-stone">Mande agora: o PIN não aparece de novo.</p> : null}
           <a href={whatsappLink(phone, text)} target="_blank" rel="noreferrer" className="flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-success px-4 text-[18px] font-extrabold text-primary-foreground">
@@ -427,17 +452,16 @@ function Pedir() {
     );
   }
 
-  const missing = Object.keys(detailErrors).length;
   return (
     <Shell demo={demo}>
       <div key={step} className="vt-screen route-enter flex flex-1 flex-col bg-foam" data-speech>
         {step === "tipo" ? <SiteNotice audience="clientes" className="m-4 mb-0" /> : null}
-        {recent ? (
+        {recent && askIndex < 1 ? (
           <Link to="/pedido/$id" params={{ id: recent.id }} className="mx-4 mt-4 flex min-h-12 items-center gap-2 rounded-2xl bg-sol-tint px-4 py-3 text-[16px] font-extrabold text-warning">
-            <span className="flex-1">Você já enviou um pedido. Ver os orçamentos</span> <ChevronRight className="size-5 shrink-0" aria-hidden="true" />
+            <span className="flex-1">Você já enviou um pedido. Ver os preços</span> <ChevronRight className="size-5 shrink-0" aria-hidden="true" />
           </Link>
         ) : null}
-        {resident && !other ? (
+        {resident && !other && askIndex < 1 ? (
           <p className="mx-4 mt-4 flex items-center gap-2 rounded-2xl bg-brand-pale px-4 py-3 text-[15px] font-extrabold text-primary">
             <Building2 className="size-5 shrink-0" aria-hidden="true" /> Pedido de morador · {resident.name}
           </p>
@@ -459,15 +483,15 @@ function Pedir() {
         ) : step === "tipo" ? (
           <>
             {directPro ? (
-              <div className="bg-linear-to-br from-primary to-brand-bright px-5 pb-6 pt-6 text-primary-foreground">
-                <p className="flex items-center gap-2 text-[15px] font-extrabold text-sol">
+              <div className="bg-linear-to-br from-primary to-brand-deep px-5 pb-6 pt-6 text-primary-foreground">
+                <p className="flex items-center gap-2 text-[16px] font-extrabold text-white">
                   <Heart className="size-4" aria-hidden="true" /> Pedido direto
                 </p>
                 <h1 className="mt-2 font-display text-[32px] font-extrabold leading-tight">Peça sua faxina para {directFirst}.</h1>
                 <div className="mt-3 rounded-2xl bg-card p-3 text-foreground">
                   <ProSummary pro={directPro} />
                 </div>
-                <p className="mt-3 text-[17px] font-semibold text-brand-soft">Só {directFirst} recebe. Ela responde com o orçamento e você confirma.</p>
+                <p className="mt-3 text-[17px] font-semibold text-brand-soft">Só {directFirst} recebe. Ela responde com o preço e você confirma.</p>
                 <button
                   type="button"
                   onClick={() => void navigate({ to: "/pedir", search: { ...(tipo ? { tipo } : {}) }, replace: true })}
@@ -479,10 +503,10 @@ function Pedir() {
             ) : team ? (
               <h1 className="px-5 pt-6 font-display text-[28px] font-extrabold leading-tight">{name.trim() ? `Pedido para ${firstName(name)}` : "Pedido para a cliente"}</h1>
             ) : (
-            <div className="bg-linear-to-br from-primary to-brand-bright px-5 pb-5 pt-5 text-primary-foreground">
+            <div className="bg-linear-to-br from-primary to-brand-deep px-5 pb-5 pt-5 text-primary-foreground">
               <h1 className="font-display text-[30px] font-extrabold leading-tight">Peça sua faxina</h1>
               <p className="mt-1 text-[17px] font-bold">Você conta o que precisa, as diaristas mandam o preço e você escolhe quem vai. Pedir é grátis.</p>
-              <p className="mt-1 text-[15px] font-extrabold text-sol">{ONLY_HERE}</p>
+              <OnlyHere className="mt-1.5 text-[16px]" />
               <div className="mt-2 flex flex-wrap gap-x-5 text-[16px] font-extrabold underline underline-offset-4">
                 <Link to="/" hash="passo-a-passo" className="flex min-h-11 items-center">Ver o passo a passo</Link>
                 <Link to="/minha-conta" className="flex min-h-11 items-center">{memory && memory.requests.length > 0 ? "Meus pedidos" : "Já tenho conta"}</Link>
@@ -531,6 +555,31 @@ function Pedir() {
               </p>
             </Section>
           </>
+        ) : asking ? (
+          <>
+            <StepTop
+              title={type.name}
+              subtitle={askIndex > 0 ? `Passo 2 de 4, pergunta ${askIndex} de ${screens.length - 1}` : "Passo 2 de 4"}
+              onBack={() => (askIndex > 0 ? goTo("detalhes", tipo, true, true, screens[askIndex - 1]) : goTo("tipo", undefined, true))}
+            />
+            <Progress done={1 + (askIndex + 1) / screens.length} />
+            <AskDetails
+              type={type}
+              guide={guide}
+              asking={asking}
+              house={house}
+              onHouse={setHouse}
+              answers={answers}
+              onAnswers={setAnswers}
+              message={message}
+              onMessage={setMessage}
+              other={other}
+              onOther={pickHome}
+              houseError={detailErrors.casa}
+              onNext={() => goTo("detalhes", tipo, false, true, screens[askIndex + 1] ?? "mais")}
+              onFinish={finishDetails}
+            />
+          </>
         ) : step === "detalhes" ? (
           <>
             <StepTop title="Como é a faxina?" subtitle={`Passo 2 de 4 · ${type.name}`} onBack={() => goTo("tipo", undefined, true)} />
@@ -562,7 +611,7 @@ function Pedir() {
                 <span className="flex items-center gap-2">
                   <MessageSquareText className="size-5 text-primary" aria-hidden="true" /> Quer explicar mais alguma coisa?
                 </span>
-                <span className="text-[15px] font-bold text-stone">Conte do seu jeito. Ajuda no orçamento.</span>
+                <span className="text-[15px] font-bold text-stone">Conte do seu jeito. Ajuda a diarista a dar o preço.</span>
                 <textarea
                   className={cn(inputClass, "min-h-28 py-3 text-[17px]")}
                   value={message}
@@ -584,7 +633,7 @@ function Pedir() {
           </>
         ) : step === "quando" ? (
           <>
-            <StepTop title="Dia e horário" subtitle={`Passo 3 de 4 · ${type.name}`} onBack={() => goTo("detalhes", tipo, true)} />
+            <StepTop title="Dia e horário" subtitle={`Passo 3 de 4 · ${type.name}`} onBack={() => goTo("detalhes", tipo, true, true, guided.current ? "mais" : "")} />
             <Progress done={3} />
             <div className="px-5 pt-5">
               <ChoiceRow label="Com que frequência?" options={FREQUENCIES} value={frequency} onChange={setFrequency} />
@@ -720,7 +769,7 @@ function Pedir() {
                 </div>
                 <div id="campo-email">
                   <EmailField value={email} onChange={setEmail} error={shownError("email")} {...(team ? { label: "E-mail (se tiver)" } : {})} />
-                  <p className="mt-2 text-[15px] font-bold text-stone">Avisamos neste e-mail quando chegar orçamento. Sem propaganda.</p>
+                  <p className="mt-2 text-[15px] font-bold text-stone">Avisamos neste e-mail quando chegar um preço. Sem propaganda.</p>
                 </div>
               </div>
               <section className="card-lar flex flex-col gap-3 p-4" aria-labelledby="resumo-titulo">
@@ -742,10 +791,10 @@ function Pedir() {
                   : `As diaristas veem só seu primeiro nome, o bairro e a casa. ${other ? "Telefones, endereço e o nome de quem recebe" : "Telefone e endereço"} vão só para quem você escolher.`}
               </p>
               <Button variant="success" client className="min-h-14 text-[18px]" sending={sending} icon={<Check className="size-5" aria-hidden="true" />} onClick={review}>
-                {directPro ? `Pedir para ${directFirst}` : team ? "Enviar às diaristas" : "Pedir orçamentos"}
+                {directPro ? `Pedir para ${directFirst}` : team ? "Enviar às diaristas" : "Enviar pedido"}
               </Button>
               <p className="-mt-2 text-center text-[16px] font-bold">
-                {team ? "Na próxima tela você manda o link para a cliente." : directPro ? `Na próxima tela você espera a resposta de ${directFirst}.` : fee > 0 ? `Pedir é grátis. Os ${formatBRLShort(fee)} da urgência você só paga quando escolher a diarista.` : "Pedir é grátis. Na próxima tela você espera os orçamentos e escolhe."}
+                {team ? "Na próxima tela você manda o link para a cliente." : directPro ? `Na próxima tela você espera a resposta de ${directFirst}.` : fee > 0 ? `Pedir é grátis. Os ${formatBRLShort(fee)} da urgência você só paga quando escolher a diarista.` : "Pedir é grátis. Na próxima tela você espera os preços e escolhe."}
               </p>
               <p className={cn("text-center text-[13px] text-stone", team && "hidden")}>
                 Ao pedir, você aceita os <Link to="/termos" className="underline">termos</Link> e a <Link to="/privacidade" className="underline">privacidade</Link>.
@@ -788,9 +837,11 @@ function ContactCheck({ label, text, warn, onFix, children }: { label: string; t
 
 function Progress({ done }: { done: number }) {
   return (
-    <div className="flex gap-1.5 bg-card px-5 pb-3 pt-1" role="progressbar" aria-label="Andamento do pedido" aria-valuemin={0} aria-valuemax={4} aria-valuenow={done}>
+    <div className="flex gap-1.5 bg-card px-5 pb-3 pt-1" role="progressbar" aria-label="Andamento do pedido" aria-valuemin={0} aria-valuemax={4} aria-valuenow={Math.floor(done)}>
       {[1, 2, 3, 4].map((item) => (
-        <span key={item} className={cn("h-2 flex-1 rounded-full", item <= done ? "bg-primary" : "bg-mist")} />
+        <span key={item} className="h-2 flex-1 overflow-hidden rounded-full bg-mist">
+          <span className="block h-full rounded-full bg-primary transition-[width] duration-300" style={{ width: `${Math.max(0, Math.min(1, done - item + 1)) * 100}%` }} />
+        </span>
       ))}
     </div>
   );

@@ -1,5 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useAppSettings } from "@/lib/settings";
+import { useFounderCampaign, useTrialDays } from "@/lib/launch";
 import { tagMyClientInvite } from "@/lib/clientInvite";
 import { ArrowLeft, Bell, CalendarDays, Check, ChevronRight, ClipboardList, PartyPopper, QrCode, Users } from "lucide-react";
 import { HIGH_PRICE, MAX_PRICE } from "@/components/lar/PriceStepper";
@@ -73,7 +74,11 @@ function readDraft(): Draft {
 }
 
 function Cadastro() {
-  const { trialDays: TRIAL_DAYS, referralTrialDays: REFERRAL_TRIAL_DAYS } = useAppSettings();
+  const { trialDays, referralTrialDays } = useAppSettings();
+  // No lançamento valem os dias da Fundadora, e eles só começam no primeiro pedido respondido.
+  const TRIAL_DAYS = useTrialDays() ?? trialDays;
+  const REFERRAL_TRIAL_DAYS = Math.max(referralTrialDays, TRIAL_DAYS);
+  const founder = Boolean(useFounderCampaign());
   useTitle("Cadastro · Lustrei");
   const { data, mode, saveProfile, refresh } = useStore();
   const invited = Boolean(pendingReferral() || pendingPartner());
@@ -262,6 +267,7 @@ function Cadastro() {
         <h1 className="mt-5 text-center font-display text-[36px] font-extrabold leading-tight">Tudo pronto, {firstName(name)}!</h1>
         <p className="mt-2 text-center text-[19px] text-brand-soft">
           {inviter ? `Com o convite ${inviter}, você tem ${trial} dias grátis.` : `Você tem ${trial} dias grátis para experimentar.`}
+          {founder ? " Eles só começam quando você responder ao primeiro pedido." : ""}
         </p>
         <ol className="mb-6 mt-6 flex flex-col gap-3">
           {[
@@ -483,7 +489,7 @@ function Cadastro() {
 
   return (
     <div className="flex min-h-[calc(100vh-1px)] flex-col pb-6">
-      <section className="bg-linear-to-br from-primary to-brand-bright px-5 pb-6 pt-28 text-primary-foreground" data-speech>
+      <section className="bg-linear-to-br from-primary to-brand-deep px-5 pb-6 pt-28 text-primary-foreground" data-speech>
         <div className="flex items-center justify-between gap-3">
           <button type="button" onClick={goBack} className="-ml-2 flex min-h-12 items-center gap-1 rounded-xl px-2 text-[17px] font-extrabold text-brand-soft">
             <ArrowLeft className="size-6" aria-hidden="true" /> Voltar

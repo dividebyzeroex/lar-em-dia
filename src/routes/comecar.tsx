@@ -220,7 +220,7 @@ function Jornada() {
 
   return (
     <Shell>
-      <section className="bg-linear-to-br from-primary to-brand-bright px-5 pb-6 pt-6 text-primary-foreground" data-speech>
+      <section className="bg-linear-to-br from-primary to-brand-deep px-5 pb-6 pt-6 text-primary-foreground" data-speech>
         <TopBar />
         <div className="mt-5 flex items-center justify-between gap-3">
           <button type="button" onClick={() => goTo(ORDER[stepNumber - 1]!)} className="-ml-2 flex min-h-12 items-center gap-1 rounded-xl px-2 text-[17px] font-extrabold text-brand-soft">

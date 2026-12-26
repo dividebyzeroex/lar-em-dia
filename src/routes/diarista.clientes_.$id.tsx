@@ -106,7 +106,7 @@ function ClienteDetalhe() {
 
   return (
     <div className="pb-8">
-      <section className="relative overflow-hidden bg-linear-to-br from-primary to-brand-bright px-5 pb-6 pt-28 text-primary-foreground">
+      <section className="relative overflow-hidden bg-linear-to-br from-primary to-brand-deep px-5 pb-6 pt-28 text-primary-foreground">
         <div className="mb-4 flex items-center justify-between">
           <button type="button" onClick={back} className="flex min-h-12 items-center gap-2 rounded-full bg-card/15 px-4 text-[17px] font-extrabold">
             <ArrowLeft className="size-5" aria-hidden="true" /> Voltar

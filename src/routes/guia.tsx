@@ -55,7 +55,7 @@ function Guia() {
   useTitle("Guia da marca · Lustrei");
   return (
     <main className="min-h-screen bg-background">
-      <header className="bg-linear-to-br from-primary to-brand-bright px-5 py-10 text-primary-foreground">
+      <header className="bg-linear-to-br from-primary to-brand-deep px-5 py-10 text-primary-foreground">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-5">
           <Link to="/" className="flex items-center gap-3"><BrandMark /><BrandName /></Link>
           <SampleBadge dark />

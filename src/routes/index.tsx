@@ -1,4 +1,3 @@
-import { ONLY_HERE } from "@/lib/coverage";
 import { useTopColor } from "@/lib/useTopColor";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { SiteNotice } from "@/components/lar/SiteNotice";
@@ -7,13 +6,14 @@ import { ArrowDown, ArrowRight, Building2, ChevronRight, Sparkles, UserRound } f
 import { ClientSteps } from "@/components/lar/ClientSteps";
 import { HelpButton } from "@/components/lar/Easy";
 import { ServiceIcon } from "@/components/lar/ServiceIcon";
-import { SiteTop } from "@/components/lar/SiteTop";
+import { OnlyHere, SiteTop } from "@/components/lar/SiteTop";
 import { SiteFooter } from "@/components/lar/SiteFooter";
 import { SERVICE_TYPES, TURN_ID, firstName } from "@/lib/model";
 import { isStandalone } from "@/lib/install";
 import { getClientMemory, getServiceTypes, type SavedRequest } from "@/lib/market";
 import { useStore } from "@/lib/store";
 import { liveEnabled } from "@/lib/supabase";
+import { countStep } from "@/lib/funnel";
 import { useTitle } from "@/lib/useTitle";
 
 export const Route = createFileRoute("/")({ component: Landing });
@@ -32,6 +32,7 @@ const faqs = [
 function Landing() {
   useTitle("Lustrei · faxina com diarista em São Paulo");
   useTopColor("primary");
+  useEffect(() => countStep("inicial"), []);
   const [types, setTypes] = useState(SERVICE_TYPES);
   useEffect(() => {
     void getServiceTypes().then(setTypes);
@@ -56,7 +57,7 @@ function Landing() {
   return (
     <div className={ctaAway ? "min-h-screen bg-background pb-[88px]" : "min-h-screen bg-background"}>
       <div data-speech>
-        <header className="bg-linear-to-br from-primary to-brand-bright px-5 pb-10 pt-5 text-primary-foreground sm:px-10">
+        <header className="bg-linear-to-br from-primary to-brand-deep px-5 pb-10 pt-5 text-primary-foreground sm:px-10">
           <div className="mx-auto flex max-w-3xl flex-col gap-6">
             <SiteTop enterTo={enterTo} onEnter={openEnter} />
             <SiteNotice audience="clientes" />
@@ -65,7 +66,7 @@ function Landing() {
             <div>
               <h1 className="font-display text-[40px] font-extrabold leading-[1.05] sm:text-[54px]">Precisa de faxina? Peça aqui.</h1>
               <p className="mt-3 text-[21px] font-bold leading-8 text-white">Você conta o que precisa. As diaristas mandam o preço. Você escolhe quem vai.</p>
-              <p className="mt-2 text-[18px] font-extrabold text-sol">{ONLY_HERE}</p>
+              <OnlyHere className="mt-3" />
             </div>
             <div ref={mainCta} className="flex flex-col gap-3">
               <Link
@@ -80,7 +81,7 @@ function Landing() {
               </a>
             </div>
             <nav aria-label="Outras opções">
-              <p className="text-[17px] font-extrabold text-sol">Não quer faxina para casa?</p>
+              <p className="text-[17px] font-extrabold text-white">Não quer faxina para casa?</p>
               <div className="mt-2 grid grid-cols-2 gap-3">
                 <Link to="/sou-diarista" className="flex min-h-16 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl bg-card px-2 text-[17px] font-extrabold text-primary">
                   <UserRound className="size-5 shrink-0" aria-hidden="true" /> Sou diarista

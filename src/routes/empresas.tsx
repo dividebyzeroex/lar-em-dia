@@ -1,9 +1,8 @@
-import { ONLY_HERE } from "@/lib/coverage";
 import { useTopColor } from "@/lib/useTopColor";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Building2, Check, HandCoins, Home, Megaphone, QrCode, ShieldCheck, Users } from "lucide-react";
 import { SiteFooter } from "@/components/lar/SiteFooter";
-import { SiteTop } from "@/components/lar/SiteTop";
+import { OnlyHere, SiteTop } from "@/components/lar/SiteTop";
 import { PLAN_PRICE, formatBRL } from "@/lib/model";
 import { liveEnabled } from "@/lib/supabase";
 import { useTitle } from "@/lib/useTitle";
@@ -48,12 +47,12 @@ function Empresas() {
         <div className="mx-auto flex max-w-3xl flex-col gap-6">
           <SiteTop enterTo="/parceiro" />
           <div>
-            <p className="text-[19px] font-extrabold text-sol">Parceria Lustrei</p>
+            <p className="text-[19px] font-extrabold text-white">Parceria Lustrei</p>
             <h1 className="mt-1 font-display text-[38px] font-extrabold leading-[1.05] sm:text-[52px]">Indique diaristas e ganhe por cada uma que assinar.</h1>
             <p className="mt-3 text-[20px] font-bold leading-8 text-white">
               Condomínios, imobiliárias e administradoras conhecem muitas diaristas. Ajude-as a conseguir mais faxinas e receba {formatBRL((PLAN_PRICE * RATE) / 100)} por cada uma que assinar o plano do Lustrei.
             </p>
-            <p className="mt-2 text-[18px] font-extrabold text-sol">{ONLY_HERE}</p>
+            <OnlyHere className="mt-3" />
           </div>
           <Link
             to="/parceiro"

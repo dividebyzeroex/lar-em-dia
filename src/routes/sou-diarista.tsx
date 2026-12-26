@@ -1,15 +1,13 @@
-import { ONLY_HERE } from "@/lib/coverage";
 import { useTopColor } from "@/lib/useTopColor";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useAppSettings } from "@/lib/settings";
 import { SiteNotice } from "@/components/lar/SiteNotice";
 import { ArrowRight, CalendarCheck2, Check, ChevronRight, ClipboardList, HandCoins, HeartHandshake, Quote, Repeat2, Scale, ShieldCheck, Star, Award } from "lucide-react";
 import { HelpButton } from "@/components/lar/Easy";
-import { PhoneShot, SiteTop } from "@/components/lar/SiteTop";
+import { OnlyHere, PhoneShot, SiteTop } from "@/components/lar/SiteTop";
 import { SiteFooter } from "@/components/lar/SiteFooter";
 import { MAX_PER_CLIENT_WEEK, PLAN_PRICE, formatBRL } from "@/lib/model";
 import { liveEnabled } from "@/lib/supabase";
-import { useFounderCampaign } from "@/lib/launch";
+import { useFounderCampaign, useTrialDays } from "@/lib/launch";
 import { DemandBoard } from "@/components/lar/DemandBoard";
 import { BuildingsBoard } from "@/components/lar/BuildingsBoard";
 import { InvitedByClient } from "@/components/lar/InvitePro";
@@ -41,7 +39,8 @@ const faqs = [
 ];
 
 function SouDiarista() {
-  const { trialDays: TRIAL_DAYS } = useAppSettings();
+  const trial = useTrialDays();
+  const freeDays = trial ? `${trial} dias grátis` : "Primeiros dias grátis";
   useTitle("Sou diarista · Lustrei");
   useTopColor("primary");
   const startTo = liveEnabled ? "/comecar" : "/demo";
@@ -50,17 +49,17 @@ function SouDiarista() {
   return (
     <div className="min-h-screen bg-background">
       <div data-speech>
-        <header className="bg-linear-to-br from-primary to-brand-bright px-5 pb-10 pt-5 text-primary-foreground sm:px-10">
+        <header className="bg-linear-to-br from-primary to-brand-deep px-5 pb-10 pt-5 text-primary-foreground sm:px-10">
           <div className="mx-auto flex max-w-3xl flex-col gap-6">
             <SiteTop enterTo={enterTo} />
             <SiteNotice audience="diaristas" />
             <div>
-              <p className="text-[19px] font-extrabold text-sol">Para diaristas</p>
+              <p className="text-[19px] font-extrabold text-white">Para diaristas</p>
               <h1 className="mt-1 font-display text-[40px] font-extrabold leading-[1.05] sm:text-[54px]">Mais faxinas, com preço justo.</h1>
               <p className="mt-3 text-[21px] font-bold leading-8 text-white">
-                {TRIAL_DAYS} dias grátis. Depois, {formatBRL(PLAN_PRICE)} por mês.
+                {freeDays}. Depois, {formatBRL(PLAN_PRICE)} por mês.
               </p>
-              <p className="mt-2 text-[18px] font-extrabold text-sol">{ONLY_HERE}</p>
+              <OnlyHere className="mt-3" />
             </div>
             <InvitedByClient code={receivedInvite()} />
             {campaign ? (
@@ -122,7 +121,7 @@ function SouDiarista() {
               </p>
               <p className="text-[19px] font-bold">Uma faxina já paga o mês inteiro.</p>
               <ul className="flex flex-col gap-2 text-left text-[19px] font-bold">
-                {[`${TRIAL_DAYS} dias grátis, sem cartão`, "Não chegou pedido no 1º mês? Devolvemos o dinheiro", "Paga com Pix ou cartão", "Quantos pedidos quiser", "O dinheiro da faxina é todo seu", "Pare quando quiser, sem multa"].map((item) => (
+                {[`${freeDays}, sem cartão`, "Não chegou pedido no 1º mês? Devolvemos o dinheiro", "Paga com Pix ou cartão", "Quantos pedidos quiser", "O dinheiro da faxina é todo seu", "Pare quando quiser, sem multa"].map((item) => (
                   <li key={item} className="flex items-center gap-3">
                     <Check className="size-6 shrink-0 text-success" aria-hidden="true" /> {item}
                   </li>
@@ -140,7 +139,7 @@ function SouDiarista() {
           <section className="mx-auto max-w-3xl px-5 py-10 sm:px-8" aria-labelledby="duvidas-title">
             <h2 id="duvidas-title" className="font-display text-[32px] font-extrabold">Dúvidas</h2>
             <div className="mt-4 flex flex-col gap-3">
-              {faqs.map(({ q, a: text }) => ({ q, a: text === "TRIAL_ANSWER" ? `Não. São ${TRIAL_DAYS} dias grátis e não precisa de cartão.` : text })).map(({ q, a }) => (
+              {faqs.map(({ q, a: text }) => ({ q, a: text === "TRIAL_ANSWER" ? `Não. ${trial ? `São ${trial} dias grátis` : "Os primeiros dias são grátis"} e não precisa de cartão.` : text })).map(({ q, a }) => (
                 <details key={q} className="group rounded-2xl border-2 border-mist bg-card p-5">
                   <summary className="cursor-pointer list-none text-[20px] font-extrabold marker:hidden">
                     <span className="flex items-center justify-between gap-3">
