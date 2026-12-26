@@ -20,7 +20,7 @@ const ASK: Step[] = [
 
 const AFTER: Step[] = [
   { title: "Espere os preços", text: "Cada diarista que pode ir manda o preço dela. Avisamos no seu e-mail quando chegar o primeiro. Pode fechar a página.", image: "passo-5", height: 516, alt: "Tela Pedido enviado, agora espere os preços." },
-  { title: "Escolha a diarista", text: "Veja o preço e o perfil de cada uma. Gostou? Toque em “Escolher”.", image: "passo-6", height: 516, alt: "Cartão de uma diarista com o preço e o botão Escolher.", note: "A faxina só fica marcada depois que você escolhe." },
+  { title: "Escolha a diarista", text: "Veja o preço e o perfil de cada uma. Gostou? Toque em “Escolher”. Ou deixe o Lustrei escolher por você.", image: "passo-6", height: 516, alt: "Cartão de uma diarista com o preço e o botão Escolher.", note: "A faxina só fica marcada depois que você escolhe." },
   { title: "Pague só depois da faxina", text: "Ela vai no dia marcado. Quando terminar, você paga direto para ela, no Pix.", image: "passo-7", height: 516, alt: "Tela com o valor e a chave Pix da diarista." },
 ];
 

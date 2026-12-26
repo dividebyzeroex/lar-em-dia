@@ -8,7 +8,7 @@ import { useTitle } from "@/lib/useTitle";
 export const Route = createFileRoute("/termos")({ component: Termos });
 
 function Termos() {
-  const { trialDays, referralTrialDays, referralCash, feeUrgent, feeAgency, feeBusiness, bizFree, bizPlan, bizRental, bizOffice, bizTrialDays } = useAppSettings();
+  const { trialDays, referralTrialDays, referralCash, feeAgency, feeBusiness, bizFree, bizPlan, bizRental, bizOffice, bizTrialDays } = useAppSettings();
   useTitle("Termos de uso · Lustrei");
   const price = formatBRL(PLAN_PRICE);
   return (
@@ -18,7 +18,7 @@ function Termos() {
         <ul>
           <li>O Lustrei é um aplicativo que aproxima clientes e diaristas. Nós não fazemos faxina, não contratamos diaristas e não somos empregadores de ninguém.</li>
           <li>A diarista é profissional autônoma: escolhe os pedidos, define o preço, recebe direto da cliente no Pix e não tem vínculo de emprego com o Lustrei, com a cliente ou com o condomínio.</li>
-          <li>Pedir faxina é grátis para a cliente. Só o pedido urgente, para hoje ou amanhã, tem uma taxa{feeUrgent > 0 ? ` de ${formatBRL(feeUrgent)}` : ""}, devolvida se a faxina não acontecer. Empresas pagam um plano por mês ou uma taxa por limpeza (seção 12).</li>
+          <li>Pedir faxina é grátis para a cliente, para qualquer dia, inclusive hoje e amanhã. Ela escolhe a diarista ou pede para o Lustrei escolher (seção 4). Empresas pagam um plano por mês ou uma taxa por limpeza (seção 12).</li>
           <li>A diarista paga só o plano de {price} por mês, sem comissão sobre as faxinas, e pode cancelar quando quiser.</li>
           <li>O Lustrei não responde por furto, dano ou acidente durante a faxina, nem pelo pagamento combinado entre cliente e diarista. Esses assuntos são resolvidos entre as duas partes, e nós ajudamos com as informações que tivermos.</li>
           <li>Indicações dão prêmios com regras e prazos descritos abaixo. Fraude cancela o prêmio e a conta.</li>
@@ -81,7 +81,15 @@ function Termos() {
       <ul>
         <li>A cliente solicita a faxina informando o tipo de faxina, o dia, o horário, a cidade e o bairro. A solicitação fica aberta por até 24 horas ou até o dia da faxina. Se já houver diarista
           disponível e a cliente ainda não tiver escolhido, o prazo aumenta sozinho, no máximo até a véspera da faxina. No pedido para o mesmo dia, o prazo vai até pouco antes do horário marcado.</li>
-        <li>As diaristas com plano ativo, que atendem aquela cidade, fazem aquele tipo de faxina e estão livres naquele dia podem responder com o preço delas. A cliente vê as respostas, com as avaliações, e escolhe uma.</li>
+        <li>As diaristas com plano ativo, que atendem aquela cidade, fazem aquele tipo de faxina e estão livres naquele dia podem responder com o preço delas. A cliente vê as respostas, com as avaliações, e escolhe uma, ou deixa a escolha com o Lustrei.</li>
+        <li>
+          <strong>O Lustrei escolhe por mim:</strong> é grátis e só funciona se a cliente pedir. Ela diz até quanto quer pagar, e o sistema escolhe entre as diaristas disponíveis que cabem nesse valor, nesta
+          ordem: a nota nas avaliações, a quantidade de faxinas já feitas pelo Lustrei e o preço. Quem ainda tem poucas avaliações parte de uma nota média, para ter chance igual. O sistema espera até 1 hora depois do
+          primeiro preço, em faxinas para hoje ou amanhã, ou até 6 horas, nos outros dias. Depois de escolher, avisa a cliente com o nome, o preço e o perfil da diarista. Ela tem até 1 hora para trocar ou voltar a escolher
+          sozinha. Se não trocar, a faxina fica marcada, como se ela mesma tivesse escolhido. Quando a hora da faxina está perto, esses prazos são menores, e a hora certa aparece no aviso e no pedido. O valor máximo
+          da cliente não é mostrado às diaristas. A escolha segue só essas regras: não é uma garantia sobre o serviço nem uma recomendação pessoal, e o que está nas seções 2, 3 e 6 continua valendo. Quem quiser entender ou rever uma
+          escolha pode escrever para {SUPPORT_EMAIL}.
+        </li>
         <li>Cada tipo de faxina tem um preço mínimo publicado no app. Nenhuma diarista pode responder com preço abaixo dele.</li>
         <li>Telefone e endereço da cliente só aparecem para a diarista escolhida. A cliente pode cancelar o pedido enquanto ele estiver aberto.</li>
         <li>
@@ -300,17 +308,13 @@ function Termos() {
       <h2 id="pagos">12. Serviços pagos por clientes e empresas</h2>
       <ul>
         <li>
-          Pedir faxina para outro dia, na própria casa ou na casa de alguém, é grátis. O Lustrei cobra de clientes e empresas só o que está nesta seção. São serviços de tecnologia, para encontrar e organizar as
+          Pedir faxina para a própria casa ou para a casa de alguém é grátis, em qualquer dia. O Lustrei cobra de clientes e empresas só o que está nesta seção. São serviços de tecnologia, para encontrar e organizar as
           diaristas. <strong>Nenhum desses valores inclui a faxina</strong>, que é combinada e paga à parte, direto para a diarista (seção 5).
-        </li>
-        <li>
-          <strong>Faxina urgente:</strong> {feeUrgent > 0 ? `quem pede faxina para o mesmo dia ou para o dia seguinte paga uma taxa de ${formatBRL(feeUrgent)}, uma vez por pedido` : "o pedido para o mesmo dia ou para o dia seguinte pode ter uma taxa, uma vez por pedido"}. O valor aparece
-          antes de enviar o pedido e só é pago quando a cliente escolhe a diarista. Quem não escolhe ninguém não paga. A taxa não garante que haverá diarista livre.
         </li>
         <li>
           <strong>Empresas:</strong> {feeBusiness > 0 ? `imóvel de temporada, escritório, consultório e loja pagam uma taxa de ${formatBRL(feeBusiness)} por faxina` : "imóvel de temporada, escritório, consultório e loja podem ter uma taxa por faxina"}.{" "}
           {feeAgency > 0 ? `Imobiliária paga ${formatBRL(feeAgency)} por limpeza` : "Imobiliária pode ter uma taxa por limpeza"}. Não há mensalidade obrigatória. O valor aparece antes de enviar o pedido e só é pago quando a empresa escolhe a
-          diarista. Nesses pedidos não há taxa de urgência. A diarista fixa (seção 4) não está incluída para empresas que pagam por faxina.
+          diarista. A diarista fixa (seção 4) não está incluída para empresas que pagam por faxina.
         </li>
         {bizFree > 0 ? (
           <li>

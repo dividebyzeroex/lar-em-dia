@@ -90,11 +90,10 @@ export function BusinessAdmin() {
       <h2 id="adm-negocios" className="font-display text-[24px] font-extrabold">
         Empresas e taxas
       </h2>
-      <dl className="grid grid-cols-3 gap-2 text-center">
+      <dl className="grid grid-cols-2 gap-2 text-center">
         {(
           [
             ["Empresas", Number(data.month_business) + Number(data.month_plans)],
-            ["Urgentes", data.month_urgent],
             ["Imobiliárias", data.month_agency],
           ] as const
         ).map(([label, value]) => (
@@ -194,7 +193,6 @@ export function BusinessAdmin() {
 type PriceField = { [K in keyof AppSettings]: AppSettings[K] extends number ? K : never }[keyof AppSettings];
 /** "plan": só aparece com o plano por mês ligado. */
 const PRICES: { key: string; field: PriceField; label: string; hint: string; unit: "R$" | "dias" | "faxinas"; plan?: true }[] = [
-  { key: "fee_urgente", field: "feeUrgent", label: "Faxina urgente (hoje ou amanhã)", hint: "Paga pela cliente ao escolher. Zero desliga.", unit: "R$" },
   { key: "fee_empresa", field: "feeBusiness", label: "Temporada, escritório ou loja, por faxina", hint: "Paga ao escolher a diarista. Zero desliga.", unit: "R$" },
   { key: "fee_imobiliaria", field: "feeAgency", label: "Imobiliária, por limpeza", hint: "Paga ao escolher a diarista. Zero desliga.", unit: "R$" },
   { key: "biz_gratis", field: "bizFree", label: "Faxinas sem taxa para empresa nova", hint: "Vale também para imobiliária. Zero: paga desde a primeira.", unit: "faxinas" },

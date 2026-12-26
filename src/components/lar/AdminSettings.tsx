@@ -507,6 +507,8 @@ const EMAIL_KIND_LABEL: Record<string, string> = {
   pedido_recebido: "Pedido recebido",
   pedido_direto: "Pedido direto",
   primeira_resposta: "Primeira resposta",
+  auto_escolhida: "Escolhemos por ela",
+  auto_sem_valor: "Nenhum preço coube no valor",
   pedido_cancelado: "Pedido cancelado",
   agendado_cliente: "Faxina marcada (cliente)",
   agendado_diarista: "Faxina marcada (diarista)",

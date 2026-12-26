@@ -9,8 +9,6 @@ export interface AppSettings {
   referralTrialDays: number;
   /** Prêmio em Pix por colega indicada que pagar (R$). */
   referralCash: number;
-  /** Faxina para hoje ou amanhã, pago pela cliente ao escolher (R$). Zero desliga. */
-  feeUrgent: number;
   /** Por limpeza de entrada ou saída de imóvel, pago pela imobiliária (R$). */
   feeAgency: number;
   /** Por faxina de temporada, escritório ou loja (R$). Zero desliga. */
@@ -27,7 +25,7 @@ export interface AppSettings {
   bizTrialDays: number;
 }
 
-const DEFAULTS: AppSettings = { trialDays: TRIAL_DAYS, referralTrialDays: REFERRAL_TRIAL_DAYS, referralCash: 30, feeUrgent: 20, feeAgency: 40, feeBusiness: 20, bizFree: 1, bizPlan: false, bizRental: 49, bizOffice: 99, bizTrialDays: 0 };
+const DEFAULTS: AppSettings = { trialDays: TRIAL_DAYS, referralTrialDays: REFERRAL_TRIAL_DAYS, referralCash: 30, feeAgency: 40, feeBusiness: 20, bizFree: 1, bizPlan: false, bizRental: 49, bizOffice: 99, bizTrialDays: 0 };
 let current: AppSettings = DEFAULTS;
 let loading: Promise<AppSettings> | null = null;
 
@@ -46,7 +44,6 @@ export function loadAppSettings(force = false): Promise<AppSettings> {
           trialDays: map.get("trial_days") || DEFAULTS.trialDays,
           referralTrialDays: map.get("referral_trial_days") || DEFAULTS.referralTrialDays,
           referralCash: number("referral_cash", DEFAULTS.referralCash),
-          feeUrgent: number("fee_urgente", DEFAULTS.feeUrgent),
           feeAgency: number("fee_imobiliaria", DEFAULTS.feeAgency),
           feeBusiness: number("fee_empresa", DEFAULTS.feeBusiness),
           bizFree: number("biz_gratis", DEFAULTS.bizFree),

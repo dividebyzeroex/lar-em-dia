@@ -1,3 +1,4 @@
+import { AutoOffer, AutoPicked, AutoTerms, momentText } from "@/components/lar/AutoChoice";
 import { InstallCard, NotifyCard } from "@/components/lar/Easy";
 import { AddressField, MissingAddressCard } from "@/components/lar/AddressCard";
 import { FreeWatchCard } from "@/components/lar/FreeDay";
@@ -233,6 +234,26 @@ function PedidoCliente() {
 
   const checking = !demo && (request.status === "aceito" ? request.contactState === "conferir" && upcomingOrToday : request.contactState === "parado");
 
+  // O Lustrei escolhe por ela: a escolhida aparece sozinha até a hora de marcar.
+  const auto = request.status === "aberto" ? (request.auto ?? null) : null;
+  const picked = auto?.state === "escolhida" ? (request.bids.find((bid) => bid.id === auto.bidId) ?? null) : null;
+  const waitingAuto = auto !== null && auto.state !== "sem_valor" && !picked;
+  const canAuto = !demo && !auto && !request.directPro && !request.business && !feeDue && !checking;
+  const pickText = (() => {
+    if (!auto?.pickAt) return "";
+    if (new Date(auto.pickAt).getTime() > Date.now()) return `até ${momentText(auto.pickAt).replace(/^hoje às/, "as").replace(/ às /, ", às ")}`;
+    // De noite a escolha espera a manhã, menos para amanhã.
+    return !soon && (now.getHours() >= 20 || now.getHours() < 8) ? "de manhã, a partir das 8:00" : "em poucos minutos";
+  })();
+  const confirmPicked = async (bid: BidView) => {
+    setBusy(true);
+    const result = await acceptBid(id, bid.id);
+    setBusy(false);
+    if (!result.ok) toast.error(result.error);
+    else toast.success(`Pronto! ${firstName(bid.pro.fullName)} vai fazer sua faxina.`);
+    void load();
+  };
+
   // Avisos e atalhos. Enquanto o pedido está aberto, vêm depois da espera, que é o que interessa agora.
   const extras = (
     <>
@@ -366,15 +387,49 @@ function PedidoCliente() {
                   </Button>
                 </div>
               </>
+            ) : auto && picked ? (
+              <AutoPicked
+                request={request}
+                auto={auto}
+                bid={picked}
+                busy={busy}
+                onConfirm={() => void confirmPicked(picked)}
+                onDone={() => void load()}
+                profile={
+                  picked.pro.slug ? (
+                    <Link to="/$slug" params={{ slug: picked.pro.slug }} className="flex min-h-12 items-center justify-center rounded-[18px] border-2 border-mist px-4 text-[16px] font-extrabold text-primary">
+                      Ver o perfil dela
+                    </Link>
+                  ) : null
+                }
+              />
+            ) : auto && waitingAuto ? (
+              <>
+                <Celebration
+                  art={<SentIllustration className="w-full max-w-[180px]" />}
+                  title="O Lustrei vai escolher para você"
+                  text="Não precisa fazer nada. Avisamos você quando escolhermos a diarista."
+                >
+                  <StatusLine tone="wait">
+                    {request.bids.length > 0
+                      ? `${request.bids.length === 1 ? "Já chegou 1 preço" : `Já chegaram ${request.bids.length} preços`}. Escolhemos ${pickText}.`
+                      : `Esperando as diaristas responderem${answerByText ? `. Elas podem responder até ${answerByText}` : ""}.`}
+                  </StatusLine>
+                </Celebration>
+                <AutoTerms request={request} auto={auto} onDone={() => void load()} />
+                <WaitSteps auto />
+              </>
             ) : request.bids.length === 0 ? (
               <>
                 <Celebration art={<SentIllustration className="w-full max-w-[180px]" />} title="Pedido enviado! Agora espere os preços" text="Eles aparecem aqui, nesta tela, com a nota de cada diarista.">
                   <StatusLine tone="wait">Esperando as diaristas responderem{answerByText ? `. Elas podem responder até ${answerByText}` : ""}.</StatusLine>
                 </Celebration>
                 <WaitSteps />
+                {canAuto ? <AutoOffer request={request} onDone={() => void load()} /> : null}
               </>
             ) : (
               <section className="flex flex-col gap-3" aria-labelledby="diaristas-title">
+                {auto ? <AutoTerms request={request} auto={auto} onDone={() => void load()} /> : null}
                 <div className="flex items-end justify-between">
                   <h1 id="diaristas-title" className="flex items-center gap-2 font-display text-[28px] font-extrabold">
                     <ClipboardList className="size-6 text-primary" aria-hidden="true" /> {request.bids.length} {request.bids.length === 1 ? "diarista disponível" : "diaristas disponíveis"}
@@ -414,6 +469,7 @@ function PedidoCliente() {
                   </article>
                 ))}
                 <StatusLine tone="wait">Outras diaristas ainda podem aparecer.</StatusLine>
+                {canAuto ? <AutoOffer request={request} onDone={() => void load()} /> : null}
               </section>
             )}
             {extras}
@@ -632,7 +688,7 @@ function PedidoCliente() {
             <p className="text-[15px] font-bold text-stone">Seu telefone e endereço vão só para ela.</p>
             {feeDue > 0 ? (
               <p className="rounded-2xl bg-sol-tint p-4 text-[16px] font-bold">
-                <strong className="font-extrabold">{request.fee?.kind === "urgente" ? "Faxina urgente" : "Taxa do Lustrei"}: {formatBRLShort(feeDue)}, uma vez só.</strong> Pague agora por Pix ou cartão para fechar com {firstName(choosing.pro.fullName)}. Se a faxina não acontecer, devolvemos.
+                <strong className="font-extrabold">Taxa do Lustrei: {formatBRLShort(feeDue)}, uma vez só.</strong> Pague agora por Pix ou cartão para fechar com {firstName(choosing.pro.fullName)}. Se a faxina não acontecer, devolvemos.
               </p>
             ) : null}
             <Button client variant="success" sending={busy} onClick={() => void confirmChoice()}>
@@ -654,7 +710,7 @@ function FeeNote({ fee, open }: { fee: RequestFee; open: boolean }) {
   const text =
     fee.status === "pendente"
       ? open
-        ? `${fee.kind === "urgente" ? "Faxina urgente" : "Taxa do Lustrei"}: ${value}, só quando você escolher a diarista.`
+        ? `Taxa do Lustrei: ${value}, só quando você escolher a diarista.`
         : ""
       : fee.status === "paga"
         ? open
@@ -671,11 +727,13 @@ function FeeNote({ fee, open }: { fee: RequestFee; open: boolean }) {
   );
 }
 
-function WaitSteps() {
+function WaitSteps({ auto = false }: { auto?: boolean }) {
   const steps = [
     { title: "Pedido enviado", text: "As diaristas da região já podem ver.", state: "ok" },
     { title: "Preços chegando", text: "Pode fechar esta tela. O pedido fica guardado, e avisamos no seu e-mail.", state: "now" },
-    { title: "Você escolhe quem vai", text: "Depois é só combinar com ela pelo WhatsApp.", state: "next" },
+    auto
+      ? { title: "O Lustrei escolhe quem vai", text: "Mandamos o nome e o preço dela, e você ainda pode trocar.", state: "next" }
+      : { title: "Você escolhe quem vai", text: "Depois é só combinar com ela pelo WhatsApp.", state: "next" },
   ] as const;
   return (
     <ol className="card-lar flex flex-col gap-4 p-5" aria-label="O que acontece agora">

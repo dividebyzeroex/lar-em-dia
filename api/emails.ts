@@ -226,7 +226,7 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
     subject: "O plano da sua empresa está ativo",
     title: "Plano ativo",
     greeting: hello(s(d.contato)),
-    paragraphs: ["Recebemos o seu pagamento. Você já pode pedir faxina pela área da empresa, inclusive para hoje ou amanhã, sem taxa de urgência."],
+    paragraphs: ["Recebemos o seu pagamento. Você já pode pedir faxina pela área da empresa, inclusive para hoje ou amanhã."],
     details: [
       ["Empresa", s(d.empresa)],
       ["Pago até", shortDate(d.pago_ate)],
@@ -525,7 +525,9 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
     paragraphs: [
       d.direto === true && s(d.diarista_primeiro)
         ? `Seu pedido foi enviado para ${s(d.diarista_primeiro)}. Assim que ela mandar o preço, avisamos você.`
-        : "Seu pedido já foi enviado para as diaristas da sua região. Quando chegarem os preços, você vê o valor e o perfil de cada uma e escolhe quem vai.",
+        : d.automatico === true
+          ? "Seu pedido já foi enviado para as diaristas da sua região. O Lustrei escolhe por você, dentro do valor que você marcou. Mandamos o nome, o preço e o perfil dela, e você ainda pode trocar antes de confirmar."
+          : "Seu pedido já foi enviado para as diaristas da sua região. Quando chegarem os preços, você vê o valor e o perfil de cada uma e escolhe quem vai.",
     ],
     details: [
       ["Serviço", s(d.servico)],
@@ -598,6 +600,44 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
     paragraphs: [
       `Uma diarista mandou o preço para o seu pedido de ${s(d.servico).toLowerCase() || "faxina"} ${day(d.data)}.`,
       "Veja o preço e o perfil dela. Outras diaristas ainda podem mandar o preço delas.",
+    ],
+    button: { label: "Ver os preços", url: requestLink(d) },
+  }),
+
+  auto_escolhida: (d) => {
+    const name = s(d.diarista_primeiro);
+    return {
+      subject: `Escolhemos ${name} para a sua faxina de ${day(d.data)}`,
+      title: d.outra === true ? `Agora quem vai é ${name}` : `Escolhemos ${name} para você`,
+      greeting: hello(s(d.cliente_primeiro)),
+      paragraphs: [
+        ...(d.outra === true ? ["A diarista de antes não pode mais, ou o preço dela mudou. Escolhemos outra."] : []),
+        `Se estiver bom para você, não precisa fazer nada. A faxina fica marcada ${moment(d.ate)}.`,
+        "Quer outra diarista? Toque no botão antes desse horário para ver as outras e trocar.",
+      ],
+      details: [
+        ["Diarista", s(d.diarista)],
+        ["Preço", money(d.preco)],
+        ["Dia", day(d.data)],
+        ["Horário", hours(d)],
+        ["Trocar até", moment(d.ate)],
+      ],
+      button: { label: "Ver ou trocar", url: requestLink(d) },
+      after: ["O pagamento é direto para a diarista, no Pix, depois da faxina. Seu endereço só vai para ela quando a faxina ficar marcada."],
+    };
+  },
+
+  auto_sem_valor: (d) => ({
+    subject: `Nenhum preço coube no seu valor para ${day(d.data)}`,
+    title: "Nenhum preço coube no seu valor",
+    greeting: hello(s(d.cliente_primeiro)),
+    paragraphs: [
+      `Você marcou até ${money(d.maximo)}. O menor preço que chegou é ${money(d.menor)}.`,
+      "Você pode aumentar o valor ou ver os preços e escolher. Se chegar um preço que cabe, escolhemos e avisamos você.",
+    ],
+    details: [
+      ["Dia", day(d.data)],
+      ["Horário", hours(d)],
     ],
     button: { label: "Ver os preços", url: requestLink(d) },
   }),

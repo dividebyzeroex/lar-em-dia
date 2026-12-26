@@ -35,6 +35,10 @@ function Privacidade() {
       <ul>
         <li>Mostrar as solicitações de faxina às diaristas da mesma cidade (sem telefone nem endereço), receber as respostas e mostrá-las à cliente (execução de contrato).</li>
         <li>
+          Escolher a diarista no lugar da cliente, só quando ela pede "O Lustrei escolhe por mim" (execução de contrato). O sistema usa o valor máximo que ela informou e, de cada diarista, a nota, a quantidade de
+          faxinas feitas e o preço. O valor máximo não é mostrado às diaristas. Cliente e diarista podem pedir explicação ou revisão dessa escolha pelo nosso e-mail.
+        </li>
+        <li>
           Preencher o pedido a partir do que a cliente escreveu ou da conversa de WhatsApp que ela teve com a equipe, com a ajuda de inteligência artificial (execução de contrato). Antes do envio, um
           programa retira telefone, e-mail, documentos, endereço e nomes que reconhece no texto. Usar é opcional: o pedido também pode ser preenchido à mão.
         </li>

@@ -70,6 +70,7 @@ const KNOWN: Record<string, string> = {
   telefone_invalido: "O número do WhatsApp não é um celular válido do Brasil. Confira com a pessoa.",
   telefone_bloqueado: "Não dá para fazer isso com este celular. Use avisar_equipe.",
   email_invalido: "O e-mail parece errado. Confira com a pessoa, por exemplo nome@gmail.com.",
+  valor_invalido: "O valor máximo está abaixo do mínimo dessa faxina. Confira com a pessoa.",
   endereco_incompleto: "Falta o endereço completo: rua e número (e o apartamento, se tiver).",
   servico_indisponivel: "Esse tipo de faxina não está disponível agora.",
   troca_so_empresa: "Troca de hóspede é pedida pela área de empresas: lustrei.com.br/temporada.",
@@ -131,6 +132,7 @@ interface Status {
   name: string;
   phone: string;
   expires_at: string;
+  auto: { state: "ligado" | "escolhida" | "sem_valor"; max: number; bid: string | null; confirm_at: string | null } | null;
   bids: { id: string; price: number; message: string | null; pro: PublicPro }[];
   pro_name: string;
   job_status: string | null;
@@ -156,6 +158,16 @@ const SITUATION: Record<Status["status"], string> = {
   cancelado: "cancelado",
   expirado: "o prazo acabou sem escolha",
 };
+
+/** Quem escolhe a diarista deste pedido, para a IA contar à pessoa. */
+function autoText({ auto, bids }: Status): string {
+  if (!auto) return "a pessoa escolhe";
+  if (auto.state === "ligado") return `o Lustrei escolhe, até ${brl(auto.max)}. Ainda não escolheu.`;
+  if (auto.state === "sem_valor") return `o Lustrei escolheria até ${brl(auto.max)}, mas nenhum preço coube. A pessoa pode escolher um dos preços ou aumentar o valor no link.`;
+  const bid = bids.find((item) => item.id === auto.bid);
+  const until = auto.confirm_at ? new Date(auto.confirm_at).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" }) : "";
+  return `o Lustrei escolheu ${bid ? `${bid.pro.name}, por ${brl(bid.price)}` : "uma diarista"}. Se a pessoa não trocar, a faxina fica marcada em ${until}. Para trocar, ela escolhe outra aqui ou no link.`;
+}
 
 const INSTRUCTIONS = `Lustrei: marketplace de faxina na cidade de São Paulo. Você atende pelo WhatsApp e usa estas ações em nome da pessoa que está falando.
 
@@ -285,10 +297,10 @@ export function buildServer(caller: Caller): McpServer {
         }),
         preco: "São os mínimos. Quem dá o preço final é cada diarista, e a pessoa vê antes de escolher. A faxina é paga direto para a diarista, no Pix.",
         taxas: {
-          faxina_em_casa: "Grátis de depois de amanhã em diante.",
-          urgente: `${brl(set.fee_urgente ?? 20)} por pedido para hoje ou amanhã. Só paga ao escolher a diarista. Volta inteira se a faxina não acontecer.`,
+          faxina_em_casa: "Pedir é grátis para qualquer dia, inclusive hoje e amanhã. Não há taxa de urgência.",
           empresa: `${brl(set.fee_empresa ?? 20)} por faxina (escritório, consultório, loja, temporada) e ${brl(set.fee_imobiliaria ?? 40)} por limpeza de imobiliária, fora o valor da diarista. A primeira é sem taxa. Pedido em lustrei.com.br/negocios.`,
         },
+        o_lustrei_escolhe: "Grátis e opcional. A pessoa diz até quanto paga e o sistema escolhe a diarista pela nota, pelas faxinas já feitas e pelo preço. Ela recebe o nome e o preço e tem até 1 hora para trocar antes de a faxina ficar marcada.",
         diarista: `${brl(set.plan_price ?? 59)} por mês, sem comissão.`,
         cidade: "Só a cidade de São Paulo (capital).",
         horarios: START_TIMES,
@@ -344,6 +356,7 @@ export function buildServer(caller: Caller): McpServer {
             ? {
                 aberto_ate: new Date(item.expires_at).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" }),
                 falta_endereco: !(item.address ?? "").trim(),
+                quem_escolhe: autoText(item),
                 precos: item.bids.map((bid) => ({
                   resposta: bid.id.slice(0, 8),
                   diarista: bid.pro.name,
@@ -394,6 +407,12 @@ export function buildServer(caller: Caller): McpServer {
     nome: z.string().min(2).max(80).describe("Nome de quem está pedindo"),
     email: z.string().max(120).optional().describe("Para receber o aviso dos preços. Peça sempre; se não tiver, deixe sem."),
     whatsapp: z.string().max(25).optional().describe("Só quando o sistema não informou o número de quem fala. Se informou, este campo é ignorado."),
+    escolher_por_mim_ate: z
+      .number()
+      .min(1)
+      .max(5000)
+      .optional()
+      .describe("Só quando a pessoa pediu para o Lustrei escolher a diarista: até quantos reais ela paga. Precisa do endereço completo. Sem isso, ela mesma escolhe."),
     aceita_termos: z.boolean().describe("true só se a pessoa disse que aceita os termos em lustrei.com.br/termos"),
     codigo_confirmacao: z.string().max(20).optional().describe("O código do resumo. Só mande depois que a pessoa leu o resumo e disse sim."),
   });
@@ -403,12 +422,12 @@ export function buildServer(caller: Caller): McpServer {
     {
       title: "Pedir faxina",
       description:
-        "Faz o pedido de faxina em casa. Primeiro chame sem codigo_confirmacao: volta o resumo com a taxa, se tiver, e o código. Leia o resumo para a pessoa. Se ela disser sim, chame de novo com os MESMOS dados e o código. As diaristas são avisadas de verdade. Não serve para empresa nem para troca de hóspede.",
+        "Faz o pedido de faxina em casa. Primeiro chame sem codigo_confirmacao: volta o resumo e o código. Leia o resumo para a pessoa. Se ela disser sim, chame de novo com os MESMOS dados e o código. As diaristas são avisadas de verdade. Não serve para empresa nem para troca de hóspede.",
       inputSchema: orderInput,
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     },
     run("pedir_faxina", (args: z.infer<typeof orderInput>) => Boolean(args.codigo_confirmacao), async (args: z.infer<typeof orderInput>, { test, note }) => {
-      const [types, set] = await Promise.all([serviceTypes(), settings()]);
+      const types = await serviceTypes();
       const type = types.find((item) => item.id === args.tipo);
       if (!type) throw new Problem(`Esse tipo não existe. Os tipos são: ${types.map((item) => item.id).join(", ")}.`, "tipo_errado");
       if (type.id === "troca-hospede") throw new Problem(KNOWN.troca_so_empresa!, "troca_so_empresa");
@@ -439,7 +458,6 @@ export function buildServer(caller: Caller): McpServer {
       const living = house ? house.bedrooms + house.living_rooms : 0;
       const neighborhood = await rpc<string>("canon_neighborhood", { p_city: "São Paulo", p_name: args.bairro });
       const known = (await supabaseRest<unknown[]>(`neighborhoods?city_key=eq.sao%20paulo&status=eq.ok&name=eq.${encodeURIComponent(neighborhood)}&select=name&limit=1`)).length > 0;
-      const fee = args.dia <= addDays(todaySaoPaulo(), 1) ? (set.fee_urgente ?? 20) : 0;
       const address = (args.endereco ?? "").replace(/\s+/g, " ").trim();
       const order = {
         p_name: args.nome.replace(/\s+/g, " ").trim(),
@@ -455,11 +473,14 @@ export function buildServer(caller: Caller): McpServer {
         p_frequency: args.frequencia,
         p_notes: notes,
         p_details: house ?? {},
-        p_fee: fee || null,
+        p_fee: null,
         p_terms: TERMS_VERSION,
         p_verified: caller.phone !== null,
       };
-      const code = confirmation("pedir", order);
+      const max = args.escolher_por_mim_ate ? Math.round(args.escolher_por_mim_ate) : 0;
+      if (max && max < type.min_price) throw new Problem(`O mínimo dessa faxina é ${brl(type.min_price)}. Pergunte se a pessoa quer aumentar o valor ou escolher ela mesma.`, "valor_invalido");
+      if (max) await rpc("auto_check", { p_service: type.id, p_address: address, p_max: max });
+      const code = confirmation("pedir", max ? { ...order, max } : order);
       if (!checkCode(args.codigo_confirmacao, code)) {
         return {
           feito: false,
@@ -477,7 +498,8 @@ export function buildServer(caller: Caller): McpServer {
             nome: order.p_name,
             whatsapp: mask(phone),
             email: email || "sem e-mail: a pessoa não recebe aviso dos preços e precisa olhar o link",
-            taxa: fee ? `${brl(fee)} de urgência, paga só ao escolher a diarista. O valor da faxina é à parte, direto para ela.` : "sem taxa",
+            quem_escolhe: max ? `o Lustrei escolhe, até ${brl(max)}, e a pessoa ainda pode trocar antes de marcar` : "a pessoa escolhe entre os preços que chegarem",
+            taxa: "sem taxa",
           },
           ...(known ? {} : { atencao: "Não achei esse bairro na nossa lista. Confirme se ele fica na cidade de São Paulo (capital) e se o nome está certo." }),
           codigo_confirmacao: code,
@@ -494,12 +516,18 @@ export function buildServer(caller: Caller): McpServer {
       if (test) return { feito: false, simulado: "Em modo de teste, o pedido não foi criado e nenhuma diarista foi avisada. De verdade, voltaria o link para acompanhar." };
       const made = await rpc<{ id: string; token: string }>("mcp_open_request", order);
       note(made.id);
+      const chosen = max
+        ? await rpc("request_auto_set", { p_id: made.id, p_token: made.token, p_max: max }).then(
+            () => true,
+            () => false,
+          )
+        : false;
       await push("novo_pedido", made.id, made.token);
       return {
         feito: true,
         pedido: made.id.slice(0, 8),
         link: `${caller.base}/pedido/${made.id}?t=${made.token}`,
-        diga: `O pedido foi enviado para as diaristas. Os preços aparecem no link${email ? " e o primeiro chega também por e-mail" : ""}. Não prometa prazo nem que alguém vai responder. A faxina só fica marcada depois que a pessoa escolher a diarista.`,
+        diga: `O pedido foi enviado para as diaristas. Os preços aparecem no link${email ? " e o primeiro chega também por e-mail" : ""}. Não prometa prazo nem que alguém vai responder. ${chosen ? "O Lustrei escolhe a diarista. A pessoa recebe o nome e o preço dela e pode trocar pelo link antes de a faxina ficar marcada." : `${max ? "A escolha automática não foi ligada: a pessoa pode ligar no link do pedido. " : ""}A faxina só fica marcada depois que a pessoa escolher a diarista.`}`,
       };
     }),
   );

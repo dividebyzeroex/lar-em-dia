@@ -335,6 +335,9 @@ async function notify(request: Request, body: Record<string, unknown>): Promise<
     if (typeof requestId !== "string" || !uuid.test(requestId)) return fail("Pedido inválido.");
     const bids = await supabaseRest<{ id: string }[]>(`bids?request_id=eq.${requestId}&owner=eq.${user.id}&status=eq.ativo&select=id`);
     if (bids.length === 0) return json({ ok: true, sent: 0 });
+    // O Lustrei escolhe por ela: o aviso vem com o nome da escolhida, não a cada preço.
+    const auto = await supabaseRest<{ state: string }[]>(`request_auto?request_id=eq.${requestId}&state=in.(ligado,escolhida)&select=state`);
+    if (auto.length > 0) return json({ ok: true, sent: 0 });
     // Pedido reaberto é uma rodada nova: a cliente é avisada de novo na primeira resposta.
     const opened = (await supabaseRest<{ direct_opened_at: string | null }[]>(`booking_requests?id=eq.${requestId}&select=direct_opened_at`))[0]?.direct_opened_at;
     if (!(await firstTime("resposta", opened ? `${requestId}:${opened}` : requestId))) return json({ ok: true, sent: 0 });

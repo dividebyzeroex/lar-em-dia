@@ -2,7 +2,7 @@
 // Só dados, sem importar nada: roda no navegador e na Vercel.
 
 /** Data da última mudança dos termos. Mudou o texto: mudar aqui, para as pessoas aceitarem de novo. */
-export const TERMS_VERSION = "2026-12-25.3";
+export const TERMS_VERSION = "2026-12-25.4";
 
 /** Assuntos que a IA do WhatsApp passa para a equipe. Usado pelo MCP, pelo e-mail e pelo painel. */
 export const TEAM_SUBJECTS: Record<string, string> = {

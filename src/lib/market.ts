@@ -63,8 +63,8 @@ export interface OpenRequestInput {
   house: HouseDetails | null;
   /** A casa inteira da cliente, guardada para o próximo pedido. */
   homeHouse?: HouseDetails | undefined;
-  /** Taxa de urgência que a tela mostrou (hoje ou amanhã). Só é paga ao escolher a diarista. */
-  fee?: number;
+  /** "O Lustrei escolhe por mim": até quanto ela paga. */
+  autoMax?: number;
   /** Pedido direto para a diarista deste perfil (slug). */
   directSlug?: string;
   /** Faxina na casa de outra pessoa: quem recebe a diarista. */
@@ -141,7 +141,9 @@ export interface RequestView {
   /** Quem recebe a diarista, quando não é quem pediu. */
   receiver?: string;
   receiverPhone?: string;
-  /** Taxa do pedido (urgente, empresa ou imobiliária). */
+  /** O Lustrei está escolhendo por ela. */
+  auto?: AutoChoice | null;
+  /** Taxa do pedido (empresa ou imobiliária). */
   fee?: RequestFee | null;
   /** Empresa: taxa que só vale se outra faxina for fechada antes desta. */
   waivedFee?: number;
@@ -149,6 +151,17 @@ export interface RequestView {
   business?: boolean;
   /** Nome do imóvel ou do local da empresa. */
   place?: string;
+}
+
+export interface AutoChoice {
+  /** "ligado": esperando preços. "escolhida": ela ainda pode trocar. "sem_valor": nenhum preço coube. */
+  state: "ligado" | "escolhida" | "sem_valor";
+  max: number;
+  bidId: string;
+  /** Quando a faxina fica marcada, se ela não trocar. */
+  confirmAt: string | null;
+  /** Quando o Lustrei escolhe, depois do primeiro preço. */
+  pickAt: string | null;
 }
 
 export interface RequestFee {
@@ -231,7 +244,9 @@ const ERRORS: Record<string, string> = {
   tarde_para_hoje: "Já ficou tarde para chamar outra hoje. Escolha outro dia.",
   espere_um_pouco: "Espere completar 30 minutos de atraso para chamar outra.",
   ainda_cedo: "Ainda não está na hora da faxina.",
-  dia_indisponivel: "Escolha um dia a partir de amanhã, até 30 dias.",
+  dia_indisponivel: "Escolha um dia a partir de hoje, até 30 dias.",
+  valor_invalido: "Confira até quanto você quer pagar. O valor está abaixo do mínimo dessa faxina.",
+  automatico_indisponivel: "Neste pedido, quem escolhe a diarista é você.",
   hora_invalida: "Escolha um horário entre 6h e 16h.",
   telefone_invalido: "Confira o telefone com DDD.",
   nome_invalido: "Escreva o nome.",
@@ -837,7 +852,7 @@ export async function createOpenRequest(input: OpenRequestInput): Promise<{ ok: 
   const { data, error } = await supabase!.rpc(input.directSlug ? "create_direct_request" : "create_open_request", {
     ...(input.directSlug ? { p_slug: input.directSlug } : {}),
     ...openRequestParams(input),
-    ...(!input.directSlug && input.fee ? { p_fee: input.fee } : {}),
+    ...(!input.directSlug && input.autoMax ? { p_auto: input.autoMax } : {}),
   });
   if (error || !data) return { ok: false, error: errorMessage(error?.message, "Não conseguimos enviar. Confira a internet e tente de novo.") };
   const row = data as { id: string; token: string };
@@ -962,6 +977,19 @@ export async function setRequestAddress(id: string, value: string, someoneElse =
   return { ok: true };
 }
 
+function autoFromRow(row: Row | null | undefined): AutoChoice | null {
+  if (!row) return null;
+  return { state: text(row.state) as AutoChoice["state"], max: Number(row.max), bidId: text(row.bid), confirmAt: text(row.confirm_at) || null, pickAt: text(row.pick_at) || null };
+}
+
+/** "O Lustrei escolhe por mim": liga ou muda o valor. Nulo: a cliente volta a escolher. */
+export async function setRequestAuto(id: string, max: number | null): Promise<Result> {
+  const token = tokenFor(id);
+  if (!token || isDemoMarket()) return { ok: false, error: ERRORS.nao_encontrado! };
+  const { error } = await supabase!.rpc("request_auto_set", { p_id: id, p_token: token, p_max: max });
+  return error ? { ok: false, error: errorMessage(error.message) } : { ok: true };
+}
+
 export async function getRequest(id: string): Promise<RequestView | null> {
   const token = tokenFor(id);
   if (!token) return null;
@@ -1075,6 +1103,7 @@ export async function getRequest(id: string): Promise<RequestView | null> {
     todayAt: text(row.today_at).slice(0, 5),
     sameDay: row.same_day === true,
     fee: (row.fee as RequestFee | null | undefined) ?? null,
+    auto: autoFromRow(row.auto as Row | null | undefined),
     business: row.business === true,
     waivedFee: Number(row.waived_fee ?? 0),
     place: text(row.place),

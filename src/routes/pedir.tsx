@@ -15,6 +15,8 @@ import { ServiceIcon } from "@/components/lar/ServiceIcon";
 import { Button, Field, inputClass, Sheet } from "@/components/lar/ui";
 import { ReceiverFields, receiverNameProblem, receiverPhoneProblem, WhoFor } from "@/components/lar/Receiver";
 import { EmailField } from "@/components/lar/ContactCard";
+import { maxPriceProblem, WhoChooses } from "@/components/lar/AutoChoice";
+import { addressProblem } from "@/lib/address";
 import { cleanEmail, emailProblem, emailSuggestion } from "@/lib/email";
 import { getClientAccount } from "@/lib/clientAccount";
 import { clientAccess, saveTeamDraft, teamDraft, type ClientAccess, type FilledRequest } from "@/lib/freeRequest";
@@ -27,7 +29,6 @@ import { addDays, dayInfo, extraLabels, FREQUENCIES, formatBRLShort, hour, house
 import { findHood, neighborhoodsOf } from "@/lib/places";
 import { DAYS_AHEAD } from "../../api/_guias";
 import { answered, buildNotes, houseFor, MESSAGE_MAX, serviceGuide, type Answers } from "@/lib/serviceDetails";
-import { loadAppSettings, useAppSettings } from "@/lib/settings";
 import { timesToday } from "@/lib/days";
 import { countStep } from "@/lib/funnel";
 import { OnlyHere } from "@/components/lar/SiteTop";
@@ -53,6 +54,9 @@ interface Draft {
   receiverPhone?: string;
   neighborhood?: string;
   address?: string;
+  /** O Lustrei escolhe por ela, até este valor. */
+  auto?: boolean;
+  max?: number;
 }
 const DRAFT_KEY = "lustrei-rascunho-pedido";
 const HABITS_KEY = "lustrei-casa-respostas";
@@ -150,6 +154,9 @@ function Pedir() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [sending, setSending] = useState(false);
   const [checking, setChecking] = useState(false);
+  // "O Lustrei escolhe por mim": só no pedido aberto a todas, feito pela própria cliente.
+  const [auto, setAuto] = useState(draft.auto === true);
+  const [max, setMax] = useState(draft.max ?? 0);
   // Pedido de menos de um dia: atalho para a espera, para ninguém pedir duas vezes sem querer.
   const recent = memory?.requests.find((item) => Date.now() - new Date(item.createdAt).getTime() < 864e5);
   // Cidades em pré-lançamento: a cliente entra na lista de espera.
@@ -239,10 +246,10 @@ function Pedir() {
   const tomorrow = addDays(today, 1);
   const days = Array.from({ length: DAYS_AHEAD }, (_, index) => addDays(today, index + 1));
   // Hoje: só no pedido aberto a todas (uma diarista só pode não ver a tempo).
-  const { feeUrgent } = useAppSettings();
   const todayTimes = demo || directPro || diarista ? [] : timesToday();
   const times = date === today ? todayTimes : START_TIMES;
-  const fee = !demo && !team && !directPro && (date === today || date === tomorrow) ? feeUrgent : 0;
+  const canAuto = !demo && !team && !directPro;
+  const byLustrei = canAuto && auto;
   const whenOk = Boolean(date && start) && times.includes(start);
 
   const detailErrors: Record<string, string> = {};
@@ -266,8 +273,8 @@ function Pedir() {
   if (asking) guided.current = true;
 
   useEffect(() => {
-    if (!team) saveJson("sessionStorage", DRAFT_KEY, { house, answers, message, date, start, frequency, other, receiverName, receiverPhone, ...(other ? { neighborhood, address } : {}) } satisfies Draft);
-  }, [team, house, answers, message, date, start, frequency, other, receiverName, receiverPhone, neighborhood, address]);
+    if (!team) saveJson("sessionStorage", DRAFT_KEY, { house, answers, message, date, start, frequency, other, receiverName, receiverPhone, auto, max, ...(other ? { neighborhood, address } : {}) } satisfies Draft);
+  }, [team, house, answers, message, date, start, frequency, other, receiverName, receiverPhone, neighborhood, address, auto, max]);
 
   const goTo = (next: Step, service = tipo, back = false, smooth = true, question = "") => {
     setErrors({});
@@ -339,6 +346,8 @@ function Pedir() {
   if (neighborhood.trim().length < 2) contactErrors.neighborhood = other ? "Escreva o bairro." : "Escreva seu bairro.";
   if (other && receiverNameProblem(receiverName)) contactErrors.recebe = receiverNameProblem(receiverName);
   if (other && receiverPhoneProblem(receiverPhone)) contactErrors.recebeFone = receiverPhoneProblem(receiverPhone);
+  if (byLustrei && addressProblem(address)) contactErrors.address = addressProblem(address);
+  if (byLustrei && maxPriceProblem(max, type.minPrice)) contactErrors.maximo = maxPriceProblem(max, type.minPrice);
   if (name.trim().length < 2) contactErrors.name = "Escreva seu nome.";
   if (mobileProblem(phone)) contactErrors.phone = mobileProblem(phone);
   if (emailProblem(email) && !(team && !email.trim())) contactErrors.email = emailProblem(email);
@@ -392,7 +401,7 @@ function Pedir() {
       homeHouse: guide.rooms === "all" ? house : undefined,
       frequency,
       notes: requestNotes,
-      ...(fee > 0 ? { fee } : {}),
+      ...(byLustrei ? { autoMax: max } : {}),
       ...(directPro ? { directSlug: directPro.slug } : {}),
       ...(other ? { receiver: { name: receiverName.trim(), phone: receiverPhone.trim() } } : {}),
     };
@@ -411,7 +420,6 @@ function Pedir() {
     if (result.ok) countStep("enviado");
     if (!result.ok) {
       toast.error(result.error);
-      void loadAppSettings(true);
       return;
     }
     saveJson("sessionStorage", DRAFT_KEY, null);
@@ -670,9 +678,6 @@ function Pedir() {
                   >
                     <span className="text-[20px] font-extrabold leading-tight">{key === today ? "Hoje" : "Amanhã"}</span>
                     <span className="text-[15px] font-bold text-stone">{dayInfo(key).short}</span>
-                    {feeUrgent > 0 && !demo && !team && !directPro ? (
-                      <span className="mt-1 rounded-full bg-sol-tint px-2.5 py-0.5 text-[14px] font-extrabold text-warning">Urgente + {formatBRLShort(feeUrgent)}</span>
-                    ) : null}
                   </button>
                 ))}
               </div>
@@ -699,11 +704,6 @@ function Pedir() {
                   );
                 })}
               </div>
-              {fee > 0 ? (
-                <p className="bubble-in mt-3 rounded-2xl bg-sol-tint p-4 text-[16px] font-bold" role="status">
-                  <strong className="font-extrabold">Faxina urgente: {formatBRLShort(fee)}, uma vez só.</strong> Você paga ao Lustrei só quando escolher a diarista. Se a faxina não acontecer, devolvemos.
-                </p>
-              ) : null}
             </Section>
             {date ? (
               <section className="bubble-in flex flex-col gap-3 px-5 pb-8">
@@ -763,9 +763,11 @@ function Pedir() {
                 <div id="campo-neighborhood">
                   <NeighborhoodSelect city={city} value={neighborhood} onChange={setNeighborhood} error={shownError("neighborhood")} inputClassName="min-h-12 text-[17px]" />
                 </div>
-                <Field label="Endereço (só a escolhida vê)">
+                <div id="campo-address">
+                <Field label="Endereço (só a escolhida vê)" error={shownError("address")}>
                   <input className={cn(inputClass, "min-h-12 text-[17px]")} value={address} onChange={(event) => setAddress(event.target.value)} autoComplete={other ? "off" : "street-address"} maxLength={200} placeholder="Rua, número, apto" />
                 </Field>
+                </div>
               </div>
               <div className="card-lar flex flex-col gap-3 p-4">
                 <p className="text-[15px] font-extrabold text-stone">{team ? "Dados da cliente" : "Seus dados. Sem senha e sem cartão."}</p>
@@ -781,9 +783,10 @@ function Pedir() {
                 </div>
                 <div id="campo-email">
                   <EmailField value={email} onChange={setEmail} error={shownError("email")} {...(team ? { label: "E-mail (se tiver)" } : {})} />
-                  <p className="mt-2 text-[15px] font-bold text-stone">Avisamos neste e-mail quando chegar um preço. Sem propaganda.</p>
+                  <p className="mt-2 text-[15px] font-bold text-stone">{byLustrei ? "Avisamos neste e-mail quando escolhermos a diarista." : "Avisamos neste e-mail quando chegar um preço."} Sem propaganda.</p>
                 </div>
               </div>
+              {canAuto ? <WhoChooses auto={auto} onAuto={setAuto} max={max} onMax={setMax} minPrice={type.minPrice} error={shownError("maximo")} /> : null}
               <section className="card-lar flex flex-col gap-3 p-4" aria-labelledby="resumo-titulo">
                 <h2 id="resumo-titulo" className="text-[18px] font-extrabold">{team ? "Confira o pedido" : "Confira seu pedido"}</h2>
                 <SummaryRow label={type.name} onEdit={() => goTo("detalhes", tipo, true)}>
@@ -792,7 +795,6 @@ function Pedir() {
                 </SummaryRow>
                 <SummaryRow label={`${dayInfo(date).long}, às ${hour(start)}`} onEdit={() => goTo("quando", tipo, true)}>
                   <span className="block">{frequency}</span>
-                  {fee > 0 ? <span className="block text-warning">Urgente: {formatBRLShort(fee)}, quando você escolher a diarista</span> : null}
                 </SummaryRow>
                 <RequestNotes notes={requestNotes} title="O que você contou" />
               </section>
@@ -800,13 +802,13 @@ function Pedir() {
                 <Sparkles className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
                 {directPro
                   ? `${directFirst} vê seu primeiro nome, o bairro e a casa. ${other ? "Telefones, endereço e o nome de quem recebe" : "Telefone e endereço"} vão para ela quando você confirmar.`
-                  : `As diaristas veem só seu primeiro nome, o bairro e a casa. ${other ? "Telefones, endereço e o nome de quem recebe" : "Telefone e endereço"} vão só para quem você escolher.`}
+                  : `As diaristas veem só seu primeiro nome, o bairro e a casa. ${other ? "Telefones, endereço e o nome de quem recebe" : "Telefone e endereço"} vão só para ${byLustrei ? "a diarista, quando a faxina ficar marcada" : "quem você escolher"}.`}
               </p>
               <Button variant="success" client className="min-h-14 text-[18px]" sending={sending} icon={<Check className="size-5" aria-hidden="true" />} onClick={review}>
                 {directPro ? `Pedir para ${directFirst}` : team ? "Enviar às diaristas" : "Enviar pedido"}
               </Button>
               <p className="-mt-2 text-center text-[16px] font-bold">
-                {team ? "Na próxima tela você manda o link para a cliente." : directPro ? `Na próxima tela você espera a resposta de ${directFirst}.` : fee > 0 ? `Pedir é grátis. Os ${formatBRLShort(fee)} da urgência você só paga quando escolher a diarista.` : "Pedir é grátis. Na próxima tela você espera os preços e escolhe."}
+                {team ? "Na próxima tela você manda o link para a cliente." : directPro ? `Na próxima tela você espera a resposta de ${directFirst}.` : byLustrei ? "Pedir é grátis. Avisamos você quando escolhermos a diarista." : "Pedir é grátis. Na próxima tela você espera os preços e escolhe."}
               </p>
               <p className={cn("text-center text-[13px] text-stone", team && "hidden")}>
                 Ao pedir, você aceita os <Link to="/termos" className="underline">termos</Link> e a <Link to="/privacidade" className="underline">privacidade</Link>.
