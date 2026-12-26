@@ -138,7 +138,7 @@ e para empresas que trabalham para o Lustrei (servidor, e-mail). O Google não c
 - Descrição completa: copie de `textos-da-loja.txt`
 - Ícone do app: `loja/icone-512.png`
 - Recurso gráfico: `loja/destaque-1024x500.png`
-- Capturas de tela do telefone: as 6 imagens `loja/1-inicio.png` a `loja/6-area-diarista.png`, nessa ordem
+- Capturas de tela do telefone: as 6 imagens `loja/1-inicio.png` a `loja/6-agenda.png`, nessa ordem
 - Tablets: pode deixar em branco.
 - **Salvar**.
 
