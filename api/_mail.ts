@@ -92,7 +92,11 @@ export interface MailContent {
   quote?: string;
   button?: { label: string; url: string };
   after?: string[];
+  /** Um parágrafo só com "Texto: https://…" vira botão (e-mail escrito no painel). */
+  linkButtons?: boolean;
 }
+
+const LINK_LINE = /^([^:\n]{2,40}):\s*(https:\/\/[^\s"<>]+)$/;
 
 // As cores do site (src/styles.css).
 const TEAL = "#0b7f78";
@@ -106,6 +110,12 @@ const TITLE_FONT = "'Baloo 2','Nunito Sans','Segoe UI',Arial,Helvetica,sans-seri
 
 export function renderMail(content: MailContent, footer: string): { html: string; text: string } {
   const p = (text: string) => `<p style="margin:0 0 16px;font-size:17px;line-height:1.6;color:${INK}">${escapeHtml(text)}</p>`;
+  const button = (label: string, url: string) =>
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:8px 0 24px"><tr><td align="center" bgcolor="${TEAL}" style="border-radius:999px;background:${TEAL}"><a href="${escapeHtml(url)}" style="display:block;padding:16px 24px;font-family:${FONT};font-size:18px;line-height:1.3;font-weight:bold;color:#ffffff;text-decoration:none;border-radius:999px">${escapeHtml(label)}</a></td></tr></table>`;
+  const block = (text: string) => {
+    const link = content.linkButtons ? LINK_LINE.exec(text) : null;
+    return link ? button(link[1]!.trim(), link[2]!) : p(text);
+  };
   const details = content.details?.filter(([, value]) => value.trim()) ?? [];
   const detailsHtml = details.length
     ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:4px 0 20px;background:${FOAM};border:1px solid ${PALE};border-radius:14px">${details
@@ -118,9 +128,7 @@ export function renderMail(content: MailContent, footer: string): { html: string
   const quoteHtml = content.quote
     ? `<p style="margin:0 0 18px;padding:14px 18px;border-left:4px solid ${TEAL};background:${FOAM};border-radius:0 12px 12px 0;font-size:17px;line-height:1.5;font-style:italic;color:${INK}">“${escapeHtml(content.quote)}”</p>`
     : "";
-  const buttonHtml = content.button
-    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:8px 0 24px"><tr><td align="center" bgcolor="${TEAL}" style="border-radius:999px;background:${TEAL}"><a href="${escapeHtml(content.button.url)}" style="display:block;padding:16px 24px;font-family:${FONT};font-size:18px;line-height:1.3;font-weight:bold;color:#ffffff;text-decoration:none;border-radius:999px">${escapeHtml(content.button.label)}</a></td></tr></table>`
-    : "";
+  const buttonHtml = content.button ? button(content.button.label, content.button.url) : "";
   const preview = content.preview ?? content.paragraphs[0] ?? "";
   const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>${escapeHtml(content.subject)}</title></head>
 <body style="margin:0;padding:0;background:${FOAM};font-family:${FONT};color:${INK}">
@@ -130,7 +138,7 @@ export function renderMail(content: MailContent, footer: string): { html: string
 <tr><td bgcolor="${TEAL}" style="background:${TEAL};padding:14px 24px;border-radius:20px 20px 0 0"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="padding-right:10px"><img src="${SITE}/icon-192.png" width="44" height="44" alt="" style="display:block;border:0"></td><td style="font-family:${TITLE_FONT};font-size:26px;line-height:1;font-weight:bold;color:#ffffff">Lustrei</td></tr></table></td></tr>
 <tr><td style="padding:30px 28px 10px">
 <h1 style="margin:0 0 16px;font-family:${TITLE_FONT};font-size:25px;line-height:1.25;font-weight:bold;color:${INK}">${escapeHtml(content.title)}</h1>
-${content.greeting ? p(content.greeting) : ""}${content.paragraphs.map(p).join("")}${detailsHtml}${quoteHtml}${buttonHtml}${(content.after ?? []).map(p).join("")}
+${content.greeting ? p(content.greeting) : ""}${content.paragraphs.map(block).join("")}${detailsHtml}${quoteHtml}${buttonHtml}${(content.after ?? []).map(p).join("")}
 </td></tr>
 <tr><td style="padding:18px 28px 26px;border-top:1px solid ${PALE};font-size:15px;line-height:1.6;color:${MUTED}"><b style="color:${INK}">Equipe Lustrei</b><br>Precisa de ajuda? <a href="${SUPPORT_WHATSAPP}" style="color:${TEAL_DEEP};font-weight:bold">Fale com o suporte</a></td></tr>
 </table>

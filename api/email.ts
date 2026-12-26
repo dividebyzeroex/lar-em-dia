@@ -32,7 +32,7 @@ function render(subject: string, body: string, unsubscribe: string): { html: str
   // "Olá, Maria!" sozinho na primeira linha vira a saudação.
   const greeting = paragraphs[0] && paragraphs[0].length <= 60 && paragraphs.length > 1 ? paragraphs[0] : "";
   const mail = renderMail(
-    { subject, title: subject, ...(greeting ? { greeting } : {}), paragraphs: greeting ? paragraphs.slice(1) : paragraphs },
+    { subject, title: subject, ...(greeting ? { greeting } : {}), paragraphs: greeting ? paragraphs.slice(1) : paragraphs, linkButtons: true },
     `Você recebeu este e-mail porque tem conta no Lustrei. <a href="${unsubscribe}" style="color:#4e6461">Não quero mais receber e-mails</a>.`,
   );
   return { html: mail.html, text: `${mail.text}\n\nNão quer mais receber? ${unsubscribe}` };

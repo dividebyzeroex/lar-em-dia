@@ -441,7 +441,7 @@ export function EmailAdmin() {
     <Section
       id="adm-email"
       title="E-mail personalizado"
-      intro="Sai de contato@lustrei.com.br, com o nome de cada pessoa. Use {primeiro_nome} ou {nome} no texto. Todo e-mail leva um link para a pessoa sair da lista."
+      intro="Sai de contato@lustrei.com.br, com o nome de cada pessoa. Use {primeiro_nome} ou {nome} no texto. Para criar um botão, escreva numa linha separada: Texto do botão: https://endereço. Todo e-mail leva um link para a pessoa sair da lista."
     >
       <div className="card-lar flex flex-col gap-3 p-4">
         <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Para quem">
