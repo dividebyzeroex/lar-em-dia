@@ -301,7 +301,7 @@ function Item({ item, onChanged, onReleased }: { item: Pending; onChanged: () =>
   );
 }
 
-export function PendingAdmin({ onChanged }: { onChanged?: () => void }) {
+export function PendingAdmin({ onChanged, onCount }: { onChanged?: () => void; onCount?: (total: number) => void }) {
   const [items, setItems] = useState<Pending[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [released, setReleased] = useState<{ item: Pending; value: Released } | null>(null);
@@ -330,6 +330,10 @@ export function PendingAdmin({ onChanged }: { onChanged?: () => void }) {
   }, [load]);
 
   const total = (items?.length ?? 0) + alerts.length;
+  const known = items !== null;
+  useEffect(() => {
+    if (known) onCount?.(total);
+  }, [known, total, onCount]);
 
   return (
     <section className="flex flex-col gap-3" aria-labelledby="adm-pendente">

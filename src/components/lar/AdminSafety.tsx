@@ -20,7 +20,13 @@ interface HelpRow {
 
 export function SafetyAdmin() {
   const [rows, setRows] = useState<HelpRow[]>([]);
-  const load = useCallback(async () => setRows((await adminCall<HelpRow[]>("admin_safety")).data ?? []), []);
+  const [failed, setFailed] = useState(false);
+  // Se a consulta falhar, o aviso que já estava na tela continua.
+  const load = useCallback(async () => {
+    const result = await adminCall<HelpRow[]>("admin_safety");
+    setFailed(Boolean(result.error));
+    if (!result.error) setRows(result.data ?? []);
+  }, []);
   useEffect(() => {
     void load();
     const timer = window.setInterval(() => void load(), 60000);
@@ -41,6 +47,14 @@ export function SafetyAdmin() {
 
   return (
     <>
+      {failed ? (
+        <div role="alert" className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl bg-warning-bg px-4 py-2 text-[16px] font-bold text-warning">
+          <span className="min-w-0 flex-1 basis-60">Não conseguimos conferir os pedidos de ajuda agora. Tentamos de novo a cada minuto.</span>
+          <button type="button" onClick={() => void load()} className="min-h-11 font-extrabold underline underline-offset-4">
+            Tentar já
+          </button>
+        </div>
+      ) : null}
       {rows.map((row) => (
         <section key={row.job_id} className="flex flex-col gap-2 rounded-3xl border-4 border-error bg-card p-5" aria-label={`${row.pro_name} pediu ajuda`}>
           <h2 className="flex items-center gap-2 font-display text-[24px] font-extrabold text-error-deep">

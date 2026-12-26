@@ -60,8 +60,10 @@ const FEE_LABEL: Record<FeeRow["status"], string> = { pendente: "Esperando escol
 export function BusinessAdmin() {
   const [data, setData] = useState<Data | null>(null);
   const [busy, setBusy] = useState("");
+  const [failed, setFailed] = useState(false);
   const load = useCallback(async () => {
     const result = await adminCall<Data>("admin_business");
+    setFailed(Boolean(result.error));
     if (result.error) return void toast.error(result.error);
     setData(result.data);
   }, []);
@@ -84,7 +86,7 @@ export function BusinessAdmin() {
     void run(row.id, "admin_business_set", { p_id: row.id, p_days: Number(answer.replace(/\D/g, "")), p_blocked: null }, "Dias liberados.");
   };
 
-  if (!data) return null;
+  if (!data) return <p className="card-lar p-4 text-[17px] text-stone">{failed ? "Não conseguimos carregar as empresas. Atualize a página." : "Carregando…"}</p>;
   return (
     <section className="flex flex-col gap-3" aria-labelledby="adm-negocios">
       <h2 id="adm-negocios" className="font-display text-[24px] font-extrabold">
@@ -232,7 +234,7 @@ export function PricesAdmin() {
     toast.success(plan ? "Plano por mês desligado." : "Plano por mês ligado. Os textos do site mudam junto.");
   };
 
-  if (!values) return null;
+  if (!values) return <p className="text-[17px] text-stone">Carregando…</p>;
   return (
     <section className="flex flex-col gap-3" aria-labelledby="adm-precos">
       <h2 id="adm-precos" className="font-display text-[24px] font-extrabold">

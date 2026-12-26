@@ -34,7 +34,7 @@ export function JobStats() {
     })();
   }, [days]);
 
-  if (failed || !stats) return null;
+  if (!stats) return <p className="card-lar p-4 text-[17px] text-stone">{failed ? "Não conseguimos carregar as faltas e os pagamentos. Atualize a página." : "Carregando…"}</p>;
   const s = stats;
   const problems = s.pro_absence + s.client_said_no_show;
   const rows: { label: string; value: number; of?: number; alert?: boolean }[] = [
@@ -98,13 +98,15 @@ interface InviteStats {
 /** Clientes que trouxeram diaristas pelo convite. */
 export function ClientInvites() {
   const [stats, setStats] = useState<InviteStats | null>(null);
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
     void (async () => {
       const { data, error } = (await supabase?.rpc("admin_client_invites")) ?? { data: null, error: true };
       if (!error && data) setStats(data as InviteStats);
+      else setFailed(true);
     })();
   }, []);
-  if (!stats) return null;
+  if (!stats) return <p className="card-lar p-4 text-[17px] text-stone">{failed ? "Não conseguimos carregar os convites. Atualize a página." : "Carregando…"}</p>;
   return (
     <section className="flex flex-col gap-3" aria-labelledby="convites-clientes">
       <h2 id="convites-clientes" className="font-display text-[24px] font-extrabold">

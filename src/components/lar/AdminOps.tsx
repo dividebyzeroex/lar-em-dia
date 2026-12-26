@@ -6,6 +6,7 @@ import { ClientNotice } from "@/components/lar/AdminClientNotice";
 import { FixContact, RequestAddress } from "@/components/lar/AdminContact";
 import { AssignPro, DealContacts, ReleaseButton, ReleasedNotice, whenText, type Released } from "@/components/lar/AdminAssign";
 import { adminCall, adminError, dateBR, dateTimeBR } from "@/lib/admin";
+import { addressProblem } from "@/lib/address";
 import { formatBRLShort, maskPhone, todayKey, whatsappLink } from "@/lib/model";
 import { callApi } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
@@ -250,20 +251,32 @@ function requestLabel(row: RequestRow): { text: string; tone: string } {
   return row.answers > 0 ? { text: `Aberto · ${row.answers} ${row.answers === 1 ? "resposta" : "respostas"}`, tone: "bg-brand-pale text-brand-deep" } : { text: "Aberto · sem resposta", tone: "bg-warning-bg text-warning" };
 }
 
-export function RequestsAdmin() {
+/** A próxima coisa a fazer, já na linha fechada. */
+function nextStep(row: RequestRow): string {
+  if (row.status === "cancelado") return "";
+  if (row.status === "aberto") {
+    if (!row.is_open) return "Falar com a cliente";
+    return row.answers > 0 ? "Lembrar a cliente de escolher" : "Avisar diaristas";
+  }
+  if (row.client_report === "nao_veio" || row.job_status === "cancelada" || row.job_status === "falta") return "Falar com a cliente";
+  if (row.job_status !== "esperando" && row.job_status !== "confirmada") return "";
+  return addressProblem(row.address) ? "Pedir o endereço" : "Ver contatos";
+}
+
+export function RequestsAdmin({ onOpenCount }: { onOpenCount?: (total: number) => void }) {
   const [filter, setFilter] = useState<"abertos" | "todos">("abertos");
   const [query, setQuery] = useState("");
   const [rows, setRows] = useState<RequestRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  /** Pedido que acabou de ser fechado por aqui: os contatos já aparecem abertos. */
-  const [justClosed, setJustClosed] = useState<string | null>(null);
   const [released, setReleased] = useState<Released | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
 
   const load = useCallback(async (q: string) => {
     const result = await adminCall<RequestRow[]>("admin_requests", { p_filter: filter, p_query: q });
     setError(result.error);
     setRows(result.data ?? []);
-  }, [filter]);
+    if (result.data && filter === "abertos" && !q.trim()) onOpenCount?.(result.data.length);
+  }, [filter, onOpenCount]);
 
   useEffect(() => {
     void load(query);
@@ -271,7 +284,7 @@ export function RequestsAdmin() {
   }, [load]);
 
   const assigned = (row: RequestRow) => {
-    setJustClosed(row.id);
+    setOpenId(row.id);
     setReleased(null);
     // Fechado, ele sai de "Abertos agora".
     if (filter === "todos") void load(query);
@@ -280,7 +293,7 @@ export function RequestsAdmin() {
 
   const reopened = (value: Released) => {
     setReleased(value);
-    setJustClosed(null);
+    setOpenId(value.id);
     void load(query);
   };
 
@@ -302,7 +315,7 @@ export function RequestsAdmin() {
   };
 
   return (
-    <Section id="adm-pedidos" title="Pedidos de faxina" intro="Veja cada pedido, avise as diaristas no WhatsApp, feche com quem confirmou, libere de novo se ela desistir, fale com a cliente e cancele pedido falso ou duplicado.">
+    <Section id="adm-pedidos" title="Pedidos de faxina" intro="Toque em um pedido para avisar diaristas, fechar com quem confirmou, falar com a cliente ou cancelar.">
       <div className="flex flex-wrap gap-2">
         <button type="button" aria-pressed={filter === "abertos"} onClick={() => setFilter("abertos")} className={chip(filter === "abertos")}>
           Abertos agora
@@ -325,75 +338,100 @@ export function RequestsAdmin() {
       </form>
       {error ? <p className="text-[17px] text-error-deep">{error}</p> : null}
       {rows === null ? <p className="text-stone">Carregando…</p> : rows.length === 0 ? <p className="card-lar p-4 text-[17px] text-stone">Nenhum pedido aqui.</p> : null}
-      <ul className="flex flex-col gap-2">
-        {(rows ?? []).map((row) => {
-          const label = requestLabel(row);
-          return (
-            <li key={row.id} className="card-lar flex flex-col gap-2 p-4">
-              <div className="flex flex-col-reverse items-start gap-2 sm:flex-row sm:justify-between">
-                <div className="min-w-0">
-                  <p className="text-[18px] font-extrabold">
-                    {[row.name, row.service].filter(Boolean).join(" · ")}
-                  </p>
-                  <p className="text-[15px] font-bold text-stone">
-                    {dateBR(row.date)} às {row.start_time} · {[row.neighborhood, row.city].filter(Boolean).join(", ")}
-                  </p>
-                  <p className="text-[14px] text-stone">
-                    Pedido em {dateTimeBR(row.created_at)}
-                    {row.source ? ` · veio por ${row.source}` : ""}
-                    {row.direct_pro ? ` · direto para ${row.direct_pro}` : ""}
-                  </p>
-                  {row.receiver_name ? (
-                    <p className="break-words text-[15px] font-bold">
-                      Quem recebe: {row.receiver_name}
-                      {row.receiver_phone ? ` · ${maskPhone(row.receiver_phone)}` : ""}
-                    </p>
-                  ) : null}
-                  {row.chosen_pro ? (
-                    <p className="text-[15px] font-bold">
-                      Com {row.chosen_pro}
-                      {row.value ? ` por ${formatBRLShort(Number(row.value))}` : ""}
-                    </p>
-                  ) : null}
-                </div>
-                <span className={cn("shrink-0 rounded-xl px-3 py-1 text-[13px] font-extrabold", label.tone)}>{label.text}</span>
-              </div>
-              <RequestAddress row={row} editable={row.date >= todayKey() && (row.status === "aberto" ? row.is_open : row.job_status === "esperando" || row.job_status === "confirmada")} onSaved={() => void load(query)} />
-              {row.status === "aberto" && row.is_open ? (
-                <>
-                  {released?.id === row.id ? <ReleasedNotice row={row} released={released} /> : null}
-                  {row.answers > 0 ? <ClientNotice row={row} /> : null}
-                  <NotifyPros row={row} />
-                  <AssignPro row={row} onAssigned={() => assigned(row)} />
-                </>
-              ) : null}
-              {row.status === "aceito" && (row.job_status === "esperando" || row.job_status === "confirmada") ? <DealContacts row={row} startOpen={justClosed === row.id} /> : null}
-              <div className="flex flex-wrap gap-2">
-                <a
-                  href={whatsappLink(row.phone, `Oi ${row.name.split(" ")[0]}! Aqui é do Lustrei, sobre seu pedido de faxina.`)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex min-h-11 items-center gap-1 rounded-full border-2 border-mist bg-card px-3 text-[15px] font-extrabold text-success"
+      {rows && rows.length > 0 ? (
+        <ul className="card-lar overflow-hidden">
+          {rows.map((row) => {
+            const label = requestLabel(row);
+            const step = nextStep(row);
+            const open = openId === row.id;
+            const active = row.status === "aberto" && row.is_open;
+            return (
+              <li key={row.id} className="border-t border-mist first:border-0">
+                <button
+                  type="button"
+                  aria-expanded={open}
+                  onClick={() => setOpenId(open ? null : row.id)}
+                  className={cn(
+                    "grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 px-4 py-3 text-left -outline-offset-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1.3fr)_auto]",
+                    open ? "bg-brand-pale" : "hover:bg-foam",
+                  )}
                 >
-                  <MessageCircle className="size-4" aria-hidden="true" /> {row.phone}
-                </a>
-                {row.date >= todayKey() && (row.status === "aceito" || (row.status === "aberto" && row.is_open)) ? <FixContact row={row} onSaved={() => void load(query)} /> : null}
-                {row.status === "aceito" && row.job_status !== "paga" && !row.client_report && row.date > todayKey() ? (
-                  <ReleaseButton row={row} pro={row.chosen_pro ?? ""} onReleased={reopened} />
-                ) : null}
-                {row.status === "aberto" && row.is_open ? (
-                  <button type="button" onClick={() => void cancel(row)} className="flex min-h-11 items-center gap-1 rounded-full border-2 border-mist bg-card px-3 text-[15px] font-extrabold text-error">
-                    <XCircle className="size-4" aria-hidden="true" /> Cancelar pedido
-                  </button>
-                ) : null}
-                <button type="button" onClick={() => void block(row)} className="flex min-h-11 items-center gap-1 rounded-full px-3 text-[15px] font-extrabold text-stone">
-                  <Ban className="size-4" aria-hidden="true" /> Bloquear celular
+                  <span className="min-w-0">
+                    <span className="block text-[17px] font-extrabold leading-snug">{row.name}</span>
+                    {row.service ? <span className="block text-[15px] text-stone">{row.service}</span> : null}
+                  </span>
+                  <span className="col-start-1 min-w-0 text-[15px] font-bold lg:col-start-auto">
+                    {dateBR(row.date)} às {row.start_time.slice(0, 5)}
+                    <span className="block font-normal text-stone">{row.neighborhood || row.city}</span>
+                  </span>
+                  <span className="col-start-1 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 lg:col-start-auto">
+                    <span className={cn("rounded-xl px-3 py-1 text-[13px] font-extrabold", label.tone)}>{label.text}</span>
+                    {step ? <span className="text-[15px] font-extrabold text-primary">{step}</span> : null}
+                  </span>
+                  <ChevronDown className={cn("col-start-2 row-span-3 row-start-1 size-6 shrink-0 text-primary transition lg:col-start-auto lg:row-auto", open && "rotate-180")} aria-hidden="true" />
                 </button>
-              </div>
-            </li>
-          );
-        })}
-      </ul>
+                {open ? (
+                  <div className="flex flex-col gap-3 px-4 pb-4 pt-3">
+                    <div>
+                      <p className="text-[15px] text-stone">
+                        Pedido em {dateTimeBR(row.created_at)}
+                        {row.source ? `, veio por ${row.source}` : ""}
+                        {row.direct_pro ? `, direto para ${row.direct_pro}` : ""}. {[row.neighborhood, row.city].filter(Boolean).join(", ")}.
+                      </p>
+                      {row.receiver_name ? (
+                        <p className="break-words text-[15px] font-bold">
+                          Quem recebe: {row.receiver_name}
+                          {row.receiver_phone ? `, ${maskPhone(row.receiver_phone)}` : ""}
+                        </p>
+                      ) : null}
+                      {row.chosen_pro ? (
+                        <p className="text-[15px] font-bold">
+                          Com {row.chosen_pro}
+                          {row.value ? ` por ${formatBRLShort(Number(row.value))}` : ""}
+                        </p>
+                      ) : null}
+                    </div>
+                    <RequestAddress row={row} editable={row.date >= todayKey() && (row.status === "aberto" ? row.is_open : row.job_status === "esperando" || row.job_status === "confirmada")} onSaved={() => void load(query)} />
+                    {active ? (
+                      <>
+                        {released?.id === row.id ? <ReleasedNotice row={row} released={released} /> : null}
+                        {row.answers > 0 ? <ClientNotice row={row} /> : null}
+                        <NotifyPros row={row} />
+                        <AssignPro row={row} onAssigned={() => assigned(row)} />
+                      </>
+                    ) : null}
+                    {row.status === "aceito" && (row.job_status === "esperando" || row.job_status === "confirmada") ? <DealContacts row={row} startOpen /> : null}
+                    <div className="flex flex-wrap gap-2">
+                      <a
+                        href={whatsappLink(row.phone, `Oi ${row.name.split(" ")[0]}! Aqui é do Lustrei, sobre seu pedido de faxina.`)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex min-h-11 items-center gap-1 rounded-full border-2 border-mist bg-card px-3 text-[15px] font-extrabold text-success"
+                      >
+                        <MessageCircle className="size-4" aria-hidden="true" /> {row.phone}
+                      </a>
+                      {row.date >= todayKey() && (row.status === "aceito" || active) ? <FixContact row={row} onSaved={() => void load(query)} /> : null}
+                      {row.status === "aceito" && row.job_status !== "paga" && !row.client_report && row.date > todayKey() ? (
+                        <ReleaseButton row={row} pro={row.chosen_pro ?? ""} onReleased={reopened} />
+                      ) : null}
+                    </div>
+                    <div className="mt-1 flex flex-wrap gap-x-5 border-t border-mist pt-2">
+                      {active ? (
+                        <button type="button" onClick={() => void cancel(row)} className="flex min-h-11 items-center gap-1.5 text-[15px] font-extrabold text-error-deep">
+                          <XCircle className="size-4" aria-hidden="true" /> Cancelar pedido
+                        </button>
+                      ) : null}
+                      <button type="button" onClick={() => void block(row)} className="flex min-h-11 items-center gap-1.5 text-[15px] font-extrabold text-stone">
+                        <Ban className="size-4" aria-hidden="true" /> Bloquear celular
+                      </button>
+                    </div>
+                  </div>
+                ) : null}
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
     </Section>
   );
 }

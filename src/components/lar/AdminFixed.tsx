@@ -25,13 +25,20 @@ interface FixedRow {
 const STATUS: Record<FixedRow["status"], string> = { convite: "Esperando a diarista responder", ativa: "Ativa", recusada: "A diarista não pôde", vencida: "Convite sem resposta", encerrada: "Encerrada" };
 
 export function FixedAdmin() {
-  const [rows, setRows] = useState<FixedRow[]>([]);
-  const load = useCallback(async () => setRows((await adminCall<FixedRow[]>("admin_fixed_plans")).data ?? []), []);
+  const [rows, setRows] = useState<FixedRow[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const load = useCallback(async () => {
+    const result = await adminCall<FixedRow[]>("admin_fixed_plans");
+    setError(result.error);
+    if (!result.error) setRows(result.data ?? []);
+  }, []);
   useEffect(() => {
     void load();
   }, [load]);
 
-  if (rows.length === 0) return null;
+  if (!rows || rows.length === 0) {
+    return <p className="card-lar p-4 text-[17px] text-stone">{error ? `Não conseguimos carregar. ${error}` : rows ? "Nenhuma diarista fixa ainda. Quando uma cliente convidar a diarista para vir sempre, aparece aqui." : "Carregando…"}</p>;
+  }
   const end = async (row: FixedRow) => {
     if (!window.confirm(`Encerrar as faxinas fixas de ${row.client} com ${row.pro}? ${row.status === "ativa" ? "As faxinas de hoje e de amanhã continuam, e as duas são avisadas." : ""}`)) return;
     const result = await adminCall<boolean>("admin_fixed_end", { p_plan: row.id });

@@ -54,9 +54,9 @@ export function LaunchPanel() {
     void load();
   }, [load]);
 
-  if (failed) return null;
-  if (!rows) return null;
-  if (rows.length === 0) return null;
+  if (!rows || rows.length === 0) {
+    return <p className="card-lar p-4 text-[17px] text-stone">{failed ? "Não conseguimos carregar os lançamentos. Atualize a página." : rows ? "Nenhuma cidade em lançamento." : "Carregando…"}</p>;
+  }
 
   return (
     <section className="flex flex-col gap-3" aria-labelledby="lancamento">

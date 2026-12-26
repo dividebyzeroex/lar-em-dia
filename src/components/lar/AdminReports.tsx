@@ -31,7 +31,14 @@ const linkClass = "flex min-h-12 items-center gap-2 text-[16px] font-extrabold t
 
 export function ReportsAdmin({ solved = false }: { solved?: boolean }) {
   const [rows, setRows] = useState<ReportRow[]>([]);
-  const load = useCallback(async () => setRows((await adminCall<ReportRow[]>("admin_reports", { p_solved: solved })).data ?? []), [solved]);
+  const [failed, setFailed] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const load = useCallback(async () => {
+    const result = await adminCall<ReportRow[]>("admin_reports", { p_solved: solved });
+    setLoaded(true);
+    setFailed(Boolean(result.error));
+    if (!result.error) setRows(result.data ?? []);
+  }, [solved]);
   useEffect(() => {
     void load();
     if (solved) return;
@@ -39,10 +46,19 @@ export function ReportsAdmin({ solved = false }: { solved?: boolean }) {
     return () => window.clearInterval(timer);
   }, [load, solved]);
 
-  if (rows.length === 0) return null;
+  if (rows.length === 0 && solved) {
+    return <p className="card-lar p-4 text-[17px] text-stone">{!loaded ? "Carregando…" : failed ? "Não conseguimos carregar as denúncias. Atualize a página." : "Nenhuma denúncia resolvida ainda."}</p>;
+  }
+  if (rows.length === 0) {
+    return failed ? (
+      <p role="alert" className="rounded-2xl bg-warning-bg px-4 py-3 text-[16px] font-bold text-warning">
+        Não conseguimos conferir as denúncias novas agora. Tentamos de novo a cada 2 minutos.
+      </p>
+    ) : null;
+  }
   if (solved) {
     return (
-      <details className="card-lar p-5">
+      <details className="card-lar p-5" open>
         <summary className="cursor-pointer text-[19px] font-extrabold">Denúncias resolvidas ({rows.length})</summary>
         <ul className="mt-3 flex flex-col gap-3">
           {rows.map((row) => (
