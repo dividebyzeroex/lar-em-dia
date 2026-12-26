@@ -46,7 +46,7 @@ o painel mostra um botão "Avisar" (WhatsApp) para cada cliente da lista.
 
 - Pedidos de faxina chegam no seu celular.
 - **Você escolhe o preço.** Sem comissão: tudo que a cliente paga é seu.
-- **14 dias grátis**, sem cartão.
+- **7 dias grátis**, sem cartão.
 - Depois, **R$ 59 por mês, no Pix ou no cartão**. Uma faxina já paga o mês.
 - **Garantia:** se no seu primeiro mês pago não chegar nenhum pedido, devolvemos o dinheiro.
 - Sem multa. Pare quando quiser.
@@ -100,7 +100,7 @@ começo do link; o `?origem=...` continua igual.
 >
 > ✅ Você escolhe o preço
 > ✅ Sem comissão: o dinheiro da faxina é todo seu
-> ✅ 14 dias grátis, sem cartão
+> ✅ 7 dias grátis, sem cartão
 > ✅ Não chegou pedido no 1º mês? Devolvemos o dinheiro
 >
 > Depois, R$ 59 por mês no Pix ou no cartão. Uma faxina já paga o mês.
@@ -120,7 +120,7 @@ começo do link; o `?origem=...` continua igual.
 > 4️⃣ A cliente escolhe e vocês combinam pelo WhatsApp.
 > 5️⃣ Ela paga **direto para você**. O Lustrei não fica com nada da faxina.
 >
-> Você paga só o plano: R$ 59 por mês, no Pix ou no cartão. Os primeiros 14 dias são grátis.
+> Você paga só o plano: R$ 59 por mês, no Pix ou no cartão. Os primeiros 7 dias são grátis.
 > E se no seu primeiro mês pago não chegar nenhum pedido, a gente devolve.
 >
 > 👉 https://lar-em-dia-three.vercel.app/sou-diarista?origem=zs-whatsapp
@@ -135,7 +135,7 @@ começo do link; o `?origem=...` continua igual.
 > • Você escolhe quanto cobrar
 > • Não tem comissão: o que a cliente paga é seu
 > • Você decide os dias em que trabalha
-> • 14 dias grátis, sem cartão. Depois, R$ 59 por mês (Pix ou cartão)
+> • 7 dias grátis, sem cartão. Depois, R$ 59 por mês (Pix ou cartão)
 > • Garantia: se não chegar nenhum pedido no primeiro mês pago, devolvemos o dinheiro
 > • Sem multa: pare quando quiser
 >
@@ -161,7 +161,7 @@ começo do link; o `?origem=...` continua igual.
 > - Você define o preço de cada faxina
 > - Sem comissão sobre as faxinas
 > - Você escolhe os dias e os horários
-> - 14 dias grátis para testar, sem cartão
+> - 7 dias grátis para testar, sem cartão
 > - Depois, plano de R$ 59 por mês (Pix ou cartão), sem multa para sair
 > - Garantia: se não chegar nenhum pedido no primeiro mês pago, devolvemos o valor
 >
@@ -180,7 +180,7 @@ fixo e reclamações depois.
 
 > Oi, [nome]! Tudo bem? Aqui é do Lustrei 😊
 > A gente está chamando diaristas da Zona Sul para receber pedidos de faxina pelo celular.
-> Você escolhe o preço e não tem comissão. Os primeiros 14 dias são grátis, e se no
+> Você escolhe o preço e não tem comissão. Os primeiros 7 dias são grátis, e se no
 > primeiro mês pago não chegar nenhum pedido, a gente devolve o dinheiro.
 > Quer dar uma olhada? https://lar-em-dia-three.vercel.app/sou-diarista?origem=zs-pessoal
 > Se quiser, te ajudo a fazer o cadastro por aqui mesmo.

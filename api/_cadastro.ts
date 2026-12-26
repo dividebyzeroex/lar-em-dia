@@ -222,7 +222,7 @@ export async function createPro(body: Record<string, unknown>, by: MadeBy, sourc
       await supabaseRest(`profiles?id=eq.${id}`, { method: "PATCH", body: JSON.stringify({ ...form.fields, slug, source: profile.source ?? source }) });
     } else {
       const [trial] = await supabaseRest<{ value: number }[]>("app_settings?key=eq.trial_days&select=value");
-      const ends = new Date(Date.now() + Number(trial?.value ?? 14) * 86_400_000).toISOString();
+      const ends = new Date(Date.now() + Number(trial?.value ?? 7) * 86_400_000).toISOString();
       await supabaseRest("profiles", { method: "POST", body: JSON.stringify({ id, ...form.fields, slug, source, trial_ends_at: ends }) });
     }
     // O PIN de uma conta que já existia só muda depois que o perfil foi salvo.

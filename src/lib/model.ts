@@ -452,7 +452,7 @@ export const REVIEW_TAGS = ["Pontual", "Caprichosa", "Simpática", "Organizada"]
 
 /** Preço do plano mensal, o mesmo usado pela cobrança no servidor. */
 export const PLAN_PRICE = Number(import.meta.env.VITE_PLAN_PRICE ?? 59) || 59;
-export const TRIAL_DAYS = 14;
+export const TRIAL_DAYS = 7;
 
 // ---------- Datas (sempre no fuso de quem usa o app) ----------
 
