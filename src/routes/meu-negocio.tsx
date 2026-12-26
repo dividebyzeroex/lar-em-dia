@@ -205,6 +205,7 @@ function Area() {
           {SUPPORT_WHATSAPP ? <Row icon={MessageCircle} label="Falar com o Lustrei" onClick={() => openExternal(whatsappLink(SUPPORT_WHATSAPP, `Oi! Sou da empresa ${business.name} e preciso de ajuda com o Lustrei.`))} /> : null}
           <Row icon={KeyRound} label="Trocar meu PIN" onClick={() => navigate({ to: "/novo-pin", search: { para: "empresa" } })} />
           <Row icon={LogOut} label="Sair" onClick={() => void signOut().then(() => navigate({ to: "/negocios" }))} />
+          <Row icon={Trash2} label="Excluir minha conta" onClick={() => void navigate({ to: "/excluir-conta" })} />
         </section>
       </div>
 

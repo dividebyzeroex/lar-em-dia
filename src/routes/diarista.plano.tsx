@@ -1,5 +1,6 @@
+import { inStoreApp } from "@/lib/storeApp";
 import { createFileRoute } from "@tanstack/react-router";
-import { PlanCard } from "@/components/lar/PlanCard";
+import { PlanCard, StorePlanCard } from "@/components/lar/PlanCard";
 import { SubPage } from "@/components/lar/SubPage";
 import { useStore } from "@/lib/store";
 import { useTitle } from "@/lib/useTitle";
@@ -11,7 +12,7 @@ function Plano() {
   const { data, mode, plan, refresh } = useStore();
   return (
     <SubPage title="Meu plano">
-      <PlanCard profile={data.profile!} plan={plan} demo={mode === "demo"} onChanged={refresh} />
+      {inStoreApp ? <StorePlanCard profile={data.profile!} plan={plan} onChanged={refresh} /> : <PlanCard profile={data.profile!} plan={plan} demo={mode === "demo"} onChanged={refresh} />}
     </SubPage>
   );
 }

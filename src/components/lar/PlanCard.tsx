@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Badge, Button, type BadgeTone } from "@/components/lar/ui";
 import { PLAN_PRICE, formatBRL, type PlanInfo, type Profile } from "@/lib/model";
+import { planLabel } from "@/lib/storeApp";
 import { callApi, supabase } from "@/lib/supabase";
 
 export interface InvoiceItem {
@@ -47,6 +48,56 @@ function demoBilling(profile: Profile): Billing {
         ]
       : [],
   };
+}
+
+/** Dentro do app da loja: só a situação do plano, sem preço, sem pagamento e sem mandar pagar fora. */
+export function StorePlanCard({ profile, plan, onChanged }: { profile: Profile; plan: PlanInfo; onChanged: () => Promise<void> }) {
+  const [renews, setRenews] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const load = useCallback(async () => {
+    const result = await callApi<Billing>("/api/assinatura");
+    if (!result.ok) return;
+    const { subscription } = result.data;
+    setRenews(Boolean(subscription && !subscription.cancelAtPeriodEnd && !["canceled", "incomplete_expired"].includes(subscription.status)));
+  }, []);
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const cancel = async () => {
+    if (!window.confirm("Cancelar o plano? Você continua recebendo pedidos até o fim do mês atual.")) return;
+    setBusy(true);
+    const result = await callApi<{ ok: boolean }>("/api/assinatura", { method: "DELETE" });
+    setBusy(false);
+    if (!result.ok) return void toast.error(result.error);
+    toast.success("Plano cancelado. Vale até o fim do mês atual.");
+    await onChanged();
+    await load();
+  };
+
+  return (
+    <section className="card-lar flex flex-col gap-3 p-5" aria-labelledby="plano-title">
+      <h2 id="plano-title" className="font-display text-[26px] font-bold">
+        Situação do plano
+      </h2>
+      <p className={`rounded-2xl p-3 text-[17px] font-extrabold ${plan.active && plan.status !== "overdue" ? "bg-success-bg text-success-deep" : "bg-error-bg text-error-deep"}`}>
+        {plan.status === "overdue" && plan.until ? `Seu plano está atrasado. Você recebe pedidos até ${dateBR(plan.until)}.` : planLabel(plan.label)}
+      </p>
+      <p className="text-[17px] font-semibold text-stone">
+        {plan.prelaunch
+          ? `Seus ${profile.launch?.founderDays ?? 30} dias grátis só começam quando você responder ao primeiro pedido ou fechar a primeira faxina pelo Lustrei.`
+          : plan.active
+            ? "Você pode ver e responder pedidos."
+            : "Você vê os pedidos e a sua agenda, mas não consegue responder."}
+      </p>
+      <p className="text-[17px] font-semibold text-stone">Não dá para assinar o plano neste aplicativo.</p>
+      {renews ? (
+        <Button variant="ghost" sending={busy} onClick={() => void cancel()}>
+          Cancelar o plano
+        </Button>
+      ) : null}
+    </section>
+  );
 }
 
 /** Plano da diarista: situação, aviso de cobrança que falhou, histórico de pagamentos. */

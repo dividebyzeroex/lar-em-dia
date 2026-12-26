@@ -1,3 +1,4 @@
+import { inStoreApp } from "@/lib/storeApp";
 import { useTopColor } from "@/lib/useTopColor";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { BadgeCheck, Building2, ChevronRight, ClipboardList, QrCode, Sparkles, Users } from "lucide-react";
@@ -43,7 +44,7 @@ function ConviteParceiro() {
         {partner ? `${partner.name} te convida para o Lustrei` : "Você foi convidada para o Lustrei"}
       </h1>
       <p className="mt-3 text-[19px] font-bold text-sol">
-        {invited ? `Com este convite, a diarista ganha ${referralTrialDays} dias grátis.` : "Comece grátis."} Depois, {formatBRL(PLAN_PRICE)} por mês, sem comissão nas faxinas.
+        {invited ? `Com este convite, a diarista ganha ${referralTrialDays} dias grátis.` : "Comece grátis."} {inStoreApp ? "O dinheiro das faxinas é todo seu." : `Depois, ${formatBRL(PLAN_PRICE)} por mês, sem comissão nas faxinas.`}
       </p>
       <ul className="mt-6 flex flex-col gap-3">
         {[

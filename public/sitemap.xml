@@ -7,4 +7,5 @@
   <url><loc>https://lustrei.com.br/temporada</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://lustrei.com.br/termos</loc><changefreq>yearly</changefreq></url>
   <url><loc>https://lustrei.com.br/privacidade</loc><changefreq>yearly</changefreq></url>
+  <url><loc>https://lustrei.com.br/excluir-conta</loc></url>
 </urlset>

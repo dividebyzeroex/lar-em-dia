@@ -1,3 +1,4 @@
+import { inStoreApp } from "@/lib/storeApp";
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { Bell, Building2, CalendarDays, CalendarPlus, CreditCard, Diamond, FileText, Gift, HeartHandshake, MessageCircle, Quote, ShieldCheck, Star, Tags, Wallet, type LucideIcon } from "lucide-react";
 import { Avatar, Button } from "@/components/lar/ui";
@@ -93,7 +94,7 @@ function Eu() {
           <Tile to="ganhos" icon={Wallet} label="Meus ganhos" tone="sol" />
           <Tile to="perfil" hash="pix" icon={Diamond} label="Minha chave Pix" tone="sol" />
           <Tile to="comprovante" icon={FileText} label="Comprovante de trabalho" tone="sol" />
-          <Tile to="plano" icon={CreditCard} label="Meu plano" note={planAlert ? "Precisa pagar" : undefined} alert={planAlert} tone="sol" />
+          <Tile to="plano" icon={CreditCard} label="Meu plano" note={planAlert ? (inStoreApp ? "Pausado" : "Precisa pagar") : undefined} alert={planAlert} tone="sol" />
         </Group>
         <Group title="Ter mais clientes">
           <Tile to="pagina" icon={Star} label="Minha página" tone="manga" />

@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { LegalPage } from "@/components/lar/LegalPage";
 import { COMPANY_DOC, COMPANY_NAME, SUPPORT_EMAIL } from "@/lib/config";
 import { useTitle } from "@/lib/useTitle";
@@ -8,7 +8,7 @@ export const Route = createFileRoute("/privacidade")({ component: Privacidade })
 function Privacidade() {
   useTitle("Política de privacidade · Lustrei");
   return (
-    <LegalPage title="Política de privacidade">
+    <LegalPage title="Política de privacidade" updated="26 de dezembro de 2026">
       <p>
         Esta política explica como o Lustrei, de {COMPANY_NAME}
         {COMPANY_DOC ? ` (${COMPANY_DOC})` : ""}, trata dados pessoais, de acordo com a Lei Geral de Proteção de Dados (Lei 13.709/2018).
@@ -71,12 +71,12 @@ function Privacidade() {
       </p>
       <h2>Por quanto tempo guardamos</h2>
       <p>
-        Enquanto a conta existir. Ao excluir a conta, apagamos perfil, clientes, agenda, pedidos e avaliações em até 30 dias, exceto o que a lei mandar guardar
-        (por exemplo, registros de cobrança). As fotos da faxina são apagadas depois de 30 dias, ou antes, se a cliente ou a diarista apagar.
+        Enquanto a conta existir. Ao excluir a conta, apagamos na hora o perfil, a agenda, os endereços e os contatos. Os pedidos antigos da cliente ficam só como número, sem nome,
+        telefone nem endereço. Cópias técnicas somem em até 30 dias. Guardamos o que a lei mandar (por exemplo, registros de cobrança e o aceite dos termos). As fotos da faxina são apagadas depois de 30 dias, ou antes, se a cliente ou a diarista apagar.
       </p>
       <h2>Seus direitos</h2>
       <p>
-        Você pode pedir acesso, correção, portabilidade ou exclusão dos seus dados e revogar consentimentos. A diarista exclui a conta direto no app, em Eu → Avisos, PIN e sair → Excluir minha conta.
+        Você pode pedir acesso, correção, portabilidade ou exclusão dos seus dados e revogar consentimentos. Qualquer conta pode ser excluída na página <Link to="/excluir-conta">Excluir minha conta</Link>, sem precisar do aplicativo. A diarista também exclui no app, em Eu → Avisos, PIN e sair → Excluir minha conta.
         Clientes de diaristas podem pedir a exclusão dos seus dados à própria diarista ou a nós. Fale com o encarregado de dados pelo e-mail {SUPPORT_EMAIL}.
       </p>
       <h2>Segurança</h2>

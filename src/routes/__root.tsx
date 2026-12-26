@@ -1,4 +1,4 @@
-import { createRootRoute, Link, Outlet } from "@tanstack/react-router";
+import { createRootRoute, Link, Outlet, useLocation } from "@tanstack/react-router";
 import { captureClientInvite } from "@/lib/clientInvite";
 import { getServiceTypes } from "@/lib/market";
 import { Toaster } from "sonner";
@@ -6,6 +6,7 @@ import "@/lib/install";
 import { captureOrigin } from "@/lib/origin";
 import { registerServiceWorker } from "@/lib/push";
 import { StoreProvider } from "@/lib/store";
+import { outsideStoreApp } from "@/lib/storeApp";
 
 captureOrigin();
 captureClientInvite();
@@ -55,10 +56,26 @@ export const Route = createRootRoute({
   errorComponent: ErrorComponent,
 });
 
+/** Áreas de empresa e de parceiro não fazem parte do app da loja. */
+function OutsideStoreApp() {
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-background px-5">
+      <div className="card-lar max-w-md p-8 text-center">
+        <h1 className="font-display text-3xl font-extrabold text-foreground">Esta área não faz parte do aplicativo</h1>
+        <p className="mt-3 text-[18px] text-stone">Aqui você pede faxina para a sua casa ou trabalha como diarista.</p>
+        <Link to="/" className="mt-6 flex min-h-14 items-center justify-center rounded-[18px] bg-primary px-6 font-extrabold text-primary-foreground">
+          Voltar para o início
+        </Link>
+      </div>
+    </div>
+  );
+}
+
 function RootComponent() {
+  const outside = useLocation({ select: (location) => outsideStoreApp(location.pathname) });
   return (
     <StoreProvider>
-      <Outlet />
+      {outside ? <OutsideStoreApp /> : <Outlet />}
       <Toaster
         position="top-center"
         toastOptions={{

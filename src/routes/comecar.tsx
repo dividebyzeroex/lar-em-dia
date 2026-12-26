@@ -1,3 +1,4 @@
+import { inStoreApp } from "@/lib/storeApp";
 import { Go } from "@/components/lar/Go";
 import { acceptTerms } from "@/lib/terms";
 import { useAppSettings } from "@/lib/settings";
@@ -129,11 +130,11 @@ function Jornada() {
           </ul>
           {campaign ? (
             <p className="mt-5 rounded-2xl bg-sol p-3 text-[17px] font-extrabold text-night">
-              Lançamento em {campaign.city}: quem se cadastra agora é Fundadora. Seus {campaign.founderDays} dias grátis só começam quando você responder ao primeiro pedido. Depois, {formatBRL(PLAN_PRICE)} por mês.
+              Lançamento em {campaign.city}: quem se cadastra agora é Fundadora. Seus {campaign.founderDays} dias grátis só começam quando você responder ao primeiro pedido. {inStoreApp ? "Depois deles, é preciso ter um plano para responder pedidos." : `Depois, ${formatBRL(PLAN_PRICE)} por mês.`}
             </p>
           ) : (
             <p className="mt-5 text-[17px] font-bold text-sol">
-              {invited ? REFERRAL_TRIAL_DAYS : TRIAL_DAYS} dias grátis{invited ? " com o convite" : ""}, sem cartão. Depois, {formatBRL(PLAN_PRICE)} por mês, no Pix ou no cartão. Se no primeiro mês pago não chegar nenhum pedido, devolvemos o dinheiro.
+              {invited ? REFERRAL_TRIAL_DAYS : TRIAL_DAYS} dias grátis{invited ? " com o convite" : ""}{inStoreApp ? ". Depois deles, é preciso ter um plano para responder pedidos." : `, sem cartão. Depois, ${formatBRL(PLAN_PRICE)} por mês, no Pix ou no cartão. Se no primeiro mês pago não chegar nenhum pedido, devolvemos o dinheiro.`}
             </p>
           )}
           <div className="mt-auto flex flex-col gap-3 pt-6">

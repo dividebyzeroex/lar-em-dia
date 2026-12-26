@@ -17,6 +17,7 @@ import { Route as DemoRouteImport } from './routes/demo'
 import { Route as DiaristaRouteImport } from './routes/diarista'
 import { Route as EmpresasRouteImport } from './routes/empresas'
 import { Route as EntrarRouteImport } from './routes/entrar'
+import { Route as ExcluirContaRouteImport } from './routes/excluir-conta'
 import { Route as GuiaRouteImport } from './routes/guia'
 import { Route as MeuNegocioRouteImport } from './routes/meu-negocio'
 import { Route as MinhaContaRouteImport } from './routes/minha-conta'
@@ -99,6 +100,11 @@ const EmpresasRoute = EmpresasRouteImport.update({
 const EntrarRoute = EntrarRouteImport.update({
   id: '/entrar',
   path: '/entrar',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ExcluirContaRoute = ExcluirContaRouteImport.update({
+  id: '/excluir-conta',
+  path: '/excluir-conta',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GuiaRoute = GuiaRouteImport.update({
@@ -326,6 +332,7 @@ export interface FileRoutesByFullPath {
   '/diarista': typeof DiaristaRouteWithChildren
   '/empresas': typeof EmpresasRoute
   '/entrar': typeof EntrarRoute
+  '/excluir-conta': typeof ExcluirContaRoute
   '/guia': typeof GuiaRoute
   '/meu-negocio': typeof MeuNegocioRoute
   '/minha-conta': typeof MinhaContaRoute
@@ -378,6 +385,7 @@ export interface FileRoutesByTo {
   '/demo': typeof DemoRoute
   '/empresas': typeof EmpresasRoute
   '/entrar': typeof EntrarRoute
+  '/excluir-conta': typeof ExcluirContaRoute
   '/guia': typeof GuiaRoute
   '/meu-negocio': typeof MeuNegocioRoute
   '/minha-conta': typeof MinhaContaRoute
@@ -432,6 +440,7 @@ export interface FileRoutesById {
   '/diarista': typeof DiaristaRouteWithChildren
   '/empresas': typeof EmpresasRoute
   '/entrar': typeof EntrarRoute
+  '/excluir-conta': typeof ExcluirContaRoute
   '/guia': typeof GuiaRoute
   '/meu-negocio': typeof MeuNegocioRoute
   '/minha-conta': typeof MinhaContaRoute
@@ -487,6 +496,7 @@ export interface FileRouteTypes {
     | '/diarista'
     | '/empresas'
     | '/entrar'
+    | '/excluir-conta'
     | '/guia'
     | '/meu-negocio'
     | '/minha-conta'
@@ -539,6 +549,7 @@ export interface FileRouteTypes {
     | '/demo'
     | '/empresas'
     | '/entrar'
+    | '/excluir-conta'
     | '/guia'
     | '/meu-negocio'
     | '/minha-conta'
@@ -592,6 +603,7 @@ export interface FileRouteTypes {
     | '/diarista'
     | '/empresas'
     | '/entrar'
+    | '/excluir-conta'
     | '/guia'
     | '/meu-negocio'
     | '/minha-conta'
@@ -646,6 +658,7 @@ export interface RootRouteChildren {
   DiaristaRoute: typeof DiaristaRouteWithChildren
   EmpresasRoute: typeof EmpresasRoute
   EntrarRoute: typeof EntrarRoute
+  ExcluirContaRoute: typeof ExcluirContaRoute
   GuiaRoute: typeof GuiaRoute
   MeuNegocioRoute: typeof MeuNegocioRoute
   MinhaContaRoute: typeof MinhaContaRoute
@@ -723,6 +736,13 @@ declare module '@tanstack/react-router' {
       path: '/entrar'
       fullPath: '/entrar'
       preLoaderRoute: typeof EntrarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/excluir-conta': {
+      id: '/excluir-conta'
+      path: '/excluir-conta'
+      fullPath: '/excluir-conta'
+      preLoaderRoute: typeof ExcluirContaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/guia': {
@@ -1096,6 +1116,7 @@ const rootRouteChildren: RootRouteChildren = {
   DiaristaRoute: DiaristaRouteWithChildren,
   EmpresasRoute: EmpresasRoute,
   EntrarRoute: EntrarRoute,
+  ExcluirContaRoute: ExcluirContaRoute,
   GuiaRoute: GuiaRoute,
   MeuNegocioRoute: MeuNegocioRoute,
   MinhaContaRoute: MinhaContaRoute,

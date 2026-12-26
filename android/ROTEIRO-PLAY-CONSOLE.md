@@ -1,6 +1,7 @@
 # Roteiro tela a tela: publicar o Lustrei no Google Play
 
 Tempo estimado: 40 minutos. Tenha aberto o `lustrei-app-android.zip` (pasta `app-android`).
+Escolha **conta pessoal** se ainda não tem CNPJ. Confira na tela o valor da taxa única do Google.
 Os nomes dos menus podem mudar um pouco; se não achar um item, procure pela palavra em negrito.
 
 ---
@@ -29,7 +30,7 @@ Você cai no **Painel** do app, com uma lista "Configurar o app". As partes 2 a 
 1. Toque em **Criar nova versão**.
 2. Se aparecer **Assinatura de apps do Google Play**, toque em **Continuar** / **Usar a chave gerada pelo Google**.
 3. Em **Pacotes de apps**, envie o arquivo `lustrei.aab`.
-4. Nome da versão: `1.0.0` (preenche sozinho).
+4. Nome da versão: `1.1.0` (preenche sozinho).
 5. Notas da versão (português):
    ```
    <pt-BR>
@@ -65,19 +66,23 @@ Sem esse passo, o app baixado da loja abre com uma barra de endereço no topo.
 
 ### 4.2 Acesso ao app
 - Escolha **Todas ou algumas funcionalidades estão restritas**.
-- Toque em **Adicionar instruções** e preencha:
-  - Nome: `Demonstração`
-  - Instruções: `Para ver o app sem criar conta, abra https://lustrei.com.br/demo no app ou toque em "Ver demonstração" na tela inicial. A demonstração usa dados de exemplo.`
-  - (Se quiser dar uma conta de teste: crie uma diarista de teste e informe e-mail e PIN.)
+- **Peça ao Claude as contas de teste antes deste passo.** O Google precisa entrar no app para analisar.
+- Toque em **Adicionar instruções** e preencha uma vez para cada conta:
+  - Nome: `Diarista de teste` · Usuário e PIN: os que o Claude criar.
+    Instruções: `Toque em Entrar, depois em Diarista. Digite o usuário e o PIN de 6 números.`
+  - Nome: `Cliente de teste` · Usuário e PIN: os que o Claude criar.
+    Instruções: `Toque em Entrar, depois em Cliente. Digite o usuário e o PIN de 6 números. Não é preciso ter conta para começar um pedido em "Pedir faxina". Por favor, não envie pedidos: eles vão para diaristas de verdade.`
 
 ### 4.3 Anúncios
 - **Não, meu app não contém anúncios.**
+- Se perguntar do **ID de publicidade**: **Não**, o app não usa.
 
 ### 4.4 Classificação do conteúdo
-1. **Iniciar questionário**. E-mail: o seu. Categoria: **Todos os outros tipos de app**.
+1. **Iniciar questionário**. E-mail: `contato@lustrei.com.br`. Categoria: **Todos os outros tipos de app**.
 2. Responda **Não** para violência, sexo, linguagem, drogas, apostas.
 3. Interação entre usuários: **Sim** (clientes e diaristas trocam informações).
-   Compartilha localização: **Não**. Compras digitais: **Sim** (mensalidade da diarista).
+   Mostra a localização atual da pessoa para outras: **Não** (o endereço é digitado; o app não usa GPS).
+   Compras digitais: **Não** (nesta versão não há compra dentro do app).
 4. **Salvar** → **Enviar**.
 
 ### 4.5 Público-alvo
@@ -87,16 +92,30 @@ Sem esse passo, o app baixado da loja abre com uma barra de endereço no topo.
 ### 4.6 Segurança dos dados
 1. Coleta ou compartilha dados? **Sim**.
 2. Dados criptografados em trânsito? **Sim**.
-3. Forma de pedir exclusão: **Pelo app** e **por um link** →
-   `https://lustrei.com.br/privacidade`
-4. Tipos de dados — marque e, em cada um, responda: **Coletado: sim · Compartilhado: não ·
-   Processamento temporário: não · Obrigatório · Finalidade: Funcionalidade do app e Gerenciamento da conta**
-   - Informações pessoais: **Nome**, **Endereço de e-mail**, **Número de telefone**, **Endereço** (local da faxina)
-   - Mensagens: **Outro conteúdo gerado pelo usuário** (avaliações e recados)
-   - Atividade no app: **Interações com o app** (contagem de visitas, sem identificar a pessoa)
-     → Finalidade: **Estatísticas** · Opcional
-5. Informações financeiras: **não marque**. O pagamento da mensalidade é feito no Stripe, fora do app.
-6. **Salvar**.
+3. Como a conta é criada: **nome de usuário e senha** (e-mail ou celular e PIN).
+4. Link para excluir a conta: `https://lustrei.com.br/excluir-conta`
+5. Dá para apagar parte dos dados sem excluir a conta? **Sim** → o mesmo link.
+6. Marque os tipos de dados da tabela. Em todos: **Coletado: sim · Compartilhado: não · Processamento temporário: não**.
+
+| Grupo | O que marcar | Por que temos | Obrigatório? | Finalidade |
+|---|---|---|---|---|
+| Informações pessoais | Nome | Conta e pedido | Sim | Funcionalidade do app, Gerenciamento da conta |
+| Informações pessoais | Endereço de e-mail | Conta e avisos | Sim | Funcionalidade do app, Gerenciamento da conta, Comunicações do desenvolvedor |
+| Informações pessoais | IDs de usuário | Número interno da conta | Sim | Funcionalidade do app, Gerenciamento da conta |
+| Informações pessoais | Endereço | Local da faxina | Sim | Funcionalidade do app |
+| Informações pessoais | Número de telefone | Contato entre cliente e diarista | Sim | Funcionalidade do app, Gerenciamento da conta |
+| Informações financeiras | Informações de pagamento do usuário | Chave Pix da diarista | Opcional | Funcionalidade do app |
+| Fotos e vídeos | Fotos | Fotos da faxina, antes e depois | Opcional | Funcionalidade do app |
+| Contatos | Contatos | Pessoa de confiança e clientes que a diarista anota | Opcional | Funcionalidade do app |
+| Atividade no app | Interações com o app | Contagem de visitas | Sim | Estatísticas |
+| Atividade no app | Outro conteúdo gerado pelo usuário | Recados e avaliações | Opcional | Funcionalidade do app |
+| IDs do dispositivo ou outros | IDs do dispositivo ou outros | Endereço para mandar o aviso ao celular | Opcional | Funcionalidade do app |
+
+"Compartilhado: não" porque os dados só vão para a outra pessoa da faxina quando a própria pessoa escolhe,
+e para empresas que trabalham para o Lustrei (servidor, e-mail). O Google não conta esses casos como compartilhar.
+**Não marque** cartão de crédito nem histórico de compras: nada é pago dentro do app.
+
+7. **Salvar**.
 
 ### 4.7 Apps governamentais / Recursos financeiros / Saúde
 - Governamental: **Não**. Recursos financeiros: **Meu app não oferece recursos financeiros**. Saúde: **nenhum**.
@@ -105,8 +124,7 @@ Sem esse passo, o app baixado da loja abre com uma barra de endereço no topo.
 **Menu: Aumentar usuários → Presença na loja → Configurações da loja**
 - Categoria: **App** → **Casa e decoração** (alternativa: **Estilo de vida**)
 - Tags: `Serviços domésticos`, `Limpeza`
-- E-mail de contato: **um e-mail que funcione** (ex.: o seu). Não use contato@lustrei.com.br enquanto
-  o domínio não estiver registrado.
+- E-mail de contato: `contato@lustrei.com.br`
 - Site: `https://lustrei.com.br`
 
 ---
@@ -116,11 +134,11 @@ Sem esse passo, o app baixado da loja abre com uma barra de endereço no topo.
 **Menu: Aumentar usuários → Presença na loja → Versão principal da página "Detalhes do app"**
 
 - Nome do app: `Lustrei`
-- Descrição curta: copie de `COMO-PUBLICAR.md` (“Peça faxina e receba respostas…”)
-- Descrição completa: copie de `COMO-PUBLICAR.md`
+- Descrição curta: copie de `textos-da-loja.txt`
+- Descrição completa: copie de `textos-da-loja.txt`
 - Ícone do app: `loja/icone-512.png`
 - Recurso gráfico: `loja/destaque-1024x500.png`
-- Capturas de tela do telefone: as 5 imagens `loja/1-inicio.png` a `loja/5-perfil.png`
+- Capturas de tela do telefone: as 6 imagens `loja/1-inicio.png` a `loja/6-area-diarista.png`, nessa ordem
 - Tablets: pode deixar em branco.
 - **Salvar**.
 
@@ -133,13 +151,13 @@ antes de liberar a produção. Contas de organização (CNPJ) não precisam.
 
 **Se a sua conta for pessoal:**
 1. **Testar e lançar → Testes → Teste fechado → Criar faixa** (ou usar "Alfa").
-2. **Criar nova versão** → **Adicionar da biblioteca** → escolha a versão `1 (1.0.0)` → salvar e publicar.
+2. **Criar nova versão** → **Adicionar da biblioteca** → escolha a versão `2 (1.1.0)` → salvar e publicar.
 3. Aba **Testadores**: lista com 12+ e-mails (diaristas parceiras, amigos). Mande o link de participação.
 4. Peça que mantenham o app instalado e abram de vez em quando por 14 dias.
 5. Depois, no Painel aparece **Solicitar acesso à produção**: responda o formulário.
 
 **Se a conta for de organização:**
-1. **Testar e lançar → Produção → Criar nova versão** → **Adicionar da biblioteca** → versão `1.0.0`.
+1. **Testar e lançar → Produção → Criar nova versão** → **Adicionar da biblioteca** → versão `1.1.0`.
 2. Países: **Brasil**. **Revisar versão** → **Iniciar lançamento para produção**.
 3. A análise do Google leva de algumas horas a alguns dias.
 
@@ -149,6 +167,7 @@ antes de liberar a produção. Contas de organização (CNPJ) não precisam.
 
 - [ ] App criado
 - [ ] `lustrei.aab` enviado em teste interno
+- [ ] Contas de teste pedidas ao Claude
 - [ ] Código SHA-256 da chave de assinatura enviado ao Claude
 - [ ] Política de privacidade, acesso, anúncios, classificação, público, segurança dos dados
 - [ ] Categoria e e-mail de contato

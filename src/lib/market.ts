@@ -1,5 +1,6 @@
 // O leilão de faxinas: a cliente abre um pedido, as diaristas dão lance fechado e a cliente escolhe.
 // Funciona no Supabase (de verdade) ou no navegador (demonstração), com as mesmas regras.
+import { inStoreApp } from "./storeApp";
 import { reviewFromRow } from "./backend";
 import { cleanAddress } from "./address";
 import { acceptTermsForRequest } from "./terms";
@@ -235,7 +236,7 @@ const ERRORS: Record<string, string> = {
   pedido_fechado: "Esse pedido já foi fechado.",
   dia_ocupado: "Sua agenda está cheia nesse dia.",
   limite_semana: `Essa cliente já tem ${MAX_PER_CLIENT_WEEK} faxinas com você nesta semana. O limite protege você e ela.`,
-  plano_pausado: "Seu plano está pausado. Pague o plano para voltar a responder pedidos.",
+  plano_pausado: inStoreApp ? "Seu plano está pausado. Por isso não dá para responder agora." : "Seu plano está pausado. Pague o plano para voltar a responder pedidos.",
   fora_da_cidade: "Esse pedido é de outra cidade.",
   servico_nao_oferecido: "Para responder, ligue esse tipo de faxina em Eu → Serviços e preços.",
   sem_perfil: "Complete seu cadastro para responder pedidos.",

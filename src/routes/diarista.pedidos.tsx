@@ -1,3 +1,4 @@
+import { inStoreApp } from "@/lib/storeApp";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ChevronRight, ClipboardList, Clock3, MapPin } from "lucide-react";
 import { ServiceIcon } from "@/components/lar/ServiceIcon";
@@ -83,7 +84,7 @@ function Pedidos() {
       ) : null}
       {!plan.active ? (
         <Link to="/diarista/plano" className="rounded-3xl bg-error-bg p-5 text-[17px] font-bold text-error-deep">
-          Seu plano está pausado. Você vê os pedidos, mas para responder precisa pagar o plano. Toque aqui.
+          {inStoreApp ? "Seu plano está pausado. Você vê os pedidos, mas não consegue responder." : "Seu plano está pausado. Você vê os pedidos, mas para responder precisa pagar o plano. Toque aqui."}
         </Link>
       ) : null}
 

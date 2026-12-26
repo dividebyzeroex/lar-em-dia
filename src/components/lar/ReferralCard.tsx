@@ -1,3 +1,4 @@
+import { inStoreApp } from "@/lib/storeApp";
 import { Link } from "@tanstack/react-router";
 import { Gift, MessageCircle } from "lucide-react";
 import { useAppSettings } from "@/lib/settings";
@@ -73,7 +74,7 @@ export function ReferralCard({ slug, demo }: { slug: string; demo: boolean }) {
         </h2>
       </div>
       <p className="text-[17px]">
-        Ela ganha <strong>{REFERRAL_TRIAL_DAYS} dias grátis</strong>. Quando ela pagar a primeira mensalidade, você ganha um prêmio, sem limite de indicações.
+        Ela ganha <strong>{REFERRAL_TRIAL_DAYS} dias grátis</strong>. {inStoreApp ? "Quando o primeiro mês de plano dela for confirmado" : "Quando ela pagar a primeira mensalidade"}, você ganha um prêmio, sem limite de indicações.
       </p>
 
       {info ? (
@@ -81,7 +82,7 @@ export function ReferralCard({ slug, demo }: { slug: string; demo: boolean }) {
           <p className="text-[16px] font-extrabold">Qual prêmio você prefere?</p>
           {(
             [
-              ["mes", "1 mês grátis", `Desconto de ${formatBRL(PLAN_PRICE)} na sua mensalidade`],
+              ["mes", "1 mês grátis", inStoreApp ? "Um mês do seu plano fica por nossa conta" : `Desconto de ${formatBRL(PLAN_PRICE)} na sua mensalidade`],
               ["pix", `${formatBRL(cash)} no Pix`, "Sai depois que a colega completar o 1º mês pago e responder a um pedido ou anotar uma faxina"],
             ] as const
           ).map(([kind, title, text]) => (

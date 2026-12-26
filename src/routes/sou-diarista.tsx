@@ -1,3 +1,4 @@
+import { inStoreApp } from "@/lib/storeApp";
 import { useTopColor } from "@/lib/useTopColor";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteNotice } from "@/components/lar/SiteNotice";
@@ -57,7 +58,7 @@ function SouDiarista() {
               <p className="text-[19px] font-extrabold text-white">Para diaristas</p>
               <h1 className="mt-1 font-display text-[40px] font-extrabold leading-[1.05] sm:text-[54px]">Mais faxinas, com preço justo.</h1>
               <p className="mt-3 text-[21px] font-bold leading-8 text-white">
-                {freeDays}. Depois, {formatBRL(PLAN_PRICE)} por mês.
+                {freeDays}. {inStoreApp ? "O dinheiro das faxinas é todo seu." : `Depois, ${formatBRL(PLAN_PRICE)} por mês.`}
               </p>
               <OnlyHere className="mt-3" />
             </div>
@@ -112,6 +113,7 @@ function SouDiarista() {
             <PhoneShot src="/telas/pedidos-diarista.webp" height={788} alt="Tela do Lustrei com pedidos de faxina: dia, tipo de faxina, bairro e preço mínimo." />
           </section>
 
+          {inStoreApp ? null : (
           <section className="mx-auto max-w-3xl px-5 pt-10 sm:px-8" aria-labelledby="plano-title">
             <div className="card-lar flex flex-col gap-4 border-2 border-primary p-6 text-center">
               <h2 id="plano-title" className="text-[20px] font-extrabold">Quanto custa</h2>
@@ -135,11 +137,12 @@ function SouDiarista() {
               </Link>
             </div>
           </section>
+          )}
 
           <section className="mx-auto max-w-3xl px-5 py-10 sm:px-8" aria-labelledby="duvidas-title">
             <h2 id="duvidas-title" className="font-display text-[32px] font-extrabold">Dúvidas</h2>
             <div className="mt-4 flex flex-col gap-3">
-              {faqs.map(({ q, a: text }) => ({ q, a: text === "TRIAL_ANSWER" ? `Não. ${trial ? `São ${trial} dias grátis` : "Os primeiros dias são grátis"} e não precisa de cartão.` : text })).map(({ q, a }) => (
+              {faqs.filter(({ a }) => !inStoreApp || !/R\$|mensalidade/.test(a)).map(({ q, a: text }) => ({ q, a: text === "TRIAL_ANSWER" ? `Não. ${trial ? `São ${trial} dias grátis` : "Os primeiros dias são grátis"} e não precisa de cartão.${inStoreApp ? " Depois deles, é preciso ter um plano para responder pedidos." : ""}` : text })).map(({ q, a }) => (
                 <details key={q} className="group rounded-2xl border-2 border-mist bg-card p-5">
                   <summary className="cursor-pointer list-none text-[20px] font-extrabold marker:hidden">
                     <span className="flex items-center justify-between gap-3">

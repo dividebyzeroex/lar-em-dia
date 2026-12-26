@@ -5,8 +5,7 @@ O app Android é o próprio site (https://lustrei.com.br) aberto em tela cheia, 
 gerar uma versão nova do app quando mudar o ícone, o nome ou o endereço.
 
 - Pacote: `br.com.lustrei.app`
-- Endereço: `lustrei.com.br` (até a versão que abria lar-em-dia-three.vercel.app, o app antigo
-  continua funcionando: os dois endereços servem o mesmo site e o mesmo assetlinks.json)
+- Endereço: `https://lustrei.com.br/?app=loja`
 - Ligação de segurança site ↔ app: `public/.well-known/assetlinks.json`
 
 ## Chave de assinatura (upload key)
@@ -28,37 +27,54 @@ trocar a chave de envio pelo suporte do Play Console (com a assinatura gerenciad
    Sem isso, o app instalado pela loja mostra uma barra de endereço no topo.
 5. Preencha a ficha da loja com os textos abaixo, o ícone `store_icon.png`, a imagem de
    destaque e as capturas de tela.
-6. Política de privacidade: https://lustrei.com.br/privacidade
-7. Segurança dos dados (resumo do que o app coleta): nome, telefone, e-mail, endereço da faxina,
-   cidade; usados para o serviço funcionar; criptografados em trânsito; a pessoa pode pedir
-   exclusão (Eu > Excluir minha conta). Pagamentos da assinatura da diarista são feitos pelo Stripe.
-8. Classificação de conteúdo: questionário (sem conteúdo sensível). Público-alvo: 18+.
+6. Os outros formulários (privacidade, exclusão de conta, segurança dos dados, classificação) estão
+   prontos em `ROTEIRO-PLAY-CONSOLE.md`.
+
+## Sem pagamento dentro do app (etapa 1)
+
+A regra da loja pede o pagamento do próprio Google para planos vendidos no app e não deixa levar a pessoa
+a outro jeito de pagar. Por isso, enquanto o pagamento do Google não estiver ligado:
+
+- `src/lib/storeApp.ts` descobre se o site está dentro do app da loja (`?app=loja`, origem do app ou aviso).
+- Dentro do app não aparecem preço do plano, taxa, botão de pagar nem as áreas de empresa e de parceiro.
+- `callApi` recusa qualquer chamada de pagamento feita de dentro do app.
+- Só links de pedido, faxina e agenda abrem no app (AndroidManifest). O link do plano, que vai por e-mail,
+  abre no navegador, onde a diarista paga normalmente.
+- Ao criar uma tela com preço de plano, taxa ou pagamento, use `inStoreApp` para esconder.
 
 ## Textos da ficha
 
 **Nome:** Lustrei
 
 **Descrição curta (até 80):**
-Peça faxina e receba respostas de diaristas da sua região, com preço e avaliações.
+Peça faxina em São Paulo. As diaristas mandam o preço e você escolhe quem vai.
 
 **Descrição completa:**
-Lustrei junta quem precisa de faxina e diaristas da mesma cidade, de um jeito simples.
+Precisa de faxina em São Paulo? Conte o que precisa, receba o preço das diaristas e escolha quem vai.
 
-Para quem precisa de faxina:
-• Conte como é a casa: quartos, banheiros, sala, cozinha e extras.
-• Diga o dia, o horário e quanto quer pagar.
-• Diaristas da sua região respondem com o preço delas.
-• Veja avaliações de outras clientes e escolha quem vai.
-• Receba um aviso no celular quando alguém responder.
+PARA QUEM PRECISA DE FAXINA
+• Conte como é a casa: quartos, salas, banheiros e o que mais quiser limpar.
+• Escolha o dia e a hora.
+• Veja o preço e o perfil de cada diarista antes de escolher.
+• Está em dúvida? O Lustrei pode escolher por você, até o valor que você disser.
+• A faxina pode ser na sua casa ou na casa de outra pessoa.
+• Pague direto para a diarista, no Pix, só depois da faxina.
+• Receba um aviso no celular quando um preço chegar.
 
-Para diaristas:
-• Receba solicitações de faxina da sua cidade, com aviso no celular.
-• Responda com o seu preço e organize tudo na sua agenda.
-• Clientes fixas, cobrança por Pix e lembrete na véspera.
-• Amigas da faxina: indique uma faxina ou passe para uma colega de confiança.
-• Letras grandes, botão "Ouvir" e entrada com e-mail e PIN de 6 números.
+PARA DIARISTAS
+• Veja os pedidos de faxina da cidade de São Paulo.
+• Diga o seu preço. O dinheiro da faxina é todo seu.
+• A faxina marcada já entra na agenda, com endereço e telefone.
+• Tenha clientes fixas, toda semana ou a cada 15 dias.
+• Escolha uma pessoa de confiança para saber se você chegou e saiu bem.
+• Teve um imprevisto? Passe a faxina para uma colega.
 
-Sem taxa por faxina: a diarista paga só uma mensalidade fixa. A cliente não paga nada para usar.
+FÁCIL DE USAR
+Letras grandes, uma pergunta por tela e botão "Ouvir", que lê a tela em voz alta. Para entrar, basta o e-mail ou o celular e um PIN de 6 números.
+
+Pedir faxina é grátis. A diarista começa com dias grátis; depois deles, é preciso ter um plano para responder pedidos.
+
+Por enquanto, o Lustrei atende só a cidade de São Paulo.
 
 ## Gerar uma versão nova
 

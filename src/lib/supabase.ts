@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { inStoreApp } from "./storeApp";
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const key = (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? import.meta.env.VITE_SUPABASE_ANON_KEY) as string | undefined;
@@ -52,6 +53,10 @@ export async function anonRpc<T>(name: string, params: Record<string, unknown>):
 
 /** Chama uma função do servidor (/api) com a sessão de quem está logada. */
 export async function callApi<T>(path: string, init: RequestInit = {}): Promise<{ ok: true; data: T } | { ok: false; error: string }> {
+  // Dentro do app da loja nada leva a um pagamento, mesmo que uma tela escape.
+  if (inStoreApp && path === "/api/assinatura" && init.method === "POST" && !/"(taxa_conferir|empresa_sincronizar)"/.test(String(init.body))) {
+    return { ok: false, error: "Isso não está disponível neste aplicativo." };
+  }
   try {
     const session = supabase ? (await supabase.auth.getSession()).data.session : null;
     const response = await fetch(path, {

@@ -1,3 +1,4 @@
+import { inStoreApp } from "@/lib/storeApp";
 import { useTopColor } from "@/lib/useTopColor";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useAppSettings } from "@/lib/settings";
@@ -42,7 +43,7 @@ function Convite() {
         {inviter ? `${inviter} te chamou para o Lustrei` : "Você foi convidada para o Lustrei"}
       </h1>
       <p className="mt-3 text-[19px] font-bold text-sol">
-        Com o convite, você ganha {REFERRAL_TRIAL_DAYS} dias grátis. Depois, {formatBRL(PLAN_PRICE)} por mês, sem comissão nas faxinas.
+        Com o convite, você ganha {REFERRAL_TRIAL_DAYS} dias grátis. {inStoreApp ? "O dinheiro das faxinas é todo seu." : `Depois, ${formatBRL(PLAN_PRICE)} por mês, sem comissão nas faxinas.`}
       </p>
       <ul className="mt-6 flex flex-col gap-3">
         {[

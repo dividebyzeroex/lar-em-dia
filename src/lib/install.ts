@@ -1,4 +1,5 @@
 // Colocar o Lustrei na tela inicial do celular, como um aplicativo.
+import { inStoreApp } from "./storeApp";
 import { useEffect, useState } from "react";
 
 interface InstallPromptEvent extends Event {
@@ -27,7 +28,7 @@ export type InstallPlatform = "iphone" | "android" | "outro";
 
 export function isStandalone(): boolean {
   if (typeof window === "undefined") return false;
-  return window.matchMedia?.("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+  return inStoreApp || window.matchMedia?.("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
 }
 
 function platform(): InstallPlatform {

@@ -1,3 +1,4 @@
+import { outsideStoreApp } from "@/lib/storeApp";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { acceptTerms } from "@/lib/terms";
 import { ArrowLeft, KeyRound, LogIn, MessageCircle, UserPlus } from "lucide-react";
@@ -42,12 +43,13 @@ const TITLES_PARTNER: Record<Step, [string, string]> = {
 };
 
 /** Cada pessoa entra por uma porta: quem errou acha a certa aqui. */
-const AREAS = [
+const ALL_AREAS = [
   { audience: "cliente", to: "/minha-conta", label: "Sou cliente" },
   { audience: "diarista", to: "/entrar", label: "Sou diarista" },
   { audience: "empresa", to: "/meu-negocio", label: "Minha empresa pede faxina" },
   { audience: "parceiro", to: "/parceiro", label: "Sou parceiro" },
 ] as const;
+const AREAS = ALL_AREAS.filter((area) => !outsideStoreApp(area.to));
 
 const validEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 

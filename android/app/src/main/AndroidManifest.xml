@@ -133,10 +133,12 @@
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE"/>
-                <data android:scheme="https"
-                    android:host="@string/hostName"
-                
-                />
+                <!-- Só estes links abrem no app. O resto do site (plano, taxas, empresas) abre no navegador. -->
+                <data android:scheme="https" />
+                <data android:host="@string/hostName" />
+                <data android:pathPrefix="/diarista/pedido" />
+                <data android:pathPrefix="/diarista/faxina" />
+                <data android:pathPrefix="/diarista/agenda" />
             </intent-filter>
 
             

@@ -149,6 +149,9 @@ function Frame({
         )}
       >
         {children}
+        <Link to="/excluir-conta" className="flex min-h-12 items-center justify-center text-[16px] font-bold text-stone underline underline-offset-4 print:hidden">
+          Excluir minha conta
+        </Link>
       </div>
     </main>
   );

@@ -1,3 +1,4 @@
+import { inStoreApp } from "@/lib/storeApp";
 import { AutoOffer, AutoPicked, AutoTerms, momentText } from "@/components/lar/AutoChoice";
 import { InstallCard, NotifyCard } from "@/components/lar/Easy";
 import { AddressField, MissingAddressCard } from "@/components/lar/AddressCard";
@@ -300,7 +301,7 @@ function PedidoCliente() {
   return (
     <Shell demo={demo}>
       <div className="flex flex-1 flex-col gap-4 px-5 pb-8 pt-5" data-speech>
-        {request.business ? (
+        {request.business && !inStoreApp ? (
           <Link to="/meu-negocio" className="-my-1 flex min-h-11 items-center gap-1 self-start text-[17px] font-extrabold text-primary">
             <ChevronLeft className="size-5" aria-hidden="true" /> Meu negócio
           </Link>
@@ -321,9 +322,9 @@ function PedidoCliente() {
           <p className="flex items-center gap-3 rounded-3xl bg-brand-pale p-4 text-[17px] font-extrabold text-brand-deep" role="status">
             <Loader2 className="size-6 shrink-0 animate-spin" aria-hidden="true" /> Confirmando o pagamento…
           </p>
-        ) : request.fee ? (
+        ) : request.fee && !inStoreApp ? (
           <FeeNote fee={request.fee} open={request.status === "aberto"} />
-        ) : request.waivedFee && request.status === "aberto" ? (
+        ) : request.waivedFee && !inStoreApp && request.status === "aberto" ? (
           <p className="rounded-3xl bg-sol-tint p-4 text-[16px] font-bold" role="status">
             Se você fechar esta faxina antes das outras, ela é sem taxa. Se já tiver fechado outra, a taxa do Lustrei é {formatBRLShort(request.waivedFee)}, só quando você escolher a diarista.
           </p>
@@ -686,14 +687,18 @@ function PedidoCliente() {
             </p>
             <AddressField value={address} onChange={setAddress} neighborhood={request.neighborhood} error={addressTried ? addressProblem(address) || undefined : undefined} />
             <p className="text-[15px] font-bold text-stone">Seu telefone e endereço vão só para ela.</p>
-            {feeDue > 0 ? (
+            {feeDue > 0 && inStoreApp ? (
+              <p className="rounded-2xl bg-sol-tint p-4 text-[16px] font-bold">Neste aplicativo não dá para escolher a diarista de um pedido de empresa.</p>
+            ) : feeDue > 0 ? (
               <p className="rounded-2xl bg-sol-tint p-4 text-[16px] font-bold">
                 <strong className="font-extrabold">Taxa do Lustrei: {formatBRLShort(feeDue)}, uma vez só.</strong> Pague agora por Pix ou cartão para fechar com {firstName(choosing.pro.fullName)}. Se a faxina não acontecer, devolvemos.
               </p>
             ) : null}
-            <Button client variant="success" sending={busy} onClick={() => void confirmChoice()}>
-              {feeDue > 0 ? `Pagar ${formatBRLShort(feeDue)} e escolher` : `Sim, quero ${firstName(choosing.pro.fullName)}`}
-            </Button>
+            {feeDue > 0 && inStoreApp ? null : (
+              <Button client variant="success" sending={busy} onClick={() => void confirmChoice()}>
+                {feeDue > 0 ? `Pagar ${formatBRLShort(feeDue)} e escolher` : `Sim, quero ${firstName(choosing.pro.fullName)}`}
+              </Button>
+            )}
             <p className="text-center text-[13px] text-stone">
               Ao escolher, você aceita os <Link to="/termos" className="underline">termos</Link> e a <Link to="/privacidade" className="underline">privacidade</Link>.
             </p>

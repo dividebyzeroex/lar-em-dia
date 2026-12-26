@@ -1,3 +1,4 @@
+import { inStoreApp } from "@/lib/storeApp";
 import { Link } from "@tanstack/react-router";
 import { CalendarPlus, Sparkles } from "lucide-react";
 import { formatBRLShort, PLAN_PRICE, todayKey, type Job } from "@/lib/model";
@@ -40,7 +41,7 @@ export function MonthSummary({ jobs }: { jobs: Job[] }) {
           {lustrei > 0 ? (
             <p className="flex items-start gap-2 text-[17px] font-bold text-success">
               <Sparkles className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
-              {lustrei >= PLAN_PRICE
+              {!inStoreApp && lustrei >= PLAN_PRICE
                 ? `Só as faxinas do Lustrei renderam ${Math.floor(lustrei / PLAN_PRICE)} vezes o seu plano de ${formatBRLShort(PLAN_PRICE)}.`
                 : `As faxinas do Lustrei já renderam ${formatBRLShort(lustrei)} este mês.`}
             </p>

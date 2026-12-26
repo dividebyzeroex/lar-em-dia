@@ -1,3 +1,4 @@
+import { inStoreApp } from "@/lib/storeApp";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { CalendarDays, Heart, ClipboardList, Clock3, HeartHandshake, Home, Lock, MapPin, Repeat2, Sparkles, ThumbsDown, Undo2 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -183,7 +184,7 @@ function PedidoLance() {
           <div className="rounded-3xl bg-warning-bg p-5 text-[18px] font-bold text-warning">Este pedido foi encerrado.</div>
         ) : !plan.active ? (
           <Link to="/diarista/plano" className="rounded-3xl bg-error-bg p-5 text-[18px] font-bold text-error-deep">
-            Seu plano está pausado. Para responder, pague o plano. Toque aqui.
+            {inStoreApp ? "Seu plano está pausado. Por isso não dá para responder agora." : "Seu plano está pausado. Para responder, pague o plano. Toque aqui."}
           </Link>
         ) : null}
 
@@ -233,7 +234,7 @@ function PedidoLance() {
             </p>
             {profile.launch && !active ? (
               <p className="rounded-2xl bg-brand-pale p-3 text-[15px] font-bold text-brand-deep">
-                Seus {profile.launch.founderDays} dias grátis começam quando você enviar este primeiro preço. Depois deles, o plano custa {formatBRLShort(PLAN_PRICE)} por mês, só se você quiser continuar.
+                Seus {profile.launch.founderDays} dias grátis começam quando você enviar este primeiro preço. {inStoreApp ? "Depois deles, é preciso ter um plano para responder pedidos." : `Depois deles, o plano custa ${formatBRLShort(PLAN_PRICE)} por mês, só se você quiser continuar.`}
               </p>
             ) : null}
             {error ? (

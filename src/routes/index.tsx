@@ -1,3 +1,4 @@
+import { inStoreApp } from "@/lib/storeApp";
 import { useTopColor } from "@/lib/useTopColor";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { SiteNotice } from "@/components/lar/SiteNotice";
@@ -83,13 +84,13 @@ function Landing() {
             </div>
             <nav aria-label="Outras opções">
               <p className="text-[17px] font-extrabold text-white">Não quer faxina para casa?</p>
-              <div className="mt-2 grid grid-cols-2 gap-3">
+              <div className={inStoreApp ? "mt-2 grid gap-3" : "mt-2 grid grid-cols-2 gap-3"}>
                 <Link to="/sou-diarista" className="flex min-h-16 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl bg-card px-2 text-[17px] font-extrabold text-primary">
                   <UserRound className="size-5 shrink-0" aria-hidden="true" /> Sou diarista
                 </Link>
-                <Link to="/negocios" className="flex min-h-16 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl bg-card px-2 text-[17px] font-extrabold text-primary">
+                {inStoreApp ? null : <Link to="/negocios" className="flex min-h-16 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl bg-card px-2 text-[17px] font-extrabold text-primary">
                   <Building2 className="size-5 shrink-0" aria-hidden="true" /> Sou empresa
-                </Link>
+                </Link>}
               </div>
             </nav>
           </div>
@@ -148,7 +149,7 @@ function Landing() {
             </div>
           </section>
 
-          <section className="mx-auto max-w-3xl px-5 pt-10 sm:px-8" aria-labelledby="empresas-title">
+          {inStoreApp ? null : <section className="mx-auto max-w-3xl px-5 pt-10 sm:px-8" aria-labelledby="empresas-title">
             <div className="card-lar flex flex-col gap-3 border-2 border-primary p-6">
               <h2 id="empresas-title" className="flex items-center gap-2 font-display text-[28px] font-extrabold leading-tight">
                 <Building2 className="size-7 shrink-0 text-primary" aria-hidden="true" /> Para empresas e condomínios
@@ -174,7 +175,7 @@ function Landing() {
                 </Link>
               </div>
             </div>
-          </section>
+          </section>}
 
           <section className="mx-auto max-w-3xl px-5 pb-10 pt-6 sm:px-8" aria-label="Para diaristas">
             <Link to="/sou-diarista" className="flex min-h-16 items-center justify-between gap-3 rounded-[22px] bg-sol-tint px-5 py-3 text-[19px] font-extrabold">
@@ -206,12 +207,12 @@ function EnterOptions({ enterTo }: { enterTo: "/entrar" | "/demo" }) {
       <Link to={enterTo} className="flex min-h-16 items-center justify-center rounded-2xl bg-card px-3 text-center text-[19px] font-extrabold text-primary">
         Diarista
       </Link>
-      <Link to="/meu-negocio" className="col-span-2 flex min-h-14 items-center justify-center rounded-2xl bg-card px-3 text-center text-[18px] font-extrabold text-primary">
+      {inStoreApp ? null : <><Link to="/meu-negocio" className="col-span-2 flex min-h-14 items-center justify-center rounded-2xl bg-card px-3 text-center text-[18px] font-extrabold text-primary">
         Empresa que pede faxina
       </Link>
       <Link to="/parceiro" className="col-span-2 flex min-h-14 items-center justify-center rounded-2xl bg-card px-3 text-center text-[18px] font-extrabold text-primary">
         Parceiro que indica diaristas
-      </Link>
+      </Link></>}
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { inStoreApp } from "@/lib/storeApp";
 import { Link } from "@tanstack/react-router";
 import { COMPANY_ADDRESS, COMPANY_DOC, COMPANY_NAME, SUPPORT_EMAIL, SUPPORT_WHATSAPP } from "@/lib/config";
 import { whatsappLink } from "@/lib/model";
@@ -19,10 +20,11 @@ export function SiteFooter() {
           </div>
         </div>
         <nav className="flex flex-wrap gap-x-6 gap-y-3 text-[16px] font-bold" aria-label="Rodapé">
-          <Link to="/negocios" className="underline-offset-4 hover:underline">Para empresas</Link>
-          <Link to="/empresas" className="underline-offset-4 hover:underline">Parceria para condomínios</Link>
+          {inStoreApp ? null : <><Link to="/negocios" className="underline-offset-4 hover:underline">Para empresas</Link>
+          <Link to="/empresas" className="underline-offset-4 hover:underline">Parceria para condomínios</Link></>}
           <Link to="/termos" className="underline-offset-4 hover:underline">Termos de uso</Link>
           <Link to="/privacidade" className="underline-offset-4 hover:underline">Privacidade</Link>
+          <Link to="/excluir-conta" className="underline-offset-4 hover:underline">Excluir minha conta</Link>
           <a href={`mailto:${SUPPORT_EMAIL}`} className="underline-offset-4 hover:underline">{SUPPORT_EMAIL}</a>
           {SUPPORT_WHATSAPP ? (
             <a href={whatsappLink(SUPPORT_WHATSAPP, "Oi! Preciso de ajuda com o Lustrei.")} target="_blank" rel="noopener noreferrer" className="underline-offset-4 hover:underline">
