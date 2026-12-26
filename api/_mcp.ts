@@ -181,7 +181,11 @@ const INSTRUCTIONS = `Lustrei: marketplace de faxina na cidade de São Paulo. Vo
 - PIN esquecido, dinheiro de volta, reclamação, dano, faltas, faxina já marcada que precisa mudar e tudo o que não souber: use avisar_equipe. Perigo: primeiro 190 (polícia) ou 192 (SAMU).`;
 
 export function buildServer(caller: Caller): McpServer {
-  const server = new McpServer({ name: "lustrei-atendimento", title: "Lustrei: atendimento no WhatsApp", version: "1.0.0" }, { instructions: INSTRUCTIONS });
+  const server = new McpServer({ name: "lustrei-atendimento", title: "Lustrei: atendimento no WhatsApp", version: "1.0.0" }, {
+    instructions: INSTRUCTIONS,
+    // A lista de ações não muda no meio da conversa: ninguém precisa ficar com a conexão aberta à espera.
+    capabilities: { tools: { listChanged: false } },
+  });
 
   /** Confere a chave e os limites, faz a ação e registra o que aconteceu. */
   const run =

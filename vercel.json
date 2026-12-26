@@ -82,6 +82,9 @@
   "functions": {
     "api/pedido-ia.ts": {
       "maxDuration": 60
+    },
+    "api/mcp.ts": {
+      "maxDuration": 60
     }
   },
   "crons": [

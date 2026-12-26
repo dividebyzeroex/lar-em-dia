@@ -31,6 +31,8 @@ export async function POST(request: Request): Promise<Response> {
   const person = phone ? createHmac("sha256", `mcp:${env.serviceKey}`).update(phone).digest("hex").slice(0, 32) : "";
   const handler = createMcpHandler(() => buildServer({ hash, phone, person, base: siteUrl(request) }), {
     maxRequestBodySize: 100_000,
+    // Sem canal de avisos: ele ficaria aberto até o limite da Vercel, sem nunca avisar nada.
+    maxSubscriptions: 0,
     onerror: (error) => console.error("[mcp]", error.message.slice(0, 200)),
   });
   return handler.fetch(request);
