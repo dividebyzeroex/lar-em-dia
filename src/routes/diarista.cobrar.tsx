@@ -6,7 +6,7 @@ import { JobDoneIllustration } from "@/components/lar/illustrations";
 import { chargeMessage, nextDateFor } from "@/components/lar/jobs";
 import { PixPaymentCard } from "@/components/lar/PixCode";
 import { Button } from "@/components/lar/ui";
-import { addDays, buildPixPayload, dayInfo, firstName, formatBRL, normalizePixKey, openExternal, whatsappLink } from "@/lib/model";
+import { addDays, buildPixPayload, clientPays, dayInfo, firstName, formatBRL, normalizePixKey, openExternal, whatsappLink } from "@/lib/model";
 import { jobDone } from "@/lib/market";
 import { useStore } from "@/lib/store";
 import { useTitle } from "@/lib/useTitle";
@@ -67,7 +67,7 @@ function Cobrar() {
         <span className="confetti-pop rounded-2xl bg-success-bg px-4 py-2 text-[18px] font-extrabold text-success-deep">Deu certo</span>
         <h1 className="font-display text-[34px] font-extrabold leading-tight">Faxina feita e paga!</h1>
         <p className="text-[20px] font-semibold text-stone">
-          {formatBRL(job.value)} de {job.clientName}.
+          {formatBRL(clientPays(job))} de {job.clientName}.{job.clientDiscount ? ` Mais ${formatBRL(job.clientDiscount)} que o Lustrei completa no seu Pix.` : ""}
         </p>
         {nextDate && !nextExists && !scheduled ? (
           <Button variant="secondary" icon={<CalendarPlus className="size-5" aria-hidden="true" />} onClick={() => void scheduleNext()}>
@@ -79,7 +79,7 @@ function Cobrar() {
     );
   }
 
-  const payload = buildPixPayload(normalizePixKey(profile.pixKey, profile.pixKeyType), job.value, profile.name, profile.pixCity);
+  const payload = buildPixPayload(normalizePixKey(profile.pixKey, profile.pixKeyType), clientPays(job), profile.name, profile.pixCity);
 
   return (
     <div className="flex flex-col gap-5 px-5 pb-8 pt-28">
@@ -87,8 +87,13 @@ function Cobrar() {
       <div className="text-center">
         <h1 className="font-display text-[32px] font-extrabold leading-tight">Faxina feita! Agora é só cobrar.</h1>
         <p className="mt-2 text-[18px] text-stone">Mostre o QR code ou mande o Pix no WhatsApp. Recebeu? Toque em Recebi.</p>
+        {job.clientDiscount ? (
+          <p className="mt-3 rounded-2xl bg-sol-tint p-3 text-[17px] font-bold">
+            {payer} tem {formatBRL(job.clientDiscount)} de desconto e paga {formatBRL(clientPays(job))}. O Lustrei manda os {formatBRL(job.clientDiscount)} no seu Pix depois que você tocar em Recebi. Você recebe {formatBRL(job.value)} no total.
+          </p>
+        ) : null}
       </div>
-      <PixPaymentCard pixKey={profile.pixKey} pixKeyType={profile.pixKeyType} amount={job.value} name={profile.name} city={profile.pixCity} demo={mode === "demo"} />
+      <PixPaymentCard pixKey={profile.pixKey} pixKeyType={profile.pixKeyType} amount={clientPays(job)} name={profile.name} city={profile.pixCity} demo={mode === "demo"} />
       <Button icon={<MessageCircle className="size-5" aria-hidden="true" />} onClick={() => openExternal(whatsappLink(job.clientPhone, chargeMessage(job, firstName(profile.name), payload)))}>
         Mandar para {job.clientName} no WhatsApp
       </Button>

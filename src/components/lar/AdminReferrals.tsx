@@ -88,7 +88,7 @@ export function ReferralCashAdmin() {
         <Gift className="size-6 text-primary" aria-hidden="true" /> Prêmios de indicação em Pix
       </h2>
       <p className="text-[15px] font-semibold text-stone">
-        A diarista escolhe entre 1 mês grátis e o prêmio no Pix por colega que pagar. O Pix é liberado sozinho depois da garantia do 1º mês da colega, se ela não pediu devolução e trabalhou (respondeu pedido ou anotou faxina). Sem atividade em 60 dias, o prêmio é cancelado. Faça o Pix no fechamento do mês e marque como pago.
+        A diarista escolhe entre 1 mês grátis e o prêmio no Pix por colega que pagar. O Pix é liberado sozinho depois da garantia do 1º mês da colega, se ela não pediu devolução e trabalhou (respondeu pedido ou anotou faxina). Com o Indique 5 ligado (Promoções), cada colega conta na 2ª mensalidade e há bônus na 3ª e na 5ª. Sem atividade em 60 dias, o prêmio é cancelado. Faça o Pix no fechamento do mês e marque como pago.
       </p>
       <div className="card-lar flex flex-wrap items-end gap-2 p-4">
         <label className="flex flex-col gap-1 text-[15px] font-bold">

@@ -1,3 +1,4 @@
+import { FriendInviteNote } from "@/components/lar/ClientPromo";
 import { residentMemory } from "@/lib/partners";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { SiteNotice } from "@/components/lar/SiteNotice";
@@ -464,6 +465,7 @@ function Pedir() {
   const notices = (
     <>
       {step === "tipo" ? <SiteNotice audience="clientes" className="mx-5 mt-4" /> : null}
+      {team ? null : <FriendInviteNote />}
       {recent ? (
         <Link to="/pedido/$id" params={{ id: recent.id }} className="mx-5 mt-4 flex min-h-12 items-center gap-2 rounded-2xl bg-sol-tint px-4 py-3 text-[17px] font-extrabold text-warning">
           <span className="flex-1">Ver o pedido que já enviei</span> <ChevronRight className="size-5 shrink-0" aria-hidden="true" />

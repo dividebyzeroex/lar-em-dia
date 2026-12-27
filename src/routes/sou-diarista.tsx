@@ -1,4 +1,5 @@
 import { inStoreApp } from "@/lib/storeApp";
+import { useAppSettings } from "@/lib/settings";
 import { useTopColor } from "@/lib/useTopColor";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteNotice } from "@/components/lar/SiteNotice";
@@ -36,11 +37,15 @@ const faqs = [
   { q: "Vocês ficam com parte do meu dinheiro?", a: "Não. A cliente paga a faxina direto na sua chave Pix." },
   { q: "Posso parar quando quiser?", a: "Sim. Você cancela pelo app, sem multa." },
   { q: "Quantas faxinas posso fazer na mesma casa?", a: `Até ${MAX_PER_CLIENT_WEEK} por semana na mesma casa. Mais do que isso pode virar emprego doméstico, com carteira assinada. Em casas diferentes, quantas você quiser.` },
-  { q: "Ganho algo se indicar uma amiga?", a: "Sim. Ela ganha 30 dias grátis. Quando ela pagar a primeira mensalidade, você ganha o prêmio que escolheu no app: 1 mês grátis ou R$ 30 no Pix. O Pix sai depois que ela completar o primeiro mês. Não tem limite de indicações." },
+  { q: "Ganho algo se indicar uma amiga?", a: "REFERRAL_ANSWER" },
 ];
 
 function SouDiarista() {
   const trial = useTrialDays();
+  const { referralTrialDays, referralCash, promoPros, promoBonus } = useAppSettings();
+  const referralAnswer = promoPros
+    ? `Sim. Ela ganha ${referralTrialDays} dias grátis. Quando ela pagar a segunda mensalidade, você ganha ${formatBRL(referralCash)} no Pix, com bônus na 3ª e na 5ª colega: com 5, são ${formatBRL(referralCash * 5 + promoBonus * 2)}. Se preferir, escolha 1 mês grátis por colega, sem bônus.`
+    : `Sim. Ela ganha ${referralTrialDays} dias grátis. Quando ela pagar a primeira mensalidade, você ganha o prêmio que escolheu no app: 1 mês grátis ou ${formatBRL(referralCash)} no Pix. O Pix sai depois que ela completar o primeiro mês. Não tem limite de indicações.`;
   const freeDays = trial ? `${trial} dias grátis` : "Primeiros dias grátis";
   useTitle("Sou diarista · Lustrei");
   useTopColor("primary");
@@ -142,7 +147,7 @@ function SouDiarista() {
           <section className="mx-auto max-w-3xl px-5 py-10 sm:px-8" aria-labelledby="duvidas-title">
             <h2 id="duvidas-title" className="font-display text-[32px] font-extrabold">Dúvidas</h2>
             <div className="mt-4 flex flex-col gap-3">
-              {faqs.filter(({ a }) => !inStoreApp || !/R\$|mensalidade/.test(a)).map(({ q, a: text }) => ({ q, a: text === "TRIAL_ANSWER" ? `Não. ${trial ? `São ${trial} dias grátis` : "Os primeiros dias são grátis"} e não precisa de cartão.${inStoreApp ? " Depois deles, é preciso ter um plano para responder pedidos." : ""}` : text })).map(({ q, a }) => (
+              {faqs.map((item) => (item.a === "REFERRAL_ANSWER" ? { ...item, a: referralAnswer } : item)).filter(({ a }) => !inStoreApp || !/R\$|mensalidade/.test(a)).map(({ q, a: text }) => ({ q, a: text === "TRIAL_ANSWER" ? `Não. ${trial ? `São ${trial} dias grátis` : "Os primeiros dias são grátis"} e não precisa de cartão.${inStoreApp ? " Depois deles, é preciso ter um plano para responder pedidos." : ""}` : text })).map(({ q, a }) => (
                 <details key={q} className="group rounded-2xl border-2 border-mist bg-card p-5">
                   <summary className="cursor-pointer list-none text-[20px] font-extrabold marker:hidden">
                     <span className="flex items-center justify-between gap-3">

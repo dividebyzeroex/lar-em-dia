@@ -3,12 +3,40 @@
 // Pode rodar quantas vezes for: cada garantia é resolvida uma vez só.
 // Também devolve a taxa dos pedidos em que a faxina não aconteceu.
 import { refundFees, syncBusinesses } from "./_empresas.js";
-import { env, fail, json, stripe, supabaseRest, updateProfile, validHook } from "./_lib.js";
+import { env, fail, findProfile, json, stripe, supabaseRest, updateProfile, validHook } from "./_lib.js";
 
 interface Due {
   id: string;
   invoice: string | null;
   requests: number;
+}
+
+/** Mês grátis do repasse para quem paga no cartão: crédito no Stripe, desconta da próxima fatura. */
+async function repasseCredits(): Promise<number> {
+  let given = 0;
+  for (let round = 0; round < 50; round += 1) {
+    const next = await supabaseRest<{ id: string; pro: string; amount: number } | null>("rpc/repasse_credit_next", { method: "POST", body: "{}" });
+    if (!next) break;
+    const done = (ok: boolean) => supabaseRest("rpc/repasse_credit_done", { method: "POST", body: JSON.stringify({ p_id: next.id, p_ok: ok }) });
+    try {
+      const profile = await findProfile(`id=eq.${next.pro}`);
+      if (!profile?.stripe_customer_id) throw new Error("sem cliente no Stripe");
+      await stripe(`/customers/${profile.stripe_customer_id}/balance_transactions`, {
+        amount: -Math.round(Number(next.amount) * 100),
+        currency: "brl",
+        description: "Repasse: 3 clientes novas no Lustrei",
+        metadata: { repasse: next.id },
+      });
+    } catch (error) {
+      // Volta para a fila e tenta amanhã.
+      console.error("[garantia] repasse", next.id, error);
+      await done(false);
+      break;
+    }
+    await done(true);
+    given += 1;
+  }
+  return given;
 }
 
 export async function GET(request: Request): Promise<Response> {
@@ -63,7 +91,11 @@ export async function GET(request: Request): Promise<Response> {
     return null;
   });
   await syncBusinesses().catch((error) => console.error("[garantia] empresas", error));
-  return json({ ...result, taxas });
+  const repasses = await repasseCredits().catch((error) => {
+    console.error("[garantia] repasses", error);
+    return null;
+  });
+  return json({ ...result, taxas, repasses });
 }
 
 /** O banco chama a cada 10 minutos quando há taxa para devolver. */

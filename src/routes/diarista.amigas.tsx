@@ -4,6 +4,7 @@ import { CalendarDays, Check, Copy, HeartHandshake, MapPin, Send, Trash2, UserPl
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { FlagButton } from "@/components/lar/FlagPerson";
+import { RepasseCard } from "@/components/lar/ClientPromo";
 import { FriendRow } from "@/components/lar/Friends";
 import { HouseSummary } from "@/components/lar/HouseDetails";
 import { Button, inputClass } from "@/components/lar/ui";
@@ -17,7 +18,8 @@ export const Route = createFileRoute("/diarista/amigas")({ component: Amigas });
 
 function Amigas() {
   useTitle("Amigas da faxina · Lustrei");
-  const { data, refresh } = useStore();
+  const { data, refresh, mode } = useStore();
+  const live = mode !== "demo";
   const { friends, offers, loading, reload } = useFriends();
   const [link, setLink] = useState("");
   const [adding, setAdding] = useState(false);
@@ -72,6 +74,8 @@ function Amigas() {
           ))}
         </section>
       ) : null}
+
+      {live ? <RepasseCard /> : null}
 
       {invites.length > 0 ? (
         <section className="flex flex-col gap-3" aria-labelledby="convites-title">

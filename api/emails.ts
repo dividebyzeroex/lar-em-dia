@@ -45,6 +45,9 @@ function money(value: unknown): string {
   return Number.isFinite(n) && n > 0 ? n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) : "";
 }
 
+/** O que a cliente paga: o valor menos o desconto que o Lustrei completa. */
+const toPay = (d: Data) => Number(d.valor) - (Number(d.desconto) || 0);
+
 /** "hoje, às 23h" ou "26/12, às 8h30", no horário de Brasília. */
 function moment(value: unknown): string {
   const date = new Date(s(value));
@@ -441,6 +444,51 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
       ["Chave Pix", s(d.pix)],
     ],
     button: { label: "Indicar mais colegas", url: `${SITE}/diarista/indicar` },
+  }),
+
+  indicacao_bonus: (d) => ({
+    subject: `Você ganhou mais ${money(d.valor)} de bônus`,
+    title: `Bônus de ${money(d.valor)} liberado`,
+    greeting: hello(s(d.primeiro)),
+    paragraphs: [`A sua ${s(d.n)}ª colega indicada já conta, e isso rende um bônus além do prêmio dela.`, "O Pix sai no fechamento do mês, na chave Pix do seu perfil. Obrigado por indicar!"],
+    details: [["Bônus", money(d.valor)]],
+    button: { label: "Ver minhas indicações", url: `${SITE}/diarista/indicar` },
+  }),
+
+  // ---------- Promoções ----------
+  promo_credito: (d) => ({
+    subject: `Você ganhou ${money(d.valor)} na próxima faxina`,
+    title: `${money(d.valor)} para a sua próxima faxina`,
+    greeting: hello(s(d.primeiro)),
+    paragraphs: [
+      `${s(d.amiga) || "A amiga"} que você indicou já fez a primeira faxina pelo Lustrei. Obrigado!`,
+      `O desconto entra sozinho na sua próxima faxina, se você pedir com este mesmo celular${dateBR(d.ate) ? ` até ${dateBR(d.ate)}` : ""}. A diarista recebe o valor inteiro: o Lustrei completa.`,
+    ],
+    details: [["Desconto", money(d.valor)]],
+    button: { label: "Pedir faxina", url: `${SITE}/pedir` },
+  }),
+
+  promo_pix_pago: (d) => ({
+    subject: `Enviamos ${money(d.valor)} das suas faxinas com desconto`,
+    title: "O Lustrei completou o valor",
+    greeting: hello(s(d.primeiro)),
+    paragraphs: ["Algumas clientes tinham desconto de indicação e pagaram um pouco menos. Enviamos a diferença no seu Pix, para você receber o valor inteiro."],
+    details: [
+      ["Valor", money(d.valor)],
+      ["Chave Pix", s(d.pix)],
+    ],
+    button: { label: "Abrir meu Lustrei", url: `${SITE}/diarista` },
+  }),
+
+  repasse_mes: (d) => ({
+    subject: "Você ganhou 1 mês grátis",
+    title: "Seu mês grátis chegou",
+    greeting: hello(s(d.primeiro)),
+    paragraphs: [
+      "Três clientes que você passou para uma amiga já fizeram a faxina pelo Lustrei. Obrigado por não deixar ninguém na mão!",
+      d.cartao === true ? "O desconto de um mês entra sozinho na sua próxima mensalidade no cartão." : "Já somamos 30 dias ao seu plano.",
+    ],
+    button: { label: "Ver meu plano", url: `${SITE}/diarista/plano` },
   }),
 
   // ---------- Cadastro ----------
@@ -1201,7 +1249,7 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
       subject: `Faxina pronta na casa de ${s(d.recebe)}`,
       title: "A faxina terminou",
       greeting: hello(s(d.cliente_primeiro)),
-      paragraphs: [`${pro} avisou que terminou a faxina na casa de ${s(d.recebe)}.${d.combinado === true ? " Na página do pedido você vê o que foi feito." : ""}`, `Agora é só pagar ${money(d.valor)} direto para ${pro}, no Pix. A chave está na página do pedido.`],
+      paragraphs: [`${pro} avisou que terminou a faxina na casa de ${s(d.recebe)}.${d.combinado === true ? " Na página do pedido você vê o que foi feito." : ""}`, `Agora é só pagar ${money(toPay(d))} direto para ${pro}, no Pix. A chave está na página do pedido.${Number(d.desconto) > 0 ? ` Já com o seu desconto de ${money(d.desconto)}.` : ""}`],
       button: { label: "Ver e pagar", url: requestLink(d) },
       after: ["Depois, conte como foi. Sua avaliação ajuda outras famílias a escolher."],
     };
@@ -1218,7 +1266,7 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
       paragraphs: [
         `${pro} avisou às ${s(d.pronto)} que terminou${s(d.lugar) ? ` a limpeza de ${s(d.lugar)}` : " a limpeza"}.${left > 0 ? ` ${left === 1 ? "Uma tarefa da lista ficou" : `${left} tarefas da lista ficaram`} sem marcar: confira antes do próximo hóspede.` : " Todas as tarefas da lista foram marcadas."}`,
         ...(s(d.recado) ? [`Recado de ${pro}: ${s(d.recado)}`] : []),
-        `Na página do pedido você vê a lista e as fotos, se ${pro} mandar. Lá também está a chave Pix para pagar ${money(d.valor)} direto para ${pro}.`,
+        `Na página do pedido você vê a lista e as fotos, se ${pro} mandar. Lá também está a chave Pix para pagar ${money(toPay(d))} direto para ${pro}.`,
       ],
       button: { label: "Ver e pagar", url: requestLink(d) },
     };

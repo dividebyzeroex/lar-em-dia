@@ -26,7 +26,7 @@ function Privacidade() {
         <li><strong>Da empresa que pede faxina:</strong> nome da empresa, CNPJ ou CPF (se informado), nome, celular e e-mail do responsável, e, de cada imóvel ou local, o endereço, o tamanho, os recados e como entrar. O endereço e o modo de entrar só aparecem para a diarista escolhida.</li>
         <li><strong>Das taxas e dos planos de clientes e empresas:</strong> valor, data, situação e devoluções de cada pagamento.</li>
         <li><strong>Da empresa parceira:</strong> nome da empresa, CNPJ (quando informado), nome e telefone do responsável, e-mail, cidade, bairro e rua do prédio (quando liga a página dos moradores) e chave Pix para receber os valores.</li>
-        <li><strong>Das indicações:</strong> quem indicou quem, o prêmio escolhido e a situação de cada prêmio. Para pagar o prêmio em Pix usamos a chave Pix do perfil da diarista.</li>
+        <li><strong>Das indicações:</strong> quem indicou quem, o prêmio escolhido e a situação de cada prêmio. Para pagar o prêmio em Pix usamos a chave Pix do perfil da diarista. Nas promoções, guardamos também o celular de quem indicou e de quem foi indicado, o endereço de quem indicou (para o mesmo lar não contar duas vezes) e, no repasse, o nome e o celular da cliente passada.</li>
         <li><strong>Das respostas:</strong> preço e recado que cada diarista manda para uma solicitação.</li>
         <li><strong>Do aceite dos termos:</strong> data e hora, versão dos termos, endereço de internet (IP) e navegador usado, para comprovar o aceite (exercício de direitos e obrigação legal).</li>
         <li><strong>De uso:</strong> contagem de visitas sem cookies e registros técnicos de erro, para manter o serviço funcionando.</li>

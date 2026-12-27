@@ -150,6 +150,7 @@ function jobFromRow(row: Row): Job {
     etaAt: (row.eta_at as string | null) ?? null,
     receiverName: str(row.receiver_name),
     receiverPhone: str(row.receiver_phone),
+    clientDiscount: num(row.client_discount),
   };
 }
 

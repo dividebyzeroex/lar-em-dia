@@ -5,7 +5,7 @@ import { useAppSettings } from "@/lib/settings";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Badge, Button, CopyButton } from "@/components/lar/ui";
-import { PLAN_PRICE, formatBRL, openExternal, whatsappLink } from "@/lib/model";
+import { PLAN_PRICE, formatBRL, formatBRLShort, openExternal, whatsappLink } from "@/lib/model";
 import { referralInfo, referralLink, setReferralReward, type ReferralInfo, type ReferralInfoItem } from "@/lib/referral";
 import { cn } from "@/lib/utils";
 
@@ -13,22 +13,49 @@ const DEMO: ReferralInfo = {
   reward: "pix",
   pixKey: "maria@exemplo.com",
   cash: 30,
+  promo: false,
+  bonus: 30,
+  done: 0,
+  bonuses: [],
   items: [
-    { name: "Joana", createdAt: new Date(Date.now() - 40 * 86400000).toISOString(), rewarded: true, kind: "pix", amount: 30, status: "liberada", releaseAt: null },
-    { name: "Rita", createdAt: new Date(Date.now() - 5 * 86400000).toISOString(), rewarded: false, kind: null, amount: null, status: null, releaseAt: null },
+    { name: "Joana", createdAt: new Date(Date.now() - 40 * 86400000).toISOString(), rewarded: true, kind: "pix", amount: 30, status: "liberada", releaseAt: null, rules: 1, payments: 0 },
+    { name: "Rita", createdAt: new Date(Date.now() - 5 * 86400000).toISOString(), rewarded: false, kind: null, amount: null, status: null, releaseAt: null, rules: 1, payments: 0 },
   ],
 };
 
 const shortDate = (iso: string) => new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit" }).format(new Date(iso));
 
 function statusOf(item: ReferralInfoItem): { label: string; tone: "paid" | "waiting" | "absence" } {
-  if (!item.rewarded) return { label: "Nos dias grátis", tone: "waiting" };
+  if (!item.rewarded) return { label: item.rules === 2 && item.payments > 0 ? "Falta a 2ª mensalidade" : "Nos dias grátis", tone: "waiting" };
   if (item.kind !== "pix") return { label: "Você ganhou 1 mês", tone: "paid" };
   const value = formatBRL(item.amount ?? 0);
   if (item.status === "paga") return { label: `${value} pago`, tone: "paid" };
   if (item.status === "liberada") return { label: `${value} a receber`, tone: "paid" };
   if (item.status === "cancelada") return { label: "Sem prêmio", tone: "absence" };
   return { label: item.releaseAt ? `${value} a partir de ${shortDate(item.releaseAt)}` : `${value} em breve`, tone: "waiting" };
+}
+
+/** Quanto ela ganha com 1, 2, 3, 4 e 5 colegas, e onde está agora. A contagem recomeça depois da 5ª. */
+function Ladder({ info }: { info: ReferralInfo }) {
+  const at = info.done % 5;
+  const totals = [1, 2, 3, 4, 5].map((n) => n * info.cash + (n >= 3 ? info.bonus : 0) + (n >= 5 ? info.bonus : 0));
+  const target = at < 3 ? 3 : 5;
+  return (
+    <div className="rounded-2xl bg-foam p-4">
+      <ol className="grid grid-cols-5 gap-1.5 text-center" aria-label="Quanto você ganha">
+        {totals.map((total, index) => (
+          <li key={total} className={cn("rounded-xl border-2 px-1 py-2", index < at ? "border-primary bg-primary text-primary-foreground" : index === 2 || index === 4 ? "border-sol bg-sol-tint" : "border-mist bg-card")}>
+            <span className="block text-[14px] font-bold">{index + 1}ª</span>
+            <span className="block text-[15px] font-extrabold">{formatBRLShort(total)}</span>
+          </li>
+        ))}
+      </ol>
+      <p className="mt-3 text-[16px] font-extrabold">
+        {target - at === 1 ? "Falta 1 colega" : `Faltam ${target - at} colegas`} para {formatBRLShort(totals[target - 1]!)}.
+      </p>
+      <p className="text-[15px] font-semibold text-stone">Total somado. Depois da 5ª, a conta recomeça. O bônus da 5ª sai uma vez por mês.</p>
+    </div>
+  );
 }
 
 /** Indique uma colega: ela ganha dias grátis; você escolhe 1 mês grátis ou prêmio no Pix quando ela pagar. */
@@ -38,6 +65,7 @@ export function ReferralCard({ slug, demo }: { slug: string; demo: boolean }) {
   const [saving, setSaving] = useState(false);
   const link = referralLink(slug);
   const cash = info?.cash ?? 30;
+  const promo = info?.promo ?? false;
 
   useEffect(() => {
     if (demo) return;
@@ -62,7 +90,8 @@ export function ReferralCard({ slug, demo }: { slug: string; demo: boolean }) {
 
   const message = `Oi! Uso o Lustrei para receber pedidos de faxina e organizar minhas clientes. Pelo meu convite você ganha ${REFERRAL_TRIAL_DAYS} dias grátis: ${link}`;
   const items = info?.items ?? [];
-  const toReceive = items.filter((item) => item.kind === "pix" && (item.status === "liberada" || item.status === "aguardando")).reduce((sum, item) => sum + (item.amount ?? 0), 0);
+  const toReceive = items.filter((item) => item.kind === "pix" && (item.status === "liberada" || item.status === "aguardando")).reduce((sum, item) => sum + (item.amount ?? 0), 0) +
+    (info?.bonuses ?? []).filter((item) => item.status !== "paga").reduce((sum, item) => sum + item.amount, 0);
   const months = items.filter((item) => item.rewarded && item.kind !== "pix").length;
 
   return (
@@ -74,7 +103,7 @@ export function ReferralCard({ slug, demo }: { slug: string; demo: boolean }) {
         </h2>
       </div>
       <p className="text-[17px]">
-        Ela ganha <strong>{REFERRAL_TRIAL_DAYS} dias grátis</strong>. {inStoreApp ? "Quando o primeiro mês de plano dela for confirmado" : "Quando ela pagar a primeira mensalidade"}, você ganha um prêmio, sem limite de indicações.
+        Ela ganha <strong>{REFERRAL_TRIAL_DAYS} dias grátis</strong>. {promo ? (inStoreApp ? "Quando o segundo mês de plano dela for confirmado" : "Quando ela pagar a segunda mensalidade") : inStoreApp ? "Quando o primeiro mês de plano dela for confirmado" : "Quando ela pagar a primeira mensalidade"}, você ganha um prêmio, sem limite de indicações.
       </p>
 
       {info ? (
@@ -83,7 +112,7 @@ export function ReferralCard({ slug, demo }: { slug: string; demo: boolean }) {
           {(
             [
               ["mes", "1 mês grátis", inStoreApp ? "Um mês do seu plano fica por nossa conta" : `Desconto de ${formatBRL(PLAN_PRICE)} na sua mensalidade`],
-              ["pix", `${formatBRL(cash)} no Pix`, "Sai depois que a colega completar o 1º mês pago e responder a um pedido ou anotar uma faxina"],
+              ["pix", `${formatBRL(cash)} no Pix`, promo ? "Mais bônus na 3ª e na 5ª colega. Ela precisa responder a um pedido ou anotar uma faxina" : "Sai depois que a colega completar o 1º mês pago e responder a um pedido ou anotar uma faxina"],
             ] as const
           ).map(([kind, title, text]) => (
             <button
@@ -116,6 +145,8 @@ export function ReferralCard({ slug, demo }: { slug: string; demo: boolean }) {
           ) : null}
         </div>
       ) : null}
+
+      {info && promo && info.reward === "pix" ? <Ladder info={info} /> : null}
 
       <Link to="/termos" hash="indicacao" className="text-[15px] font-extrabold text-primary underline">
         Regras dos prêmios

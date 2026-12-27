@@ -548,6 +548,10 @@ const EMAIL_KIND_LABEL: Record<string, string> = {
   parceiro_pagamento: "Empresa: pagamento feito",
   indicacao_premio_liberado: "Diarista: prêmio de indicação liberado",
   indicacao_premio_pago: "Diarista: prêmio de indicação pago",
+  indicacao_bonus: "Diarista: bônus de indicação",
+  promo_credito: "Cliente: ganhou desconto por indicar",
+  promo_pix_pago: "Diarista: desconto da cliente completado",
+  repasse_mes: "Diarista: mês grátis por repasse",
   parceiro_diarista_no_predio: "Empresa: diarista entrou no prédio",
   personalizado: "E-mail avulso",
 };

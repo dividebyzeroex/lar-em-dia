@@ -17,6 +17,7 @@ import { PhoneBlocks, RequestsAdmin, ReviewsAdmin } from "@/components/lar/Admin
 import { PartnersAdmin } from "@/components/lar/AdminPartners";
 import { NeighborhoodsAdmin } from "@/components/lar/AdminPlaces";
 import { ReferencesAdmin } from "@/components/lar/AdminReferences";
+import { PromosAdmin } from "@/components/lar/AdminPromos";
 import { ReferralCashAdmin, RetentionAdmin } from "@/components/lar/AdminReferrals";
 import { ReportsAdmin } from "@/components/lar/AdminReports";
 import { SafetyAdmin } from "@/components/lar/AdminSafety";
@@ -218,6 +219,7 @@ function Panel({ onLogout, onDenied }: { onLogout: () => void; onDenied: (email:
         { id: "lancamento", label: "Lançamento por cidade", about: "Meta de diaristas e abertura de cada cidade", render: () => <LaunchPanel /> },
         { id: "locais", label: "Pedidos por local", about: "Cidades e bairros que mais pedem faxina", render: () => <PlacesList /> },
         { id: "permanencia", label: "Quanto tempo as diaristas ficam", about: "Meses pagos e custo por origem", render: () => <RetentionAdmin /> },
+        { id: "promocoes", label: "Promoções", about: "Ligar, teto do mês, Pix e meses grátis para dar", render: () => <PromosAdmin /> },
         { id: "premios", label: "Prêmios de indicação", about: "Pix para quem trouxe uma colega", render: () => <ReferralCashAdmin /> },
         { id: "convites", label: "Diaristas indicadas por clientes", about: "Quem as clientes trouxeram pelo convite", render: () => <ClientInvites /> },
         { id: "empresas", label: "Empresas e taxas", about: "Temporada, escritórios e imobiliárias", render: () => <BusinessAdmin /> },

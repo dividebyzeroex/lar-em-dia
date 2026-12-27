@@ -97,6 +97,7 @@ function FaxinaDetalhe() {
         </div>
         <p className="mt-1 text-[17px] font-semibold text-brand-soft">
           {isTurn(job.service) ? "pronto até" : "até"} {hour(job.end)} · {formatBRLShort(job.value)} por Pix
+          {job.clientDiscount ? ` (${formatBRLShort(job.value - job.clientDiscount)} da cliente e ${formatBRLShort(job.clientDiscount)} do Lustrei)` : ""}
         </p>
       </section>
 

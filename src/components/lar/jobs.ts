@@ -1,5 +1,5 @@
 import type { BadgeTone } from "./ui";
-import { formatBRL, hour, relativeDay, todayKey, type Job } from "@/lib/model";
+import { clientPays, formatBRL, hour, relativeDay, todayKey, type Job } from "@/lib/model";
 
 export function statusInfo(job: Job): { tone: BadgeTone; label: string } {
   if (job.status === "paga") return { tone: "paid", label: "Paga" };
@@ -20,7 +20,7 @@ export function arrivedMessage(job: Job, proFirstName: string): string {
 }
 
 export function chargeMessage(job: Job, proFirstName: string, payload: string): string {
-  return `Oi ${job.clientName}! A faxina ficou pronta. O valor é ${formatBRL(job.value)}. Segue o Pix copia e cola:\n\n${payload}\n\nObrigada! ${proFirstName}`;
+  return `Oi ${job.clientName}! A faxina ficou pronta. O valor é ${formatBRL(clientPays(job))}${job.clientDiscount ? `, já com ${formatBRL(job.clientDiscount)} de desconto do Lustrei` : ""}. Segue o Pix copia e cola:\n\n${payload}\n\nObrigada! ${proFirstName}`;
 }
 
 export function nextDateFor(job: Job): number | null {

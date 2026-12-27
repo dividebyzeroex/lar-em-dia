@@ -4,6 +4,12 @@ Faxina por leilão: a cliente publica o pedido (tipo, dia, horário, bairro), as
 
 **Modelo de receita:** só a assinatura da diarista, R$ 59/mês (configurável em `VITE_PLAN_PRICE`) com 14 dias grátis, cobrada pelo Stripe (cartão, com portal para trocar o cartão e ver recibos). Indicação: a diarista indicada ganha 30 dias grátis e quem indicou ganha uma mensalidade de crédito quando a indicada paga a primeira. Sem comissão e sem cobrança da cliente. Se a mensalidade atrasar, os lances da diarista somem para as clientes e ela não consegue dar lance novo até pagar.
 
+**Promoções** (painel → Crescer → Promoções; nascem desligadas, migração `20261227120000_promocoes.sql`):
+- *Repasse:* a cada 3 clientes próprias passadas para uma amiga, novas no Lustrei e com faxina paga, 1 mês grátis. A equipe confere; no cartão, o crédito sai pelo cron `/api/garantia`.
+- *Cliente indica cliente:* R$ 20 + R$ 20. A cliente paga `value - client_discount` e a equipe completa por Pix para a diarista.
+- *Indique 5:* R$ 30 por colega na 2ª mensalidade, bônus de R$ 30 na 3ª e na 5ª.
+- `promo_teto` limita as duas primeiras por mês (R$ 500).
+
 **Regras do leilão:**
 - Lances fechados: cada diarista vê só o próprio lance; a cliente vê todos, com nota, número de faxinas e última avaliação.
 - Preço mínimo por tipo de faxina na tabela `service_types` (padrão R$ 150, pesada R$ 200, rápida R$ 100, pós-obra R$ 250, passar roupa R$ 80). A equipe muda pelo painel do Supabase; o banco recusa lance abaixo.

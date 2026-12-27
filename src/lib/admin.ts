@@ -65,6 +65,7 @@ const ERRORS: Record<string, string> = {
   icone_invalido: "Escolha um dos ícones.",
   dias_teste_invalidos: "O teste grátis vai de 1 a 90 dias.",
   dias_convite_invalidos: "O teste com convite vai de 1 a 120 dias.",
+  promo_teto_invalido: "O teto vai de R$ 0 a R$ 20.000.",
   taxa_invalida: "A taxa vai de R$ 0 a R$ 200.",
   plano_invalido: "O plano vai de R$ 10 a R$ 1.000.",
   gratis_invalido: "As faxinas sem taxa vão de 0 a 10.",

@@ -128,7 +128,12 @@ export interface Job {
   /** Faxina para outra pessoa: quem abre a porta. Vazio quando é quem pediu. */
   receiverName?: string;
   receiverPhone?: string;
+  /** Desconto da cliente: ela paga menos e o Lustrei completa no Pix da diarista. */
+  clientDiscount?: number;
 }
+
+/** Quanto a cliente paga no Pix. */
+export const clientPays = (job: Pick<Job, "value" | "clientDiscount">): number => job.value - (job.clientDiscount ?? 0);
 
 /** De quem é a casa: de quem recebe a diarista, não de quem paga de longe. */
 export const homeOf = (job: Pick<Job, "clientName" | "receiverName">): string => job.receiverName || job.clientName;

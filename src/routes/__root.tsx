@@ -4,12 +4,14 @@ import { getServiceTypes } from "@/lib/market";
 import { Toaster } from "sonner";
 import "@/lib/install";
 import { captureOrigin } from "@/lib/origin";
+import { captureFriendCode } from "@/lib/promo";
 import { registerServiceWorker } from "@/lib/push";
 import { StoreProvider } from "@/lib/store";
 import { outsideStoreApp } from "@/lib/storeApp";
 
 captureOrigin();
 captureClientInvite();
+captureFriendCode();
 void getServiceTypes();
 registerServiceWorker();
 

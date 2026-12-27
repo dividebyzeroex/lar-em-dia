@@ -10,6 +10,7 @@ import { FixedCard } from "@/components/lar/FixedCard";
 import { ClientHomeCard } from "@/components/lar/HomeCards";
 import { NewDayCard } from "@/components/lar/NewDayCard";
 import { ContactCard, ContactCheckCard } from "@/components/lar/ContactCard";
+import { InviteFriendCard, useRequestPromo } from "@/components/lar/ClientPromo";
 import { InviteProCard } from "@/components/lar/InvitePro";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Check, ChevronLeft, ChevronRight, ClipboardList, Heart, Home, Loader2, MessageCircle, Quote, UserRound, X } from "lucide-react";
@@ -63,6 +64,8 @@ function PedidoCliente() {
     setBlocks((count) => count + 1);
     void load();
   };
+
+  const promo = useRequestPromo(id, `${request?.status}|${request?.jobStatus}|${request?.proName}|${request?.value}`);
 
   useEffect(() => {
     if (!demo) void getClientAccount().then((account) => setHasAccount(Boolean(account)));
@@ -135,6 +138,10 @@ function PedidoCliente() {
   const when = `${relativeDay(request.date)}, ${hour(request.start)}`;
   const pro = request.pro ? firstName(request.pro.fullName) : "";
   const today = todayKey();
+  // Desconto de indicação: ela paga menos e o Lustrei completa para a diarista.
+  const discount = promo?.discount ?? 0;
+  const credit = promo?.credit ?? 0;
+  const toPay = (request.value ?? 0) - discount;
   const due = request.status === "aceito" && request.date <= today && request.jobStatus !== "falta" && request.jobStatus !== "cancelada";
   const paid = request.jobStatus === "paga";
   const noShow = request.clientReport === "nao_veio";
@@ -344,6 +351,12 @@ function PedidoCliente() {
         {due && !paid && !noShow && !demo && request.date === today && !ended ? <ArrivalCard request={request} pro={pro} onDone={() => void load()} /> : null}
         {(request.status === "aberto" && request.date >= today) || (request.status === "aceito" && upcomingOrToday) ? request.business ? null : <ReceiverCard request={request} onSaved={() => void load()} /> : null}
         {request.status !== "aberto" ? extras : null}
+
+        {request.status === "aberto" && credit > 0 ? (
+          <p className="rounded-3xl bg-success-bg p-4 text-[16px] font-extrabold text-success-deep" role="status">
+            Você tem {formatBRLShort(credit)} de desconto nesta faxina. Ele entra quando você fechar com a diarista.
+          </p>
+        ) : null}
 
         {request.status === "aberto" ? (
           <>
@@ -576,16 +589,17 @@ function PedidoCliente() {
             <div className="text-center">
               <JobDoneIllustration className="mx-auto h-28 w-full max-w-[240px]" />
               <h1 className="mt-2 font-display text-[28px] font-extrabold leading-tight">
-                {!demo && !ended && !request.arrivedAt ? "Depois da faxina, pague" : "Pague"} {formatBRLShort(request.value ?? 0)} para {pro} por Pix
+                {!demo && !ended && !request.arrivedAt ? "Depois da faxina, pague" : "Pague"} {formatBRLShort(toPay)} para {pro} por Pix
               </h1>
+              {discount > 0 ? <p className="mt-1 text-[16px] font-bold text-success-deep">A faxina é {formatBRLShort(request.value ?? 0)}. Você tem {formatBRLShort(discount)} de desconto, e o Lustrei completa para {pro}.</p> : null}
             </div>
-            {request.pixKey ? (
-              <PixPaymentCard pixKey={request.pixKey} pixKeyType={request.pixKeyType} amount={request.value ?? 0} name={request.proName} city={request.pixCity} client caption={`Pix direto para ${pro}. O Lustrei não desconta nada.`} demo={demo} />
+            {request.pixKey && promo !== undefined ? (
+              <PixPaymentCard pixKey={request.pixKey} pixKeyType={request.pixKeyType} amount={toPay} name={request.proName} city={request.pixCity} client caption={`Pix direto para ${pro}. O Lustrei não desconta nada.`} demo={demo} />
             ) : null}
           </>
         ) : (
           <>
-            <Celebration art={<JobDoneIllustration className="w-full max-w-[220px]" />} title={request.serviceId === TURN_ID ? `${pro} vai fazer a limpeza!` : `${pro} vai fazer sua faxina!`} text={`${dayInfo(request.date).long}, ${request.serviceId === TURN_ID ? `chega às ${hour(request.start)}. Pronto até ${hour(request.end)}` : `das ${hour(request.start)} às ${hour(request.end)}`}. ${formatBRLShort(request.value ?? 0)} no Pix, depois da faxina.`}>
+            <Celebration art={<JobDoneIllustration className="w-full max-w-[220px]" />} title={request.serviceId === TURN_ID ? `${pro} vai fazer a limpeza!` : `${pro} vai fazer sua faxina!`} text={`${dayInfo(request.date).long}, ${request.serviceId === TURN_ID ? `chega às ${hour(request.start)}. Pronto até ${hour(request.end)}` : `das ${hour(request.start)} às ${hour(request.end)}`}. ${formatBRLShort(toPay)} no Pix, depois da faxina${discount > 0 ? `, já com ${formatBRLShort(discount)} de desconto` : ""}.`}>
               {soon ? (
                 <StatusLine tone="ok">{request.proConfirmed ? `${pro} confirmou que vai.` : `${pro} confirma na véspera.`}</StatusLine>
               ) : (
@@ -671,6 +685,7 @@ function PedidoCliente() {
             </Button>
           </Link>
         ) : null}
+        {(paid || request.clientReport === "feita") && !request.business && !noShow ? <InviteFriendCard requestId={request.id} name={request.name} promo={promo} /> : null}
         {(paid || request.clientReport === "feita") && !request.business ? <InviteProCard name={request.name} neighborhood={request.neighborhood} city={request.city} /> : null}
 
         {request.status === "aceito" && request.proPhone && request.jobStatus !== "cancelada" ? (
@@ -700,6 +715,7 @@ function PedidoCliente() {
             <ProSummary pro={choosing.pro} />
             <p className="text-[17px]">
               {dayInfo(request.date).long}, às {hour(request.start)}, por <strong>{formatBRLShort(choosing.price)}</strong> no Pix, direto para ela, depois da faxina.
+              {credit > 0 && credit < choosing.price ? ` Com o seu desconto, você paga ${formatBRLShort(choosing.price - credit)}.` : ""}
             </p>
             <AddressField value={address} onChange={setAddress} neighborhood={request.neighborhood} error={addressTried ? addressProblem(address) || undefined : undefined} />
             <p className="text-[15px] font-bold text-stone">Seu telefone e endereço vão só para ela.</p>

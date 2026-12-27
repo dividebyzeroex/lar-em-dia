@@ -23,9 +23,17 @@ export interface AppSettings {
   bizOffice: number;
   /** Dias grátis no plano por mês. Zero: paga desde o começo. */
   bizTrialDays: number;
+  /** Promoções ligadas no painel. */
+  promoRepasse: boolean;
+  promoClients: boolean;
+  promoPros: boolean;
+  /** Teto do mês para repasse e indicação entre clientes (R$). */
+  promoCap: number;
+  /** Bônus na 3ª e na 5ª colega (R$). */
+  promoBonus: number;
 }
 
-const DEFAULTS: AppSettings = { trialDays: TRIAL_DAYS, referralTrialDays: REFERRAL_TRIAL_DAYS, referralCash: 30, feeAgency: 40, feeBusiness: 20, bizFree: 1, bizPlan: false, bizRental: 49, bizOffice: 99, bizTrialDays: 0 };
+const DEFAULTS: AppSettings = { trialDays: TRIAL_DAYS, referralTrialDays: REFERRAL_TRIAL_DAYS, referralCash: 30, feeAgency: 40, feeBusiness: 20, bizFree: 1, bizPlan: false, bizRental: 49, bizOffice: 99, bizTrialDays: 0, promoRepasse: false, promoClients: false, promoPros: false, promoCap: 500, promoBonus: 30 };
 let current: AppSettings = DEFAULTS;
 let loading: Promise<AppSettings> | null = null;
 
@@ -51,6 +59,11 @@ export function loadAppSettings(force = false): Promise<AppSettings> {
           bizRental: number("biz_temporada", DEFAULTS.bizRental),
           bizOffice: number("biz_negocio", DEFAULTS.bizOffice),
           bizTrialDays: number("biz_trial_days", DEFAULTS.bizTrialDays),
+          promoRepasse: number("promo_repasse", 0) === 1,
+          promoClients: number("promo_clientes", 0) === 1,
+          promoPros: number("promo_diaristas", 0) === 1,
+          promoCap: number("promo_teto", DEFAULTS.promoCap),
+          promoBonus: number("promo_bonus", DEFAULTS.promoBonus),
         };
         return current;
       }),

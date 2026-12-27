@@ -1,5 +1,6 @@
 // O leilão de faxinas: a cliente abre um pedido, as diaristas dão lance fechado e a cliente escolhe.
 // Funciona no Supabase (de verdade) ou no navegador (demonstração), com as mesmas regras.
+import { claimFriendCode } from "./promo";
 import { inStoreApp } from "./storeApp";
 import { reviewFromRow } from "./backend";
 import { cleanAddress } from "./address";
@@ -863,6 +864,8 @@ export async function createOpenRequest(input: OpenRequestInput): Promise<{ ok: 
   const row = data as { id: string; token: string };
   rememberRequest(input, { id: row.id, token: row.token, createdAt: new Date().toISOString() });
   void tagRequest(row.id, row.token);
+  // Convite de uma amiga: reserva o desconto antes de alguém ser escolhida.
+  await claimFriendCode(row.id, row.token).catch(() => undefined);
   // Se não salvar, a tela do pedido oferece de novo ("A faxina é na casa de outra pessoa?").
   if (input.receiver) await sendReceiver(row.id, row.token, input.receiver);
   // Antes do aviso às diaristas: o pedido do prédio vai primeiro para o grupo do prédio.

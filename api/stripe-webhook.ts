@@ -1,6 +1,6 @@
 // Recebe os avisos do Stripe e libera, pausa ou corrige o plano da diarista.
-// Também paga a indicação: quando a indicada paga a primeira mensalidade,
-// quem indicou ganha uma mensalidade de crédito.
+// Também paga a indicação: quando a indicada paga a primeira mensalidade (ou a segunda,
+// na regra nova das promoções), quem indicou ganha o prêmio.
 import { businessEvent } from "./_empresas.js";
 import {
   addMonths,
@@ -64,9 +64,12 @@ async function profileFor(ids: { profileId?: string | null; customer?: string | 
   return null;
 }
 
-/** Primeira mensalidade paga por uma indicada: uma mensalidade de crédito para quem indicou. */
-async function rewardReferrer(referred: ProfileRow): Promise<void> {
+/** Mensalidade paga por uma indicada: prêmio para quem indicou, uma vez só. `ref` é a fatura ou o Pix. */
+async function rewardReferrer(referred: ProfileRow, ref: string): Promise<void> {
   if (!referred.referred_by) return;
+  // O banco conta as mensalidades: na regra antiga vale na 1ª; na nova, na 2ª.
+  const due = await supabaseRest<boolean>("rpc/referral_payment", { method: "POST", body: JSON.stringify({ p_referred: referred.id, p_ref: ref }) });
+  if (due !== true) return;
   // Marca como paga só uma vez, mesmo que o Stripe mande o aviso de novo.
   const rows = await supabaseRest<{ referrer: string }[]>(
     `referrals?referred=eq.${referred.id}&rewarded_at=is.null`,
@@ -146,7 +149,7 @@ async function creditPix(session: CheckoutSession): Promise<void> {
     await supabaseRest(`pix_payments?session_id=eq.${encodeURIComponent(session.id)}`, { method: "DELETE" });
     throw error;
   }
-  await rewardReferrer(profile);
+  await rewardReferrer(profile, session.id);
 }
 
 export async function POST(request: Request): Promise<Response> {
@@ -227,8 +230,8 @@ export async function POST(request: Request): Promise<Response> {
             guarantee_status: "aguardando",
           });
         }
-        // Paga a indicação na primeira mensalidade de verdade (com crédito ou dinheiro).
-        if (invoice.total > 0) await rewardReferrer(profile);
+        // Conta a mensalidade de verdade (com crédito ou dinheiro) para a indicação.
+        if (invoice.total > 0) await rewardReferrer(profile, invoice.id);
         break;
       }
 

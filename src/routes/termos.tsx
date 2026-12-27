@@ -8,7 +8,7 @@ import { useTitle } from "@/lib/useTitle";
 export const Route = createFileRoute("/termos")({ component: Termos });
 
 function Termos() {
-  const { trialDays, referralTrialDays, referralCash, feeAgency, feeBusiness, bizFree, bizPlan, bizRental, bizOffice, bizTrialDays } = useAppSettings();
+  const { promoCap, promoBonus, trialDays, referralTrialDays, referralCash, feeAgency, feeBusiness, bizFree, bizPlan, bizRental, bizOffice, bizTrialDays } = useAppSettings();
   useTitle("Termos de uso · Lustrei");
   const price = formatBRL(PLAN_PRICE);
   return (
@@ -229,6 +229,12 @@ function Termos() {
         </li>
         <li>Não há limite de indicações. Cada colega gera um prêmio uma única vez.</li>
         <li>
+          <strong>Promoção Indique 5:</strong> vale só para colegas que criarem a conta pelo convite enquanto a promoção aparecer como ativa na tela "Convidar colega". Nela, a colega conta quando pagar a{" "}
+          <strong>segunda</strong> mensalidade e tiver atividade no app. Quem escolheu o Pix ganha, além do prêmio de cada colega, um bônus de {formatBRL(promoBonus)} na 3ª e outro na 5ª colega que contar, e a
+          contagem recomeça a cada 5. O bônus da 5ª sai no máximo uma vez por mês: se completar outra vez no mesmo mês, ele é liberado no mês seguinte. O prêmio em mês grátis não soma para o bônus. Só vale a
+          indicação direta: ninguém ganha pelas indicadas das indicadas.
+        </li>
+        <li>
           A colega só pode ter uma origem: vale o último link de convite ou de parceiro usado antes de criar a conta. Colega que chegou pelo link de um parceiro não gera prêmio de indicação, e vice-versa.
           Só valem contas novas, de pessoas diferentes.
         </li>
@@ -242,6 +248,32 @@ function Termos() {
         </li>
         <li>Quem recebe os prêmios é responsável por declarar esses valores, quando a lei exigir.</li>
       </ul>
+
+      <h3 id="promo-clientes">8.1 Cliente indica cliente</h3>
+      <ul>
+        <li>Vale enquanto a promoção aparecer no app. Não há sorteio nem disputa: ganha quem cumprir as regras, até o limite do mês.</li>
+        <li>
+          Quem já teve uma faxina feita pelo Lustrei pode mandar seu link. A amiga que fizer o primeiro pedido por ele ganha um desconto, no valor mostrado no app, na primeira faxina, por 60 dias. Quando a faxina
+          dela for feita e marcada como paga, quem indicou ganha um desconto de mesmo valor na próxima, por 90 dias.
+        </li>
+        <li>Cada desconto vale em uma faxina, não soma com outro na mesma faxina, não vira dinheiro e está ligado ao celular usado no pedido. Não vale para empresas.</li>
+        <li>A cliente paga à diarista o valor com desconto, e o Lustrei completa a diferença no Pix da diarista. A diarista não perde nada.</li>
+        <li>A amiga precisa ser cliente nova, outra pessoa e de outra casa. Se a faxina não acontecer, o desconto volta para ela usar em outra.</li>
+        <li>Descontos novos e meses grátis do repasse (8.2) dividem um limite de {formatBRL(promoCap)} por mês. Se ele acabar, novos convites não dão desconto até o mês virar. O que já foi confirmado no app continua valendo.</li>
+      </ul>
+
+      <h3 id="promo-repasse">8.2 Repasse de clientes entre diaristas</h3>
+      <ul>
+        <li>
+          Vale enquanto a promoção aparecer no app. A diarista que passar para uma amiga da faxina uma faxina de cliente própria, anotada na agenda com o celular da cliente, soma 1 ponto quando a amiga fizer a
+          faxina e marcar como paga. A cada 3 pontos, ganha 1 mês grátis.
+        </li>
+        <li>Só conta cliente que ainda não tinha pedido pelo Lustrei, uma vez por cliente. Faxina que veio de um pedido do app não conta.</li>
+        <li>A diarista precisa combinar antes com a cliente que outra pessoa vai no lugar dela e que os dados serão passados à amiga.</li>
+        <li>A equipe confere antes de dar o mês grátis. Se o limite do mês (8.1) acabar, o prêmio fica guardado e é dado quando houver espaço, pela ordem.</li>
+        <li>O mês grátis entra como 30 dias a mais no plano ou, para quem paga no cartão, como desconto na próxima mensalidade.</li>
+      </ul>
+      <p>As regras de fraude e de mudança do programa da seção 8 valem também para 8.1 e 8.2.</p>
 
       <h2 id="parceiros">9. Empresas parceiras (condomínios, imobiliárias e outras)</h2>
       <ul>
