@@ -1,8 +1,9 @@
 // Página inicial: quem está livre. O preço só aparece se a diarista confirmou.
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ArrowRight, BadgeCheck, ChevronDown, Loader2, Star } from "lucide-react";
+import { ArrowRight, ChevronDown, Loader2, Sparkles, Star } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useHoods } from "@/components/lar/PlaceFields";
+import { IdentitySeal } from "@/components/lar/Identity";
 import { Avatar } from "@/components/lar/ui";
 import { SERVED_CITY } from "@/lib/coverage";
 import { freePros, type FreeDay } from "@/lib/freePros";
@@ -16,13 +17,14 @@ import { cn } from "@/lib/utils";
 const selectClass = "min-h-14 w-full appearance-none rounded-2xl border-2 border-mist bg-card pl-4 pr-10 text-[18px] font-extrabold focus:border-primary focus:outline-none";
 const FIRST = 4;
 
-export function FreePros({ types }: { types: ServiceType[] }) {
+/** Com place, a lista é só de um bairro (páginas /faxina/...). */
+export function FreePros({ types, place }: { types: ServiceType[]; place?: { name: string; title: string } }) {
   const navigate = useNavigate();
-  const hoods = useHoods(liveEnabled ? SERVED_CITY : "");
+  const hoods = useHoods(liveEnabled && !place ? SERVED_CITY : "");
   const regions = useMemo(() => regionsOf(hoods), [hoods]);
   const [service, setService] = useState("padrao");
   const [day, setDay] = useState("");
-  const [hood, setHood] = useState("");
+  const [hood, setHood] = useState(place?.name ?? "");
   const [needHood, setNeedHood] = useState(false);
   const [found, setFound] = useState<FreeDay | null | undefined>(undefined);
   const [busy, setBusy] = useState(true);
@@ -73,8 +75,8 @@ export function FreePros({ types }: { types: ServiceType[] }) {
 
   return (
     <section className="mx-auto max-w-3xl px-5 pt-8 sm:px-8" aria-labelledby="livres-title">
-      <h2 id="livres-title" className="font-display text-[32px] font-extrabold leading-tight">Quem está livre</h2>
-      <div className="mt-4 grid gap-3 sm:grid-cols-3">
+      <h2 id="livres-title" className="font-display text-[32px] font-extrabold leading-tight">{place?.title ?? "Quem está livre"}</h2>
+      <div className={cn("mt-4 grid gap-3", place ? "grid-cols-2" : "sm:grid-cols-3")}>
         <Pick label="Faxina">
           <select className={selectClass} value={service} onChange={(event) => setService(event.target.value)}>
             {types.map((type) => (
@@ -82,7 +84,7 @@ export function FreePros({ types }: { types: ServiceType[] }) {
             ))}
           </select>
         </Pick>
-        <Pick label="Seu bairro" error={needHood && !hood ? "Escolha o bairro para ver quem atende aí." : ""}>
+        {place ? null : <Pick label="Seu bairro" error={needHood && !hood ? "Escolha o bairro para ver quem atende aí." : ""}>
           <select
             ref={hoodField}
             className={cn(selectClass, needHood && !hood && "border-error")}
@@ -99,7 +101,7 @@ export function FreePros({ types }: { types: ServiceType[] }) {
               </optgroup>
             ))}
           </select>
-        </Pick>
+        </Pick>}
         <Pick label="Dia">
           <select className={selectClass} value={date} onChange={(event) => setDay(event.target.value)}>
             {date ? null : <option value="">Escolha o dia</option>}
@@ -147,7 +149,7 @@ export function FreePros({ types }: { types: ServiceType[] }) {
               {shown.map((pro) => (
                 <li key={pro.slug} className="card-lar flex flex-col gap-3 p-4">
                   <div className="flex items-center gap-3">
-                    <Avatar initial={pro.name.slice(0, 1)} name={pro.name} size="sm" tone="turquoise" />
+                    <Avatar initial={pro.name.slice(0, 1)} name={pro.name} size="sm" tone="turquoise" verified={pro.identity} />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[20px] font-extrabold leading-tight">{pro.name}</p>
                       <p className="flex flex-wrap items-center gap-x-2 text-[15px] font-bold text-stone">
@@ -157,12 +159,13 @@ export function FreePros({ types }: { types: ServiceType[] }) {
                           </span>
                         ) : (
                           <span className="flex items-center gap-1">
-                            <BadgeCheck className="size-4" aria-hidden="true" /> Nova no Lustrei
+                            <Sparkles className="size-4" aria-hidden="true" /> Nova no Lustrei
                           </span>
                         )}
                         {pro.jobsDone > 0 ? <span>· {pro.jobsDone} {pro.jobsDone === 1 ? "faxina" : "faxinas"}</span> : null}
                         {pro.references > 0 ? <span>· {pro.references} {pro.references === 1 ? "referência" : "referências"}</span> : null}
                       </p>
+                      {pro.identity ? <IdentitySeal className="mt-1" /> : null}
                     </div>
                     <p className="shrink-0 text-right">
                       {pro.price !== null ? (

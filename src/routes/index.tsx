@@ -5,6 +5,7 @@ import { SiteNotice } from "@/components/lar/SiteNotice";
 import { useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowRight, Building2, ChevronRight, Sparkles, UserRound } from "lucide-react";
 import { FreePros } from "@/components/lar/FreePros";
+import { HOOD_PAGES } from "@/lib/hoodPages";
 import { ClientSteps } from "@/components/lar/ClientSteps";
 import { HelpButton } from "@/components/lar/Easy";
 import { ServiceIcon } from "@/components/lar/ServiceIcon";
@@ -27,7 +28,7 @@ const faqs = [
   { q: "Preciso escolher a diarista?", a: "Só se quiser. No fim do pedido, toque em “O Lustrei escolhe por mim” e diga até quanto quer pagar. A gente escolhe, manda o nome e o preço dela, e você ainda pode trocar. Não custa nada." },
   { q: "Já pedi. Onde vejo os preços?", a: "Abra esta página no mesmo celular em que você pediu: aparece um aviso no alto com o seu pedido. Se preferir, toque no botão do e-mail que mandamos para você." },
   { q: "Quanto tempo demora para receber um preço?", a: "Depende de quem está livre no dia. O pedido fica aberto por até 1 dia, e avisamos no seu e-mail quando chegar o primeiro preço. Quem pede com alguns dias de antecedência dá mais tempo para as diaristas responderem." },
-  { q: "Como sei se a diarista é boa?", a: "No perfil dela você vê as estrelas, os comentários e as recomendações que ela já tem. Quem está começando aparece como “Nova no Lustrei”." },
+  { q: "Como sei se a diarista é boa?", a: "No perfil dela você vê as estrelas, os comentários e as recomendações que ela já tem. Quem está começando aparece como “Nova no Lustrei”. O selo “Identidade conferida” mostra quem já teve o documento conferido pela nossa equipe. Ele não é consulta de antecedentes criminais." },
   { q: "Errei alguma coisa no pedido. E agora?", a: "Abra o seu pedido. Telefone e e-mail você corrige ali mesmo. Se errou o dia ou o tipo de faxina, toque em “Cancelar pedido” e faça outro. Não paga nada por isso." },
   { q: "E se a diarista não vier?", a: "Avise na página do seu pedido. A gente chama outras diaristas, sem você preencher tudo de novo." },
   { q: "Posso pedir faxina para a casa dos meus pais?", a: "Pode. Você pede e paga pelo celular, de onde estiver. Avisamos quando a diarista chegar e quando ela terminar." },
@@ -131,6 +132,20 @@ function Landing() {
               Pedir faxina <ArrowRight className="size-6" aria-hidden="true" />
             </Link>
           </section>
+
+          <nav className="mx-auto max-w-3xl px-5 pt-10 sm:px-8" aria-labelledby="bairros-title">
+            <h2 id="bairros-title" className="font-display text-[32px] font-extrabold leading-tight">Veja no seu bairro</h2>
+            <p className="mt-2 text-[19px] font-semibold">Atendemos outros bairros de São Paulo também. É só escolher no pedido.</p>
+            <ul className="mt-4 flex flex-wrap gap-2">
+              {HOOD_PAGES.map((page) => (
+                <li key={page.slug}>
+                  <Link to="/faxina/$bairro" params={{ bairro: page.slug }} className="flex min-h-12 items-center rounded-full border-2 border-mist bg-card px-5 text-[17px] font-extrabold text-primary">
+                    {page.name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
 
           <section className="mx-auto max-w-3xl px-5 pt-10 sm:px-8" aria-labelledby="duvidas-title">
             <h2 id="duvidas-title" className="font-display text-[32px] font-extrabold">Dúvidas</h2>

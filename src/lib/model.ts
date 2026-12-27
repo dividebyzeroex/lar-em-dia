@@ -363,6 +363,8 @@ export interface ProCard {
   references?: number;
   /** Cadastrou-se antes de a cidade abrir. */
   founder?: boolean;
+  /** Quando a equipe conferiu o documento dela. Nulo: ainda não conferiu. */
+  identityAt?: string | null;
 }
 
 export type BidStatus = "ativo" | "aceito" | "perdeu" | "retirado";

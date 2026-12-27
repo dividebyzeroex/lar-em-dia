@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ExternalLink, MessageCircle, ShieldCheck } from "lucide-react";
+import { IdentityCard } from "@/components/lar/Identity";
 import { SubPage } from "@/components/lar/SubPage";
 import { Button, CopyButton, Stars } from "@/components/lar/ui";
 import { firstName, getPublicLink, openExternal, whatsappLink } from "@/lib/model";
@@ -26,6 +27,7 @@ function Pagina() {
           Ver como a cliente vê <ExternalLink className="size-5" aria-hidden="true" />
         </Link>
       </section>
+      <IdentityCard />
       {data.reviews.length > 0 ? (
         <section className="card-lar flex flex-col gap-4 p-5" aria-labelledby="avaliacoes-title">
           <h2 id="avaliacoes-title" className="flex items-center gap-2 font-display text-[26px] font-bold">

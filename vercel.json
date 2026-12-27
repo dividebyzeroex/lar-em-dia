@@ -13,6 +13,10 @@
       "destination": "/api/cadastro"
     },
     {
+      "source": "/faxina/:bairro(moema|vila-clementino|vila-nova-conceicao|indianopolis|planalto-paulista)",
+      "destination": "/faxina/:bairro/index.html"
+    },
+    {
       "source": "/((?!api/).*)",
       "destination": "/index.html"
     }

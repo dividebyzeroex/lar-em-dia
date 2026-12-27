@@ -1,10 +1,11 @@
 // Pedaços das telas da cliente: moldura, seções, escolhas e o cartão de reputação da diarista.
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, Award, BadgeCheck, CalendarCheck2, Check, Home, MessageCircle, Star } from "lucide-react";
+import { ArrowLeft, Award, CalendarCheck2, Check, Home, MessageCircle, Sparkles, Star } from "lucide-react";
 import type { ReactNode } from "react";
 import { BrandMark } from "@/components/lar/illustrations";
 import { Avatar, BrandName, SampleBadge } from "@/components/lar/ui";
 import { SUPPORT_WHATSAPP } from "@/lib/config";
+import { IdentitySeal } from "@/components/lar/Identity";
 import { referencesText, whatsappLink, type ProCard } from "@/lib/model";
 import { cn } from "@/lib/utils";
 
@@ -117,13 +118,13 @@ export function ProSummary({ pro, light = false }: { pro: ProCard; light?: boole
   const isNew = pro.reviewCount === 0;
   return (
     <div className="flex min-w-0 items-center gap-3">
-      <Avatar initial={pro.name.slice(0, 1)} name={pro.fullName} size="sm" verified tone="turquoise" />
+      <Avatar initial={pro.name.slice(0, 1)} name={pro.fullName} size="sm" verified={Boolean(pro.identityAt)} tone="turquoise" />
       <div className="min-w-0">
         <p className={cn("truncate text-[19px] font-extrabold leading-tight", light && "text-primary-foreground")}>{pro.fullName}</p>
         <p className={cn("flex flex-wrap items-center gap-x-2 text-[15px] font-bold", light ? "text-brand-soft" : "text-stone")}>
           {isNew ? (
             <span className="flex items-center gap-1">
-              <BadgeCheck className="size-4" aria-hidden="true" /> Nova no Lustrei
+              <Sparkles className="size-4" aria-hidden="true" /> Nova no Lustrei
             </span>
           ) : (
             <span className="flex items-center gap-1">
@@ -134,6 +135,7 @@ export function ProSummary({ pro, light = false }: { pro: ProCard; light?: boole
           <span>· {pro.jobsDone} {pro.jobsDone === 1 ? "faxina" : "faxinas"}</span>
           {pro.founder ? <FounderSeal light={light} /> : null}
         </p>
+        {pro.identityAt ? <IdentitySeal light={light} className="my-0.5" /> : null}
         {pro.references ? (
           <p className={cn("text-[15px] font-bold", light ? "text-primary-foreground" : "text-foreground")}>{referencesText(pro.references)}</p>
         ) : null}

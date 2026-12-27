@@ -6,6 +6,7 @@ import { BusinessAdmin, PricesAdmin } from "@/components/lar/AdminBusiness";
 import { ChatRequestAdmin } from "@/components/lar/AdminChatRequest";
 import { DayAdmin } from "@/components/lar/AdminDay";
 import { FixedAdmin } from "@/components/lar/AdminFixed";
+import { IdentityAdmin } from "@/components/lar/AdminIdentity";
 import { JobMailAdmin } from "@/components/lar/AdminJobMail";
 import { ClientInvites, JobStats } from "@/components/lar/AdminJobs";
 import { LaunchPanel } from "@/components/lar/AdminLaunch";
@@ -202,6 +203,7 @@ function Panel({ onLogout, onDenied }: { onLogout: () => void; onDenied: (email:
       icon: Users,
       topics: [
         { id: "diaristas", label: "Diaristas", render: () => <ProsList /> },
+        { id: "identidade", label: "Selo de identidade", render: () => <IdentityAdmin /> },
         { id: "clientes", label: "Clientes", render: () => <ClientsList /> },
         { id: "pin", label: "Esqueceu o PIN", render: () => <PinHelp /> },
         { id: "avaliacoes", label: "Avaliações", render: () => <ReviewsAdmin /> },

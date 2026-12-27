@@ -431,6 +431,7 @@ export function proFromRow(row: Row | null | undefined): ProCard | null {
     since: text(row.since),
     lastReview: (row.last_review as string | null) ?? null,
     founder: row.founder === true,
+    identityAt: (row.identity_at as string | null) ?? null,
     references: Number(row.references ?? 0),
   };
 }

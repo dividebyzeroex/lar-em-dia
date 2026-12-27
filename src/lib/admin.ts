@@ -51,6 +51,8 @@ const ERRORS: Record<string, string> = {
   sem_acesso: "Esta conta não é de administrador.",
   dias_invalidos: "Escolha de 1 a 365 dias.",
   nao_encontrado: "Não encontrado.",
+  identidade_nome_mudou: "O nome dela mudou agora. Atualize a página e confira de novo.",
+  identidade_metodo: "Diga se conferiu por vídeo ou pessoalmente.",
   nome_invalido: "O nome precisa ter de 2 a 40 letras.",
   horas_invalidas: "As horas vão de 1 a 12.",
   preco_invalido: "O preço mínimo vai de R$ 20 a R$ 5.000.",

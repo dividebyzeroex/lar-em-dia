@@ -10,6 +10,8 @@ export interface FreePro {
   reviewCount: number;
   jobsDone: number;
   founder: boolean;
+  /** A equipe conferiu o documento dela. */
+  identity: boolean;
   references: number;
 }
 
@@ -39,6 +41,7 @@ export async function freePros(service: string, date: string, neighborhood: stri
       reviewCount: Number(pro.review_count ?? 0),
       jobsDone: Number(pro.jobs_done ?? 0),
       founder: pro.founder === true,
+      identity: pro.identity === true,
       references: Number(pro.references ?? 0),
     })),
   };

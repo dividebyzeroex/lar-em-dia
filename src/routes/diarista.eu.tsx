@@ -1,6 +1,6 @@
 import { inStoreApp } from "@/lib/storeApp";
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
-import { Bell, Building2, CalendarDays, CalendarPlus, CreditCard, Diamond, FileText, Gift, HeartHandshake, MessageCircle, Quote, ShieldCheck, Star, Tags, Wallet, type LucideIcon } from "lucide-react";
+import { BadgeCheck, Bell, Building2, CalendarDays, CalendarPlus, CreditCard, Diamond, FileText, Gift, HeartHandshake, MessageCircle, Quote, ShieldCheck, Star, Tags, Wallet, type LucideIcon } from "lucide-react";
 import { Avatar, Button } from "@/components/lar/ui";
 import { SUPPORT_EMAIL, SUPPORT_WHATSAPP } from "@/lib/config";
 import { ratingSummary, whatsappLink } from "@/lib/model";
@@ -98,6 +98,7 @@ function Eu() {
         </Group>
         <Group title="Ter mais clientes">
           <Tile to="pagina" icon={Star} label="Minha página" tone="manga" />
+          <Tile to="pagina" hash="identidade" icon={BadgeCheck} label="Selo de identidade" tone="manga" />
           <Tile to="referencias" icon={Quote} label="Pedir referência" tone="manga" />
           <Tile to="predios" icon={Building2} label="Prédios com vagas" tone="manga" />
           <Tile to="indicar" icon={Gift} label="Convidar colega" note="Ganhe prêmio" tone="manga" />

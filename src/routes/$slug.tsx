@@ -4,6 +4,7 @@ import { ClipboardList, Loader2, MapPin, ShieldCheck, Sparkles } from "lucide-re
 import { useEffect, useState } from "react";
 import { ProSummary, Shell } from "@/components/lar/ClientShell";
 import { FlagButton } from "@/components/lar/FlagPerson";
+import { IdentityNote } from "@/components/lar/Identity";
 import { ReferenceList } from "@/components/lar/References";
 import { ServiceIcon } from "@/components/lar/ServiceIcon";
 import { Badge, Button } from "@/components/lar/ui";
@@ -95,6 +96,8 @@ function PublicPro() {
           {!profile.active ? (
             <p className="rounded-2xl bg-warning-bg p-4 text-[16px] font-bold text-warning">{first} não está recebendo pedidos agora.</p>
           ) : null}
+
+          {profile.identityAt ? <IdentityNote first={first} at={profile.identityAt} /> : null}
 
           {profile.services.length > 0 ? (
             <section className="card-lar flex flex-col gap-3 p-5">

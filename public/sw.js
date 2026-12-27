@@ -27,7 +27,8 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          if (response.ok) {
+          // As páginas de bairro têm HTML próprio: não servem de tela inicial sem internet.
+          if (response.ok && !url.pathname.startsWith("/faxina/")) {
             const copy = response.clone();
             caches.open(VERSION).then((cache) => cache.put("/", copy));
           }

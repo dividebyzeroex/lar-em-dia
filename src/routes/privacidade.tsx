@@ -8,7 +8,7 @@ export const Route = createFileRoute("/privacidade")({ component: Privacidade })
 function Privacidade() {
   useTitle("Política de privacidade · Lustrei");
   return (
-    <LegalPage title="Política de privacidade" updated="26 de dezembro de 2026">
+    <LegalPage title="Política de privacidade" updated="27 de dezembro de 2026">
       <p>
         Esta política explica como o Lustrei, de {COMPANY_NAME}
         {COMPANY_DOC ? ` (${COMPANY_DOC})` : ""}, trata dados pessoais, de acordo com a Lei Geral de Proteção de Dados (Lei 13.709/2018).
@@ -16,6 +16,7 @@ function Privacidade() {
       <h2>Quais dados usamos</h2>
       <ul>
         <li><strong>Da diarista:</strong> e-mail (se tiver), nome, celular, bairros de atendimento, preço, chave Pix, agenda e, para emitir a cobrança do plano, CPF. Se ela pedir ajuda, a equipe do Lustrei preenche o cadastro com ela.</li>
+        <li><strong>Do selo de identidade:</strong> se a diarista pedir o selo, a equipe vê o documento com foto e o rosto dela, em chamada de vídeo ou pessoalmente (consentimento). Não gravamos a chamada nem guardamos imagem ou número do documento. Fica registrado só o nome conferido, a data, a forma e quem da equipe conferiu. A página pública mostra o selo e o mês. A diarista pode pedir para tirar o selo a qualquer momento.</li>
         <li><strong>Da cliente:</strong> nome, celular, e-mail, cidade, bairro, endereço e recados informados no pedido ou cadastrados pela diarista, e a avaliação, se a cliente enviar. A diarista não vê o e-mail da cliente. Se a cliente criar uma conta, também a descrição da casa, para guardar o histórico de pedidos. Depois de cada faxina, a diarista pode dar uma nota à cliente, com marcações e um comentário curto.</li>
         <li><strong>De quem recebe a diarista:</strong> se a faxina for na casa de outra pessoa, o nome e, se informado, o telefone dela. Só a diarista escolhida e a nossa equipe veem, para combinar a chegada. Quem pede deve avisar essa pessoa. Para corrigir ou apagar, use a página do pedido ou escreva para {SUPPORT_EMAIL}.</li>
         <li><strong>Da casa:</strong> se a cliente escrever o combinado da casa, as tarefas de cada cômodo, os cuidados e o modo de entrar. Se ela permitir, também as fotos do antes e depois que a diarista enviar. O app tira das fotos a localização e os outros dados da câmera.</li>
@@ -63,7 +64,7 @@ function Privacidade() {
         <li>Autoridades públicas, quando a lei exigir ou houver ordem judicial.</li>
       </ul>
       <p>
-        Na página pública da diarista aparecem só o nome, a cidade, os bairros, os serviços, as avaliações e o primeiro nome de quem avaliou. As diaristas veem as solicitações
+        Na página pública da diarista aparecem só o nome, a cidade, os bairros, os serviços, o selo de identidade, as avaliações e o primeiro nome de quem avaliou. As diaristas veem as solicitações
         sem o telefone e o endereço da cliente, que só aparecem para a diarista escolhida. O combinado da casa também só aparece para a diarista escolhida, e o modo de entrar, só da véspera até o dia da faxina. As fotos da faxina só aparecem para a cliente e para a diarista que fez aquela faxina. A nota que as diaristas dão à cliente não é pública: só as diaristas veem, ao receber uma solicitação dela, sem saber quem escreveu
         cada avaliação, e a própria cliente vê a sua na conta. A chave Pix e o celular da diarista só aparecem para a cliente depois que ela escolhe a diarista.
         Na página dos moradores de um prédio parceiro aparecem o primeiro nome, as avaliações e os dias livres das diaristas do grupo do prédio. A empresa parceira vê no painel o primeiro nome das

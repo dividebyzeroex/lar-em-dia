@@ -1,3 +1,4 @@
+import { IdentitySeal } from "@/components/lar/Identity";
 import { useTopColor } from "@/lib/useTopColor";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
@@ -186,6 +187,7 @@ function Moradores() {
                           <span>Nova no Lustrei</span>
                         )}
 {pro.references ? <span>{referencesText(pro.references)}</span> : null}
+{pro.identityAt ? <IdentitySeal /> : null}
                         {pro.jobsDone > 0 ? (
                           <span>
                             {pro.jobsDone} faxina{pro.jobsDone > 1 ? "s" : ""}
@@ -295,6 +297,7 @@ function Moradores() {
                         <span>Nova no Lustrei</span>
                       )}
 {pro.references ? <span>{referencesText(pro.references)}</span> : null}
+{pro.identityAt ? <IdentitySeal /> : null}
                       {pro.jobsDone > 0 ? (
                         <span>
                           {pro.jobsDone} faxina{pro.jobsDone > 1 ? "s" : ""}
