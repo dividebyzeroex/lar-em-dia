@@ -4,7 +4,8 @@ import { liveEnabled, supabase } from "./supabase";
 export interface FreePro {
   name: string;
   slug: string;
-  price: number;
+  /** Nulo enquanto a diarista não confirma o preço dela. */
+  price: number | null;
   rating: number | null;
   reviewCount: number;
   jobsDone: number;
@@ -16,7 +17,8 @@ export interface FreeDay {
   /** Dia mostrado (AAAA-MM-DD). Vazio quando ninguém está livre. */
   date: string;
   total: number;
-  from: number;
+  /** Menor preço confirmado, se houver. */
+  from: number | null;
   pros: FreePro[];
 }
 
@@ -28,11 +30,11 @@ export async function freePros(service: string, date: string, neighborhood: stri
   return {
     date: row.date ?? "",
     total: Number(row.total),
-    from: Number(row.from ?? 0),
+    from: row.from === null ? null : Number(row.from),
     pros: row.pros.map((pro) => ({
       name: String(pro.name),
       slug: String(pro.slug),
-      price: Number(pro.price),
+      price: pro.price === null || pro.price === undefined ? null : Number(pro.price),
       rating: pro.rating === null || pro.rating === undefined ? null : Number(pro.rating),
       reviewCount: Number(pro.review_count ?? 0),
       jobsDone: Number(pro.jobs_done ?? 0),
@@ -40,4 +42,25 @@ export async function freePros(service: string, date: string, neighborhood: stri
       references: Number(pro.references ?? 0),
     })),
   };
+}
+
+// ---------- Diarista: confirmar os preços ----------
+
+export interface PriceCheck {
+  id: string;
+  name: string;
+  price: number;
+}
+
+export async function priceCheck(): Promise<PriceCheck[]> {
+  if (!liveEnabled || !supabase) return [];
+  const { data, error } = await supabase.rpc("my_price_check");
+  if (error || !Array.isArray(data)) return [];
+  return (data as PriceCheck[]).map((item) => ({ id: String(item.id), name: String(item.name), price: Number(item.price) }));
+}
+
+export async function confirmPrices(items: PriceCheck[]): Promise<boolean> {
+  if (!supabase) return false;
+  const { data, error } = await supabase.rpc("confirm_my_prices", { p_prices: Object.fromEntries(items.map((item) => [item.id, item.price])) });
+  return !error && data === true;
 }

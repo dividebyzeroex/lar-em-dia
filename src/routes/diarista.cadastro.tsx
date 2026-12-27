@@ -341,7 +341,7 @@ function Cadastro() {
     },
     preco: {
       title: "Quanto você cobra por uma faxina?",
-      help: "Faxina da casa toda. Você pode mudar o preço em cada pedido.",
+      help: "Faxina da casa toda. A cliente vê “a partir de” com este valor. Você pode mudar o preço em cada pedido.",
       body: (
         <div className="flex flex-col gap-3">
           <div className="grid grid-cols-2 gap-2">

@@ -2,6 +2,7 @@ import { OnMyWay } from "@/components/lar/OnMyWay";
 import { InstallCard, NotifyCard } from "@/components/lar/Easy";
 import { SiteNotice } from "@/components/lar/SiteNotice";
 import { LaunchNudge, OneTip } from "@/components/lar/Tips";
+import { PriceCheckCard } from "@/components/lar/PriceCheck";
 import { BuildingsNudge } from "@/components/lar/BuildingsNudge";
 import { FixedInvites } from "@/components/lar/FixedInvites";
 import { ReferencesNudge } from "@/components/lar/References";
@@ -210,6 +211,7 @@ function Hoje() {
           </section>
         ))}
 
+        <PriceCheckCard />
         <FreeDayCard />
 
         {todayJobs.length === 0 && tomorrowJobs.length === 0 && openFeed.length === 0 ? (

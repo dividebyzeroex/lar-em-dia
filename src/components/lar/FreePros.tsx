@@ -1,4 +1,4 @@
-// Página inicial: quem está livre e quanto cobra. A cliente vê o preço antes de preencher qualquer coisa.
+// Página inicial: quem está livre. O preço só aparece se a diarista confirmou.
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowRight, BadgeCheck, ChevronDown, Loader2, Star } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -55,7 +55,8 @@ export function FreePros({ types }: { types: ServiceType[] }) {
   if (!liveEnabled || found === null) return null;
 
   const date = day || found?.date || "";
-  const sorted = cheap ? [...(found?.pros ?? [])].sort((a, b) => a.price - b.price) : (found?.pros ?? []);
+  const sorted = cheap ? [...(found?.pros ?? [])].sort((a, b) => (a.price ?? Infinity) - (b.price ?? Infinity) || 0) : (found?.pros ?? []);
+  const priced = sorted.filter((pro) => pro.price !== null).length;
   const shown = all ? sorted : sorted.slice(0, FIRST);
   const when = date ? relativeDay(date).toLowerCase() : "";
 
@@ -72,7 +73,7 @@ export function FreePros({ types }: { types: ServiceType[] }) {
 
   return (
     <section className="mx-auto max-w-3xl px-5 pt-8 sm:px-8" aria-labelledby="livres-title">
-      <h2 id="livres-title" className="font-display text-[32px] font-extrabold leading-tight">Quem está livre e quanto cobra</h2>
+      <h2 id="livres-title" className="font-display text-[32px] font-extrabold leading-tight">Quem está livre</h2>
       <div className="mt-4 grid gap-3 sm:grid-cols-3">
         <Pick label="Faxina">
           <select className={selectClass} value={service} onChange={(event) => setService(event.target.value)}>
@@ -125,9 +126,9 @@ export function FreePros({ types }: { types: ServiceType[] }) {
               <strong className="font-extrabold">
                 {found.total} {found.total === 1 ? "diarista livre" : "diaristas livres"} {when}
               </strong>
-              , a partir de {formatBRLShort(found.from)}.
+              {found.from !== null ? `, a partir de ${formatBRLShort(found.from)}` : ""}.
             </p>
-            {found.total > 1 ? (
+            {priced > 1 ? (
               <div className="mt-3 flex gap-2" role="group" aria-label="Ordem da lista">
                 {([[false, "Sugeridas"], [true, "Menor preço"]] as const).map(([value, label]) => (
                   <button
@@ -164,8 +165,14 @@ export function FreePros({ types }: { types: ServiceType[] }) {
                       </p>
                     </div>
                     <p className="shrink-0 text-right">
-                      <span className="block text-[14px] font-bold text-stone">a partir de</span>
-                      <span className="block font-display text-[24px] font-extrabold leading-tight text-primary">{formatBRLShort(pro.price)}</span>
+                      {pro.price !== null ? (
+                        <>
+                          <span className="block text-[14px] font-bold text-stone">a partir de</span>
+                          <span className="block font-display text-[24px] font-extrabold leading-tight text-primary">{formatBRLShort(pro.price)}</span>
+                        </>
+                      ) : (
+                        <span className="block text-[15px] font-extrabold leading-tight text-stone">Preço a<br />combinar</span>
+                      )}
                     </p>
                   </div>
                   <div className="mt-auto flex gap-2">

@@ -23,7 +23,7 @@ export const Route = createFileRoute("/")({ component: Landing });
 const faqs = [
   { q: "Preciso criar conta ou baixar aplicativo?", a: "Não. Você pede aqui mesmo, pelo celular, sem senha e sem cartão." },
   { q: "Quanto custa pedir?", a: "Nada. Você só paga a faxina, direto para a diarista, depois que ela termina. Vale para qualquer dia, até para hoje e amanhã." },
-  { q: "O preço da lista é o final?", a: "É a partir de quanto cada diarista cobra. Ela confirma o preço depois de ver o tamanho da sua casa, e você só fecha se gostar." },
+  { q: "O preço da lista é o final?", a: "É a partir de quanto cada diarista cobra. Ela confirma o preço depois de ver o tamanho da sua casa, e você só fecha se gostar. Quando aparece “Preço a combinar”, ela diz o preço ao responder o seu pedido." },
   { q: "Preciso escolher a diarista?", a: "Só se quiser. No fim do pedido, toque em “O Lustrei escolhe por mim” e diga até quanto quer pagar. A gente escolhe, manda o nome e o preço dela, e você ainda pode trocar. Não custa nada." },
   { q: "Já pedi. Onde vejo os preços?", a: "Abra esta página no mesmo celular em que você pediu: aparece um aviso no alto com o seu pedido. Se preferir, toque no botão do e-mail que mandamos para você." },
   { q: "Quanto tempo demora para receber um preço?", a: "Depende de quem está livre no dia. O pedido fica aberto por até 1 dia, e avisamos no seu e-mail quando chegar o primeiro preço. Quem pede com alguns dias de antecedência dá mais tempo para as diaristas responderem." },
@@ -69,7 +69,7 @@ function Landing() {
             {entering ? <EnterOptions enterTo={enterTo} /> : null}
             <div>
               <h1 className="font-display text-[40px] font-extrabold leading-[1.05] sm:text-[54px]">Precisa de faxina? Peça aqui.</h1>
-              <p className="mt-3 text-[21px] font-bold leading-8 text-white">Veja abaixo quem está livre e quanto cobra. Escolha uma, ou peça o preço para todas.</p>
+              <p className="mt-3 text-[21px] font-bold leading-8 text-white">Veja abaixo quem está livre. Escolha uma, ou peça o preço para todas.</p>
               <OnlyHere className="mt-3" />
             </div>
             <div ref={mainCta} className="flex flex-col gap-3">

@@ -110,6 +110,7 @@ function MeusServicos() {
           </span>
         </div>
         <p className="mt-1 text-[18px] text-stone">Ligue o que você faz. Você só recebe pedidos desses tipos. O seu preço de sempre já aparece quando você responde, e dá para mudar em cada pedido.</p>
+        <p className="mt-2 text-[17px] font-bold">Quando você muda um preço aqui, a cliente passa a ver “a partir de” com o valor novo na página inicial.</p>
       </div>
 
       <div className="flex flex-col gap-3">
