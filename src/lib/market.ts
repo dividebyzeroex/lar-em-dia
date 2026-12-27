@@ -511,7 +511,7 @@ interface DemoRequest extends OpenRequestInput {
 }
 
 const FAKE_PROS: Record<string, ProCard> = {
-  joana: { name: "Joana", fullName: "Joana Lima", slug: "joana", neighborhoods: ["Vila Nova", "Centro"], rating: 4.9, reviewCount: 38, jobsDone: 112, since: "2025-03-10", lastReview: "Muito cuidadosa com as plantas e os bichos." },
+  joana: { name: "Joana", identityAt: "2026-12-01T12:00:00Z", fullName: "Joana Lima", slug: "joana", neighborhoods: ["Vila Nova", "Centro"], rating: 4.9, reviewCount: 38, jobsDone: 112, since: "2025-03-10", lastReview: "Muito cuidadosa com as plantas e os bichos." },
   rita: { name: "Rita", fullName: "Rita Alves", slug: "rita", neighborhoods: ["Jardim"], rating: 4.6, reviewCount: 12, jobsDone: 41, since: "2026-02-01", lastReview: "Rápida e caprichosa." },
   cida: { name: "Cida", fullName: "Aparecida Rocha", slug: "cida", neighborhoods: ["Jardim", "Bela Vista"], rating: null, reviewCount: 0, jobsDone: 0, since: "2026-12-01", lastReview: null },
 };

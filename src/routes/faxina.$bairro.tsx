@@ -35,8 +35,13 @@ function Bairro() {
   usePageMeta({ title: hoodTitle(page), description: hoodDescription(page), path });
   useTopColor("primary");
   const [types, setTypes] = useState<ServiceType[]>(SERVICE_TYPES);
+  // Os mínimos vêm do banco: antes disso, melhor não mostrar preço nenhum.
+  const [priced, setPriced] = useState(false);
   useEffect(() => {
-    void getServiceTypes().then(setTypes);
+    void getServiceTypes().then((list) => {
+      setTypes(list);
+      setPriced(true);
+    });
   }, []);
   // Conta os pedidos que nasceram desta página ("De onde vieram", no painel).
   useEffect(() => {
@@ -68,7 +73,7 @@ function Bairro() {
       </header>
 
       <main className="pb-12">
-        <FreePros key={page.slug} types={shown} place={{ name: page.name, title: `Quem atende ${page.name}` }} />
+        <FreePros key={page.slug} types={shown} place={{ name: page.name, title: `Quem atende ${page.where}` }} />
 
         <section className="mx-auto max-w-3xl px-5 pt-10 sm:px-8" aria-labelledby="dicas-title">
           <h2 id="dicas-title" className="font-display text-[32px] font-extrabold leading-tight">{page.tipsTitle}</h2>
@@ -82,7 +87,7 @@ function Bairro() {
           </ul>
         </section>
 
-        <section className="mx-auto max-w-3xl px-5 pt-10 sm:px-8" aria-labelledby="precos-title">
+        {priced ? <section className="mx-auto max-w-3xl px-5 pt-10 sm:px-8" aria-labelledby="precos-title">
           <h2 id="precos-title" className="font-display text-[32px] font-extrabold leading-tight">Quanto custa</h2>
           <p className="mt-2 text-[19px] font-semibold">Cada diarista define o próprio preço. Estes são os mínimos do Lustrei:</p>
           <ul className="mt-4 flex flex-col gap-2">
@@ -97,7 +102,7 @@ function Bairro() {
               </li>
             ))}
           </ul>
-        </section>
+        </section> : null}
 
         <section className="mx-auto max-w-3xl px-5 pt-10 sm:px-8" aria-labelledby="como-title">
           <h2 id="como-title" className="font-display text-[32px] font-extrabold leading-tight">Como funciona</h2>
