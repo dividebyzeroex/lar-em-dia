@@ -6,6 +6,7 @@ import { Building2, Check, ChevronRight, Clock3, Heart, MessageCircle, MessageSq
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { ChoiceRow, ProSummary, Section, Shell, StepTop } from "@/components/lar/ClientShell";
+import { Casinha } from "@/components/lar/Casinha";
 import { AskDetails, askScreens } from "@/components/lar/AskDetails";
 import { HousePicker } from "@/components/lar/HouseDetails";
 import { IncludedList, QuestionField, RequestNotes } from "@/components/lar/RequestDetails";
@@ -627,8 +628,14 @@ function Pedir() {
                 <IncludedList guide={guide} />
               </section>
               <WhoFor other={other} onChange={pickHome} team={team} />
+              {/* A casinha acompanha a página: muda na hora, em qualquer pergunta. */}
+              {guide.rooms !== "none" && !team ? (
+                <div className="sticky top-0 z-10 -mx-5 bg-linear-to-t from-brand-soft from-[10.7%] to-brand-pale to-[10.7%] shadow-card">
+                  <Casinha className="h-[132px] [@media(max-height:700px)]:h-[104px]" house={house} answers={answers} bathroomsOnly={guide.rooms === "bathrooms"} />
+                </div>
+              ) : null}
               {guide.rooms !== "none" ? (
-                <div id="campo-casa" className="scroll-mt-24">
+                <div id="campo-casa" className="scroll-mt-40">
                   <HousePicker value={house} onChange={setHouse} bathroomsOnly={guide.rooms === "bathrooms"} extras={guide.extras} error={shownError("casa")} />
                 </div>
               ) : null}
