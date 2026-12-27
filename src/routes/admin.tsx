@@ -257,7 +257,7 @@ function Panel({ onLogout, onDenied }: { onLogout: () => void; onDenied: (email:
       index: true,
       topics: [
         { id: "servicos", label: "Tipos de faxina e preço mínimo", about: "O que a cliente pode pedir e a partir de quanto", render: () => <ServiceTypesAdmin /> },
-        { id: "bairros", label: "Bairros", about: "Lista de bairros e sugestões das diaristas", render: () => <NeighborhoodsAdmin /> },
+        { id: "bairros", label: "Cidades e bairros", about: "As cidades do Lustrei, os bairros de cada uma e as sugestões", render: () => <NeighborhoodsAdmin /> },
         { id: "teste", label: "Teste grátis das diaristas", about: "Quantos dias dura o teste", render: () => <TrialAdmin /> },
         { id: "precos", label: "Preços e taxas", about: "Plano e taxas cobradas pelo Lustrei", render: () => <PricesAdmin /> },
         { id: "aviso", label: "Aviso no site", about: "Faixa no alto das telas", render: () => <NoticeAdmin /> },
