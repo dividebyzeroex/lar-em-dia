@@ -117,7 +117,7 @@ export function FreePros({ types }: { types: ServiceType[] }) {
           </p>
         ) : found.total === 0 ? (
           <p className="rounded-[20px] bg-sol-tint p-4 text-[18px] font-bold">
-            Ninguém com o dia livre {when ? `${when} ` : ""}nesta busca. Tente outro dia, ou faça o pedido para todas: quem puder ir responde.
+            Ninguém com o dia livre {when ? `${when} ` : ""}nesta busca. Escolha outro dia.
           </p>
         ) : (
           <>
@@ -187,7 +187,7 @@ export function FreePros({ types }: { types: ServiceType[] }) {
             <p className="mt-2 text-[16px] font-semibold text-foreground/75">Ela confirma o dia e o preço final depois de ver o tamanho da casa. Você só fecha se gostar.</p>
           </>
         )}
-        {found !== undefined ? (
+        {found && found.total > 0 ? (
           <Link
             to="/pedir"
             search={{ tipo: service, ...(date ? { dia: date } : {}), ...(hood ? { bairro: hood } : {}) }}
