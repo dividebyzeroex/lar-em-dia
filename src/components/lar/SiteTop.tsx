@@ -17,7 +17,7 @@ export function OnlyHere({ className }: { className?: string }) {
 }
 
 /** Topo das páginas públicas: marca, botão Ouvir e Entrar grande. */
-export function SiteTop({ enterTo, onEnter }: { enterTo: "/entrar" | "/demo" | "/meu-negocio" | "/parceiro"; onEnter?: () => void }) {
+export function SiteTop({ enterTo, onEnter, quiet = false }: { /** Botão Ouvir discreto, para topo escuro. */ quiet?: boolean; enterTo: "/entrar" | "/demo" | "/meu-negocio" | "/parceiro"; onEnter?: () => void }) {
   return (
     <nav className="flex items-center justify-between gap-2" aria-label="Principal">
       <Link to="/" className="flex min-w-0 items-center gap-2" aria-label="Lustrei, página inicial">
@@ -27,7 +27,7 @@ export function SiteTop({ enterTo, onEnter }: { enterTo: "/entrar" | "/demo" | "
         </span>
       </Link>
       <div className="flex items-center gap-2">
-        <SpeechButton />
+        <SpeechButton quiet={quiet} />
         {onEnter ? (
           <button type="button" onClick={onEnter} className={enterClass}>
             Entrar

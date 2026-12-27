@@ -80,7 +80,7 @@ export function FreePros({ types, place }: { types: ServiceType[]; place?: { nam
 
   return (
     <section ref={top} className="mx-auto max-w-3xl scroll-mt-4 px-5 pt-9 sm:px-8" aria-labelledby="livres-title">
-      <h2 id="livres-title" className={cn("font-display font-extrabold leading-tight", place ? "text-[32px]" : "text-[30px]")}>{place?.title ?? (howMany || "Quem está livre")}</h2>
+      <h2 id="livres-title" className={cn("font-display font-extrabold leading-tight", place ? "text-[32px]" : "text-[28px] tracking-[-0.015em]")}>{place?.title ?? (howMany || "Quem está livre")}</h2>
       {place && howMany ? <p className="mt-1 text-[18px] font-bold">{howMany}</p> : null}
 
       <div className="mt-4 flex flex-wrap gap-2">
@@ -118,7 +118,7 @@ export function FreePros({ types, place }: { types: ServiceType[]; place?: { nam
             type="button"
             aria-pressed={cheap}
             onClick={() => setCheap((value) => !value)}
-            className={cn("min-h-12 rounded-full border-2 px-4 text-[17px] font-extrabold", cheap ? "border-primary bg-primary text-primary-foreground" : "border-mist bg-card text-brand-deep")}
+            className={cn("min-h-12 rounded-xl border-2 px-4 text-[17px] font-extrabold", cheap ? "border-primary bg-primary text-primary-foreground" : "border-mist bg-card text-brand-deep")}
           >
             Menor preço
           </button>
@@ -196,7 +196,7 @@ export function FreePros({ types, place }: { types: ServiceType[]; place?: { nam
               to="/pedir"
               search={{ tipo: service, ...(date ? { dia: date } : {}), ...(hood ? { bairro: hood } : {}) }}
               onClick={() => countStep("livres_todas")}
-              className="mt-4 flex min-h-14 items-center justify-center gap-2 rounded-[18px] border-2 border-primary bg-card px-4 text-center text-[19px] font-extrabold leading-tight text-primary transition active:translate-y-[2px]"
+              className="mt-4 flex min-h-14 items-center justify-center gap-2 rounded-2xl border-2 border-primary bg-card px-4 text-center text-[19px] font-extrabold leading-tight text-primary transition active:translate-y-[2px]"
             >
               Pedir preço para todas <ArrowRight className="size-5 shrink-0" aria-hidden="true" />
             </Link>
@@ -210,7 +210,7 @@ export function FreePros({ types, place }: { types: ServiceType[]; place?: { nam
 /** Escolha em forma de etiqueta: mostra só o valor, e o campo do celular abre por cima. */
 function Pick({ label, value, strong = false, error = false, children }: { label: string; value: string; strong?: boolean; error?: boolean; children: ReactNode }) {
   return (
-    <label className={cn("relative inline-flex min-h-12 max-w-full items-center gap-1 rounded-full border-2 bg-card pl-4 pr-3 text-[17px] font-extrabold text-brand-deep focus-within:outline-4 focus-within:outline-offset-2 focus-within:outline-sol", error ? "border-error" : strong ? "border-primary" : "border-mist")}>
+    <label className={cn("relative inline-flex min-h-12 max-w-full items-center gap-1 rounded-xl border-2 bg-card pl-4 pr-3 text-[17px] font-extrabold text-brand-deep focus-within:outline-4 focus-within:outline-offset-2 focus-within:outline-sol", error ? "border-error" : strong ? "border-primary" : "border-mist")}>
       <span className="sr-only">{label}</span>
       <span aria-hidden="true" className="truncate">{value}</span>
       <ChevronDown className="size-5 shrink-0 text-primary" aria-hidden="true" />

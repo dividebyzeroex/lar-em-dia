@@ -41,12 +41,12 @@ export function ClientSteps() {
   }, [wanted]);
   return (
     <section id="passo-a-passo" className="mx-auto max-w-3xl scroll-mt-4 px-5 pt-12 sm:px-8" aria-labelledby="passos-title">
-      <h2 id="passos-title" className="font-display text-[30px] font-extrabold leading-tight">Como funciona</h2>
+      <h2 id="passos-title" className="font-display text-[28px] font-extrabold leading-tight tracking-[-0.015em]">Como funciona</h2>
       <ol className="relative mt-4 flex flex-col gap-5">
-        <span className="absolute bottom-6 left-[22px] top-6 w-1 rounded-full bg-sol/50" aria-hidden="true" />
+        <span className="absolute bottom-6 left-[19px] top-6 w-0.5 bg-mist" aria-hidden="true" />
         {SHORT.map((step, index) => (
           <li key={step.title} className="relative flex items-center gap-4">
-            <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sol font-display text-[25px] font-extrabold text-night">{index + 1}</span>
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-full border-2 border-primary bg-background text-[19px] font-extrabold text-primary">{index + 1}</span>
             <span>
               <strong className="block text-[21px] font-extrabold leading-tight">{step.title}</strong>
               <span className="block text-[17px] font-semibold leading-snug text-foreground/85">{step.text}</span>

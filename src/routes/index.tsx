@@ -4,7 +4,6 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { SiteNotice } from "@/components/lar/SiteNotice";
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, ChevronDown, ChevronRight, Handshake, KeyRound, Store, UserRound, type LucideIcon } from "lucide-react";
-import { Casinha } from "@/components/lar/Casinha";
 import { FreePros } from "@/components/lar/FreePros";
 import { HOOD_PAGES } from "@/lib/hoodPages";
 import { ClientSteps } from "@/components/lar/ClientSteps";
@@ -45,30 +44,14 @@ const doors = [
 
 const moreClass = "flex min-h-14 w-full items-center justify-center gap-1.5 text-[18px] font-extrabold text-primary";
 
-/** A casinha chega suja e fica limpa: é o que o Lustrei faz, sem precisar ler. */
-function CleanHouse() {
-  const [clean, setClean] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-  useEffect(() => {
-    const timer = window.setTimeout(() => setClean(true), 1500);
-    return () => window.clearTimeout(timer);
-  }, []);
-  return (
-    <div className="relative">
-      <div className="absolute inset-x-0 bottom-0 h-[10.8%] bg-brand-soft" aria-hidden="true" />
-      <Casinha
-        className="relative mx-auto max-w-[480px]"
-        house={{ bedrooms: 2, livingRooms: 1, bathrooms: 1, extras: [] }}
-        answers={{ lugar: ["Casa"], estado: [clean ? "Em dia" : "Bem suja"], produtos: ["Tenho tudo"], bichos: ["Cachorro", "Gato"] }}
-      />
-    </div>
-  );
-}
+/** Só na tela inicial: títulos na letra do texto e cantos mais retos. A marca, no topo, não muda. */
+const sober = "[--font-title:var(--font-text)] [--radius:0.5rem] [&_.card-lar]:rounded-[14px]";
 
 const FIRST_FAQS = 4;
 
 function Landing() {
   useTitle("Lustrei · faxina com diarista em São Paulo");
-  useTopColor("sky");
+  useTopColor("night");
   useEffect(() => countStep("inicial"), []);
   const [types, setTypes] = useState(SERVICE_TYPES);
   // Os preços vêm do banco: antes disso, melhor não mostrar preço nenhum.
@@ -100,42 +83,36 @@ function Landing() {
   return (
     <div className={ctaAway ? "min-h-screen bg-background pb-[88px]" : "min-h-screen bg-background"}>
       <div data-speech>
-        <header className="overflow-hidden bg-brand-pale">
-          <div className="mx-auto flex max-w-3xl flex-col gap-5 px-5 pt-5 sm:px-8">
-            <SiteTop enterTo={enterTo} onEnter={openEnter} />
+        <header className="bg-night pb-8 pt-5 text-primary-foreground sm:pb-14">
+          <div className="mx-auto flex max-w-3xl flex-col gap-7 px-5 sm:px-8">
+            <SiteTop enterTo={enterTo} onEnter={openEnter} quiet />
             <WelcomeBack />
             {entering ? <EnterOptions enterTo={enterTo} /> : null}
-            <div className="text-center">
-              <h1 className="font-display text-[clamp(34px,10.2vw,58px)] font-extrabold leading-[1.05] text-brand-deep">Precisa de faxina?</h1>
-              <p className="mt-1 text-[20px] font-bold leading-snug">Escolha a diarista. Pague só depois.</p>
+            <div className={sober}>
+              <h1 className="max-w-[13ch] font-display text-[clamp(38px,11vw,62px)] font-extrabold leading-[1.04] tracking-[-0.025em]">Escolha quem vai limpar sua casa</h1>
+              <p className="mt-4 max-w-[34ch] text-[20px] font-semibold leading-snug text-brand-soft">Veja o preço antes. Pague direto para a diarista, no Pix, depois da faxina.</p>
+              <div ref={mainCta} className="mt-7 max-w-md">
+                <Link to="/pedir" className="flex min-h-16 items-center justify-center rounded-2xl bg-manga px-4 text-[22px] font-extrabold text-night transition active:scale-[0.99]">
+                  Pedir faxina
+                </Link>
+              </div>
+              <div className="mt-2 flex max-w-md flex-wrap items-center justify-between gap-x-4 text-[16px] font-semibold text-brand-soft">
+                <span>Pedir é grátis. Só na cidade de São Paulo.</span>
+                <Link to="/sou-diarista" className="flex min-h-11 items-center font-extrabold text-primary-foreground underline underline-offset-4">
+                  Sou diarista
+                </Link>
+              </div>
             </div>
-          </div>
-          <div className="mt-3">
-            <CleanHouse />
-          </div>
-          <div className="bg-primary px-5 pb-4 pt-5 text-center text-primary-foreground sm:px-8">
-            <div ref={mainCta} className="mx-auto max-w-xl">
-              <Link
-                to="/pedir"
-                className="flex min-h-[72px] items-center justify-center rounded-[22px] bg-manga px-4 font-display text-[28px] font-extrabold text-night shadow-[0_4px_0_var(--manga-escura)] transition active:translate-y-[2px]"
-              >
-                Pedir faxina
-              </Link>
-              <p className="mt-3 text-[17px] font-bold">Pedir é grátis. Só na cidade de São Paulo.</p>
-            </div>
-            <Link to="/sou-diarista" className="mx-auto mt-1 flex min-h-11 w-fit items-center text-[17px] font-extrabold underline underline-offset-4">
-              Sou diarista
-            </Link>
           </div>
         </header>
 
-        <main>
-          <SiteNotice audience="clientes" className="mx-5 mt-5 max-w-[704px] sm:mx-auto" />
+        <main className={sober}>
+          <SiteNotice audience="clientes" className="mx-5 mt-5 max-w-[704px] bg-sol-tint font-bold sm:mx-auto" />
           <FreePros types={shown} />
           <ClientSteps />
 
           {priced ? <section className="mx-auto max-w-3xl px-5 pt-12 sm:px-8" aria-labelledby="precos-title">
-            <h2 id="precos-title" className="font-display text-[30px] font-extrabold leading-tight">Preços a partir de</h2>
+            <h2 id="precos-title" className="font-display text-[28px] font-extrabold leading-tight tracking-[-0.015em]">Preços a partir de</h2>
             <ul className="card-lar mt-4 divide-y-2 divide-mist">
               {(allPrices ? shown : shown.slice(0, 3)).map((type) => (
                 <li key={type.id}>
@@ -158,7 +135,7 @@ function Landing() {
           </section> : null}
 
           <section className="mx-auto max-w-3xl px-5 pt-12 sm:px-8" aria-labelledby="duvidas-title">
-            <h2 id="duvidas-title" className="font-display text-[30px] font-extrabold leading-tight">Dúvidas</h2>
+            <h2 id="duvidas-title" className="font-display text-[28px] font-extrabold leading-tight tracking-[-0.015em]">Dúvidas</h2>
             <div className="card-lar mt-4 divide-y-2 divide-mist">
               {(allFaqs ? faqs : faqs.slice(0, FIRST_FAQS)).map(({ q, a }) => (
                 <details key={q} className="group px-4">
@@ -183,11 +160,11 @@ function Landing() {
           </section>
 
           <nav className="mx-auto max-w-3xl px-5 pt-12 sm:px-8" aria-labelledby="bairros-title">
-            <h2 id="bairros-title" className="font-display text-[30px] font-extrabold leading-tight">Veja no seu bairro</h2>
+            <h2 id="bairros-title" className="font-display text-[28px] font-extrabold leading-tight tracking-[-0.015em]">Veja no seu bairro</h2>
             <ul className="mt-4 flex flex-wrap gap-2">
               {HOOD_PAGES.map((page) => (
                 <li key={page.slug}>
-                  <Link to="/faxina/$bairro" params={{ bairro: page.slug }} className="flex min-h-12 items-center rounded-full border-2 border-mist bg-card px-4 text-[17px] font-extrabold text-primary">
+                  <Link to="/faxina/$bairro" params={{ bairro: page.slug }} className="flex min-h-12 items-center rounded-xl border-2 border-mist bg-card px-4 text-[17px] font-extrabold text-primary">
                     {page.name}
                   </Link>
                 </li>
@@ -196,7 +173,7 @@ function Landing() {
           </nav>
 
           <nav className="mx-auto max-w-3xl px-5 pb-12 pt-12 sm:px-8" aria-labelledby="outros-title">
-            <h2 id="outros-title" className="font-display text-[30px] font-extrabold leading-tight">{inStoreApp ? "Para diaristas" : "Para diaristas e empresas"}</h2>
+            <h2 id="outros-title" className="font-display text-[28px] font-extrabold leading-tight tracking-[-0.015em]">{inStoreApp ? "Para diaristas" : "Para diaristas e empresas"}</h2>
             <ul className="card-lar mt-4 divide-y-2 divide-mist">
               {doors.map(({ to, icon: Icon, title, text }) => (
                 <li key={to}>
@@ -217,7 +194,7 @@ function Landing() {
       <SiteFooter />
       {ctaAway ? (
         <div className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-mist bg-card/95 px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
-          <Link to="/pedir" className="mx-auto flex min-h-14 max-w-md items-center justify-center rounded-[18px] bg-manga px-4 font-display text-[23px] font-extrabold text-night shadow-[0_3px_0_var(--manga-escura)]">
+          <Link to="/pedir" className="mx-auto flex min-h-14 max-w-md items-center justify-center rounded-[14px] bg-manga px-4 text-[21px] font-extrabold text-night">
             Pedir faxina
           </Link>
         </div>

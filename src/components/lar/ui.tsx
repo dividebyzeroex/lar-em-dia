@@ -170,7 +170,7 @@ export function Avatar({
 }
 
 /** Lê a tela em voz alta. Com target, lê só aquele pedaço. */
-export function SpeechButton({ target: selector }: { target?: string } = {}) {
+export function SpeechButton({ target: selector, quiet = false }: { target?: string; quiet?: boolean } = {}) {
   const [speaking, setSpeaking] = useState(false);
 
   useEffect(() => {
@@ -214,7 +214,7 @@ export function SpeechButton({ target: selector }: { target?: string } = {}) {
       type="button"
       onClick={toggle}
       aria-label={speaking ? "Parar leitura desta tela" : "Ouvir esta tela"}
-      className="inline-flex min-h-12 shrink-0 items-center gap-2 rounded-full bg-sol px-4 text-[17px] font-extrabold text-night shadow-[0_3px_0_var(--dourado)] transition active:scale-[0.97]"
+      className={cn("inline-flex min-h-12 shrink-0 items-center gap-2 rounded-full px-4 text-[17px] font-extrabold transition active:scale-[0.97]", quiet ? "border-2 border-primary-foreground/45 text-primary-foreground" : "bg-sol text-night shadow-[0_3px_0_var(--dourado)]")}
     >
       {speaking ? <VolumeX className="size-5" aria-hidden="true" /> : <Volume2 className="size-5" aria-hidden="true" />}
       {speaking ? "Parar" : "Ouvir"}
