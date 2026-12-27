@@ -17,7 +17,7 @@ import { Button, Field, inputClass, Sheet } from "@/components/lar/ui";
 import { ReceiverFields, receiverNameProblem, receiverPhoneProblem, WhoFor } from "@/components/lar/Receiver";
 import { EmailField } from "@/components/lar/ContactCard";
 import { maxPriceProblem, WhoChooses } from "@/components/lar/AutoChoice";
-import { addressProblem } from "@/lib/address";
+import { addressFromCep, addressProblem } from "@/lib/address";
 import { cleanEmail, emailProblem, emailSuggestion } from "@/lib/email";
 import { getClientAccount } from "@/lib/clientAccount";
 import { clientAccess, saveTeamDraft, teamDraft, type ClientAccess, type FilledRequest } from "@/lib/freeRequest";
@@ -762,7 +762,7 @@ function Pedir() {
                   onFound={(info) => {
                     setCity(info.city);
                     void neighborhoodsOf(info.city).then((list) => setNeighborhood(findHood(list, info.neighborhood)?.name ?? info.neighborhood));
-                    if (info.street && !address.trim()) setAddress(`${info.street}, `);
+                    setAddress((value) => addressFromCep(value, info.street));
                   }}
                 />
                 <div id="campo-city">
@@ -772,7 +772,7 @@ function Pedir() {
                   <NeighborhoodSelect city={city} value={neighborhood} onChange={setNeighborhood} error={shownError("neighborhood")} inputClassName="min-h-12 text-[17px]" />
                 </div>
                 <div id="campo-address">
-                <Field label="Endereço (só a escolhida vê)" error={shownError("address")}>
+                <Field label="Endereço" note="Só quem for fazer a faxina vê o endereço." error={shownError("address")}>
                   <input className={cn(inputClass, "min-h-12 text-[17px]")} value={address} onChange={(event) => setAddress(event.target.value)} autoComplete={other ? "off" : "street-address"} maxLength={200} placeholder="Rua, número, apto" />
                 </Field>
                 </div>

@@ -434,8 +434,10 @@ export function CepField({ onFound, inputClassName }: { onFound: (info: CepInfo)
   const [state, setState] = useState<"idle" | "loading" | "found" | "missing">("idle");
   const [found, setFound] = useState<CepInfo | null>(null);
 
+  const latest = useRef("");
   const change = async (raw: string) => {
     const masked = maskCep(raw);
+    latest.current = masked;
     setCep(masked);
     if (masked.replace(/\D/g, "").length !== 8) {
       setState("idle");
@@ -443,6 +445,8 @@ export function CepField({ onFound, inputClassName }: { onFound: (info: CepInfo)
     }
     setState("loading");
     const info = await lookupCep(masked);
+    // Ela já digitou outro CEP enquanto este era buscado.
+    if (latest.current !== masked) return;
     if (!info) {
       setState("missing");
       return;

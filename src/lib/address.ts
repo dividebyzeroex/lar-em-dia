@@ -16,3 +16,17 @@ export function addressProblem(value: string): string {
   if (!/\d/.test(rest) && !NO_NUMBER.test(rest)) return "Falta o número da casa ou do prédio. Se não tiver, escreva s/n.";
   return "";
 }
+
+const SHORT: Record<string, string> = { dr: "doutor", dra: "doutora", sta: "santa", sto: "santo", s: "sao", gal: "general", cel: "coronel", mal: "marechal", pe: "padre", cap: "capitao" };
+const SKIP = new Set(["rua", "r", "avenida", "av", "alameda", "al", "travessa", "tv", "praca", "pca", "largo", "estrada", "rodovia", "de", "da", "do", "das", "dos", "e"]);
+const streetWords = (value: string) =>
+  value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().split(/[^a-z0-9]+/).map((word) => SHORT[word] ?? word).filter((word) => word && !SKIP.has(word));
+
+/** Rua que veio do CEP: se o endereço escrito já é dessa rua, fica (com o número); se é de outra, troca. */
+export function addressFromCep(current: string, street: string): string {
+  if (!street) return current;
+  const written = streetWords(current);
+  const wanted = streetWords(street);
+  const same = (a: string, b: string) => a === b || (Math.min(a.length, b.length) >= 3 && (a.startsWith(b) || b.startsWith(a)));
+  return written.length > 0 && wanted.every((word) => written.some((other) => same(word, other))) ? current : `${street}, `;
+}

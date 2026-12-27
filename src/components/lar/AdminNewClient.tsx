@@ -1,4 +1,5 @@
 // Painel: cadastrar a cliente e já pedir a faxina por ela. No fim, o link de acompanhar vai pelo WhatsApp.
+import { addressFromCep } from "@/lib/address";
 import { useNavigate } from "@tanstack/react-router";
 import { Check, Copy, MessageCircle, UserPlus, X } from "lucide-react";
 import { useState } from "react";
@@ -177,11 +178,11 @@ function ClientForm({ onCancel, onSaved }: { onCancel: () => void; onSaved: (cli
           if (!isServedCity(info.city)) return setError("Esse CEP não é da cidade de São Paulo. O Lustrei atende só São Paulo.");
           setError("");
           void neighborhoodsOf(info.city).then((list) => setNeighborhood(findHood(list, info.neighborhood)?.name ?? info.neighborhood));
-          if (info.street && !address.trim()) setAddress(`${info.street}, `);
+          setAddress((value) => addressFromCep(value, info.street));
         }}
       />
       <NeighborhoodSelect city={SERVED_CITY} value={neighborhood} onChange={setNeighborhood} inputClassName="min-h-12 text-[17px]" />
-      <Label title="Endereço" hint="Só a diarista escolhida vê.">
+      <Label title="Endereço" hint="Só quem for fazer a faxina vê o endereço.">
         <input className={input} value={address} onChange={(event) => setAddress(event.target.value)} maxLength={200} autoComplete="off" placeholder="Rua, número, apto" />
       </Label>
       <label className="flex items-start gap-3 rounded-2xl bg-brand-pale p-3 text-[16px] font-bold">

@@ -9,7 +9,7 @@ import { CepField, NeighborhoodSelect } from "@/components/lar/PlaceFields";
 import { ServiceIcon } from "@/components/lar/ServiceIcon";
 import { TermsGate } from "@/components/lar/TermsGate";
 import { Badge, Button, Field, inputClass, Sheet } from "@/components/lar/ui";
-import { addressProblem } from "@/lib/address";
+import { addressFromCep, addressProblem } from "@/lib/address";
 import { turnList } from "@/lib/home";
 import { BUSINESS_KINDS, businessPlan, kindInfo, myBusiness, removePlace, requestForPlace, saveBusiness, savePlace, type Business, type BusinessKind, type BusinessPlace, type BusinessRequest } from "@/lib/business";
 import { SUPPORT_WHATSAPP } from "@/lib/config";
@@ -354,15 +354,15 @@ function PlaceForm({ kind, planned, initial, onDone }: { kind: BusinessKind; pla
         onFound={(found) => {
           if (!isServedCity(found.city)) return void toast.error(`Por enquanto, atendemos só ${SERVED_CITY}.`);
           void neighborhoodsOf(found.city).then((list) => setNeighborhood(findHood(list, found.neighborhood)?.name ?? found.neighborhood));
-          if (found.street && !address.trim()) setAddress(`${found.street}, `);
+          setAddress((value) => addressFromCep(value, found.street));
         }}
       />
       <NeighborhoodSelect city={SERVED_CITY} value={neighborhood} onChange={(value) => { setNeighborhood(value); setErrors((current) => ({ ...current, neighborhood: "" })); }} error={errors.neighborhood} inputClassName="min-h-12 text-[17px]" />
-      <Field label="Endereço (só a diarista escolhida vê)" error={errors.address}>
+      <Field label="Endereço" note="Só quem for fazer a faxina vê o endereço." error={errors.address}>
         <input className={small} value={address} onChange={(event) => { setAddress(event.target.value); setErrors({ ...errors, address: "" }); }} maxLength={200} placeholder="Rua, número, apto ou sala" />
       </Field>
       <HousePicker value={house} onChange={setHouse} extras={[]} title={kind === "negocio" ? "Como é o local?" : "Como é o imóvel?"} />
-      <Field label="Como a diarista entra? (só a escolhida vê)">
+      <Field label="Como a diarista entra?" note="Só quem for fazer a faxina vê isto.">
         <textarea className={cn(small, "min-h-20 py-3")} value={access} onChange={(event) => setAccess(event.target.value)} maxLength={300} placeholder="Ex.: pegar a chave na portaria" />
       </Field>
       <Field label="O que toda diarista precisa saber">

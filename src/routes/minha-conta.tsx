@@ -309,7 +309,7 @@ function DadosForm({ initial, onSaved }: { initial: ClientAccount | null; onSave
       </Field>
       <CityPicker value={city} onChange={setCity} inputClassName="min-h-12 text-[17px]" />
       <NeighborhoodSelect city={city} value={neighborhood} onChange={setNeighborhood} inputClassName="min-h-12 text-[17px]" />
-      <Field label="Endereço (só a diarista escolhida vê)">
+      <Field label="Endereço" note="Só quem for fazer a faxina vê o endereço.">
         <input className={small} value={address} onChange={(event) => setAddress(event.target.value)} autoComplete="street-address" maxLength={200} placeholder="Rua, número, apto" />
       </Field>
       {showHouse ? (

@@ -288,11 +288,15 @@ export function Stars({
 export function Field({
   label,
   hint,
+  note,
   error,
   children,
 }: {
   label: string;
+  /** Aviso, em destaque. */
   hint?: string | undefined;
+  /** Explicação curta, discreta. */
+  note?: string | undefined;
   error?: string | undefined;
   children: ReactNode;
 }) {
@@ -301,6 +305,7 @@ export function Field({
       <span>{label}</span>
       {children}
       {error ? <span className="text-[17px] font-bold text-error">{error}</span> : null}
+      {note && !error ? <span className="text-[15px] font-bold text-stone">{note}</span> : null}
       {hint && !error ? <span className="text-[17px] font-bold text-warning">{hint}</span> : null}
     </label>
   );
