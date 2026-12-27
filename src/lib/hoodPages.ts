@@ -1,5 +1,7 @@
 // Páginas por bairro (/faxina/moema). O texto daqui sai em dois lugares: na tela e no HTML que o Google lê (vite.config.ts).
 // Cada bairro tem texto próprio e verdadeiro. Não copie o de outro trocando só o nome: o Google trata isso como spam.
+import { escapeHtml, pageHtml } from "./sitePages";
+
 export interface HoodPage {
   slug: string;
   /** Nome igual ao da lista de bairros do banco. */
@@ -93,13 +95,9 @@ export const hoodFaqs = (page: HoodPage): { q: string; a: string }[] => [
   { q: "Como sei quem é a diarista?", a: "No perfil dela você vê as avaliações, as referências e, quando a nossa equipe já conferiu o documento, o selo “Identidade conferida”. O selo não é consulta de antecedentes criminais." },
 ];
 
-const escapeHtml = (value: string): string => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-
 /** Monta o HTML de um bairro a partir do index.html pronto. Se o index.html mudar de jeito, o build para e avisa. */
 export function hoodHtml(index: string, page: HoodPage, site: string): string {
   const url = `${site}${hoodPath(page)}`;
-  const title = escapeHtml(hoodTitle(page));
-  const description = escapeHtml(hoodDescription(page));
   const data = [
     { "@context": "https://schema.org", "@type": "Service", serviceType: "Faxina com diarista", name: `Faxina com diarista ${page.where}`, description: hoodDescription(page), url, provider: { "@type": "Organization", name: "Lustrei", url: site }, areaServed: { "@type": "Place", name: `${page.name}, São Paulo, SP` } },
     { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Lustrei", item: `${site}/` }, { "@type": "ListItem", position: 2, name: `Faxina ${page.where}`, item: url }] },
@@ -116,16 +114,8 @@ export function hoodHtml(index: string, page: HoodPage, site: string): string {
     `<p>${page.near.map((slug) => hoodPage(slug)!).map((near) => `<a href="${hoodPath(near)}">Diarista ${escapeHtml(near.where)}</a>`).join(" · ")}</p>`,
     `</main>`,
   ].join("");
-  const swaps: [RegExp, string][] = [
-    [/<title>[^<]*<\/title>/, `<title>${title}</title>`],
-    [/<meta name="description" content="[^"]*"\s*\/?>/, `<meta name="description" content="${description}" />`],
-    [/<link rel="canonical" href="[^"]*"\s*\/?>/, `<link rel="canonical" href="${url}" />\n    <meta property="og:url" content="${url}" />\n    <script type="application/ld+json">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>`],
-    [/<meta property="og:title" content="[^"]*"\s*\/?>/, `<meta property="og:title" content="${title}" />`],
-    [/<meta property="og:description" content="[^"]*"\s*\/?>/, `<meta property="og:description" content="${description}" />`],
-    [/<div id="root"><\/div>/, `<div id="root">${body}</div>`],
-  ];
-  return swaps.reduce((html, [pattern, value]) => {
-    if (!pattern.test(html)) throw new Error(`Páginas de bairro: não achei ${pattern} no index.html`);
-    return html.replace(pattern, () => value);
-  }, index);
+  const root = '<div id="root"></div>';
+  if (!index.includes(root)) throw new Error("Páginas de bairro: não achei #root no index.html");
+  const extra = `\n    <script type="application/ld+json">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>`;
+  return pageHtml(index, { path: hoodPath(page), title: hoodTitle(page), description: hoodDescription(page) }, site, extra).replace(root, () => `<div id="root">${body}</div>`);
 }

@@ -35,7 +35,8 @@ import { answered, buildNotes, houseFor, MESSAGE_MAX, serviceGuide, type Answers
 import { timesToday } from "@/lib/days";
 import { countStep } from "@/lib/funnel";
 import { OnlyHere } from "@/components/lar/SiteTop";
-import { useTitle } from "@/lib/useTitle";
+import { SITE_PAGES } from "@/lib/sitePages";
+import { usePageMeta } from "@/lib/usePageMeta";
 import { cn } from "@/lib/utils";
 
 type Step = "tipo" | "detalhes" | "quando" | "dados";
@@ -114,7 +115,7 @@ function PedirPage() {
 }
 
 function Pedir() {
-  useTitle("Solicitar faxina · Lustrei");
+  usePageMeta(SITE_PAGES.pedir);
   const { tipo, diarista, passo, pergunta, equipe, para, dia, bairro } = Route.useSearch();
   const demo = isDemoMarket();
   const team = Boolean(equipe) && !demo;

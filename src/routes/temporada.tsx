@@ -9,7 +9,8 @@ import { getServiceTypes } from "@/lib/market";
 import { formatBRLShort, TURN_ID, type ServiceType } from "@/lib/model";
 import { serviceGuide } from "@/lib/serviceDetails";
 import { useAppSettings } from "@/lib/settings";
-import { useTitle } from "@/lib/useTitle";
+import { SITE_PAGES } from "@/lib/sitePages";
+import { usePageMeta } from "@/lib/usePageMeta";
 import { useTopColor } from "@/lib/useTopColor";
 
 export const Route = createFileRoute("/temporada")({ component: Temporada });
@@ -30,7 +31,7 @@ function Start() {
 }
 
 function Temporada() {
-  useTitle("Limpeza entre hóspedes em São Paulo · Lustrei");
+  usePageMeta(SITE_PAGES.temporada);
   useTopColor("night");
   const { bizFree, feeBusiness } = useAppSettings();
   const [turn, setTurn] = useState<ServiceType | null>(null);

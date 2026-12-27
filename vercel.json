@@ -17,6 +17,10 @@
       "destination": "/faxina/:bairro/index.html"
     },
     {
+      "source": "/:pagina(sou-diarista|negocios|temporada|pedir)",
+      "destination": "/:pagina/index.html"
+    },
+    {
       "source": "/((?!api/).*)",
       "destination": "/index.html"
     }

@@ -14,7 +14,8 @@ import { DemandBoard } from "@/components/lar/DemandBoard";
 import { BuildingsBoard } from "@/components/lar/BuildingsBoard";
 import { InvitedByClient } from "@/components/lar/InvitePro";
 import { receivedInvite } from "@/lib/clientInvite";
-import { useTitle } from "@/lib/useTitle";
+import { SITE_PAGES } from "@/lib/sitePages";
+import { usePageMeta } from "@/lib/usePageMeta";
 
 export const Route = createFileRoute("/sou-diarista")({ component: SouDiarista });
 
@@ -47,7 +48,7 @@ function SouDiarista() {
     ? `Sim. Ela ganha ${referralTrialDays} dias grátis. Quando ela pagar a segunda mensalidade, você ganha ${formatBRL(referralCash)} no Pix, com bônus na 3ª e na 5ª colega: com 5, são ${formatBRL(referralCash * 5 + promoBonus * 2)}. Se preferir, escolha 1 mês grátis por colega, sem bônus.`
     : `Sim. Ela ganha ${referralTrialDays} dias grátis. Quando ela pagar a primeira mensalidade, você ganha o prêmio que escolheu no app: 1 mês grátis ou ${formatBRL(referralCash)} no Pix. O Pix sai depois que ela completar o primeiro mês. Não tem limite de indicações.`;
   const freeDays = trial ? `${trial} dias grátis` : "Primeiros dias grátis";
-  useTitle("Sou diarista · Lustrei");
+  usePageMeta(SITE_PAGES.souDiarista);
   useTopColor("primary");
   const startTo = liveEnabled ? "/comecar" : "/demo";
   const enterTo = liveEnabled ? "/entrar" : "/demo";

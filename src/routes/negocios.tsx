@@ -8,7 +8,8 @@ import { getServiceTypes } from "@/lib/market";
 import { formatBRLShort, SERVICE_TYPES } from "@/lib/model";
 import { useAppSettings } from "@/lib/settings";
 import { liveEnabled } from "@/lib/supabase";
-import { useTitle } from "@/lib/useTitle";
+import { SITE_PAGES } from "@/lib/sitePages";
+import { usePageMeta } from "@/lib/usePageMeta";
 import { useTopColor } from "@/lib/useTopColor";
 
 export const Route = createFileRoute("/negocios")({ component: Negocios });
@@ -21,7 +22,7 @@ const steps = [
 ];
 
 function Negocios() {
-  useTitle("Lustrei para empresas · Faxina para o seu negócio");
+  usePageMeta(SITE_PAGES.negocios);
   useTopColor("night");
   const { bizRental, bizOffice, bizTrialDays, bizFree, bizPlan, feeAgency, feeBusiness } = useAppSettings();
   const [types, setTypes] = useState(SERVICE_TYPES);
