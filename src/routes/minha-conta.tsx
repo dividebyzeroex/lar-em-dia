@@ -1,10 +1,11 @@
-import { addressFormProblem } from "@/lib/address";
+import { findHood, neighborhoodsOf } from "@/lib/places";
+import { addressFormProblem, addressFromCep } from "@/lib/address";
 import { AddressParts } from "@/components/lar/AddressCard";
 import { inStoreApp } from "@/lib/storeApp";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { BlockedList } from "@/components/lar/FlagPerson";
 import { TermsGate } from "@/components/lar/TermsGate";
-import { CityPicker, NeighborhoodSelect } from "@/components/lar/PlaceFields";
+import { CepField, CityPicker, NeighborhoodSelect } from "@/components/lar/PlaceFields";
 import { isServedCity } from "@/lib/coverage";
 import { InviteProCard } from "@/components/lar/InvitePro";
 import { BriefcaseBusiness, CalendarDays, ChevronRight, ClipboardList, KeyRound, Loader2, LogOut, MessageCircle, Pencil, Plus, Star, Trash2, UserRound } from "lucide-react";
@@ -289,7 +290,8 @@ function DadosForm({ initial, onSaved }: { initial: ClientAccount | null; onSave
     const next: Record<string, string> = {};
     if (name.trim().length < 2) next.name = "Escreva seu nome.";
     if (mobileProblem(phone)) next.phone = mobileProblem(phone);
-    if (address.trim() && addressFormProblem(address)) next.address = addressFormProblem(address);
+    if (neighborhood.trim().length < 2) next.neighborhood = "Escreva seu bairro.";
+    if (addressFormProblem(address)) next.address = addressFormProblem(address);
     setErrors(next);
     if (Object.keys(next).length > 0) return;
     if (!isServedCity(city) && city !== initial?.city) return void toast.error("Por enquanto, atendemos só a cidade de São Paulo.");
@@ -310,8 +312,16 @@ function DadosForm({ initial, onSaved }: { initial: ClientAccount | null; onSave
       <Field label="Seu celular (WhatsApp)" error={errors.phone}>
         <input className={small} value={phone} onChange={(event) => setPhone(maskPhone(event.target.value))} inputMode="tel" autoComplete="tel" placeholder="(11) 91234-5678" />
       </Field>
+      <CepField
+        inputClassName="min-h-12 text-[17px]"
+        onFound={(info) => {
+          setCity(info.city);
+          void neighborhoodsOf(info.city).then((list) => setNeighborhood(findHood(list, info.neighborhood)?.name ?? info.neighborhood));
+          setAddress((value) => addressFromCep(value, info.street));
+        }}
+      />
       <CityPicker value={city} onChange={setCity} inputClassName="min-h-12 text-[17px]" />
-      <NeighborhoodSelect city={city} value={neighborhood} onChange={setNeighborhood} inputClassName="min-h-12 text-[17px]" />
+      <NeighborhoodSelect city={city} value={neighborhood} onChange={setNeighborhood} error={errors.neighborhood} inputClassName="min-h-12 text-[17px]" />
       <div>
         <AddressParts value={address} onChange={setAddress} error={errors.address} />
         <p className="mt-2 text-[15px] font-bold text-stone">Só quem for fazer a faxina vê o endereço.</p>

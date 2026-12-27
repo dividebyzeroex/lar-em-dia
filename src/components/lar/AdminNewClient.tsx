@@ -1,6 +1,6 @@
 // Painel: cadastrar a cliente e já pedir a faxina por ela. No fim, o link de acompanhar vai pelo WhatsApp.
 import { AddressParts } from "@/components/lar/AddressCard";
-import { addressFromCep } from "@/lib/address";
+import { addressFormProblem, addressFromCep } from "@/lib/address";
 import { useNavigate } from "@tanstack/react-router";
 import { Check, Copy, MessageCircle, UserPlus, X } from "lucide-react";
 import { useState } from "react";
@@ -119,6 +119,7 @@ function ClientForm({ onCancel, onSaved }: { onCancel: () => void; onSaved: (cli
     if (mobileProblem(phone)) return mobileProblem(phone);
     if (email.trim() && emailProblem(email)) return "Confira o e-mail, ou deixe em branco.";
     if (!neighborhood.trim()) return "Escolha o bairro.";
+    if (addressFormProblem(address)) return `Endereço: ${addressFormProblem(address)}`;
     if (!consent) return "Marque que a cliente pediu o cadastro.";
     return "";
   };

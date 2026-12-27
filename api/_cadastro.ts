@@ -141,6 +141,8 @@ export async function createClient(body: Record<string, unknown>, by: MadeBy): P
   const near = await supabaseRest<ClientRow[]>(`client_accounts?select=${CLIENT_FIELDS}&phone=like.*${digits.slice(-4)}&order=created_at`);
   const same = near.find((row) => onlyDigits(row.phone).slice(-9) === digits.slice(-9));
   if (same) return knownClient(same);
+  // Rua e número já no cadastro: ninguém precisa perguntar depois.
+  if (!(await supabaseRest<boolean>("rpc/address_ok", { method: "POST", body: JSON.stringify({ p_address: fields.address }) }))) throw new Refused("endereco_incompleto");
 
   const login = email || `${digits}${PHONE_DOMAIN}`;
   const pin = newPin();

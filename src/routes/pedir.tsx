@@ -355,12 +355,10 @@ function Pedir() {
   if (neighborhood.trim().length < 2) contactErrors.neighborhood = other ? "Escreva o bairro." : "Escreva seu bairro.";
   if (other && receiverNameProblem(receiverName)) contactErrors.recebe = receiverNameProblem(receiverName);
   if (other && receiverPhoneProblem(receiverPhone)) contactErrors.recebeFone = receiverPhoneProblem(receiverPhone);
-  // Começou a escrever o endereço, vai completo: a diarista não precisa perguntar depois.
+  // O endereço completo é obrigatório já no pedido: ninguém precisa perguntar depois.
   const flat = guide.questions.some((question) => question.id === "lugar") && answers.lugar?.[0] === "Apartamento";
-  if (byLustrei || (!team && address.trim())) {
-    const missingPart = addressFormProblem(address, flat);
-    if (missingPart) contactErrors.address = missingPart;
-  }
+  const missingPart = addressFormProblem(address, flat);
+  if (missingPart) contactErrors.address = missingPart;
   if (byLustrei && maxPriceProblem(max, type.minPrice)) contactErrors.maximo = maxPriceProblem(max, type.minPrice);
   if (name.trim().length < 2) contactErrors.name = "Escreva seu nome.";
   if (mobileProblem(phone)) contactErrors.phone = mobileProblem(phone);

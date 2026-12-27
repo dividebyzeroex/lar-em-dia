@@ -394,7 +394,7 @@ export function buildServer(caller: Caller): McpServer {
     tipo: z.string().describe("Código do tipo, de ver_servicos_e_precos. Na dúvida, padrao."),
     cidade: z.string().describe("Cidade da faxina, como a pessoa disse. Só atendemos São Paulo capital."),
     bairro: z.string().min(2).max(60),
-    endereco: z.string().max(200).optional().describe("Rua, número e apartamento. Só a diarista escolhida vê. Pode ficar para depois, mas é obrigatório para escolher a diarista."),
+    endereco: z.string().max(200).default("").describe("Obrigatório: rua, número e, em prédio, apartamento e bloco. Ex.: Rua das Flores, 120, apto 12, bloco B. Só a diarista escolhida vê. Pergunte antes de pedir."),
     dia: z.string().describe("AAAA-MM-DD, tirado do calendário de ver_servicos_e_precos"),
     hora: z.enum(START_TIMES as [string, ...string[]]).describe("Hora de chegada da diarista"),
     frequencia: z.enum(FREQUENCIES as [string, ...string[]]).default(FREQUENCIES[0]!),
@@ -462,7 +462,8 @@ export function buildServer(caller: Caller): McpServer {
       const living = house ? house.bedrooms + house.living_rooms : 0;
       const neighborhood = await rpc<string>("canon_neighborhood", { p_city: "São Paulo", p_name: args.bairro });
       const known = (await supabaseRest<unknown[]>(`neighborhoods?city_key=eq.sao%20paulo&status=eq.ok&name=eq.${encodeURIComponent(neighborhood)}&select=name&limit=1`)).length > 0;
-      const address = (args.endereco ?? "").replace(/\s+/g, " ").trim();
+      const address = args.endereco.replace(/\s+/g, " ").trim();
+      if (!(await rpc<boolean>("address_ok", { p_address: address }))) throw new Problem(KNOWN.endereco_incompleto!, "endereco_incompleto");
       const order = {
         p_name: args.nome.replace(/\s+/g, " ").trim(),
         p_phone: mask(phone),
@@ -498,7 +499,7 @@ export function buildServer(caller: Caller): McpServer {
             extras: CLEANING_EXTRAS.filter((item) => extras.includes(item.id)).map((item) => item.label),
             detalhes: notes,
             bairro: neighborhood,
-            endereco: address || "ainda não informado (vai ser preciso para escolher a diarista)",
+            endereco: address,
             nome: order.p_name,
             whatsapp: mask(phone),
             email: email || "sem e-mail: a pessoa não recebe aviso dos preços e precisa olhar o link",
@@ -660,7 +661,7 @@ export function buildServer(caller: Caller): McpServer {
     nome: z.string().min(2).max(80),
     email: z.string().max(200).optional(),
     bairro: z.string().max(60).optional(),
-    endereco: z.string().max(200).optional(),
+    endereco: z.string().max(200).default("").describe("Obrigatório: rua, número e, em prédio, apartamento e bloco"),
     autorizou: z.boolean().describe("true só se a pessoa pediu o cadastro e aceitou que você preencha por ela"),
   });
   server.registerTool(
