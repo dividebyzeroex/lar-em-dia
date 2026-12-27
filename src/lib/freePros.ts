@@ -1,4 +1,5 @@
 // Página inicial: diaristas com o dia livre e o preço delas, antes do pedido.
+import { shownName } from "./model";
 import { liveEnabled, supabase } from "./supabase";
 
 export interface FreePro {
@@ -34,7 +35,7 @@ export async function freePros(service: string, date: string, neighborhood: stri
     total: Number(row.total),
     from: row.from === null ? null : Number(row.from),
     pros: row.pros.map((pro) => ({
-      name: String(pro.name),
+      name: shownName(String(pro.name)),
       slug: String(pro.slug),
       price: pro.price === null || pro.price === undefined ? null : Number(pro.price),
       rating: pro.rating === null || pro.rating === undefined ? null : Number(pro.rating),

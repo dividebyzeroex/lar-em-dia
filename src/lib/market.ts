@@ -36,6 +36,7 @@ import {
   type Service,
   type ServiceIconName,
   type ServiceType,
+  shownName,
 } from "./model";
 import { carryHome } from "./home";
 import { tagRequest } from "./origin";
@@ -420,8 +421,8 @@ const time = (value: unknown): string => text(value).slice(0, 5);
 export function proFromRow(row: Row | null | undefined): ProCard | null {
   if (!row) return null;
   return {
-    name: text(row.name),
-    fullName: text(row.full_name, text(row.name)),
+    name: shownName(text(row.name)),
+    fullName: shownName(text(row.full_name, text(row.name))),
     slug: text(row.slug),
     neighborhoods: Array.isArray(row.neighborhoods) ? (row.neighborhoods as string[]) : [],
     extraCities: Array.isArray(row.extra_cities) ? (row.extra_cities as string[]) : [],

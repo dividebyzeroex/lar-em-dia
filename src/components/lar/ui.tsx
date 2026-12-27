@@ -189,7 +189,13 @@ export function SpeechButton({ target: selector }: { target?: string } = {}) {
     }
     const target = (selector ? document.querySelector<HTMLElement>(selector) : null) ?? document.querySelector<HTMLElement>("[data-speech]") ?? document.querySelector<HTMLElement>("main");
     // innerText lê só o que está à vista e separa os botões, para a voz não emendar um no outro.
-    const text = target?.innerText.replace(/([.!?:])?\s*\n\s*/g, (_, mark: string | undefined) => `${mark ?? "."} `).replace(/\s+/g, " ").trim();
+    // De cada campo de escolha, lê só o que está escolhido: senão a voz recita a lista inteira de bairros.
+    let seen = target?.innerText ?? "";
+    target?.querySelectorAll("select").forEach((field) => {
+      const options = field.innerText;
+      if (options.trim()) seen = seen.replace(options, () => (getComputedStyle(field).opacity === "0" ? "" : (field.selectedOptions[0]?.text ?? "")));
+    });
+    const text = seen.replace(/([.!?:])?\s*\n\s*/g, (_, mark: string | undefined) => `${mark ?? "."} `).replace(/\s+/g, " ").trim();
     if (!text) return;
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = "pt-BR";

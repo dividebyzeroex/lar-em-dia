@@ -41,6 +41,7 @@ function Perfil() {
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (name.trim().length < 2) return toast.error("Escreva seu nome.");
+    if (name.includes("@")) return toast.error("Aqui vai o seu nome, não o e-mail.");
     if (!validPhone(phone)) return toast.error("Confira seu celular com DDD.");
     if (!slugOk) return toast.error("Escolha um endereço de página disponível.");
     if (city.trim().length < 2) return toast.error("Escolha na lista a cidade onde você trabalha.");

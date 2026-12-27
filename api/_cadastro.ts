@@ -51,7 +51,7 @@ function services(value: unknown): { id: string; price: number; enabled: boolean
 async function readForm(body: Record<string, unknown>) {
   if (body.consent !== true) throw new Refused("sem_autorizacao");
   const name = text(body.name, 81);
-  if (name.length < 2 || name.length > 80) throw new Refused("pro_nome_invalido");
+  if (name.length < 2 || name.length > 80 || name.includes("@")) throw new Refused("pro_nome_invalido");
   const digits = nationalPhone(body.phone);
   const email = text(body.email, 200).toLowerCase();
   if (email && (!EMAIL_RE.test(email) || email.endsWith(PHONE_DOMAIN))) throw new Refused("email_invalido");

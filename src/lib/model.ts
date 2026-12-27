@@ -586,6 +586,20 @@ export function firstName(name: string): string {
   return name.trim().split(/\s+/)[0] ?? "";
 }
 
+const SMALL_WORDS = new Set(["da", "de", "do", "das", "dos", "e"]);
+
+/** Nome como aparece para as clientes: sem e-mail no lugar do nome, e sem TUDO MAIÚSCULO ou tudo minúsculo. */
+export function shownName(name: string): string {
+  const clean = name.trim().replace(/\s+/g, " ");
+  if (!clean || clean.includes("@")) return "Diarista";
+  if (clean !== clean.toUpperCase() && clean !== clean.toLowerCase()) return clean;
+  return clean
+    .toLowerCase()
+    .split(" ")
+    .map((word, index) => (index > 0 && SMALL_WORDS.has(word) ? word : word.charAt(0).toUpperCase() + word.slice(1)))
+    .join(" ");
+}
+
 export function initialOf(name: string): string {
   return (name.trim().slice(0, 1) || "?").toUpperCase();
 }

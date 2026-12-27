@@ -1,6 +1,9 @@
-// Passo a passo para quem pede faxina, com a foto de cada tela. Os passos 1 a 4 são os mesmos do pedido em /pedir.
-import { ShieldCheck } from "lucide-react";
+// Como funciona, em três passos. As fotos de cada tela ficam guardadas atrás de um botão (e abrem no link /#passo-a-passo).
+import { useLocation } from "@tanstack/react-router";
+import { ChevronDown, ShieldCheck } from "lucide-react";
+import { useEffect, useState } from "react";
 import { SpeechButton } from "@/components/lar/ui";
+import { cn } from "@/lib/utils";
 
 interface Step {
   title: string;
@@ -24,19 +27,58 @@ const AFTER: Step[] = [
   { title: "Pague só depois da faxina", text: "Ela vai no dia marcado. Quando terminar, você paga direto para ela, no Pix.", image: "passo-7", height: 516, alt: "Tela com o valor e a chave Pix da diarista." },
 ];
 
+const SHORT = [
+  { title: "Peça", text: "Conte como é a casa e escolha o dia." },
+  { title: "Escolha", text: "Veja o preço e o perfil de cada diarista." },
+  { title: "Pague no fim", text: "Direto para ela, no Pix, depois da faxina." },
+];
+
 export function ClientSteps() {
+  const wanted = useLocation({ select: (location) => location.hash === "passo-a-passo" });
+  const [open, setOpen] = useState(wanted);
+  useEffect(() => {
+    if (wanted) setOpen(true);
+  }, [wanted]);
   return (
-    <section id="passo-a-passo" className="mx-auto max-w-3xl scroll-mt-4 px-5 pt-10 sm:px-8" aria-labelledby="passos-title">
-      <h2 id="passos-title" className="font-display text-[32px] font-extrabold leading-tight">Como pedir, passo a passo</h2>
-      <div className="mt-3 flex items-center gap-3">
-        <SpeechButton target="#passos-ouvir" />
-        <p className="text-[18px] font-semibold leading-tight">Prefere escutar? Toque aqui.</p>
-      </div>
-      <div id="passos-ouvir">
-        <Group title="Primeiro, você pede" text="São 4 passos." steps={ASK} from={1} />
-        <Group title="Depois, você escolhe" text="O pedido já foi. Agora falta pouco." steps={AFTER} from={5} />
-      </div>
-      <p className="mt-3 text-center text-[15px] font-bold text-stone">As telas são exemplos.</p>
+    <section id="passo-a-passo" className="mx-auto max-w-3xl scroll-mt-4 px-5 pt-12 sm:px-8" aria-labelledby="passos-title">
+      <h2 id="passos-title" className="font-display text-[30px] font-extrabold leading-tight">Como funciona</h2>
+      <ol className="relative mt-4 flex flex-col gap-5">
+        <span className="absolute bottom-6 left-[22px] top-6 w-1 rounded-full bg-sol/50" aria-hidden="true" />
+        {SHORT.map((step, index) => (
+          <li key={step.title} className="relative flex items-center gap-4">
+            <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sol font-display text-[25px] font-extrabold text-night">{index + 1}</span>
+            <span>
+              <strong className="block text-[21px] font-extrabold leading-tight">{step.title}</strong>
+              <span className="block text-[17px] font-semibold leading-snug text-foreground/85">{step.text}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+      <p className="mt-5 flex items-start gap-2 text-[16px] font-bold text-brand-deep">
+        <ShieldCheck className="mt-0.5 size-5 shrink-0" aria-hidden="true" /> Só a diarista escolhida recebe seu telefone e seu endereço.
+      </p>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls="passos-telas"
+        onClick={() => setOpen((value) => !value)}
+        className="mt-2 flex min-h-12 items-center gap-1.5 text-[18px] font-extrabold text-primary underline underline-offset-4"
+      >
+        {open ? "Esconder as telas" : "Ver tela por tela"} <ChevronDown className={cn("size-5", open && "rotate-180")} aria-hidden="true" />
+      </button>
+      {open ? (
+        <div id="passos-telas">
+          <div className="mt-2 flex items-center gap-3">
+            <SpeechButton target="#passos-ouvir" />
+            <p className="text-[18px] font-semibold leading-tight">Prefere escutar? Toque aqui.</p>
+          </div>
+          <div id="passos-ouvir">
+            <Group title="Primeiro, você pede" text="São 4 passos." steps={ASK} from={1} />
+            <Group title="Depois, você escolhe" text="O pedido já foi. Agora falta pouco." steps={AFTER} from={5} />
+          </div>
+          <p className="mt-3 text-center text-[15px] font-bold text-stone">As telas são exemplos.</p>
+        </div>
+      ) : null}
     </section>
   );
 }

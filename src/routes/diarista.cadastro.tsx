@@ -154,7 +154,7 @@ function Cadastro() {
   const check = (): string => {
     switch (step) {
       case "nome":
-        return name.trim().length < 2 ? "Escreva seu nome." : "";
+        return name.trim().length < 2 ? "Escreva seu nome." : name.includes("@") ? "Aqui vai o seu nome, não o e-mail." : "";
       case "whatsapp":
         return mobileProblem(phone);
       case "cidade":
