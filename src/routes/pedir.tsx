@@ -1,3 +1,4 @@
+import { AddressParts } from "@/components/lar/AddressCard";
 import { FriendInviteNote } from "@/components/lar/ClientPromo";
 import { residentMemory } from "@/lib/partners";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -18,7 +19,7 @@ import { Button, Field, inputClass, Sheet } from "@/components/lar/ui";
 import { ReceiverFields, receiverNameProblem, receiverPhoneProblem, WhoFor } from "@/components/lar/Receiver";
 import { EmailField } from "@/components/lar/ContactCard";
 import { maxPriceProblem, WhoChooses } from "@/components/lar/AutoChoice";
-import { addressFromCep, addressProblem } from "@/lib/address";
+import { addressFormProblem, addressFromCep } from "@/lib/address";
 import { cleanEmail, emailProblem, emailSuggestion } from "@/lib/email";
 import { getClientAccount } from "@/lib/clientAccount";
 import { clientAccess, saveTeamDraft, teamDraft, type ClientAccess, type FilledRequest } from "@/lib/freeRequest";
@@ -354,7 +355,12 @@ function Pedir() {
   if (neighborhood.trim().length < 2) contactErrors.neighborhood = other ? "Escreva o bairro." : "Escreva seu bairro.";
   if (other && receiverNameProblem(receiverName)) contactErrors.recebe = receiverNameProblem(receiverName);
   if (other && receiverPhoneProblem(receiverPhone)) contactErrors.recebeFone = receiverPhoneProblem(receiverPhone);
-  if (byLustrei && addressProblem(address)) contactErrors.address = addressProblem(address);
+  // Começou a escrever o endereço, vai completo: a diarista não precisa perguntar depois.
+  const flat = guide.questions.some((question) => question.id === "lugar") && answers.lugar?.[0] === "Apartamento";
+  if (byLustrei || (!team && address.trim())) {
+    const missingPart = addressFormProblem(address, flat);
+    if (missingPart) contactErrors.address = missingPart;
+  }
   if (byLustrei && maxPriceProblem(max, type.minPrice)) contactErrors.maximo = maxPriceProblem(max, type.minPrice);
   if (name.trim().length < 2) contactErrors.name = "Escreva seu nome.";
   if (mobileProblem(phone)) contactErrors.phone = mobileProblem(phone);
@@ -779,9 +785,8 @@ function Pedir() {
                   <NeighborhoodSelect city={city} value={neighborhood} onChange={setNeighborhood} error={shownError("neighborhood")} inputClassName="min-h-12 text-[17px]" />
                 </div>
                 <div id="campo-address">
-                <Field label="Endereço" note="Só quem for fazer a faxina vê o endereço." error={shownError("address")}>
-                  <input className={cn(inputClass, "min-h-12 text-[17px]")} value={address} onChange={(event) => setAddress(event.target.value)} autoComplete={other ? "off" : "street-address"} maxLength={200} placeholder="Rua, número, apto" />
-                </Field>
+                  <AddressParts value={address} onChange={setAddress} flat={flat} auto={!other && !team} error={shownError("address")} />
+                  <p className="mt-2 text-[15px] font-bold text-stone">Só quem for fazer a faxina vê o endereço.</p>
                 </div>
               </div>
               <div className="card-lar flex flex-col gap-3 p-4">

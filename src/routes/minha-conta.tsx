@@ -1,3 +1,5 @@
+import { addressFormProblem } from "@/lib/address";
+import { AddressParts } from "@/components/lar/AddressCard";
 import { inStoreApp } from "@/lib/storeApp";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { BlockedList } from "@/components/lar/FlagPerson";
@@ -287,6 +289,7 @@ function DadosForm({ initial, onSaved }: { initial: ClientAccount | null; onSave
     const next: Record<string, string> = {};
     if (name.trim().length < 2) next.name = "Escreva seu nome.";
     if (mobileProblem(phone)) next.phone = mobileProblem(phone);
+    if (address.trim() && addressFormProblem(address)) next.address = addressFormProblem(address);
     setErrors(next);
     if (Object.keys(next).length > 0) return;
     if (!isServedCity(city) && city !== initial?.city) return void toast.error("Por enquanto, atendemos só a cidade de São Paulo.");
@@ -309,9 +312,10 @@ function DadosForm({ initial, onSaved }: { initial: ClientAccount | null; onSave
       </Field>
       <CityPicker value={city} onChange={setCity} inputClassName="min-h-12 text-[17px]" />
       <NeighborhoodSelect city={city} value={neighborhood} onChange={setNeighborhood} inputClassName="min-h-12 text-[17px]" />
-      <Field label="Endereço" note="Só quem for fazer a faxina vê o endereço.">
-        <input className={small} value={address} onChange={(event) => setAddress(event.target.value)} autoComplete="street-address" maxLength={200} placeholder="Rua, número, apto" />
-      </Field>
+      <div>
+        <AddressParts value={address} onChange={setAddress} error={errors.address} />
+        <p className="mt-2 text-[15px] font-bold text-stone">Só quem for fazer a faxina vê o endereço.</p>
+      </div>
       {showHouse ? (
         <HousePicker value={house} onChange={setHouse} />
       ) : (

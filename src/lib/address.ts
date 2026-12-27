@@ -30,3 +30,40 @@ export function addressFromCep(current: string, street: string): string {
   const same = (a: string, b: string) => a === b || (Math.min(a.length, b.length) >= 3 && (a.startsWith(b) || b.startsWith(a)));
   return written.length > 0 && wanted.every((word) => written.some((other) => same(word, other))) ? current : `${street}, `;
 }
+
+// ---------- Rua, número e complemento em campos separados (guardados num texto só) ----------
+
+export interface AddressParts {
+  street: string;
+  number: string;
+  complement: string;
+}
+
+export const NO_HOUSE_NUMBER = "s/n";
+const STREET_THEN_NUMBER = /^(\S+\s+.+?)\s+(\d+[a-z]?|s\/n)(?=[\s,-]|$)(?!\s+de\s)[\s-]*(.*)$/i;
+const STARTS_WITH_NUMBER = /^(?:n[ºo°.]+\s*)?(\d+[a-z]?|s\/n)(?=[\s-]|$)[\s-]*(.*)$/i;
+
+/** "Rua Alvorada, 750, apto 3" em partes. O que não der para separar fica na rua. */
+export function splitAddress(value: string): AddressParts {
+  const pieces = value.split(",").map((piece) => piece.replace(/\s+/g, " ").trim());
+  const [street = "", second = "", ...rest] = pieces;
+  const tail = (...items: string[]) => items.filter(Boolean).join(", ");
+  const number = STARTS_WITH_NUMBER.exec(second);
+  if (number) return { street, number: number[1]!, complement: tail(number[2]!, ...rest) };
+  const inside = STREET_THEN_NUMBER.exec(street);
+  if (inside) return { street: inside[1]!, number: inside[2]!, complement: tail(inside[3]!, second, ...rest) };
+  return { street, number: "", complement: tail(second, ...rest) };
+}
+
+export function joinAddress({ street, number, complement }: AddressParts): string {
+  return cleanAddress([street.replace(/,/g, " "), number.replace(/,/g, " "), complement].map((part) => part.replace(/\s+/g, " ").trim()).filter(Boolean).join(", "));
+}
+
+/** O que falta nos campos. Em apartamento, o complemento também é preciso: sem ele, a diarista não passa da portaria. */
+export function addressFormProblem(value: string, flat = false): string {
+  const parts = splitAddress(value);
+  if (!/[a-zà-ú]{2}/i.test(parts.street)) return "Escreva a rua.";
+  if (!parts.number) return "Escreva o número. Se não tiver, toque em “Sem número”.";
+  if (flat && !/[\da-zà-ú]/i.test(parts.complement.replace(/(^|\s)(apartamento|apto|apt|ap|bloco|bl)(?=[\s.]|$)\.?/gi, " "))) return "Escreva o apartamento e o bloco.";
+  return addressProblem(value);
+}

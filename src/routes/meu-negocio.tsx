@@ -1,3 +1,4 @@
+import { AddressParts } from "@/components/lar/AddressCard";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { BriefcaseBusiness, CalendarDays, ChevronRight, CreditCard, KeyRound, Loader2, LogOut, MapPin, MessageCircle, Pencil, Plus, QrCode, Sparkles, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
@@ -9,7 +10,7 @@ import { CepField, NeighborhoodSelect } from "@/components/lar/PlaceFields";
 import { ServiceIcon } from "@/components/lar/ServiceIcon";
 import { TermsGate } from "@/components/lar/TermsGate";
 import { Badge, Button, Field, inputClass, Sheet } from "@/components/lar/ui";
-import { addressFromCep, addressProblem } from "@/lib/address";
+import { addressFormProblem, addressFromCep } from "@/lib/address";
 import { turnList } from "@/lib/home";
 import { BUSINESS_KINDS, businessPlan, kindInfo, myBusiness, removePlace, requestForPlace, saveBusiness, savePlace, type Business, type BusinessKind, type BusinessPlace, type BusinessRequest } from "@/lib/business";
 import { SUPPORT_WHATSAPP } from "@/lib/config";
@@ -326,7 +327,7 @@ function PlaceForm({ kind, planned, initial, onDone }: { kind: BusinessKind; pla
     const next: Record<string, string> = {};
     if (name.trim().length < 2) next.name = "Dê um nome para você reconhecer.";
     if (neighborhood.trim().length < 2) next.neighborhood = "Escolha o bairro.";
-    if (addressProblem(address)) next.address = addressProblem(address);
+    if (addressFormProblem(address)) next.address = addressFormProblem(address);
     setErrors(next);
     if (Object.keys(next).length > 0) return void toast.error("Falta preencher um campo. Veja o aviso em vermelho.");
     setSending(true);
@@ -358,9 +359,10 @@ function PlaceForm({ kind, planned, initial, onDone }: { kind: BusinessKind; pla
         }}
       />
       <NeighborhoodSelect city={SERVED_CITY} value={neighborhood} onChange={(value) => { setNeighborhood(value); setErrors((current) => ({ ...current, neighborhood: "" })); }} error={errors.neighborhood} inputClassName="min-h-12 text-[17px]" />
-      <Field label="Endereço" note="Só quem for fazer a faxina vê o endereço." error={errors.address}>
-        <input className={small} value={address} onChange={(event) => { setAddress(event.target.value); setErrors({ ...errors, address: "" }); }} maxLength={200} placeholder="Rua, número, apto ou sala" />
-      </Field>
+      <div>
+        <AddressParts value={address} onChange={(value) => { setAddress(value); setErrors((current) => ({ ...current, address: "" })); }} auto={false} error={errors.address} />
+        <p className="mt-2 text-[15px] font-bold text-stone">Só quem for fazer a faxina vê o endereço.</p>
+      </div>
       <HousePicker value={house} onChange={setHouse} extras={[]} title={kind === "negocio" ? "Como é o local?" : "Como é o imóvel?"} />
       <Field label="Como a diarista entra?" note="Só quem for fazer a faxina vê isto.">
         <textarea className={cn(small, "min-h-20 py-3")} value={access} onChange={(event) => setAccess(event.target.value)} maxLength={300} placeholder="Ex.: pegar a chave na portaria" />

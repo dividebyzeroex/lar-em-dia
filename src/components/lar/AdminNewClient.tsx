@@ -1,4 +1,5 @@
 // Painel: cadastrar a cliente e já pedir a faxina por ela. No fim, o link de acompanhar vai pelo WhatsApp.
+import { AddressParts } from "@/components/lar/AddressCard";
 import { addressFromCep } from "@/lib/address";
 import { useNavigate } from "@tanstack/react-router";
 import { Check, Copy, MessageCircle, UserPlus, X } from "lucide-react";
@@ -182,9 +183,10 @@ function ClientForm({ onCancel, onSaved }: { onCancel: () => void; onSaved: (cli
         }}
       />
       <NeighborhoodSelect city={SERVED_CITY} value={neighborhood} onChange={setNeighborhood} inputClassName="min-h-12 text-[17px]" />
-      <Label title="Endereço" hint="Só quem for fazer a faxina vê o endereço.">
-        <input className={input} value={address} onChange={(event) => setAddress(event.target.value)} maxLength={200} autoComplete="off" placeholder="Rua, número, apto" />
-      </Label>
+      <div>
+        <AddressParts value={address} onChange={setAddress} auto={false} />
+        <p className="mt-2 text-[15px] font-bold text-stone">Só quem for fazer a faxina vê o endereço.</p>
+      </div>
       <label className="flex items-start gap-3 rounded-2xl bg-brand-pale p-3 text-[16px] font-bold">
         <input type="checkbox" className="mt-1 size-6 shrink-0 accent-[var(--primary)]" checked={consent} onChange={(event) => setConsent(event.target.checked)} />
         A cliente me pediu para fazer este cadastro e conferiu os dados.
