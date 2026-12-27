@@ -139,13 +139,16 @@ function Pedir() {
   const [answers, setAnswers] = useState<Answers>(() => ({ ...(team || other ? {} : (readJson<Answers>("localStorage", HABITS_KEY) as Answers)), ...(sameHome ? draft.answers : {}) }));
   const [frequency, setFrequency] = useState(draft.frequency ?? FREQUENCIES[0]!);
   const [city, setCity] = useState(fromChat?.city || resident?.city || memory?.city || "");
+  // Bairro escolhido na página inicial vale mais que o guardado; o endereço guardado só serve se for do mesmo bairro.
+  const known = resident?.neighborhood || memory?.neighborhood || "";
+  const home = bairro || known;
   const own = useRef({
-    neighborhood: resident?.neighborhood || memory?.neighborhood || "",
-    address: sameBuilding || !resident ? (memory?.address ?? "") : resident.street ? `${resident.street}, apto ` : "",
+    neighborhood: home,
+    address: bairro && bairro !== known ? "" : sameBuilding || !resident ? (memory?.address ?? "") : resident.street ? `${resident.street}, apto ` : "",
     house: homeOnly(memory?.house),
   });
-  const [neighborhood, setNeighborhood] = useState(fromChat?.neighborhood || (other ? (draft.neighborhood ?? their?.neighborhood ?? "") : bairro || own.current.neighborhood));
-  const [address, setAddress] = useState(fromChat?.address || (other ? (draft.address ?? their?.address ?? "") : bairro && bairro !== own.current.neighborhood ? "" : own.current.address));
+  const [neighborhood, setNeighborhood] = useState(fromChat?.neighborhood || (other ? (draft.neighborhood ?? their?.neighborhood ?? "") : own.current.neighborhood));
+  const [address, setAddress] = useState(fromChat?.address || (other ? (draft.address ?? their?.address ?? "") : own.current.address));
   const [name, setName] = useState(fromChat?.name ?? memory?.name ?? "");
   const [phone, setPhone] = useState(fromChat?.phone ?? memory?.phone ?? "");
   const [email, setEmail] = useState(fromChat?.email ?? memory?.email ?? "");
@@ -205,10 +208,11 @@ function Pedir() {
       setEmail((value) => value || account.email);
       setCity((value) => value || account.city);
       const mine = own.current;
-      own.current = { neighborhood: mine.neighborhood || account.neighborhood, address: mine.address || account.address, house: rooms(mine.house) === 0 && account.house ? homeOnly(account.house) : mine.house };
+      const place = !mine.neighborhood || mine.neighborhood === account.neighborhood ? account.address : "";
+      own.current = { neighborhood: mine.neighborhood || account.neighborhood, address: mine.address || place, house: rooms(mine.house) === 0 && account.house ? homeOnly(account.house) : mine.house };
       if (otherRef.current) return;
       setNeighborhood((value) => value || account.neighborhood);
-      setAddress((value) => value || account.address);
+      setAddress((value) => value || place);
       const saved = account.house;
       if (saved) setHouse((value) => (rooms(value) === 0 ? { ...saved, extras: value.extras } : value));
     });
