@@ -4,6 +4,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { SiteNotice } from "@/components/lar/SiteNotice";
 import { useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowRight, Building2, ChevronRight, Sparkles, UserRound } from "lucide-react";
+import { FreePros } from "@/components/lar/FreePros";
 import { ClientSteps } from "@/components/lar/ClientSteps";
 import { HelpButton } from "@/components/lar/Easy";
 import { ServiceIcon } from "@/components/lar/ServiceIcon";
@@ -22,6 +23,7 @@ export const Route = createFileRoute("/")({ component: Landing });
 const faqs = [
   { q: "Preciso criar conta ou baixar aplicativo?", a: "Não. Você pede aqui mesmo, pelo celular, sem senha e sem cartão." },
   { q: "Quanto custa pedir?", a: "Nada. Você só paga a faxina, direto para a diarista, depois que ela termina. Vale para qualquer dia, até para hoje e amanhã." },
+  { q: "O preço da lista é o final?", a: "É a partir de quanto cada diarista cobra. Ela confirma o preço depois de ver o tamanho da sua casa, e você só fecha se gostar." },
   { q: "Preciso escolher a diarista?", a: "Só se quiser. No fim do pedido, toque em “O Lustrei escolhe por mim” e diga até quanto quer pagar. A gente escolhe, manda o nome e o preço dela, e você ainda pode trocar. Não custa nada." },
   { q: "Já pedi. Onde vejo os preços?", a: "Abra esta página no mesmo celular em que você pediu: aparece um aviso no alto com o seu pedido. Se preferir, toque no botão do e-mail que mandamos para você." },
   { q: "Quanto tempo demora para receber um preço?", a: "Depende de quem está livre no dia. O pedido fica aberto por até 1 dia, e avisamos no seu e-mail quando chegar o primeiro preço. Quem pede com alguns dias de antecedência dá mais tempo para as diaristas responderem." },
@@ -67,7 +69,7 @@ function Landing() {
             {entering ? <EnterOptions enterTo={enterTo} /> : null}
             <div>
               <h1 className="font-display text-[40px] font-extrabold leading-[1.05] sm:text-[54px]">Precisa de faxina? Peça aqui.</h1>
-              <p className="mt-3 text-[21px] font-bold leading-8 text-white">Você conta o que precisa. As diaristas mandam o preço. Você escolhe quem vai.</p>
+              <p className="mt-3 text-[21px] font-bold leading-8 text-white">Veja abaixo quem está livre e quanto cobra. Escolha uma, ou peça o preço para todas.</p>
               <OnlyHere className="mt-3" />
             </div>
             <div ref={mainCta} className="flex flex-col gap-3">
@@ -78,25 +80,28 @@ function Landing() {
                 <Sparkles className="size-8 shrink-0" aria-hidden="true" /> Pedir faxina
               </Link>
               <p className="text-center text-[17px] font-extrabold">Pedir é grátis. Sem senha e sem cartão.</p>
-              <a href="#passo-a-passo" className="flex min-h-14 items-center justify-center gap-2 rounded-[18px] border-2 border-card/50 px-4 text-[19px] font-extrabold">
+              <a href="#passo-a-passo" className="flex min-h-11 items-center justify-center gap-2 text-[17px] font-extrabold underline underline-offset-4">
                 Ver como funciona <ArrowDown className="size-5 shrink-0" aria-hidden="true" />
               </a>
             </div>
-            <nav aria-label="Outras opções">
-              <p className="text-[17px] font-extrabold text-white">Não quer faxina para casa?</p>
-              <div className={inStoreApp ? "mt-2 grid gap-3" : "mt-2 grid grid-cols-2 gap-3"}>
-                <Link to="/sou-diarista" className="flex min-h-16 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl bg-card px-2 text-[17px] font-extrabold text-primary">
-                  <UserRound className="size-5 shrink-0" aria-hidden="true" /> Sou diarista
-                </Link>
-                {inStoreApp ? null : <Link to="/negocios" className="flex min-h-16 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl bg-card px-2 text-[17px] font-extrabold text-primary">
-                  <Building2 className="size-5 shrink-0" aria-hidden="true" /> Sou empresa
-                </Link>}
-              </div>
-            </nav>
           </div>
         </header>
 
         <main>
+          <FreePros types={shown} />
+
+          <nav aria-label="Outras opções" className="mx-auto max-w-3xl px-5 pt-10 sm:px-8">
+            <p className="text-[17px] font-extrabold">Não quer faxina para casa?</p>
+            <div className={inStoreApp ? "mt-2 grid gap-3" : "mt-2 grid grid-cols-2 gap-3"}>
+              <Link to="/sou-diarista" className="flex min-h-16 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl border-2 border-mist bg-card px-2 text-[17px] font-extrabold text-primary">
+                <UserRound className="size-5 shrink-0" aria-hidden="true" /> Sou diarista
+              </Link>
+              {inStoreApp ? null : <Link to="/negocios" className="flex min-h-16 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl border-2 border-mist bg-card px-2 text-[17px] font-extrabold text-primary">
+                <Building2 className="size-5 shrink-0" aria-hidden="true" /> Sou empresa
+              </Link>}
+            </div>
+          </nav>
+
           <ClientSteps />
 
           <section className="mx-auto max-w-3xl px-5 pt-10 sm:px-8" aria-labelledby="precos-title">

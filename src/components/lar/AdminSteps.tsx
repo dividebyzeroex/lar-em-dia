@@ -88,6 +88,11 @@ export function StepsAdmin({ days }: { days: number }) {
               );
             })}
           </ol>
+          {count("livres_escolheu") + count("livres_todas") > 0 ? (
+            <p className="rounded-2xl bg-brand-pale p-3 text-[16px] font-bold">
+              Na lista de diaristas livres: {count("livres_escolheu")} pediram para uma diarista e {count("livres_todas")} pediram para todas.
+            </p>
+          ) : null}
           {questions.length > 0 ? (
             <details>
               <summary className="min-h-11 cursor-pointer py-2 text-[16px] font-extrabold text-primary">Ver pergunta por pergunta</summary>

@@ -86,7 +86,7 @@ function saveJson(storage: "localStorage" | "sessionStorage", key: string, value
 }
 
 export const Route = createFileRoute("/pedir")({
-  validateSearch: (search: Record<string, unknown>): { tipo?: string; diarista?: string; passo?: Step; pergunta?: string; equipe?: boolean; para?: "outra"; dia?: string } => ({
+  validateSearch: (search: Record<string, unknown>): { tipo?: string; diarista?: string; passo?: Step; pergunta?: string; equipe?: boolean; para?: "outra"; dia?: string; bairro?: string } => ({
     ...(typeof search.tipo === "string" ? { tipo: search.tipo } : {}),
     ...(typeof search.diarista === "string" && /^[a-z0-9-]{2,40}$/.test(search.diarista) ? { diarista: search.diarista } : {}),
     // O painel pede no lugar da cliente: nada deste aparelho entra no pedido nem fica guardado.
@@ -95,6 +95,8 @@ export const Route = createFileRoute("/pedir")({
     ...(search.para === "outra" ? { para: "outra" as const } : {}),
     // Dia livre que a diarista avisou: já sai escolhido.
     ...(typeof search.dia === "string" && /^\d{4}-\d{2}-\d{2}$/.test(search.dia) ? { dia: search.dia } : {}),
+    // Bairro escolhido na página inicial.
+    ...(typeof search.bairro === "string" && search.bairro.trim().length >= 2 && search.bairro.length <= 60 ? { bairro: search.bairro.trim() } : {}),
     // O passo fica no endereço: o botão voltar do celular volta um passo, sem sair do pedido.
     ...(STEPS.includes(search.passo as Step) ? { passo: search.passo as Step } : {}),
     // Dentro do passo 2, uma pergunta por tela: ela também fica no endereço.
@@ -111,7 +113,7 @@ function PedirPage() {
 
 function Pedir() {
   useTitle("Solicitar faxina · Lustrei");
-  const { tipo, diarista, passo, pergunta, equipe, para, dia } = Route.useSearch();
+  const { tipo, diarista, passo, pergunta, equipe, para, dia, bairro } = Route.useSearch();
   const demo = isDemoMarket();
   const team = Boolean(equipe) && !demo;
   const navigate = useNavigate();
@@ -142,8 +144,8 @@ function Pedir() {
     address: sameBuilding || !resident ? (memory?.address ?? "") : resident.street ? `${resident.street}, apto ` : "",
     house: homeOnly(memory?.house),
   });
-  const [neighborhood, setNeighborhood] = useState(fromChat?.neighborhood || (other ? (draft.neighborhood ?? their?.neighborhood ?? "") : own.current.neighborhood));
-  const [address, setAddress] = useState(fromChat?.address || (other ? (draft.address ?? their?.address ?? "") : own.current.address));
+  const [neighborhood, setNeighborhood] = useState(fromChat?.neighborhood || (other ? (draft.neighborhood ?? their?.neighborhood ?? "") : bairro || own.current.neighborhood));
+  const [address, setAddress] = useState(fromChat?.address || (other ? (draft.address ?? their?.address ?? "") : bairro && bairro !== own.current.neighborhood ? "" : own.current.address));
   const [name, setName] = useState(fromChat?.name ?? memory?.name ?? "");
   const [phone, setPhone] = useState(fromChat?.phone ?? memory?.phone ?? "");
   const [email, setEmail] = useState(fromChat?.email ?? memory?.email ?? "");
