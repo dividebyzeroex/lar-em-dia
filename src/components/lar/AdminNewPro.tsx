@@ -2,14 +2,14 @@
 import { Check, Copy, MessageCircle, UserPlus, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { CityPicker, NeighborhoodPicker } from "@/components/lar/PlaceFields";
+import { ProCityPicker, NeighborhoodPicker } from "@/components/lar/PlaceFields";
 import { MAX_PRICE } from "@/components/lar/PriceStepper";
 import { ChipToggle } from "@/components/lar/ProfileFields";
 import { adminError } from "@/lib/admin";
 import { isPhoneLogin, loginLabel, loginLink } from "@/lib/loginId";
 import { getServiceTypes } from "@/lib/market";
 import { firstName, maskPhone, normalizeServices, serviceType, slugify, mobileProblem, validPixKey, validSlug, whatsappLink, type PixKeyType } from "@/lib/model";
-import { isServedCity } from "@/lib/coverage";
+import { isProCity, PRO_CITIES } from "@/lib/coverage";
 import { placeKey } from "@/lib/places";
 import { callApi } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
@@ -111,7 +111,7 @@ function NewProForm({ onCancel, onCreated }: { onCancel: () => void; onCreated: 
     if (name.trim().length < 2) return "Escreva o nome dela.";
     if (mobileProblem(phone)) return mobileProblem(phone);
     if (email.trim() && !EMAIL_RE.test(email.trim())) return "Confira o e-mail, ou deixe em branco.";
-    if (!isServedCity(city)) return "O cadastro está aberto só para a cidade de São Paulo.";
+    if (!isProCity(city)) return `Escolha a cidade: ${PRO_CITIES.join(", ")}.`;
     if (hoods.length === 0) return "Escolha pelo menos um bairro, uma região ou a cidade toda.";
     if (!(price >= floor && price <= MAX_PRICE)) return `O valor da faxina vai de R$ ${floor} a R$ ${MAX_PRICE}.`;
     if (pixType !== "depois" && !validPixKey(pixKey, pixType)) return "Confira a chave Pix, ou escolha “Ela coloca depois”.";
@@ -182,7 +182,7 @@ function NewProForm({ onCancel, onCreated }: { onCancel: () => void; onCreated: 
         <input className={input} value={email} onChange={(event) => setEmail(event.target.value)} inputMode="email" autoCapitalize="none" autoComplete="off" placeholder="Pode deixar em branco" />
       </Label>
 
-      <CityPicker value={city} onChange={changeCity} label="Cidade onde ela trabalha" inputClassName="min-h-12 text-[17px]" />
+      <ProCityPicker value={city} onChange={changeCity} label="Cidade onde ela trabalha" />
       {city ? (
         <div className="flex flex-col gap-4">
           <p className="text-[16px] font-extrabold">Bairros que ela atende</p>

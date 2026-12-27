@@ -183,6 +183,10 @@ function Pedir() {
         if (found) toast(`${found.fullName.split(" ")[0]} não está recebendo pedidos agora. Você pode pedir para as diaristas da região.`);
         return setDirectPro(null);
       }
+      if (!isDemoMarket() && ![found.city, ...(found.extraCities ?? [])].some(isServedCity)) {
+        toast(`O Lustrei ainda não recebe pedidos em ${found.city}.`);
+        return setDirectPro(null);
+      }
       setDirectPro(found);
       setCity((value) => value || found.city);
     });

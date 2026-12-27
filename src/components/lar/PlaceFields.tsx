@@ -17,13 +17,16 @@ import {
   type City,
   type Hood,
 } from "@/lib/places";
-import { isServedCity, SERVED_CITY } from "@/lib/coverage";
+import { isProCity, isServedCity, isSoonCity, PRO_CITIES, SERVED_CITY } from "@/lib/coverage";
 import { cn } from "@/lib/utils";
 import { inputClass } from "./ui";
 
 const labelClass = "text-[17px] font-bold text-foreground";
 const optionClass =
   "flex min-h-12 w-full items-center gap-2 border-b border-mist px-4 text-left text-[17px] font-bold last:border-b-0 active:bg-brand-pale";
+
+// A maior região (Sul de Campinas) tem 194 bairros. Mesmo limite em api/_cadastro.ts.
+const MAX_HOODS = 300;
 
 function useCities(): City[] {
   const [cities, setCities] = useState<City[]>([]);
@@ -90,6 +93,42 @@ export function CityPicker({ value, onChange, label = "Cidade", error }: CityPic
           </button>
         </div>
       )}
+    </div>
+  );
+}
+
+/** Cidade onde a diarista trabalha: ela escolhe entre as que já aceitam cadastro. Cidade antiga, fora da lista, continua aparecendo. */
+export function ProCityPicker({ value, onChange, label, error }: { value: string; onChange: (value: string) => void; label: string; error?: string | undefined }) {
+  const options = value && !isProCity(value) ? [value, ...PRO_CITIES] : PRO_CITIES;
+  return (
+    <div className="flex flex-col gap-2" role="radiogroup" aria-label={label}>
+      <span className={labelClass}>{label}</span>
+      {options.map((city) => {
+        const on = placeKey(city) === placeKey(value);
+        return (
+          <button
+            key={city}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            onClick={() => onChange(city)}
+            className={cn("flex min-h-14 items-center gap-3 rounded-2xl border-2 px-4 py-2 text-left", on ? "border-primary bg-brand-pale" : "border-mist bg-card")}
+          >
+            <MapPin className="size-5 shrink-0 text-primary" aria-hidden="true" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-[18px] font-extrabold">{city}</span>
+              <span className="block text-[15px] font-bold text-stone">{isServedCity(city) ? "Já recebe pedidos" : isSoonCity(city) ? "Pedidos em breve" : "Ainda não atendemos"}</span>
+            </span>
+            {on ? <Check className="size-6 shrink-0 text-primary" aria-hidden="true" /> : null}
+          </button>
+        );
+      })}
+      {isSoonCity(value) ? (
+        <p className="rounded-2xl bg-sol-tint p-3 text-[16px] font-bold text-night" role="status">
+          Em {value}, estamos reunindo as diaristas. Os pedidos ainda não começaram. Seus dias grátis só contam quando você responder ao primeiro pedido.
+        </p>
+      ) : null}
+      {error ? <span className="text-[17px] font-bold text-error">{error}</span> : null}
     </div>
   );
 }
@@ -195,6 +234,7 @@ export function NeighborhoodPicker({ city, value, onChange }: { city: string; va
   const [showAll, setShowAll] = useState(false);
   const whole = value.some((item) => placeKey(item) === placeKey(WHOLE_CITY));
   const chosen = value.filter((item) => placeKey(item) !== placeKey(WHOLE_CITY));
+  const example = isServedCity(city) || hoods.length === 0 ? "Vila Mariana" : (hoods.find((hood) => placeKey(hood.name) === "centro") ?? hoods[0]!).name;
   const chosenKeys = useMemo(() => new Set(chosen.map(placeKey)), [chosen]);
   const regions = regionsOf(hoods);
   const options = searchHoods(hoods, text).filter((hood) => !chosenKeys.has(placeKey(hood.name)));
@@ -203,7 +243,7 @@ export function NeighborhoodPicker({ city, value, onChange }: { city: string; va
   const canAddTyped = typed.length >= 2 && !exact && !chosenKeys.has(placeKey(typed));
 
   const add = (name: string) => {
-    if (chosenKeys.has(placeKey(name)) || chosen.length >= 150) return;
+    if (chosenKeys.has(placeKey(name)) || chosen.length >= MAX_HOODS) return;
     onChange([...chosen, name.slice(0, 60)]);
     setText("");
   };
@@ -212,7 +252,7 @@ export function NeighborhoodPicker({ city, value, onChange }: { city: string; va
     const names = hoods.filter((hood) => hood.region === region).map((hood) => hood.name);
     const all = names.every((name) => chosenKeys.has(placeKey(name)));
     if (all) onChange(chosen.filter((item) => !names.some((name) => placeKey(name) === placeKey(item))));
-    else onChange([...chosen, ...names.filter((name) => !chosenKeys.has(placeKey(name)))].slice(0, 150));
+    else onChange([...chosen, ...names.filter((name) => !chosenKeys.has(placeKey(name)))].slice(0, MAX_HOODS));
   };
 
   const shown = showAll ? chosen : chosen.slice(0, 12);
@@ -282,7 +322,7 @@ export function NeighborhoodPicker({ city, value, onChange }: { city: string; va
                 else if (canAddTyped && hoods.length === 0) add(typed);
               }}
               autoComplete="off"
-              placeholder="Ex.: Vila Mariana"
+              placeholder={`Ex.: ${example}`}
               enterKeyHint="done"
             />
             {options.length > 0 || canAddTyped ? (

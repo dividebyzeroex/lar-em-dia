@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { onlyDigits, validSlug, type PixKeyType, type Slot } from "@/lib/model";
 import { isDemoMode, supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
-import { CityPicker } from "./PlaceFields";
+import { ProCityPicker } from "./PlaceFields";
 import { Field, inputClass } from "./ui";
 
 export { NeighborhoodPicker } from "./PlaceFields";
@@ -210,5 +210,5 @@ export function phoneDigitsOk(value: string): boolean {
 
 /** Cidade onde a diarista trabalha: é por ela que os pedidos chegam. */
 export function CityField({ value, onChange, error }: { value: string; onChange: (value: string) => void; error?: string | undefined }) {
-  return <CityPicker label="Cidade onde você trabalha" value={value} onChange={onChange} error={error} />;
+  return <ProCityPicker label="Cidade onde você trabalha" value={value} onChange={onChange} error={error} />;
 }

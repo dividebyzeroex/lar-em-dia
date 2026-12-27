@@ -5,7 +5,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteNotice } from "@/components/lar/SiteNotice";
 import { ArrowRight, CalendarCheck2, Check, ChevronRight, ClipboardList, HandCoins, HeartHandshake, Quote, Repeat2, Scale, ShieldCheck, Star, Award } from "lucide-react";
 import { HelpButton } from "@/components/lar/Easy";
-import { OnlyHere, PhoneShot, SiteTop } from "@/components/lar/SiteTop";
+import { PhoneShot, SiteTop, WhereForPros } from "@/components/lar/SiteTop";
 import { SiteFooter } from "@/components/lar/SiteFooter";
 import { MAX_PER_CLIENT_WEEK, PLAN_PRICE, formatBRL } from "@/lib/model";
 import { liveEnabled } from "@/lib/supabase";
@@ -66,7 +66,7 @@ function SouDiarista() {
               <p className="mt-3 text-[21px] font-bold leading-8 text-white">
                 {freeDays}. {inStoreApp ? "O dinheiro das faxinas é todo seu." : `Depois, ${formatBRL(PLAN_PRICE)} por mês.`}
               </p>
-              <OnlyHere className="mt-3" />
+              <WhereForPros className="mt-3" />
             </div>
             <InvitedByClient code={receivedInvite()} />
             {campaign ? (

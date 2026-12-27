@@ -6,7 +6,7 @@
 import { createHmac } from "node:crypto";
 import { McpServer } from "@modelcontextprotocol/server";
 import * as z from "zod/v4";
-import { createClient, createPro, Refused } from "./_cadastro.js";
+import { createClient, createPro, PRO_CITIES, proCity, Refused } from "./_cadastro.js";
 import { startFee } from "./_empresas.js";
 import { CLEANING_EXTRAS, DAYS_AHEAD, FREQUENCIES, serviceGuide, START_TIMES, TEAM_SUBJECTS, TERMS_VERSION } from "./_guias.js";
 import { env, supabaseRest, todaySaoPaulo } from "./_lib.js";
@@ -85,7 +85,7 @@ const KNOWN: Record<string, string> = {
   login_de_outra_area: "Este e-mail ou celular já é usado em outra área do Lustrei. Use outro e-mail, ou avisar_equipe.",
   conta_sem_cadastro: "Já existe uma conta começada com esse e-mail ou celular. A pessoa pode terminar em lustrei.com.br/entrar, ou use avisar_equipe.",
   email_de_admin: "Este e-mail não pode ser usado. Peça outro.",
-  cidade_fechada: "O cadastro está aberto só para quem trabalha na cidade de São Paulo.",
+  cidade_fechada: `O cadastro está aberto só para quem trabalha em: ${PRO_CITIES.join(", ")}.`,
   pro_valor_invalido: "O preço da faxina está abaixo do mínimo ou acima de R$ 2.000. Veja o mínimo da faxina padrão em ver_servicos_e_precos.",
   pro_nome_invalido: "Confira o nome (de 2 a 80 letras).",
   cliente_nome_invalido: "Confira o nome (de 2 a 80 letras).",
@@ -306,7 +306,8 @@ export function buildServer(caller: Caller): McpServer {
         },
         o_lustrei_escolhe: "Grátis e opcional. A pessoa diz até quanto paga e o sistema escolhe a diarista pela nota, pelas faxinas já feitas e pelo preço. Ela recebe o nome e o preço e tem até 1 hora para trocar antes de a faxina ficar marcada.",
         diarista: `${brl(set.plan_price ?? 59)} por mês, sem comissão.`,
-        cidade: "Só a cidade de São Paulo (capital).",
+        cidade: "Faxina: só a cidade de São Paulo (capital).",
+        cadastro_de_diarista: `Aberto em: ${PRO_CITIES.join(", ")}. Fora de São Paulo, os pedidos ainda não começaram e os dias grátis só contam a partir do primeiro pedido respondido. Não prometa data.`,
         horarios: START_TIMES,
         frequencias: FREQUENCIES,
         hoje: dayText(today),
@@ -688,8 +689,8 @@ export function buildServer(caller: Caller): McpServer {
   const proInput = z.object({
     nome: z.string().min(2).max(80).describe("Nome e sobrenome. As clientes veem."),
     email: z.string().max(200).optional().describe("Se tiver. Sem e-mail, ela entra com o celular, mas não recebe avisos por e-mail."),
-    cidade: z.string().describe("Cidade onde trabalha, como ela disse. Só São Paulo capital."),
-    bairros: z.array(z.string().max(60)).max(60).default([]).describe("Bairros de São Paulo onde aceita trabalhar"),
+    cidade: z.string().describe(`Cidade onde trabalha, como ela disse. Uma destas: ${PRO_CITIES.join(", ")}.`),
+    bairros: z.array(z.string().max(60)).max(60).default([]).describe("Bairros dessa cidade onde aceita trabalhar"),
     cidade_toda: z.boolean().default(false).describe("true se ela atende a cidade toda"),
     preco_faxina: z.number().describe("Quanto cobra pela faxina padrão, em reais"),
     outros_servicos: z.array(z.string()).max(12).default([]).describe("Códigos dos outros tipos que ela faz, de ver_servicos_e_precos"),
@@ -708,10 +709,11 @@ export function buildServer(caller: Caller): McpServer {
       if (!caller.phone) throw new Problem("O sistema não informou o WhatsApp de quem fala, então não dá para criar a conta por aqui. Ela pode criar em lustrei.com.br/sou-diarista, ou use avisar_equipe.", "sem_whatsapp");
       if (!args.maior_de_18) throw new Problem("O Lustrei é só para maiores de 18 anos.", "menor");
       if (!args.autorizou) throw new Problem("Pergunte se ela quer o cadastro e se você pode preencher por ela.", "sem_autorizacao");
-      if (plain(args.cidade).replace(/ ?[-,/] ?sp$| \(?capital\)?$/, "") !== "sao paulo") throw new Problem(KNOWN.cidade_fechada!, "cidade_fechada");
+      const city = proCity(plain(args.cidade).replace(/ ?[-,/] ?sp$| \(?capital\)?$/, ""));
+      if (!city) throw new Problem(KNOWN.cidade_fechada!, "cidade_fechada");
       const [types, hoods] = await Promise.all([
         serviceTypes(),
-        supabaseRest<{ name: string; aliases: string[] | null }[]>("neighborhoods?city_key=eq.sao%20paulo&status=eq.ok&select=name,aliases&limit=2000"),
+        supabaseRest<{ name: string; aliases: string[] | null }[]>(`neighborhoods?city_key=eq.${encodeURIComponent(plain(city))}&status=eq.ok&select=name,aliases&limit=1000`),
       ]);
       let areas = ["Cidade toda"];
       if (!args.cidade_toda) {
@@ -720,7 +722,7 @@ export function buildServer(caller: Caller): McpServer {
           const close = hoods.filter((hood) => plain(hood.name).includes(plain(item.given)) || plain(item.given).includes(plain(hood.name))).slice(0, 4);
           return close.length ? `${item.given} (seria ${close.map((hood) => hood.name).join(", ")}?)` : item.given;
         });
-        if (unknown.length) throw new Problem(`Não achei na lista da cidade de São Paulo: ${unknown.join("; ")}. Confira com ela.`, "bairro_desconhecido");
+        if (unknown.length) throw new Problem(`Não achei na lista de ${city}: ${unknown.join("; ")}. Confira com ela.`, "bairro_desconhecido");
         areas = [...new Set(found.map((item) => item.name!))];
         if (areas.length === 0) throw new Problem("Pergunte em quais bairros ela trabalha, ou se atende a cidade toda.", "sem_bairro");
       }
@@ -735,7 +737,7 @@ export function buildServer(caller: Caller): McpServer {
           name: args.nome,
           phone: caller.phone,
           email: args.email,
-          city: "São Paulo",
+          city,
           neighborhoods: areas,
           daily_rate: price,
           services: types.map((type) => ({
@@ -752,7 +754,7 @@ export function buildServer(caller: Caller): McpServer {
         { cadastrada_por: "ia-whatsapp", whatsapp: caller.phone },
         "whatsapp",
       );
-      return { ...access(made.email, made.pin, `${caller.base}/entrar`), falta: "Na primeira entrada: escolher o PIN dela, aceitar os termos, conferir os dias de trabalho e os preços, e pôr a chave Pix em Eu, Minha chave Pix." };
+      return { ...access(made.email, made.pin, `${caller.base}/entrar`), ...(city === "São Paulo" ? {} : { atencao: `Avise que os pedidos em ${city} ainda não começaram e que os dias grátis só contam quando ela responder ao primeiro pedido.` }), falta: "Na primeira entrada: escolher o PIN dela, aceitar os termos, conferir os dias de trabalho e os preços, e pôr a chave Pix em Eu, Minha chave Pix." };
     }),
   );
 

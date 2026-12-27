@@ -2,6 +2,7 @@ import { inStoreApp } from "@/lib/storeApp";
 import { Go } from "@/components/lar/Go";
 import { acceptTerms } from "@/lib/terms";
 import { useAppSettings } from "@/lib/settings";
+import { SOON_CITIES } from "@/lib/coverage";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, ChevronRight, ClipboardList, Mail, QrCode, Users } from "lucide-react";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
@@ -116,7 +117,7 @@ function Jornada() {
           <p className="mt-2 text-[19px] text-brand-soft">Uma pergunta por tela. Leva uns 3 minutos.</p>
           <ul className="mt-6 flex flex-col gap-3">
             {[
-              { icon: ClipboardList, text: "Pedidos de faxina na cidade de São Paulo" },
+              { icon: ClipboardList, text: `Pedidos de faxina em São Paulo e, em breve, em ${SOON_CITIES}` },
               { icon: Users, text: "Suas clientes e sua agenda" },
               { icon: QrCode, text: "Pix direto na sua conta" },
             ].map(({ icon: Icon, text }) => (

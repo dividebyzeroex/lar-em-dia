@@ -3,6 +3,7 @@ import { Check, MapPin, MessageCircle, Plus, Rocket, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { NeighborhoodSelect, useHoods } from "@/components/lar/PlaceFields";
+import { isServedCity } from "@/lib/coverage";
 import { adminCall } from "@/lib/admin";
 import { SERVICE_TYPES, whatsappLink } from "@/lib/model";
 import { findHood, isWholeCity, placeKey, WHOLE_CITY } from "@/lib/places";
@@ -77,6 +78,8 @@ function LaunchCard({ row, onChanged }: { row: Launch; onChanged: () => Promise<
   const reached = row.pros_complete >= row.goal;
   const percent = Math.min(100, Math.round((row.pros_complete / Math.max(1, row.goal)) * 100));
   const open = row.status === "aberto";
+  // Cidade só com o cadastro de diaristas: os pedidos dependem de uma mudança no site.
+  const served = isServedCity(row.city);
   const site = window.location.origin;
   const people = showAll ? row.people : row.people.slice(0, 20);
 
@@ -123,7 +126,7 @@ function LaunchCard({ row, onChanged }: { row: Launch; onChanged: () => Promise<
       <div className="flex items-center justify-between gap-2">
         <p className="text-[20px] font-extrabold">{row.city}</p>
         <span className={cn("rounded-full px-3 py-1 text-[14px] font-extrabold", open ? "bg-success-bg text-success-deep" : "bg-sol-tint text-night")}>
-          {open ? `Aberta em ${dateBR(row.opened_at!)}` : "Pré-lançamento"}
+          {open ? `Aberta em ${dateBR(row.opened_at!)}` : served ? "Pré-lançamento" : "Só cadastro"}
         </span>
       </div>
 
@@ -155,8 +158,15 @@ function LaunchCard({ row, onChanged }: { row: Launch; onChanged: () => Promise<
               Salvar
             </button>
           </div>
-          <PilotAreas row={row} onChanged={onChanged} />
-          {reached ? <p className="rounded-2xl bg-success-bg p-3 text-[16px] font-extrabold text-success-deep">Meta batida! Quando quiser, abra a cidade.</p> : null}
+          {served ? (
+            <PilotAreas row={row} onChanged={onChanged} />
+          ) : (
+            <p className="rounded-2xl bg-brand-pale p-4 text-[16px] font-bold">
+              Só as diaristas se cadastram aqui. Os pedidos de clientes estão fechados e os dias grátis delas ainda não contam.
+            </p>
+          )}
+          {reached ? <p className="rounded-2xl bg-success-bg p-3 text-[16px] font-extrabold text-success-deep">{served ? "Meta batida! Quando quiser, abra a cidade." : "Meta batida! Já dá para preparar a abertura dos pedidos no site."}</p> : null}
+          {served ? (
           <button
             type="button"
             disabled={busy !== null}
@@ -168,6 +178,7 @@ function LaunchCard({ row, onChanged }: { row: Launch; onChanged: () => Promise<
           >
             <Rocket className="size-5" aria-hidden="true" /> {busy === "abrir" ? "Abrindo…" : `Abertura oficial de ${row.city}`}
           </button>
+          ) : null}
         </>
       )}
 

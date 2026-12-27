@@ -506,13 +506,17 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
   boas_vindas_diarista: (d) => {
     const city = s(d.cidade);
     const pre = d.pre_lancamento === true;
+    // Cidade em que só o cadastro de diaristas abriu (coverage.ts): os pedidos ainda não começaram.
+    const soon = pre && city !== "São Paulo";
     const until = dateBR(d.teste_ate);
     return {
       subject: `Boas-vindas ao Lustrei${s(d.primeiro) ? `, ${s(d.primeiro)}` : ""}!`,
       title: "Seu cadastro está feito",
       greeting: hello(s(d.primeiro)),
       paragraphs: [
-        pre
+        soon
+          ? `Estamos reunindo as diaristas de ${city}. Os pedidos ainda não começaram, e avisamos você quando abrirem. Seus dias grátis só começam quando você responder ao primeiro pedido.`
+          : pre
           ? `Os pedidos já começaram${city ? ` em ${city}` : ""}. Você vê os da cidade toda e responde os que puder fazer. Seus dias grátis só começam quando você responder ao primeiro pedido.`
           : until
             ? `Seus dias grátis vão até ${until}. Nesse tempo você recebe e responde pedidos sem pagar nada.`
@@ -521,8 +525,8 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
       ],
       details: [
         ["1", "Confira seus serviços, seus preços, os bairros que atende e os dias em que trabalha."],
-        ["2", "Ligue os avisos no celular para saber dos pedidos na hora."],
-        ["3", "Responda os pedidos com o seu preço. A cliente escolhe quem vai."],
+        ["2", soon ? "Ligue os avisos no celular para saber no dia da abertura." : "Ligue os avisos no celular para saber dos pedidos na hora."],
+        ["3", soon ? `Chame colegas de ${city}. Quanto mais diaristas, mais cedo os pedidos começam.` : "Responda os pedidos com o seu preço. A cliente escolhe quem vai."],
       ],
       button: { label: "Abrir o Lustrei", url: `${SITE}/diarista` },
       after: s(d.slug) ? [`Seu link para mandar para as suas clientes: ${SITE.replace(/^https:\/\//, "")}/${s(d.slug)}`] : [],

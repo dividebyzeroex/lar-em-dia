@@ -1,5 +1,6 @@
 import { inStoreApp } from "@/lib/storeApp";
 import { useTopColor } from "@/lib/useTopColor";
+import { SOON_CITIES } from "@/lib/coverage";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { BadgeCheck, Building2, ChevronRight, ClipboardList, QrCode, Sparkles, Users } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -48,7 +49,7 @@ function ConviteParceiro() {
       </p>
       <ul className="mt-6 flex flex-col gap-3">
         {[
-          { icon: ClipboardList, text: "Pedidos de faxina na cidade de São Paulo" },
+          { icon: ClipboardList, text: `Pedidos de faxina em São Paulo e, em breve, em ${SOON_CITIES}` },
           { icon: Users, text: "Clientes, agenda e avaliações num lugar só" },
           { icon: QrCode, text: "A cliente paga no Pix, direto para você" },
           { icon: BadgeCheck, text: "Cancele quando quiser, sem multa" },

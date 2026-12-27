@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { isServedCity } from "@/lib/coverage";
 import { areaSummary } from "@/lib/places";
 import { ClipboardList, Loader2, MapPin, ShieldCheck, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -67,6 +68,8 @@ function PublicPro() {
 
   const first = firstName(profile.fullName);
   const mine = data.profile?.slug === profile.slug;
+  // Só o cadastro está aberto na cidade dela: ainda não dá para pedir.
+  const soon = !demo && ![profile.city, ...(profile.extraCities ?? [])].some(isServedCity);
   const since = sinceLabel(profile.since);
   const area = areaSummary(profile.neighborhoods, profile.city, profile.extraCities ?? []);
 
@@ -93,7 +96,9 @@ function PublicPro() {
         </div>
 
         <div className="flex flex-col gap-5 px-5 pb-8 pt-5">
-          {!profile.active ? (
+          {soon ? (
+            <p className="rounded-2xl bg-warning-bg p-4 text-[16px] font-bold text-warning">O Lustrei ainda não recebe pedidos em {profile.city}.</p>
+          ) : !profile.active ? (
             <p className="rounded-2xl bg-warning-bg p-4 text-[16px] font-bold text-warning">{first} não está recebendo pedidos agora.</p>
           ) : null}
 
@@ -133,6 +138,7 @@ function PublicPro() {
             )}
           </section>
 
+          {soon ? null : (
           <section className="rounded-3xl bg-night p-5 text-primary-foreground">
             <h2 className="flex items-center gap-2 text-[18px] font-extrabold text-mint">
               <ClipboardList className="size-5" aria-hidden="true" /> Como chamar {first}
@@ -162,6 +168,7 @@ function PublicPro() {
               </>
             )}
           </section>
+          )}
           {mine ? null : <FlagButton target={{ from: "pagina", slug: profile.slug }} name={first} canBlock={signedIn} />}
         </div>
       </div>

@@ -10,7 +10,7 @@ import { toast } from "sonner";
 import { WelcomeIllustration } from "@/components/lar/illustrations";
 import { ServiceIcon } from "@/components/lar/ServiceIcon";
 import { ChipToggle, CityField, NeighborhoodPicker, SlugField } from "@/components/lar/ProfileFields";
-import { isServedCity } from "@/lib/coverage";
+import { isProCity, isSoonCity } from "@/lib/coverage";
 import { areaSummary, placeKey } from "@/lib/places";
 import { Button, inputClass } from "@/components/lar/ui";
 import {
@@ -158,7 +158,7 @@ function Cadastro() {
       case "whatsapp":
         return mobileProblem(phone);
       case "cidade":
-        return isServedCity(city) ? "" : "Por enquanto, o cadastro está aberto só para quem trabalha na cidade de São Paulo.";
+        return isProCity(city) ? "" : "Toque na cidade onde você trabalha.";
       case "bairros":
         return neighborhoods.length === 0 ? "Escolha pelo menos um bairro, uma região ou a cidade toda." : "";
       case "preco":
@@ -260,6 +260,7 @@ function Cadastro() {
 
   if (step === "pronto") {
     const trial = inviter ? REFERRAL_TRIAL_DAYS : TRIAL_DAYS;
+    const soon = isSoonCity(city);
     return (
       <div className="relative flex min-h-screen flex-col overflow-hidden bg-linear-to-b from-night via-brand-deep to-primary px-5 pb-8 pt-28 text-primary-foreground sm:min-h-[900px]" data-speech>
         <span className="mx-auto flex size-24 items-center justify-center rounded-full bg-sol text-night">
@@ -268,14 +269,14 @@ function Cadastro() {
         <h1 className="mt-5 text-center font-display text-[36px] font-extrabold leading-tight">Tudo pronto, {firstName(name)}!</h1>
         <p className="mt-2 text-center text-[19px] text-brand-soft">
           {inviter ? `Com o convite ${inviter}, você tem ${trial} dias grátis.` : `Você tem ${trial} dias grátis para experimentar.`}
-          {founder ? " Eles só começam quando você responder ao primeiro pedido." : ""}
+          {founder || soon ? " Eles só começam quando você responder ao primeiro pedido." : ""}
         </p>
         <ol className="mb-6 mt-6 flex flex-col gap-3">
           {[
-            { icon: ClipboardList, text: "Quando chegar um pedido de faxina, ele aparece em Pedidos." },
-            { icon: Check, text: "Toque em “Quero fazer” e mande seu preço." },
+            { icon: ClipboardList, text: soon ? `Os pedidos em ${city} ainda não começaram. Avisamos você quando abrirem.` : "Quando chegar um pedido de faxina, ele aparece em Pedidos." },
+            { icon: Check, text: soon ? "Quando chegar um pedido, toque em “Quero fazer” e mande seu preço." : "Toque em “Quero fazer” e mande seu preço." },
             { icon: CalendarDays, text: "Se a cliente escolher você, a faxina entra na sua agenda." },
-            { icon: Bell, text: "Ligue os avisos para o celular tocar quando chegar pedido." },
+            { icon: Bell, text: soon ? "Ligue os avisos para o celular tocar no dia da abertura." : "Ligue os avisos para o celular tocar quando chegar pedido." },
           ].map(({ icon: Icon, text }, index) => (
             <li key={text} className="flex items-center gap-3 rounded-2xl bg-card/12 p-3">
               <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-sol text-[19px] font-extrabold text-night" aria-hidden="true">
@@ -326,8 +327,8 @@ function Cadastro() {
       ),
     },
     cidade: {
-      title: "Você trabalha em São Paulo?",
-      help: "Os pedidos de faxina que você recebe são da cidade de São Paulo.",
+      title: "Em qual cidade você trabalha?",
+      help: "É dessa cidade que chegam os seus pedidos de faxina.",
       body: <CityField value={city} onChange={changeCity} />,
     },
     bairros: {

@@ -8,6 +8,11 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/;
 const PHONE_DOMAIN = "@lustrei.local";
 
+/** Cidades onde a diarista já pode se cadastrar (a mesma lista de src/lib/coverage.ts). Pedidos, só em São Paulo. */
+export const PRO_CITIES = ["São Paulo", "Caçapava", "São José dos Campos", "Campinas"];
+const cityKey = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
+export const proCity = (value: string) => PRO_CITIES.find((city) => cityKey(city) === cityKey(value));
+
 /** Erro com código: o painel traduz para a mensagem (src/lib/admin.ts). */
 export class Refused extends Error {
   constructor(readonly code: string, readonly status = 400) {
@@ -57,9 +62,8 @@ async function readForm(body: Record<string, unknown>) {
   if (email && (!EMAIL_RE.test(email) || email.endsWith(PHONE_DOMAIN))) throw new Refused("email_invalido");
   const city = text(body.city, 60);
   if (city.length < 2) throw new Refused("pro_sem_cidade");
-  // O Lustrei atende só a cidade de São Paulo (mesma regra de src/lib/coverage.ts).
-  if (city.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase() !== "sao paulo") throw new Refused("cidade_fechada");
-  const neighborhoods = list(body.neighborhoods, 150, 60);
+  if (!proCity(city)) throw new Refused("cidade_fechada");
+  const neighborhoods = list(body.neighborhoods, 300, 60);
   if (neighborhoods.length === 0) throw new Refused("pro_sem_bairro");
   const [type] = await supabaseRest<{ min_price: number }[]>("service_types?id=eq.padrao&select=min_price");
   const rate = Math.round(Number(body.daily_rate) * 100) / 100;
