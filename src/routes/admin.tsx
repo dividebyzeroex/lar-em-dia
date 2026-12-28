@@ -16,6 +16,7 @@ import { NewClientPanel } from "@/components/lar/AdminNewClient";
 import { ChannelsAdmin, GoalsAdmin, NumbersBar, type Metrics, type NumbersProps } from "@/components/lar/AdminNumbers";
 import { PhoneBlocks, RequestsAdmin, ReviewsAdmin } from "@/components/lar/AdminOps";
 import { NotifyAdmin, NotifyInvite } from "@/components/lar/AdminNotify";
+import { OverviewAdmin } from "@/components/lar/AdminOverview";
 import { PartnersAdmin } from "@/components/lar/AdminPartners";
 import { NeighborhoodsAdmin } from "@/components/lar/AdminPlaces";
 import { ReferencesAdmin } from "@/components/lar/AdminReferences";
@@ -259,6 +260,7 @@ function Panel({ onLogout, onDenied }: { onLogout: () => void; onDenied: (email:
       label: "Números",
       icon: BarChart3,
       topics: [
+        { id: "geral", label: "Visão geral", render: () => <OverviewAdmin days={numbers.days} onDays={numbers.onDays} /> },
         { id: "metas", label: "Metas", render: () => <GoalsAdmin {...numbers} /> },
         {
           id: "caminho",
