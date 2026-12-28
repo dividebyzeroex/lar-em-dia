@@ -145,8 +145,8 @@ function LeadCard({ lead, onChange, onRemoved }: { lead: Lead; onChange: (lead: 
             {[lead.bairro, lead.cidade].filter(Boolean).join(", ")} · {dateTimeBR(lead.abordado_em)}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <label className="min-w-0 basis-full sm:basis-44">
+        <div className="flex flex-wrap gap-2 md:flex-nowrap">
+          <label className="min-w-0 basis-full md:w-40 md:basis-40">
             <span className="sr-only">Situação de {lead.nome}</span>
             <select className={cn("min-h-11 w-full rounded-full border-2 border-transparent px-4 text-[15px] font-extrabold focus:border-primary focus:outline-none", STATUS[lead.status].tone)} value={lead.status} disabled={busy} onChange={(event) => void save({ status: event.target.value as Status }, "Situação salva")}>
               {(Object.keys(STATUS) as Status[]).map((id) => (
@@ -157,16 +157,16 @@ function LeadCard({ lead, onChange, onRemoved }: { lead: Lead; onChange: (lead: 
             </select>
           </label>
           {lead.post_url ? (
-            <a href={lead.post_url} target="_blank" rel="noopener noreferrer nofollow" className={outline}>
-              <ExternalLink className="size-4" aria-hidden="true" /> Post
+            <a href={lead.post_url} target="_blank" rel="noopener noreferrer nofollow" className={cn(outline, "flex-1 px-3 md:flex-none")}>
+              <ExternalLink className="size-4 max-[379px]:hidden" aria-hidden="true" /> Post
             </a>
           ) : null}
           {lead.comentario_url ? (
-            <a href={lead.comentario_url} target="_blank" rel="noopener noreferrer nofollow" className={outline}>
-              <ExternalLink className="size-4" aria-hidden="true" /> Comentário
+            <a href={lead.comentario_url} target="_blank" rel="noopener noreferrer nofollow" className={cn(outline, "flex-1 px-3 md:flex-none")}>
+              <ExternalLink className="size-4 max-[379px]:hidden" aria-hidden="true" /> Comentário
             </a>
           ) : null}
-          <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={outline}>
+          <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={cn(outline, "flex-1 px-3 md:flex-none")}>
             {open ? "Fechar" : "Mais"} <ChevronDown className={cn("size-4 transition", open && "rotate-180")} aria-hidden="true" />
           </button>
         </div>
