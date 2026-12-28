@@ -29,11 +29,11 @@ export type PushState =
   | "desligado"
   | "ligado";
 
-function isIphone(): boolean {
+export function isIphone(): boolean {
   return /iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 }
 
-function supported(): boolean {
+export function pushSupported(): boolean {
   return typeof window !== "undefined" && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 }
 
@@ -45,15 +45,15 @@ function base64ToBytes(base64: string): Uint8Array<ArrayBuffer> {
   return bytes;
 }
 
-async function currentSubscription(): Promise<PushSubscription | null> {
-  if (!supported()) return null;
+export async function currentSubscription(): Promise<PushSubscription | null> {
+  if (!pushSupported()) return null;
   const registration = await navigator.serviceWorker.getRegistration();
   return (await registration?.pushManager.getSubscription()) ?? null;
 }
 
 async function readState(): Promise<PushState> {
   if (!liveEnabled || isDemoMode()) return "sem-suporte";
-  if (!supported()) return isIphone() && !isStandalone() ? "instalar-primeiro" : "sem-suporte";
+  if (!pushSupported()) return isIphone() && !isStandalone() ? "instalar-primeiro" : "sem-suporte";
   if (Notification.permission === "denied") return "bloqueado";
   const sub = await currentSubscription();
   return sub && Notification.permission === "granted" ? "ligado" : "desligado";
@@ -71,8 +71,9 @@ async function subscribe(watch?: { requestId: string; token: string }): Promise<
   }
 }
 
-async function subscribeNow(watch?: { requestId: string; token: string }): Promise<{ ok: boolean; error?: string }> {
-  if (!supported()) return { ok: false, error: "Este celular não aceita avisos pelo navegador." };
+/** Pede a permissão e devolve a inscrição deste aparelho. */
+export async function deviceSubscription(): Promise<{ ok: true; sub: PushSubscription } | { ok: false; error: string }> {
+  if (!pushSupported()) return { ok: false, error: "Este celular não aceita avisos pelo navegador." };
   const permission = await Notification.requestPermission();
   if (permission !== "granted") return { ok: false, error: "Sem a permissão, não conseguimos avisar. Você pode ligar depois nos ajustes do celular." };
   const registration = (await navigator.serviceWorker.getRegistration()) ?? (await navigator.serviceWorker.register("/sw.js"));
@@ -83,9 +84,15 @@ async function subscribeNow(watch?: { requestId: string; token: string }): Promi
     if (!key.ok) return { ok: false, error: key.error };
     sub = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: base64ToBytes(key.data.publicKey) });
   }
+  return { ok: true, sub };
+}
+
+async function subscribeNow(watch?: { requestId: string; token: string }): Promise<{ ok: boolean; error?: string }> {
+  const device = await deviceSubscription();
+  if (!device.ok) return device;
   const saved = await callApi("/api/push", {
     method: "POST",
-    body: JSON.stringify({ action: "subscribe", subscription: sub.toJSON(), ...(watch ?? {}) }),
+    body: JSON.stringify({ action: "subscribe", subscription: device.sub.toJSON(), ...(watch ?? {}) }),
   });
   return saved.ok ? { ok: true } : { ok: false, error: saved.error };
 }
@@ -93,7 +100,9 @@ async function subscribeNow(watch?: { requestId: string; token: string }): Promi
 async function unsubscribe(): Promise<void> {
   const sub = await currentSubscription();
   if (!sub) return;
-  await callApi("/api/push", { method: "POST", body: JSON.stringify({ action: "unsubscribe", endpoint: sub.endpoint }) });
+  const result = await callApi<{ keep?: boolean }>("/api/push", { method: "POST", body: JSON.stringify({ action: "unsubscribe", endpoint: sub.endpoint }) });
+  // O painel usa a mesma inscrição neste aparelho: ela continua.
+  if (result.ok && result.data.keep) return;
   await sub.unsubscribe().catch(() => undefined);
 }
 
@@ -129,7 +138,7 @@ export function usePush(watch?: { requestId: string; token: string }) {
 
 /** Celular da cliente que já ligou avisos: passa a acompanhar mais este pedido, sem pedir de novo. */
 export async function watchRequestIfSubscribed(requestId: string, token: string): Promise<void> {
-  if (!liveEnabled || !supported() || Notification.permission !== "granted") return;
+  if (!liveEnabled || !pushSupported() || Notification.permission !== "granted") return;
   const sub = await currentSubscription();
   if (!sub) return;
   await callApi("/api/push", { method: "POST", body: JSON.stringify({ action: "subscribe", subscription: sub.toJSON(), requestId, token }) });

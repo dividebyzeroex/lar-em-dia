@@ -24,17 +24,19 @@ self.addEventListener("fetch", (event) => {
 
   // Telas: tenta a internet; sem sinal, abre a última versão guardada.
   if (request.mode === "navigate") {
+    // O painel é um app separado, com o próprio HTML.
+    const shell = /^\/admin\/?$/.test(url.pathname) ? "/admin" : "/";
     event.respondWith(
       fetch(request)
         .then((response) => {
           // As páginas de bairro têm HTML próprio: não servem de tela inicial sem internet.
           if (response.ok && !url.pathname.startsWith("/faxina/")) {
             const copy = response.clone();
-            caches.open(VERSION).then((cache) => cache.put("/", copy));
+            caches.open(VERSION).then((cache) => cache.put(shell, copy));
           }
           return response;
         })
-        .catch(() => caches.match("/").then((cached) => cached || Response.error())),
+        .catch(() => caches.match(shell).then((cached) => cached || caches.match("/")).then((cached) => cached || Response.error())),
     );
     return;
   }
@@ -64,6 +66,8 @@ self.addEventListener("message", (event) => {
   if (own.length) event.waitUntil(caches.open(VERSION).then((cache) => cache.addAll(own)).catch(() => undefined));
 });
 
+const isPanel = (path) => /^\/admin(?:[/?#]|$)/.test(String(path || ""));
+
 self.addEventListener("push", (event) => {
   let data = {};
   try {
@@ -72,11 +76,23 @@ self.addEventListener("push", (event) => {
     data = { body: event.data ? event.data.text() : "" };
   }
   const title = data.title || "Lustrei";
+  const panel = isPanel(data.url);
+  // Painel: número no ícone do app e a tela aberta atualiza na hora.
+  if (panel && Number.isInteger(data.badge) && self.navigator.setAppBadge) {
+    event.waitUntil((data.badge > 0 ? self.navigator.setAppBadge(data.badge) : self.navigator.clearAppBadge()).catch(() => undefined));
+  }
+  if (panel) {
+    event.waitUntil(
+      self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((windows) => {
+        for (const client of windows) if (isPanel(new URL(client.url).pathname)) client.postMessage({ type: "painel-novidade" });
+      }),
+    );
+  }
   event.waitUntil(
     self.registration.showNotification(title, {
       body: data.body || "",
-      icon: "/icon-192.png",
-      badge: "/icon-192.png",
+      icon: panel ? "/painel-192.png" : "/icon-192.png",
+      badge: panel ? "/painel-aviso.png" : "/icon-192.png",
       tag: data.tag || undefined,
       renotify: Boolean(data.tag),
       data: { url: data.url || "/" },
@@ -92,7 +108,9 @@ self.addEventListener("notificationclick", (event) => {
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((windows) => {
       for (const client of windows) {
-        if (client.url.startsWith(self.location.origin) && "focus" in client) {
+        // Aviso do painel abre no painel; os outros não tomam o lugar dele.
+        const same = isPanel(new URL(client.url).pathname) === isPanel(new URL(target).pathname);
+        if (same && client.url.startsWith(self.location.origin) && "focus" in client) {
           return client.focus().then((focused) => (focused && "navigate" in focused ? focused.navigate(target) : undefined));
         }
       }

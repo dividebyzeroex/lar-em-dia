@@ -1,0 +1,22 @@
+{
+  "id": "/admin",
+  "name": "Painel Lustrei",
+  "short_name": "Painel",
+  "description": "O painel da equipe do Lustrei: clientes novas, pedidos e pendências.",
+  "lang": "pt-BR",
+  "start_url": "/admin#dia",
+  "scope": "/admin",
+  "display": "standalone",
+  "background_color": "#EFFAF7",
+  "theme_color": "#EFFAF7",
+  "icons": [
+    { "src": "/painel-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/painel-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/painel-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Meu dia", "url": "/admin#dia", "icons": [{ "src": "/painel-192.png", "sizes": "192x192" }] },
+    { "name": "Pedidos", "url": "/admin#operar", "icons": [{ "src": "/painel-192.png", "sizes": "192x192" }] },
+    { "name": "Diaristas", "url": "/admin#pessoas/diaristas", "icons": [{ "src": "/painel-192.png", "sizes": "192x192" }] }
+  ]
+}

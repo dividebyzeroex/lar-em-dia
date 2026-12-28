@@ -6,7 +6,7 @@ import tailwindcss from "@tailwindcss/vite";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import { fileURLToPath, URL } from "node:url";
 import { HOOD_PAGES, hoodHtml } from "./src/lib/hoodPages";
-import { SITE_PAGES, pageHtml } from "./src/lib/sitePages";
+import { adminHtml, SITE_PAGES, pageHtml } from "./src/lib/sitePages";
 
 const SITE = "https://lustrei.com.br";
 
@@ -28,6 +28,7 @@ function readyPages(): Plugin {
           mkdirSync(join(out, path), { recursive: true });
           writeFileSync(join(out, path, "index.html"), html);
         };
+        save("admin", adminHtml(index));
         for (const page of HOOD_PAGES) save(join("faxina", page.slug), hoodHtml(index, page, SITE));
         for (const page of Object.values(SITE_PAGES)) save(page.path, pageHtml(index, page, SITE));
       },

@@ -24,6 +24,12 @@ if (typeof window !== "undefined") {
   });
 }
 
+/** O endereço trocou de app (do Lustrei para o painel): o convite guardado era do outro. */
+export function forgetInstallPrompt(): void {
+  deferred = null;
+  listeners.forEach((listener) => listener());
+}
+
 export type InstallPlatform = "iphone" | "android" | "outro";
 
 export function isStandalone(): boolean {

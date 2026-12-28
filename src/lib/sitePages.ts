@@ -49,3 +49,19 @@ export function pageHtml(index: string, page: SitePage, site: string, extra = ""
     return html.replace(pattern, () => value);
   }, index);
 }
+
+/** O painel instala como outro app: nome, ícone e manifesto próprios, e fora do Google. */
+export function adminHtml(index: string): string {
+  const swaps: [RegExp, string][] = [
+    [/<title>[^<]*<\/title>/, "<title>Painel do Lustrei</title>"],
+    [/<link rel="canonical" href="[^"]*"\s*\/?>/, `<meta name="robots" content="noindex" />`],
+    [/<link rel="manifest" href="[^"]*"\s*\/?>/, `<link rel="manifest" href="/painel.webmanifest" />`],
+    [/<link rel="apple-touch-icon" href="[^"]*"\s*\/?>/, `<link rel="apple-touch-icon" href="/painel-apple.png" />`],
+    [/<meta name="apple-mobile-web-app-title" content="[^"]*"\s*\/?>/, `<meta name="apple-mobile-web-app-title" content="Painel" />`],
+    [/<meta name="theme-color" content="[^"]*"\s*\/?>/, `<meta name="theme-color" content="#EFFAF7" />`],
+  ];
+  return swaps.reduce((html, [pattern, value]) => {
+    if (!pattern.test(html)) throw new Error(`Painel: não achei ${pattern} no index.html`);
+    return html.replace(pattern, () => value);
+  }, index);
+}

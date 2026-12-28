@@ -1,6 +1,6 @@
 // Avisos no celular (Web Push).
 // GET  → chave pública para o navegador se inscrever.
-// POST → { action: "subscribe" | "unsubscribe" | "notify", ... }
+// POST → { action: "subscribe" | "unsubscribe" | "notify" | "admin_*", ... }
 // O app só avisa "aconteceu tal coisa"; o servidor confere no banco se aconteceu mesmo,
 // escolhe quem recebe e o texto, e manda cada aviso uma vez só.
 import webpush from "web-push";
@@ -23,6 +23,8 @@ interface Payload {
   body: string;
   url: string;
   tag: string;
+  /** Painel: quantas pendências mostrar no ícone do app. */
+  badge?: number;
 }
 
 const SUB_COLUMNS = "id,endpoint,p256dh,auth";
@@ -111,6 +113,8 @@ interface QueuedPush {
   id: number;
   profile_id: string | null;
   request_id: string | null;
+  admin_id?: string | null;
+  topic?: string | null;
   title: string;
   body: string;
   url: string;
@@ -165,13 +169,86 @@ function minutesSince(iso: string): number {
   return (Date.now() - new Date(iso).getTime()) / 60000;
 }
 
-async function subscribe(request: Request, body: Record<string, unknown>): Promise<Response> {
-  const sub = body.subscription as { endpoint?: unknown; keys?: { p256dh?: unknown; auth?: unknown } } | undefined;
+/** O aparelho, como o navegador manda. */
+function readDevice(value: unknown): { endpoint: string; p256dh: string; auth: string } | null {
+  const sub = value as { endpoint?: unknown; keys?: { p256dh?: unknown; auth?: unknown } } | undefined;
   const endpoint = sub?.endpoint;
   const p256dh = sub?.keys?.p256dh;
   const auth = sub?.keys?.auth;
+  if (typeof endpoint !== "string" || !endpoint.startsWith("https://") || endpoint.length > 1000) return null;
+  if (typeof p256dh !== "string" || typeof auth !== "string" || p256dh.length > 200 || auth.length > 100) return null;
+  return { endpoint, p256dh, auth };
+}
+
+// ---------- Painel ----------
+
+/** Assuntos que a equipe liga e desliga (os mesmos de src/lib/adminPush.ts). "seguranca" chega sempre. */
+const ADMIN_TOPICS = ["clientes", "pendencias", "diaristas", "parceiros", "resumo"];
+const topicsOf = (value: unknown): string[] | null => (Array.isArray(value) ? ADMIN_TOPICS.filter((topic) => value.includes(topic)) : null);
+
+async function subsOfAdmin(id: string, topic: string): Promise<Sub[]> {
+  if (!uuid.test(id)) return [];
+  // Quem deixou de ser administrador não recebe mais nada.
+  const admins = await supabaseRest<unknown[]>(`admins?user_id=eq.${id}&select=email`);
+  if (admins.length === 0) return [];
+  const rows = await supabaseRest<(Sub & { admin_topics: string[] })[]>(`push_subscriptions?admin_id=eq.${id}&select=${SUB_COLUMNS},admin_topics`);
+  return rows.filter((row) => topic === "seguranca" || row.admin_topics.includes(topic));
+}
+
+const adminBadge = (): Promise<number | undefined> =>
+  supabaseRest<number>("rpc/admin_badge", { method: "POST", body: "{}" }).catch(() => undefined);
+
+/** Ligar, desligar, escolher os assuntos e testar os avisos do painel neste aparelho. */
+async function adminDevice(request: Request, body: Record<string, unknown>): Promise<Response> {
+  const user = await getUser(request);
+  if (!user) return fail("Entre na sua conta de novo.", 401);
+  const admins = await supabaseRest<unknown[]>(`admins?user_id=eq.${user.id}&select=email`);
+  if (admins.length === 0) return fail("Sem acesso.", 403);
+
+  if (body.action === "admin_ligar") {
+    const device = readDevice(body.subscription);
+    if (!device) return fail("Inscrição inválida.");
+    const saved = await supabaseRest<{ admin_topics: string[] }[]>("push_subscriptions?on_conflict=endpoint&select=admin_topics", {
+      method: "POST",
+      headers: { Prefer: "resolution=merge-duplicates,return=representation" },
+      body: JSON.stringify({ ...device, admin_id: user.id }),
+    });
+    return json({ on: true, topics: saved[0]?.admin_topics ?? ADMIN_TOPICS });
+  }
+
+  const endpoint = body.endpoint;
   if (typeof endpoint !== "string" || !endpoint.startsWith("https://") || endpoint.length > 1000) return fail("Inscrição inválida.");
-  if (typeof p256dh !== "string" || typeof auth !== "string" || p256dh.length > 200 || auth.length > 100) return fail("Inscrição inválida.");
+  const mine = `push_subscriptions?endpoint=eq.${encodeURIComponent(endpoint)}&admin_id=eq.${user.id}`;
+  const row = (await supabaseRest<(Sub & { profile_id: string | null; admin_topics: string[]; push_watch: unknown[] })[]>(
+    `${mine}&select=${SUB_COLUMNS},profile_id,admin_topics,push_watch(request_id)`,
+  ))[0];
+
+  if (body.action === "admin_estado") return json({ on: Boolean(row), topics: row?.admin_topics ?? ADMIN_TOPICS });
+  if (!row) return body.action === "admin_desligar" ? json({ on: false }) : fail("Ligue os avisos neste aparelho primeiro.", 404);
+
+  if (body.action === "admin_desligar") {
+    // O mesmo aparelho pode receber avisos de diarista ou de um pedido: esses continuam.
+    const shared = Boolean(row.profile_id) || row.push_watch.length > 0;
+    await supabaseRest(mine, { method: shared ? "PATCH" : "DELETE", headers: { Prefer: "return=minimal" }, ...(shared ? { body: JSON.stringify({ admin_id: null }) } : {}) });
+    return json({ on: false });
+  }
+  if (body.action === "admin_assuntos") {
+    const topics = topicsOf(body.topics);
+    if (!topics) return fail("Assuntos inválidos.");
+    await supabaseRest(mine, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ admin_topics: topics }) });
+    return json({ on: true, topics });
+  }
+  if (body.action === "admin_teste") {
+    const badge = await adminBadge();
+    const sent = await send([row], { title: "Os avisos do painel estão funcionando", body: "É assim que chegam clientes novas e pendências.", url: "/admin#dia", tag: "painel-teste", ...(badge === undefined ? {} : { badge }) });
+    return sent > 0 ? json({ ok: true }) : fail("O aviso não saiu. Desligue e ligue os avisos de novo.", 502);
+  }
+  return fail("Ação desconhecida.");
+}
+
+async function subscribe(request: Request, body: Record<string, unknown>): Promise<Response> {
+  const device = readDevice(body.subscription);
+  if (!device) return fail("Inscrição inválida.");
 
   const user = await getUser(request);
   let profileId: string | null = null;
@@ -183,7 +260,7 @@ async function subscribe(request: Request, body: Record<string, unknown>): Promi
   if (body.requestId && !watched) return fail("Pedido não encontrado.", 404);
   if (!profileId && !watched) return fail("Entre na sua conta para receber avisos.", 401);
 
-  const row: Record<string, unknown> = { endpoint, p256dh, auth };
+  const row: Record<string, unknown> = { ...device };
   if (profileId) row.profile_id = profileId;
   const saved = await supabaseRest<{ id: string }[]>("push_subscriptions?on_conflict=endpoint&select=id", {
     method: "POST",
@@ -272,9 +349,13 @@ async function notify(request: Request, body: Record<string, unknown>): Promise<
     for (let round = 0; round < 5; round += 1) {
       const rows = await supabaseRest<QueuedPush[]>("rpc/push_claim", { method: "POST", body: JSON.stringify({ p_limit: 50 }) });
       if (rows.length === 0) break;
+      const badge = rows.some((row) => row.admin_id) ? await adminBadge() : undefined;
       const results = await Promise.all(
         rows.map(async (row) => {
           try {
+            if (row.admin_id) {
+              return await send(await subsOfAdmin(row.admin_id, row.topic ?? ""), { title: row.title, body: row.body, url: row.url, tag: row.tag, ...(badge === undefined ? {} : { badge }) });
+            }
             const subs = row.profile_id ? await subsOfProfiles([row.profile_id]) : row.request_id ? await subsWatching(row.request_id) : [];
             return await send(subs, { title: row.title, body: row.body, url: row.url, tag: row.tag });
           } catch (error) {
@@ -446,7 +527,15 @@ export async function POST(request: Request): Promise<Response> {
     if (body.action === "subscribe") return await subscribe(request, body);
     if (body.action === "unsubscribe") {
       if (typeof body.endpoint === "string" && body.endpoint.startsWith("https://")) {
-        await supabaseRest(`push_subscriptions?endpoint=eq.${encodeURIComponent(body.endpoint)}`, {
+        // O aparelho também recebe os avisos do painel: sai só o da diarista e dos pedidos.
+        const row = `push_subscriptions?endpoint=eq.${encodeURIComponent(body.endpoint)}`;
+        const panel = (await supabaseRest<{ id: string }[]>(`${row}&admin_id=not.is.null&select=id`))[0];
+        if (panel) {
+          await supabaseRest(row, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ profile_id: null }) });
+          await supabaseRest(`push_watch?subscription_id=eq.${panel.id}`, { method: "DELETE", headers: { Prefer: "return=minimal" } });
+          return json({ ok: true, keep: true });
+        }
+        await supabaseRest(row, {
           method: "DELETE",
           headers: { Prefer: "return=minimal" },
         });
@@ -454,6 +543,7 @@ export async function POST(request: Request): Promise<Response> {
       return json({ ok: true });
     }
     if (body.action === "notify") return await notify(request, body);
+    if (typeof body.action === "string" && body.action.startsWith("admin_")) return await adminDevice(request, body);
     return fail("Ação desconhecida.");
   } catch (error) {
     console.error("[push]", error);

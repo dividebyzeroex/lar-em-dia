@@ -15,6 +15,7 @@ import { ClientsList, PinHelp, PlacesList, ProsList } from "@/components/lar/Adm
 import { NewClientPanel } from "@/components/lar/AdminNewClient";
 import { ChannelsAdmin, GoalsAdmin, NumbersBar, type Metrics, type NumbersProps } from "@/components/lar/AdminNumbers";
 import { PhoneBlocks, RequestsAdmin, ReviewsAdmin } from "@/components/lar/AdminOps";
+import { NotifyAdmin, NotifyInvite } from "@/components/lar/AdminNotify";
 import { PartnersAdmin } from "@/components/lar/AdminPartners";
 import { NeighborhoodsAdmin } from "@/components/lar/AdminPlaces";
 import { ReferencesAdmin } from "@/components/lar/AdminReferences";
@@ -28,6 +29,7 @@ import { StepsAdmin } from "@/components/lar/AdminSteps";
 import { PinAuth } from "@/components/lar/PinAuth";
 import { Button } from "@/components/lar/ui";
 import { adminCall } from "@/lib/admin";
+import { forgetAdminDevice, setPanelBadge, usePanelManifest } from "@/lib/adminPush";
 import { liveEnabled, supabase } from "@/lib/supabase";
 import { useTitle } from "@/lib/useTitle";
 
@@ -37,6 +39,7 @@ type Access = { kind: "carregando" } | { kind: "entrar" } | { kind: "sem_acesso"
 
 function Admin() {
   useTitle("Painel do Lustrei");
+  usePanelManifest();
   const [access, setAccess] = useState<Access>({ kind: "carregando" });
 
   const check = useCallback(async () => {
@@ -49,6 +52,7 @@ function Admin() {
   }, [check]);
 
   const logout = useCallback(async () => {
+    await forgetAdminDevice().catch(() => undefined);
     await supabase?.auth.signOut();
     setAccess({ kind: "entrar" });
   }, []);
@@ -140,7 +144,7 @@ function useNumbers(onDenied: (email: string) => void): NumbersProps {
 
 /** Quantas coisas esperam você em cada área, para o menu. As telas abertas corrigem o número na hora. */
 function useCounts() {
-  const [day, setDay] = useState(0);
+  const [day, setDay] = useState<number | null>(null);
   const [requests, setRequests] = useState(0);
   useEffect(() => {
     const load = async () => {
@@ -157,13 +161,22 @@ function useCounts() {
     const refresh = () => {
       if (document.visibilityState === "visible") void load();
     };
+    // Chegou um aviso com o painel aberto: os números mudam na hora.
+    const news = (event: MessageEvent) => {
+      if ((event.data as { type?: string } | null)?.type === "painel-novidade") void load();
+    };
     const timer = window.setInterval(refresh, 120_000);
     document.addEventListener("visibilitychange", refresh);
+    navigator.serviceWorker?.addEventListener("message", news);
     return () => {
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", refresh);
+      navigator.serviceWorker?.removeEventListener("message", news);
     };
   }, []);
+  useEffect(() => {
+    if (day !== null) setPanelBadge(day);
+  }, [day]);
   return { day, setDay, requests, setRequests };
 }
 
@@ -176,12 +189,17 @@ function Panel({ onLogout, onDenied }: { onLogout: () => void; onDenied: (email:
       id: "dia",
       label: "Meu dia",
       icon: Sun,
-      count: counts.day,
+      count: counts.day ?? 0,
       topics: [
         {
           id: "hoje",
           label: "Meu dia",
-          render: () => <DayAdmin action={<NewClientPanel />} onCount={counts.setDay} />,
+          render: () => (
+            <>
+              <NotifyInvite />
+              <DayAdmin action={<NewClientPanel />} onCount={counts.setDay} />
+            </>
+          ),
         },
       ],
     },
@@ -263,6 +281,7 @@ function Panel({ onLogout, onDenied }: { onLogout: () => void; onDenied: (email:
         { id: "aviso", label: "Aviso no site", about: "Faixa no alto das telas", render: () => <NoticeAdmin /> },
         { id: "ia", label: "IA do WhatsApp", about: "Chaves, modo de teste e o que ela fez", render: () => <AiAdmin /> },
         { id: "emails", label: "E-mails automáticos", about: "O que saiu e o que falhou", render: () => <EmailLogAdmin /> },
+        { id: "avisos", label: "App e avisos no celular", about: "Instalar o painel e escolher o que chega neste aparelho", render: () => <NotifyAdmin /> },
         { id: "acesso", label: "Quem acessa o painel", about: "Administradores do Lustrei", render: () => <AdminsAdmin /> },
       ],
     },
