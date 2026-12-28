@@ -198,8 +198,8 @@ export function leadsPath(request: Request): string | null {
 
 export async function handleLeads(request: Request, path: string): Promise<Response> {
   try {
-    if (!env.serviceKey) throw new Invalid("sem configuração", 503);
     if (path.includes("/")) throw new Invalid("endereço não encontrado", 404);
+    if (!env.serviceKey) throw new Invalid("sem configuração", 503);
     if (!(await allowed(request))) return refuse();
     const method = request.method;
     if (path === "" && method === "POST") return await create(request);
