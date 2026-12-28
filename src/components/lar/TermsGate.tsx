@@ -47,7 +47,7 @@ export function TermsGate({ kind }: { kind: TermsKind }) {
         <ul className="mt-2 flex list-disc flex-col gap-1.5 pl-5 text-[16px] font-semibold">
           <li>O Lustrei aproxima clientes e diaristas. Ele não faz a faxina e não é empregador de ninguém.</li>
           <li>A faxina é paga direto para a diarista. O Lustrei cobra só o plano da diarista e as taxas mostradas antes de pedir.</li>
-          <li>Se a diarista atrasar ou faltar, ajudamos a chamar outra, mas não garantimos que haverá uma livre.</li>
+          <li>Se a diarista faltar, procuramos outra. Se nenhuma puder no mesmo dia, a cliente escolhe outro dia ou cancela, sem custo.</li>
           <li>O Lustrei não responde por furto, dano ou acidente durante a faxina.</li>
           <li>Ofensa, assédio, preconceito, golpe e conteúdo proibido levam à suspensão. Você pode denunciar e bloquear quem fizer isso.</li>
         </ul>

@@ -44,7 +44,7 @@ function Temporada() {
     { q: "Quem leva a roupa de cama e as toalhas?", a: "Você deixa no imóvel um jogo limpo para cada troca, e a diarista coloca. Lavar e passar não está incluído." },
     { q: "E os produtos de limpeza?", a: "Deixe no imóvel os produtos, a vassoura e o rodo, ou combine com a diarista antes. Papel e sabonete também ficam por sua conta." },
     { q: "Preciso estar no imóvel?", a: "Não. Você escreve como a diarista entra, e só a escolhida vê, da véspera até o dia. Senha de fechadura, passe por telefone." },
-    { q: "E se a diarista não for?", a: "Avise pelo app. Procuramos outra na hora, mas não garantimos que haverá uma livre. Se a limpeza não acontecer, devolvemos a taxa inteira." },
+    { q: "E se a diarista não for?", a: "Avise pelo app e procuramos outra na hora. Se nenhuma puder no mesmo dia, você escolhe outro dia ou cancela. Se a limpeza não acontecer, devolvemos a taxa inteira." },
     { q: "Tenho vários imóveis. Dá certo?", a: "Dá. Cadastre cada um e peça para o que precisar. Cada diarista faz no máximo 2 limpezas por semana para a mesma pessoa. Se precisar de mais, chame outras." },
     { q: "Atende domingo e feriado?", a: "Você pode pedir para qualquer dia. Depende de ter diarista livre, então peça com antecedência." },
     { q: "O Lustrei faz parte do Airbnb ou do Booking?", a: "Não. O Lustrei é independente e não tem ligação com esses sites." },
