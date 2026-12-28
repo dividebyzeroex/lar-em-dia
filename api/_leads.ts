@@ -1,5 +1,6 @@
 // Leads de prospecção: a porta por onde o agente Muse registra quem abordou. Endereço: https://lustrei.com.br/api/leads
-// Autorização: "Authorization: Bearer <chave>", criada no painel em Crescer → Leads de prospecção. Só alcança os leads.
+// Em /api/leads/recados fica a caixa de recados do Muse: ele escreve o que encontrou e busca as respostas.
+// Autorização: "Authorization: Bearer <chave>", criada no painel em Crescer → Leads de prospecção. Só alcança os leads e os recados.
 // Chega aqui por api/mcp.ts (vercel.json): a Vercel limita a 12 rotas.
 import { createHash } from "node:crypto";
 import { env, json, supabaseRest } from "./_lib.js";
@@ -179,6 +180,22 @@ async function list(url: URL): Promise<Response> {
   return json(await rpc("leads_find", { p_filter: filter, p_page: page, p_size: size }));
 }
 
+/** Recado do Muse. É só texto para uma pessoa ler: nada do que vem aqui é executado. */
+async function note(request: Request): Promise<Response> {
+  const body = await readBody(request, 30_000);
+  if (!isObject(body)) throw new Invalid("corpo precisa ser um objeto JSON");
+  if (empty(body.texto)) throw new Invalid("campo texto obrigatório");
+  const answer = empty(body.resposta_de) ? null : uuid(body.resposta_de, "resposta_de");
+  if (!answer && empty(body.assunto)) throw new Invalid("campo assunto obrigatório");
+  const saved = await rpc<{ id: string }>("recado_add", { p_de: "muse", p_assunto: empty(body.assunto) ? "" : text(120)(body.assunto, "assunto"), p_texto: text(4000)(body.texto, "texto"), p_resposta_de: answer }).catch((error: Error) => {
+    if (error.message.includes("nao_encontrado")) throw new Invalid("resposta_de não encontrado");
+    if (error.message.includes("limite")) throw new Invalid("limite de 40 recados por dia atingido", 429);
+    throw error;
+  });
+  console.log("[recados] criado", saved.id);
+  return json({ id: saved.id }, 201);
+}
+
 const refuse = () => new Response(JSON.stringify({ erro: "chave ausente, errada ou desligada" }), { status: 401, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "WWW-Authenticate": 'Bearer realm="Lustrei leads"' } });
 
 async function allowed(request: Request): Promise<boolean> {
@@ -206,7 +223,9 @@ export async function handleLeads(request: Request, path: string): Promise<Respo
     if (path === "" && method === "GET") return await list(new URL(request.url));
     if (path === "lote" && method === "POST") return await createMany(request);
     if (path === "resumo" && method === "GET") return json(await rpc("leads_summary"));
-    if (path !== "" && path !== "lote" && path !== "resumo" && method === "PATCH") return await change(request, path);
+    if (path === "recados" && method === "POST") return await note(request);
+    if (path === "recados" && method === "GET") return json({ recados: await rpc("recados_para_muse") });
+    if (path !== "" && path !== "lote" && path !== "resumo" && path !== "recados" && method === "PATCH") return await change(request, path);
     throw new Invalid("método não aceito neste endereço", 405);
   } catch (error) {
     if (error instanceof Invalid) return json({ erro: error.message }, error.status);

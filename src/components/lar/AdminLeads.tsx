@@ -492,7 +492,7 @@ function LeadKeys({ onTested, open }: { onTested: () => void; open: boolean }) {
           {keys ? <span className="text-[15px] font-bold text-stone">{keys.length ? "· ligada" : "· falta criar a chave"}</span> : null}
         </summary>
         <div className="mt-3 flex flex-col gap-3">
-          <p className="text-[16px]">Com esta chave, o Muse registra e atualiza leads. Ela não abre clientes, pedidos nem diaristas.</p>
+          <p className="text-[16px]">Com esta chave, o Muse registra leads e troca recados. Ela não abre clientes, pedidos nem diaristas.</p>
           <p className="text-[16px]">
             Endereço: <code className="break-all font-bold">{ADDRESS}</code>
           </p>
