@@ -1,5 +1,6 @@
 // O leilão de faxinas: a cliente abre um pedido, as diaristas dão lance fechado e a cliente escolhe.
 // Funciona no Supabase (de verdade) ou no navegador (demonstração), com as mesmas regras.
+import { publicOrigin } from "./host";
 import { claimFriendCode } from "./promo";
 import { inStoreApp } from "./storeApp";
 import { reviewFromRow } from "./backend";
@@ -916,7 +917,7 @@ export async function createRequestForClient(input: OpenRequestInput, clientId?:
   if (input.receiver) await anonRpc("request_set_receiver", { p_id: data.id, p_token: data.token, p_name: input.receiver.name, p_phone: input.receiver.phone });
   if (input.email) await anonRpc("set_request_contact", { p_id: data.id, p_token: data.token, p_phone: input.phone, p_email: input.email });
   pushNotify("novo_pedido", { id: data.id, token: data.token });
-  return { ok: true, link: `${window.location.origin}/pedido/${data.id}?t=${data.token}` };
+  return { ok: true, link: `${publicOrigin()}/pedido/${data.id}?t=${data.token}` };
 }
 
 export interface RequestContact {

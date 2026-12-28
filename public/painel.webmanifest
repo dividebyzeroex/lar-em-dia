@@ -5,7 +5,7 @@
   "description": "O painel da equipe do Lustrei: clientes novas, pedidos e pendências.",
   "lang": "pt-BR",
   "start_url": "/admin#dia",
-  "scope": "/admin",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#EFFAF7",
   "theme_color": "#EFFAF7",

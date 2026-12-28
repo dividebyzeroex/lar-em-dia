@@ -1,4 +1,5 @@
 // Diarista numa cidade em pré-lançamento: contagem até a abertura e convite às colegas.
+import { publicOrigin } from "@/lib/host";
 import { Link } from "@tanstack/react-router";
 import { Award, MessageCircle, Rocket } from "lucide-react";
 import { Button } from "@/components/lar/ui";
@@ -12,7 +13,7 @@ export function PreLaunchCard({ launch, slug }: { launch: LaunchInfo; slug: stri
   const goalText = whole ? "a abertura oficial" : pilot ? "abrirmos a cidade toda" : "abrirmos os pedidos";
   const missing = Math.max(0, launch.goal - launch.count);
   const percent = Math.min(100, Math.round((launch.count / Math.max(1, launch.goal)) * 100));
-  const link = slug ? referralLink(slug) : `${window.location.origin}/sou-diarista?origem=convite-fundadora`;
+  const link = slug ? referralLink(slug) : `${publicOrigin()}/sou-diarista?origem=convite-fundadora`;
   const message =
     `Oi! O Lustrei ${whole ? `já recebe pedidos de faxina em ${launch.city}` : `vai abrir em ${launch.city}`} e está chamando diaristas. Quem se cadastra agora vira Fundadora: ` +
     `${launch.founderDays} dias grátis, que só começam quando você responder ao primeiro pedido, e selo de Fundadora no perfil. Você escolhe o preço e não tem comissão. ${link}`;

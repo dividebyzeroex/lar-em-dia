@@ -1,3 +1,4 @@
+import { publicOrigin } from "@/lib/host";
 import { Plus, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { onlyDigits, validSlug, type PixKeyType, type Slot } from "@/lib/model";
@@ -53,7 +54,7 @@ export function SlugField({ value, onChange, onValidity }: { value: string; onCh
     }, 400);
     return () => window.clearTimeout(timer);
   }, [value, onValidity]);
-  const host = typeof window === "undefined" ? "lustrei.com.br" : window.location.host;
+  const host = new URL(publicOrigin()).host;
   return (
     <Field
       label="Endereço da sua página de avaliações"

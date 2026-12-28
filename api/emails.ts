@@ -4,6 +4,9 @@ import { env, fail, json, optoutToken, supabaseRest, validHook } from "./_lib.js
 import { TEAM_SUBJECTS } from "./_guias.js";
 import { Mailer, renderMail, SITE, SMTP_PASSWORD, type MailContent } from "./_mail.js";
 
+/** O painel tem endereço próprio. */
+const ADMIN_SITE = "https://admin.lustrei.com.br";
+
 type Data = Record<string, unknown>;
 
 interface OutboxRow {
@@ -177,7 +180,7 @@ function adminRequest(d: Data, subject: string, title: string): MailContent {
       ["Local", place(d)],
       ["Tipo", d.direto === true ? `Pedido direto${s(d.diarista) ? ` para ${s(d.diarista)}` : " para uma diarista"}` : "Aberto para as diaristas da região"],
     ],
-    button: { label: "Abrir o painel", url: `${SITE}/admin#operar` },
+    button: { label: "Abrir o painel", url: `${ADMIN_SITE}/admin#operar` },
   };
 }
 
@@ -271,7 +274,7 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
       ["Telefone", phone(d.telefone)],
       ["E-mail", s(d.email)],
     ],
-    button: { label: "Abrir o painel", url: `${SITE}/admin#crescer` },
+    button: { label: "Abrir o painel", url: `${ADMIN_SITE}/admin#crescer` },
   }),
 
   admin_empresa_pagou: (d) => ({
@@ -284,7 +287,7 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
       ["Pago até", shortDate(d.pago_ate)],
     ],
     paragraphs: [],
-    button: { label: "Abrir o painel", url: `${SITE}/admin#crescer` },
+    button: { label: "Abrir o painel", url: `${ADMIN_SITE}/admin#crescer` },
   }),
 
   // ---------- Taxa do pedido ----------
@@ -325,7 +328,7 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
       ["Valor", money(d.valor)],
       ["Motivo", s(d.motivo)],
     ],
-    button: { label: "Abrir o painel", url: `${SITE}/admin#crescer` },
+    button: { label: "Abrir o painel", url: `${ADMIN_SITE}/admin#crescer` },
   }),
 
   // ---------- Parceiros (empresas) ----------
@@ -342,7 +345,7 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
       ["E-mail", s(d.email)],
       ["Cidade", s(d.cidade)],
     ],
-    button: { label: "Abrir o painel", url: `${SITE}/admin#crescer` },
+    button: { label: "Abrir o painel", url: `${ADMIN_SITE}/admin#crescer` },
   }),
 
   parceiro_recebido: (d) => ({
@@ -543,7 +546,7 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
       ["Telefone", s(d.telefone)],
       ["Local", place(d)],
     ],
-    button: { label: "Abrir o painel", url: `${SITE}/admin#pessoas` },
+    button: { label: "Abrir o painel", url: `${ADMIN_SITE}/admin#pessoas` },
   }),
 
   admin_nova_diarista: (d) => ({
@@ -558,7 +561,7 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
       ["Veio de", s(d.origem)],
       ["Perfil", s(d.slug) ? `${SITE}/${s(d.slug)}` : ""],
     ],
-    button: { label: "Abrir o painel", url: `${SITE}/admin#pessoas` },
+    button: { label: "Abrir o painel", url: `${ADMIN_SITE}/admin#pessoas` },
   }),
 
   admin_novo_pedido: (d) => adminRequest(d, `Novo pedido de faxina: ${s(d.cliente) || "sem nome"}${s(d.bairro) ? ` em ${s(d.bairro)}` : ""}`, "Chegou um pedido de faxina"),
@@ -571,7 +574,7 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
       ["Conta", s(d.id)],
       ["Motivo", s(d.motivo)],
     ],
-    button: { label: "Abrir o painel", url: `${SITE}/admin#pessoas` },
+    button: { label: "Abrir o painel", url: `${ADMIN_SITE}/admin#pessoas` },
   }),
 
   admin_novo_cliente: (d) => adminRequest(d, `Cliente nova pediu faxina: ${s(d.cliente) || "sem nome"}${s(d.bairro) ? ` em ${s(d.bairro)}` : ""}`, "Primeiro pedido de uma cliente nova"),
@@ -901,7 +904,7 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
         ["Horário", hours(d)],
         ["Bairro", s(d.bairro)],
       ],
-      button: { label: "Abrir o painel", url: `${SITE}/admin#operar` },
+      button: { label: "Abrir o painel", url: `${ADMIN_SITE}/admin#operar` },
     };
   },
 
@@ -956,7 +959,7 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
       ["Quem respondeu", s(d.cliente)],
       ["Motivo", REFERENCE_REASON[s(d.motivo)] ?? s(d.motivo)],
     ],
-    button: { label: "Abrir o painel", url: `${SITE}/admin#pessoas` },
+    button: { label: "Abrir o painel", url: `${ADMIN_SITE}/admin#pessoas` },
   }),
 
   // ---------- Segurança da diarista ----------
@@ -1037,7 +1040,7 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
       ["Cliente", s(d.cliente)],
       ["Telefone da cliente", s(d.telefone_cliente)],
     ],
-    button: { label: "Abrir o painel", url: `${SITE}/admin#operar` },
+    button: { label: "Abrir o painel", url: `${ADMIN_SITE}/admin#operar` },
   }),
 
   admin_denuncia: (d) => ({
@@ -1050,7 +1053,7 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
       ["Relato", s(d.relato) || "Sem relato escrito"],
       ["De", s(d.quem_lado) === "visitante" ? "Alguém sem conta" : `${s(d.quem) || "Sem nome"} (${s(d.quem_lado)})`],
     ],
-    button: { label: "Abrir o painel", url: `${SITE}/admin#dia` },
+    button: { label: "Abrir o painel", url: `${ADMIN_SITE}/admin#dia` },
   }),
 
   // ---------- Diarista fixa ----------
@@ -1366,7 +1369,7 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
       title: "Tem coisa parada no Lustrei",
       paragraphs: ["No painel, cada pendência já tem o WhatsApp com a mensagem pronta."],
       details: items.map((item): [string, string] => [`${day(item.data)}${s(item.hora) ? `, ${s(item.hora)}` : ""}`, `${pendingText(item)}${s(item.bairro) ? ` (${s(item.bairro)})` : ""}`]),
-      button: { label: "Abrir o painel", url: `${SITE}/admin#dia` },
+      button: { label: "Abrir o painel", url: `${ADMIN_SITE}/admin#dia` },
     };
   },
 
@@ -1382,7 +1385,7 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
         ...(s(d.nome) ? [["Nome", s(d.nome)] as [string, string]] : []),
         ["WhatsApp", s(d.telefone) || "Não informado"],
       ],
-      button: { label: "Abrir o painel", url: `${SITE}/admin#dia` },
+      button: { label: "Abrir o painel", url: `${ADMIN_SITE}/admin#dia` },
     };
   },
 
@@ -1417,7 +1420,7 @@ news.length ? `Ontem: ${news.join(", ")}.` : "Ontem não teve pedido, proposta n
         ]),
         ...lost.map((item): [string, string] => ["Fechou sem diarista", `${s(item.cliente)}, ${day(item.data)}${s(item.bairro) ? ` (${s(item.bairro)})` : ""}`]),
       ],
-      button: { label: "Abrir o Meu dia", url: `${SITE}/admin#dia` },
+      button: { label: "Abrir o Meu dia", url: `${ADMIN_SITE}/admin#dia` },
     };
   },
 

@@ -1,3 +1,4 @@
+import { publicOrigin } from "@/lib/host";
 import { inStoreApp } from "@/lib/storeApp";
 import { AutoOffer, AutoPicked, AutoTerms, momentText } from "@/components/lar/AutoChoice";
 import { InstallCard, NotifyCard } from "@/components/lar/Easy";
@@ -240,7 +241,7 @@ function PedidoCliente() {
     void load();
   };
 
-  const trackLink = requestToken ? `${window.location.origin}/pedido/${request.id}?t=${requestToken}` : "";
+  const trackLink = requestToken ? `${publicOrigin()}/pedido/${request.id}?t=${requestToken}` : "";
   const answerBy = new Date(request.expiresAt);
   const answerByText = Number.isNaN(answerBy.getTime())
     ? ""

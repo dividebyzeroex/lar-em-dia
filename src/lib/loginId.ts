@@ -1,5 +1,6 @@
 // Login de quem não tem e-mail: a pessoa digita o celular e, por dentro, vira <celular>@lustrei.local.
 // Esse endereço não existe de verdade: nunca mostre para a pessoa nem mande e-mail para ele.
+import { publicOrigin } from "./host";
 import { maskPhone, onlyDigits } from "./model";
 
 const PHONE_DOMAIN = "@lustrei.local";
@@ -26,13 +27,13 @@ export function loginLabel(email: string): string {
 
 /** Link de entrar já com o login escrito. Vai depois do # para não passar pelo servidor. */
 export function loginLink(email: string): string {
-  return `${window.location.origin}/entrar#${isPhoneLogin(email) ? email.split("@")[0] : encodeURIComponent(email)}`;
+  return `${publicOrigin()}/entrar#${isPhoneLogin(email) ? email.split("@")[0] : encodeURIComponent(email)}`;
 }
 
 /** Texto de acesso da cliente cadastrada pelo painel. */
 export function clientLoginText(email: string, pin: string): string {
   const phone = isPhoneLogin(email);
-  const link = `${window.location.origin}/minha-conta#${phone ? email.split("@")[0] : encodeURIComponent(email)}`;
+  const link = `${publicOrigin()}/minha-conta#${phone ? email.split("@")[0] : encodeURIComponent(email)}`;
   return `Entre aqui: ${link}\nUse ${phone ? "seu celular" : "seu e-mail"}, ${loginLabel(email)}, e o PIN ${pin}. Depois você escolhe um PIN só seu. Não passe o PIN para ninguém.`;
 }
 

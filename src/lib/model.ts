@@ -1,5 +1,6 @@
 // Tipos e regras do Lustrei, iguais no modo demonstração e no modo real.
 
+import { publicOrigin } from "./host";
 import { CLEANING_EXTRAS } from "../../api/_guias";
 
 export { CLEANING_EXTRAS, FREQUENCIES, START_TIMES } from "../../api/_guias";
@@ -694,7 +695,7 @@ export function maskCpf(value: string): string {
 }
 
 export function getPublicLink(slug: string): string {
-  const origin = typeof window === "undefined" ? "https://lustrei.com.br" : window.location.origin;
+  const origin = publicOrigin();
   return `${origin}/${slug}`;
 }
 

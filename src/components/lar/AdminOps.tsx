@@ -1,4 +1,5 @@
 // Painel: operar o dia a dia (pedidos, telefones bloqueados, avaliações).
+import { publicOrigin } from "@/lib/host";
 import { Ban, BellRing, Check, ChevronDown, MessageCircle, RotateCcw, Search, Star, Trash2, XCircle } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -92,14 +93,14 @@ function askMessage(row: NotifyRow, pro: OtherPro, info: Others): string {
   return [
     `Oi, ${pro.name.split(" ")[0]}! Aqui é do Lustrei. Tem uma faxina em ${row.neighborhood || row.city} ${whenText(row.date, row.start_time)} (${info.service}). O valor começa em ${formatBRLShort(info.min_price)}.`,
     pro.can_answer
-      ? `Você consegue ir? Toque aqui para ver a faxina e dar o seu preço: ${window.location.origin}/diarista/pedido/${row.id}`
+      ? `Você consegue ir? Toque aqui para ver a faxina e dar o seu preço: ${publicOrigin()}/diarista/pedido/${row.id}`
       : "Você consegue ir? Se puder, me responda por aqui com o seu preço.",
   ].join("\n\n");
 }
 
 function nudgeMessage(row: NotifyRow, pro: RequestPro, service: string): string {
   const first = pro.name.split(" ")[0];
-  const link = `${window.location.origin}/diarista/pedido/${row.id}`;
+  const link = `${publicOrigin()}/diarista/pedido/${row.id}`;
   const when = whenText(row.date, row.start_time);
   const place = row.neighborhood || row.city;
   return row.direct_pro

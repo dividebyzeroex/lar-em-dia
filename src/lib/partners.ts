@@ -1,4 +1,5 @@
 // Empresas parceiras: indicam diaristas e ganham uma parte da primeira mensalidade de cada uma.
+import { publicOrigin } from "./host";
 import { proFromRow } from "./market";
 import type { ProCard } from "./model";
 import { supabase } from "./supabase";
@@ -65,7 +66,7 @@ export interface PartnerMe {
 }
 
 export function partnerLink(code: string): string {
-  const origin = typeof window === "undefined" ? "https://lustrei.com.br" : window.location.origin;
+  const origin = publicOrigin();
   return `${origin}/p/${code}`;
 }
 
@@ -164,7 +165,7 @@ export interface ResidentsPage {
 }
 
 export function residentsLink(code: string): string {
-  const origin = typeof window === "undefined" ? "https://lustrei.com.br" : window.location.origin;
+  const origin = publicOrigin();
   return `${origin}/c/${code}`;
 }
 

@@ -1,4 +1,5 @@
 // Painel: "Precisa de você", só o que está parado, com o WhatsApp já escrito para resolver.
+import { publicOrigin } from "@/lib/host";
 import { AlertTriangle, Check, MessageCircle, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -72,7 +73,7 @@ function title(item: Pending): string {
 }
 
 function clientMessage(item: Pending): string {
-  const link = `${window.location.origin}${item.client_path}`;
+  const link = `${publicOrigin()}${item.client_path}`;
   const hello = `Oi, ${firstName(item.client_name)}! Aqui é do Lustrei.`;
   const when = whenText(item.date, item.start_time);
   const pro = firstName(item.pro_name ?? "") || "a diarista";
@@ -98,10 +99,10 @@ function proMessage(item: Pending): string {
   const hello = `Oi, ${firstName(item.pro_name ?? "")}! Aqui é do Lustrei.`;
   const when = whenText(item.date, item.start_time);
   const client = firstName(item.client_name);
-  if (item.kind === "atrasada") return `${hello} ${client} está esperando você para a faxina das ${hour(item.start_time)}. Já chegou? Toque aqui e marque, ou avise a que horas chega: ${window.location.origin}/diarista/faxina/${item.job_id}`;
+  if (item.kind === "atrasada") return `${hello} ${client} está esperando você para a faxina das ${hour(item.start_time)}. Já chegou? Toque aqui e marque, ou avise a que horas chega: ${publicOrigin()}/diarista/faxina/${item.job_id}`;
   return item.kind === "sem_resposta"
-    ? `${hello} ${client} pediu faxina direto para você ${when}. Toque aqui para responder com o seu preço ou avisar que não pode: ${window.location.origin}/diarista/pedido/${item.request_id}`
-    : `${hello} Você confirma a faxina na casa de ${client} ${when}? Toque aqui e confirme: ${window.location.origin}/diarista/faxina/${item.job_id}`;
+    ? `${hello} ${client} pediu faxina direto para você ${when}. Toque aqui para responder com o seu preço ou avisar que não pode: ${publicOrigin()}/diarista/pedido/${item.request_id}`
+    : `${hello} Você confirma a faxina na casa de ${client} ${when}? Toque aqui e confirme: ${publicOrigin()}/diarista/faxina/${item.job_id}`;
 }
 
 const releaseRow = (item: Pending) => ({

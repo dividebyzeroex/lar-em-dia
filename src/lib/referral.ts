@@ -1,4 +1,5 @@
 // Indicação de diaristas: o código é o endereço da página da diarista que indicou.
+import { publicOrigin } from "./host";
 import { supabase } from "./supabase";
 
 const KEY = "lustrei-indicacao";
@@ -12,7 +13,7 @@ export interface ReferralItem {
 }
 
 export function referralLink(slug: string): string {
-  const origin = typeof window === "undefined" ? "https://lustrei.com.br" : window.location.origin;
+  const origin = publicOrigin();
   return `${origin}/indicacao/${slug}`;
 }
 

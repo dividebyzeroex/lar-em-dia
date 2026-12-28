@@ -1,5 +1,6 @@
 // Cliente indica a própria diarista. O link leva ?c=código; guardamos neste aparelho para,
 // depois do cadastro da diarista, gravar de qual convite ela veio.
+import { publicOrigin } from "./host";
 import { liveEnabled, supabase } from "./supabase";
 
 const MINE = "lustrei-convite-cliente";
@@ -74,6 +75,6 @@ export async function ensureMyInvite(name: string, neighborhood: string, city: s
 }
 
 export function inviteLink(code: string): string {
-  const base = typeof window === "undefined" ? "https://lustrei.com.br" : window.location.origin;
+  const base = publicOrigin();
   return `${base}/sou-diarista?origem=cliente-indica&c=${code}`;
 }

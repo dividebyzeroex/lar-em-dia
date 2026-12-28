@@ -1,4 +1,5 @@
 // Painel: pré-lançamento por cidade (meta de diaristas, lista de espera das clientes e abertura).
+import { publicOrigin } from "@/lib/host";
 import { Check, MapPin, MessageCircle, Plus, Rocket, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -80,7 +81,7 @@ function LaunchCard({ row, onChanged }: { row: Launch; onChanged: () => Promise<
   const open = row.status === "aberto";
   // Cidade só com o cadastro de diaristas: os pedidos dependem de uma mudança no site.
   const served = isServedCity(row.city);
-  const site = window.location.origin;
+  const site = publicOrigin();
   const people = showAll ? row.people : row.people.slice(0, 20);
 
   const saveGoal = async () => {

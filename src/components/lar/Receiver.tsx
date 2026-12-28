@@ -1,4 +1,5 @@
 // Faxina para outra pessoa: quem pede e paga está longe; quem recebe a diarista é a mãe, o pai, um parente.
+import { publicOrigin } from "@/lib/host";
 import { Check, Home, MessageCircle, Phone, UserRound } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -89,7 +90,7 @@ export function ReceiverCard({ request, onSaved }: { request: RequestView; onSav
     onSaved();
   };
   const text = chosen
-    ? `Oi, ${receiver}! Marquei uma faxina aí na sua casa: ${dayInfo(request.date).long.toLowerCase()}, às ${hour(request.start)}. Quem vai é ${request.pro!.fullName}, diarista do Lustrei.${request.pro!.slug ? ` Veja quem é: ${window.location.origin}/${request.pro!.slug}` : ""} Eu pago pelo Pix. Você não precisa pagar nada.`
+    ? `Oi, ${receiver}! Marquei uma faxina aí na sua casa: ${dayInfo(request.date).long.toLowerCase()}, às ${hour(request.start)}. Quem vai é ${request.pro!.fullName}, diarista do Lustrei.${request.pro!.slug ? ` Veja quem é: ${publicOrigin()}/${request.pro!.slug}` : ""} Eu pago pelo Pix. Você não precisa pagar nada.`
     : "";
 
   return (

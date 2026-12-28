@@ -1,4 +1,5 @@
 // Painel, "Meu dia": o que depende de você em cima, as faxinas de hoje e amanhã embaixo.
+import { publicOrigin } from "@/lib/host";
 import { Check, CircleAlert, MessageCircle, Sun } from "lucide-react";
 import { Fragment, useCallback, useEffect, useState, type ReactNode } from "react";
 import { whenText } from "@/components/lar/AdminAssign";
@@ -171,7 +172,7 @@ function Jobs({ title, jobs, empty, now }: { title: string; jobs: DayJob[]; empt
 
 function LostRow({ item }: { item: Lost }) {
   const client = firstName(item.client_name);
-  const text = `Oi, ${client}! Aqui é do Lustrei. O prazo do seu pedido de faxina ${whenText(item.date, item.start_time)} acabou. Você ainda precisa de diarista? Se quiser, é só pedir de novo: ${window.location.origin}/pedir`;
+  const text = `Oi, ${client}! Aqui é do Lustrei. O prazo do seu pedido de faxina ${whenText(item.date, item.start_time)} acabou. Você ainda precisa de diarista? Se quiser, é só pedir de novo: ${publicOrigin()}/pedir`;
   return (
     <li className="card-lar flex flex-col gap-3 p-4">
       <div>

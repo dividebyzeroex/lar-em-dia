@@ -1,5 +1,6 @@
 // Canal de origem: o link da divulgação traz ?origem=nome-do-canal. Guardamos neste aparelho
 // (o primeiro canal vale por 30 dias) e gravamos no cadastro da diarista ou no pedido de faxina.
+import { publicOrigin } from "./host";
 import { supabase } from "./supabase";
 
 const KEY = "lustrei-origem";
@@ -67,6 +68,6 @@ export async function tagRequest(id: string, token: string): Promise<void> {
 
 /** Endereço com o canal, para o gerador de links do painel. */
 export function originLink(path: string, origin: string): string {
-  const base = typeof window === "undefined" ? "https://lustrei.com.br" : window.location.origin;
+  const base = publicOrigin();
   return `${base}${path}${path.includes("?") ? "&" : "?"}origem=${origin}`;
 }

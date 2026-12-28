@@ -1,5 +1,6 @@
 // Promoções: cliente indica cliente e repasse de clientes entre diaristas.
 // O link da cliente leva ?amiga=código; guardamos neste aparelho até ela mandar o primeiro pedido.
+import { publicOrigin } from "./host";
 import { toast } from "sonner";
 import { liveEnabled, supabase } from "./supabase";
 
@@ -87,7 +88,7 @@ export async function friendCode(id: string, token: string): Promise<string | nu
   return error || typeof data !== "string" ? null : data;
 }
 
-export const friendLink = (code: string): string => `${typeof window === "undefined" ? "https://lustrei.com.br" : window.location.origin}/pedir?amiga=${code}`;
+export const friendLink = (code: string): string => `${publicOrigin()}/pedir?amiga=${code}`;
 
 export interface Repasse {
   on: boolean;
