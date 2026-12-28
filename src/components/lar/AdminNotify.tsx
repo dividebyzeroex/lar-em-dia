@@ -96,7 +96,12 @@ export function NotifyInvite() {
           <BellRing className="size-6" aria-hidden="true" /> {push.busy ? "Ligando…" : "Ligar os avisos"}
         </button>
       ) : null}
-      {isStandalone() ? null : <InstallSteps />}
+      {isStandalone() ? null : (
+        <>
+          {push.state === "desligado" ? <p className="text-[16px] font-bold">Para ter o ícone Painel na tela, separado do Lustrei:</p> : null}
+          <InstallSteps />
+        </>
+      )}
     </section>
   );
 }
@@ -211,7 +216,7 @@ export function NotifyAdmin() {
       {isStandalone() ? null : (
         <div className="card-lar flex flex-col gap-3 p-5">
           <h3 className="text-[19px] font-extrabold">Painel como app</h3>
-          <p className="text-[16px] text-stone">Fica na tela do celular com o nome Painel, separado do app Lustrei, e mostra no ícone quantas coisas esperam você.</p>
+          <p className="text-[16px] text-stone">Fica na tela do celular com o nome Painel, separado do app Lustrei. O ícone ganha uma marca quando algo espera você.</p>
           <InstallSteps />
         </div>
       )}

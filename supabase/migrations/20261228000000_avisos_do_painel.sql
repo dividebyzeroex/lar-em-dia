@@ -47,7 +47,7 @@ create or replace function public.admin_push_on_email()
 returns trigger language plpgsql security definer set search_path to 'public' as $$
 declare
   d jsonb := new.data;
-  client text := coalesce(nullif(public.first_name(d ->> 'cliente'), ''), 'Cliente');
+  client text := coalesce(nullif(public.first_name(d ->> 'cliente'), ''), 'a cliente');
   pro text := coalesce(nullif(public.first_name(d ->> 'diarista'), ''), 'Diarista');
   -- Conta criada pelo e-mail ainda não tem nome de verdade.
   person text := case when coalesce(d ->> 'nome', '') like '%@%' then '' else trim(coalesce(d ->> 'nome', '')) end;
@@ -64,7 +64,8 @@ begin
   if new.kind in ('admin_novo_cliente', 'admin_novo_pedido') then
     topic := 'clientes';
     url := '/admin#operar';
-    title := case when new.kind = 'admin_novo_cliente' then 'Cliente nova pediu faxina: ' else 'Novo pedido de faxina: ' end || client;
+    title := case when new.kind = 'admin_novo_cliente' then 'Cliente nova pediu faxina' else 'Novo pedido de faxina' end
+      || case when client <> 'a cliente' then ': ' || client else '' end;
     n := coalesce((d ->> 'diaristas')::integer, 0);
     body := concat_ws(', ', nullif(place, ''), public.day_text((d ->> 'data')::date)) || '. '
       || case when (d ->> 'direto') = 'true' then 'Pedido direto para uma diarista.'
@@ -91,7 +92,8 @@ begin
   elsif new.kind = 'admin_recado_ia' then
     title := case when (d ->> 'teste') = 'true' then '[Teste] ' else '' end || case when (d ->> 'urgente') = 'true' then 'Urgente no WhatsApp' else 'Recado do WhatsApp' end
       || case when person <> '' then ': ' || public.first_name(person) else '' end;
-    body := coalesce(d ->> 'resumo', '');
+    -- O resumo pode trazer telefone ou endereço: só no painel.
+    body := 'Toque para ler e responder.';
   elsif new.kind = 'admin_referencia' then
     url := '/admin#pessoas/referencias';
     title := 'Referência para conferir';
@@ -117,7 +119,7 @@ begin
     body := 'Toque para abrir o painel.';
   end if;
 
-  if public.admin_push(topic, new.kind, title, body, url, new.kind || ':' || new.ref) > 0 then perform public.push_kick(); end if;
+  if public.admin_push(topic, new.kind, title, coalesce(nullif(body, ''), 'Toque para ver.'), url, new.kind || ':' || new.ref) > 0 then perform public.push_kick(); end if;
   return null;
 exception when others then
   -- O aviso nunca pode atrapalhar o pedido, o cadastro ou o e-mail.
