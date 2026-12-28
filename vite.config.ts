@@ -28,7 +28,8 @@ function readyPages(): Plugin {
           mkdirSync(join(out, path), { recursive: true });
           writeFileSync(join(out, path, "index.html"), html);
         };
-        save("admin", adminHtml(index));
+        // Só o endereço do painel usa este arquivo (vercel.json).
+        writeFileSync(join(out, "painel-app.html"), adminHtml(index));
         for (const page of HOOD_PAGES) save(join("faxina", page.slug), hoodHtml(index, page, SITE));
         for (const page of Object.values(SITE_PAGES)) save(page.path, pageHtml(index, page, SITE));
       },

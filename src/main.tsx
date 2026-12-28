@@ -15,7 +15,7 @@ const router = createRouter({
   defaultViewTransition: true,
 });
 
-// Painel e site têm endereços próprios: tela do outro endereço abre lá.
+// O endereço do painel só tem o painel: o resto abre no site.
 const elsewhere = otherAddress(window.location.pathname, window.location.search + window.location.hash);
 if (elsewhere) window.location.replace(elsewhere);
 

@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, notFound } from "@tanstack/react-router";
 import { BarChart3, ClipboardList, LogOut, RefreshCw, Rocket, Settings, Sun, Users } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AiAdmin } from "@/components/lar/AdminAi";
@@ -30,10 +30,16 @@ import { PinAuth } from "@/components/lar/PinAuth";
 import { Button } from "@/components/lar/ui";
 import { adminCall } from "@/lib/admin";
 import { forgetAdminDevice, setPanelBadge, usePanelManifest } from "@/lib/adminPush";
+import { panelHere } from "@/lib/host";
 import { liveEnabled, supabase } from "@/lib/supabase";
 import { useTitle } from "@/lib/useTitle";
 
-export const Route = createFileRoute("/admin")({ component: Admin });
+export const Route = createFileRoute("/admin")({
+  beforeLoad: () => {
+    if (!panelHere) throw notFound();
+  },
+  component: Admin,
+});
 
 type Access = { kind: "carregando" } | { kind: "entrar" } | { kind: "sem_acesso"; email: string } | { kind: "ok" };
 

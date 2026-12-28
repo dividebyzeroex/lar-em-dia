@@ -14,20 +14,19 @@
       ],
       "destination": "/admin",
       "permanent": false
-    },
+    }
+  ],
+  "rewrites": [
     {
       "source": "/admin",
       "has": [
         {
           "type": "host",
-          "value": "lustrei.com.br"
+          "value": "admin.lustrei.com.br"
         }
       ],
-      "destination": "https://admin.lustrei.com.br/admin",
-      "permanent": false
-    }
-  ],
-  "rewrites": [
+      "destination": "/painel-app.html"
+    },
     {
       "source": "/mcp",
       "destination": "/api/mcp"
@@ -41,7 +40,7 @@
       "destination": "/faxina/:bairro/index.html"
     },
     {
-      "source": "/:pagina(sou-diarista|negocios|temporada|pedir|admin)",
+      "source": "/:pagina(sou-diarista|negocios|temporada|pedir)",
       "destination": "/:pagina/index.html"
     },
     {

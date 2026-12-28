@@ -5,7 +5,10 @@ const ADMIN = "https://admin.lustrei.com.br";
 
 const host = typeof window === "undefined" ? "" : window.location.hostname;
 export const isAdminHost: boolean = host.startsWith("admin.");
-const isPublicHost = host === "lustrei.com.br" || host === "www.lustrei.com.br";
+const isPublicHost = ["lustrei.com.br", "www.lustrei.com.br", "lar-em-dia-three.vercel.app"].includes(host);
+
+/** O painel não existe no endereço do site. Nas prévias e no computador de quem desenvolve, abre para conferir. */
+export const panelHere: boolean = !isPublicHost;
 
 /** Endereço do site para links que vão para clientes e diaristas. No painel nunca é o endereço do painel. */
 export const publicOrigin = (): string => (typeof window === "undefined" || isAdminHost ? SITE : window.location.origin);
@@ -14,11 +17,9 @@ export const publicOrigin = (): string => (typeof window === "undefined" || isAd
 const PANEL_PATHS = ["/admin", "/pedir", "/novo-pin"];
 const isPanelPath = (path: string) => PANEL_PATHS.includes(path.replace(/\/+$/, "") || "/");
 
-/** Para onde mandar quando a tela é do outro endereço. null = é aqui mesmo. */
+/** No endereço do painel, tela do site abre no site. null = é aqui mesmo. */
 export function otherAddress(path: string, rest = ""): string | null {
-  if (isAdminHost) {
-    if (path === "/" || path === "") return `${ADMIN}/admin${rest}`;
-    return isPanelPath(path) ? null : `${SITE}${path}${rest}`;
-  }
-  return isPublicHost && path.replace(/\/+$/, "") === "/admin" ? `${ADMIN}/admin${rest}` : null;
+  if (!isAdminHost) return null;
+  if (path === "/" || path === "") return `${ADMIN}/admin${rest}`;
+  return isPanelPath(path) ? null : `${SITE}${path}${rest}`;
 }
