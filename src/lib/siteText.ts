@@ -1,7 +1,7 @@
 // Texto das páginas principais que também vai no HTML pronto (vite.config.ts). Sem importar nada do app.
 import { HOOD_PAGES, hoodPath } from "./hoodPages";
 import { SERVICE_PAGES, servicePath, type Prices } from "./servicePages";
-import { escapeHtml, readyHtml, SITE_PAGES } from "./sitePages";
+import { escapeHtml, readyHeader, readyHtml, SITE_PAGES } from "./sitePages";
 
 export const HOME_TITLE = "Escolha quem vai limpar sua casa";
 export const HOME_TEXT = "Veja o preço antes. Pague direto para a diarista, no Pix, depois da faxina.";
@@ -37,8 +37,6 @@ export const PRO_GOOD = [
   { title: "Teve um imprevisto?", text: "Você pode passar a faxina para uma amiga de confiança." },
 ];
 
-const open = (dark: boolean, title: string, text: string, link: string, label: string) =>
-  `<header class="${dark ? "bg-night" : "bg-primary"} px-5 pb-8 pt-10 text-primary-foreground"><div class="mx-auto max-w-3xl"><h1 class="font-display text-[38px] font-extrabold leading-tight">${escapeHtml(title)}</h1><p class="mt-4 text-[20px] font-semibold">${escapeHtml(text)}</p><p class="mt-7"><a class="flex min-h-16 max-w-md items-center justify-center rounded-2xl bg-manga px-4 text-[22px] font-extrabold text-night" href="${link}">${escapeHtml(label)}</a></p></div></header>`;
 const main = (parts: string[]) => `<main class="mx-auto max-w-3xl px-5 py-10">${parts.join("")}</main>`;
 const pairs = (items: { title: string; text: string }[]) => items.map((item) => `<h3>${escapeHtml(item.title)}</h3><p>${escapeHtml(item.text)}</p>`).join("");
 
@@ -55,7 +53,7 @@ export function homeHtml(index: string, site: string, prices: Prices): string {
     { "@context": "https://schema.org", "@type": "WebSite", name: "Lustrei", url: `${site}/`, inLanguage: "pt-BR" },
   ];
   const body =
-    open(true, HOME_TITLE, HOME_TEXT, "/pedir", "Pedir faxina") +
+    readyHeader(true, HOME_TITLE, HOME_TEXT, "/pedir", "Pedir faxina") +
     main([
       `<p>Diarista na cidade de São Paulo. Pedir é grátis.</p>`,
       `<h2>Se a diarista não for, a gente acha outra</h2><p>Se ninguém puder no mesmo dia, você escolhe outro. Só paga depois da faxina.</p>`,
@@ -79,25 +77,25 @@ export function pageBody(key: keyof typeof SITE_PAGES, prices: Prices): string {
   }
   if (key === "souDiarista") {
     return (
-      open(false, "Mais faxinas, com preço justo.", "Trabalhe como diarista em São Paulo. Os primeiros dias são grátis.", "/comecar", "Começar grátis") +
+      readyHeader(false, "Mais faxinas, com preço justo.", "Trabalhe como diarista em São Paulo. Os primeiros dias são grátis.", "/comecar", "Começar grátis") +
       main([`<h2>O que você ganha</h2>${pairs(PRO_GOOD)}`, `<p><a href="/">Página inicial</a></p>`])
     );
   }
   if (key === "temporada") {
     return (
-      open(true, "Limpeza entre um hóspede e outro.", "Você diz até que horas o imóvel precisa ficar pronto. As diaristas mandam o preço, e você escolhe quem vai.", "/meu-negocio?tipo=temporada", "Pedir a primeira limpeza") +
+      readyHeader(true, "Limpeza entre um hóspede e outro.", "Você diz até que horas o imóvel precisa ficar pronto. As diaristas mandam o preço, e você escolhe quem vai.", "/meu-negocio?tipo=temporada", "Pedir a primeira limpeza") +
       main([`<p>Para quem anuncia no Airbnb, no Booking e em outros sites, na cidade de São Paulo. A primeira limpeza não tem taxa do Lustrei.</p>`])
     );
   }
   if (key === "negocios") {
     return (
-      open(true, "Faxina para o seu negócio, sem correr atrás.", "Escritório, consultório, loja, imobiliária e imóvel de temporada, na cidade de São Paulo.", "/meu-negocio", "Começar") +
+      readyHeader(true, "Faxina para o seu negócio, sem correr atrás.", "Escritório, consultório, loja, imobiliária e imóvel de temporada, na cidade de São Paulo.", "/meu-negocio", "Começar") +
       main([`<p>Cadastre o local uma vez, peça em poucos toques, veja o preço e o perfil de cada diarista e pague a faxina direto para ela, no Pix.</p>`])
     );
   }
   if (key === "empresas") {
     return (
-      open(true, "Indique diaristas e ganhe por cada uma que assinar.", "Parceria gratuita para condomínios, imobiliárias e administradoras.", "/parceiro", "Quero ser parceiro") +
+      readyHeader(true, "Indique diaristas e ganhe por cada uma que assinar.", "Parceria gratuita para condomínios, imobiliárias e administradoras.", "/parceiro", "Quero ser parceiro") +
       main([`<p><a href="/negocios">Preciso de faxina para a minha empresa</a></p>`])
     );
   }

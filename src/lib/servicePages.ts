@@ -1,7 +1,7 @@
 // Uma página por tipo de faxina (/servico/faxina-pesada). O texto sai em dois lugares: na tela e no HTML que o Google lê (vite.config.ts).
 // O que inclui e o que não inclui vem de api/_guias.ts. Preço e duração vêm do banco. Aqui fica só o texto próprio de cada um.
 import { GUIDES } from "../../api/_guias";
-import { escapeHtml, readyHtml, type SitePage } from "./sitePages";
+import { escapeHtml, readyHeader, readyHtml, type SitePage } from "./sitePages";
 
 export interface ServicePage {
   slug: string;
@@ -164,11 +164,9 @@ export function serviceHtml(index: string, page: ServicePage, site: string, pric
     { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Lustrei", item: `${site}/` }, { "@type": "ListItem", position: 2, name: page.name, item: url }] },
   ];
   const body = [
+    readyHeader(true, page.heading, page.intro, `/pedir?tipo=${page.id}`, "Pedir preço"),
     `<main class="mx-auto max-w-3xl px-5 py-10">`,
-    `<h1 class="font-display text-[38px] font-extrabold leading-tight">${escapeHtml(page.heading)}</h1>`,
-    `<p>${escapeHtml(page.intro)}</p>`,
     now ? `<p>A partir de R$ ${now.price}. Cerca de ${now.hours} horas. Cada diarista define o próprio preço.</p>` : "",
-    `<p><a href="/pedir?tipo=${page.id}">Pedir ${escapeHtml(page.name.toLowerCase())}</a></p>`,
     `<h2>O que inclui</h2>${list(includes)}`,
     `<h2>O que não inclui</h2>${list(excludes)}`,
     `<h2>Antes de pedir</h2>`,

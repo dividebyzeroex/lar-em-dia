@@ -56,7 +56,7 @@ function Servico() {
               </p>
             ) : null}
             <Link to="/pedir" search={{ tipo: page.id }} className="mt-6 flex min-h-16 max-w-md items-center justify-center rounded-2xl bg-manga px-4 text-[21px] font-extrabold text-night transition active:scale-[0.99]">
-              Pedir faxina
+              Pedir preço
             </Link>
             <p className="mt-2 text-[16px] font-semibold text-brand-soft">Pedir é grátis. Só na cidade de São Paulo.</p>
           </div>
