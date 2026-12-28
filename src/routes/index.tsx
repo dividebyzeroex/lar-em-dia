@@ -4,6 +4,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { SiteNotice } from "@/components/lar/SiteNotice";
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, ChevronDown, ChevronRight, Handshake, KeyRound, Store, UserRound, type LucideIcon } from "lucide-react";
+import { HomeHighlight } from "@/components/lar/HomeHighlights";
 import { FreePros } from "@/components/lar/FreePros";
 import { HOOD_PAGES } from "@/lib/hoodPages";
 import { ClientSteps } from "@/components/lar/ClientSteps";
@@ -24,7 +25,7 @@ export const Route = createFileRoute("/")({ component: Landing });
 const faqs = [
   { q: "O preço da lista é o final?", a: "É a partir de quanto cada diarista cobra. Ela confirma o preço depois de ver o tamanho da sua casa, e você só fecha se gostar. Quando aparece “Preço a combinar”, ela diz o preço ao responder o seu pedido." },
   { q: "Como sei se a diarista é boa?", a: "No perfil dela você vê as estrelas, os comentários e as recomendações que ela já tem. Quem está começando aparece como “Nova no Lustrei”. O selo “Identidade conferida” mostra quem já teve o documento conferido pela nossa equipe. Ele não é consulta de antecedentes criminais." },
-  { q: "E se a diarista não vier?", a: "Avise na página do seu pedido. A gente chama outras diaristas, sem você preencher tudo de novo." },
+  { q: "E se a diarista não vier?", a: "Avise na página do seu pedido. A gente acha outra, sem você preencher tudo de novo. Se ninguém puder no mesmo dia, você escolhe outro. Você só paga depois da faxina." },
   { q: "Já pedi. Onde vejo os preços?", a: "Abra esta página no mesmo celular em que você pediu: aparece um aviso no alto com o seu pedido. Se preferir, toque no botão do e-mail que mandamos para você." },
   { q: "Preciso criar conta ou baixar aplicativo?", a: "Não. Você pede aqui mesmo, pelo celular, sem senha e sem cartão." },
   { q: "Quanto custa pedir?", a: "Nada. Você só paga a faxina, direto para a diarista, depois que ela termina. Vale para qualquer dia, até para hoje e amanhã." },
@@ -107,6 +108,7 @@ function Landing() {
         </header>
 
         <main className={sober}>
+          <HomeHighlight className="mx-5 mt-5 max-w-[704px] sm:mx-auto" />
           <SiteNotice audience="clientes" className="mx-5 mt-5 max-w-[704px] bg-sol-tint font-bold sm:mx-auto" />
           <FreePros types={shown} />
           <ClientSteps />

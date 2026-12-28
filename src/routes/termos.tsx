@@ -102,8 +102,8 @@ function Termos() {
         </li>
         <li>
           No dia da faxina, a diarista toca em "Cheguei". Se isso não acontecer até 15 minutos depois do horário, o Lustrei pergunta à cliente se ela chegou e avisa a diarista. Passados 30 minutos do
-          horário sem a diarista chegar, a cliente pode chamar outra diarista ou mudar o dia, e a faxina conta como falta para quem não foi. O Lustrei procura outra diarista na hora, mas não garante que
-          haverá uma livre.
+          horário sem a diarista chegar, a cliente pode chamar outra diarista ou mudar o dia, e a faxina conta como falta para quem não foi. O Lustrei procura outra diarista na hora. Se nenhuma puder
+          no mesmo dia, a cliente escolhe outro dia e a procura continua até outra diarista aceitar ou a cliente cancelar o pedido, sem custo.
         </li>
         <li>
           A cliente pode contar o que precisa com as próprias palavras, e um programa de inteligência artificial preenche o pedido. Ele só preenche: não define preço, não escolhe diarista e não envia nada.

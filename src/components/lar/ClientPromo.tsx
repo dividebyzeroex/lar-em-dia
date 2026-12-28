@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/lar/ui";
 import { tokenFor } from "@/lib/market";
 import { firstName, formatBRLShort, openExternal } from "@/lib/model";
-import { friendCode, friendLink, myRepasse, pendingFriendInvite, requestPromo, type FriendInvite, type Repasse, type RequestPromo } from "@/lib/promo";
+import { friendCode, friendInviteText, myRepasse, pendingFriendInvite, requestPromo, type FriendInvite, type Repasse, type RequestPromo } from "@/lib/promo";
 import { liveEnabled } from "@/lib/supabase";
 
 /** Crédito e desconto deste pedido. `undefined` enquanto carrega; `null` quando não há. */
@@ -63,9 +63,7 @@ export function InviteFriendCard({ requestId, name, promo }: { requestId: string
     const code = await friendCode(requestId, token);
     setBusy(false);
     if (!code) return void toast.error("Não conseguimos criar o convite agora. Tente de novo.");
-    openExternal(
-      `https://wa.me/?text=${encodeURIComponent(`Oi! Aqui é ${firstName(name)}. Pedi faxina pelo Lustrei e gostei. Pelo meu link você ganha ${value} de desconto na primeira: ${friendLink(code)}`)}`,
-    );
+    openExternal(`https://wa.me/?text=${encodeURIComponent(friendInviteText(firstName(name), value, code))}`);
   };
 
   return (
