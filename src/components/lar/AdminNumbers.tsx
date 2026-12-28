@@ -69,7 +69,7 @@ export interface NumbersProps {
   onRefresh: () => void;
 }
 
-export function NumbersBar({ error, loading, days, onDays, onRefresh }: NumbersProps) {
+export function NumbersBar({ error, loading, days, onDays, onRefresh }: Omit<NumbersProps, "data">) {
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
