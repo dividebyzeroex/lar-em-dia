@@ -90,9 +90,6 @@ export async function friendCode(id: string, token: string): Promise<string | nu
 
 export const friendLink = (code: string): string => `${publicOrigin()}/pedir?amiga=${code}`;
 
-export const friendInviteText = (name: string, value: string, code: string): string =>
-  `Oi! Aqui é ${name}. Pedi faxina pelo Lustrei e gostei. Pelo meu link você ganha ${value} de desconto na primeira: ${friendLink(code)}`;
-
 export interface Repasse {
   on: boolean;
   need: number;

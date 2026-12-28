@@ -4,7 +4,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { SiteNotice } from "@/components/lar/SiteNotice";
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, ChevronDown, ChevronRight, Handshake, KeyRound, Store, UserRound, type LucideIcon } from "lucide-react";
-import { HomeHighlight } from "@/components/lar/HomeHighlights";
+import { BackupPanel } from "@/components/lar/BackupPanel";
 import { FreePros } from "@/components/lar/FreePros";
 import { HOOD_PAGES } from "@/lib/hoodPages";
 import { ClientSteps } from "@/components/lar/ClientSteps";
@@ -108,7 +108,7 @@ function Landing() {
         </header>
 
         <main className={sober}>
-          <HomeHighlight className="mx-5 mt-5 max-w-[704px] sm:mx-auto" />
+          <BackupPanel className="mx-5 mt-5 max-w-[704px] sm:mx-auto" />
           <SiteNotice audience="clientes" className="mx-5 mt-5 max-w-[704px] bg-sol-tint font-bold sm:mx-auto" />
           <FreePros types={shown} />
           <ClientSteps />

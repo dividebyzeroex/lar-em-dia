@@ -148,18 +148,6 @@
 
 .screen-enter { animation: screen-enter 280ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 .bubble-float { animation: bubble-float 4.5s ease-in-out infinite; transform-origin: center; }
-/* Convite em forma de cupom: dois recortes redondos nas pontas da linha pontilhada. */
-.ticket { border-radius: 18px; overflow: hidden; }
-.ticket-stub { position: relative; border-top: 3px dashed color-mix(in oklab, var(--turquesa-clara) 55%, transparent); }
-.ticket-stub::before, .ticket-stub::after { content: ""; position: absolute; top: -13px; width: 24px; height: 24px; border-radius: 50%; background: var(--espuma); }
-.ticket-stub::before { left: -12px; }
-.ticket-stub::after { right: -12px; }
-@media (min-width: 640px) {
-  .ticket-stub { border-top: 0; border-left: 3px dashed color-mix(in oklab, var(--turquesa-clara) 55%, transparent); }
-  .ticket-stub::before, .ticket-stub::after { left: -13px; right: auto; }
-  .ticket-stub::before { top: -12px; }
-  .ticket-stub::after { top: auto; bottom: -12px; }
-}
 .bubble-float-delayed { animation: bubble-float 5.5s ease-in-out 700ms infinite; transform-origin: center; }
 .confetti-pop { animation: confetti-pop 900ms cubic-bezier(0.22, 1, 0.36, 1) both; transform-origin: center; }
 /* A casinha do pedido: o cômodo novo aparece e os outros abrem espaço. */
