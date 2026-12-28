@@ -267,12 +267,13 @@ export interface ServiceType {
   pros?: number;
 }
 
+/** Só aparece se o banco não responder. Mudou o preço mínimo no painel: mudar aqui também. */
 export const SERVICE_TYPES: ServiceType[] = [
-  { id: "padrao", name: "Faxina padrão", description: "Limpa a casa toda: chão, pó, cozinha e banheiros.", hours: 6, minPrice: 150, icon: "sparkles" },
-  { id: "pesada", name: "Faxina pesada", description: "Janelas, azulejos, dentro do armário e da geladeira.", hours: 8, minPrice: 200, icon: "brush" },
-  { id: "rapida", name: "Faxina rápida", description: "Só cozinha e banheiros, para manter a casa em dia.", hours: 4, minPrice: 100, icon: "chef" },
-  { id: "pos-obra", name: "Pós-obra", description: "Tira pó de obra, tinta e cimento depois de reforma.", hours: 8, minPrice: 250, icon: "hammer" },
-  { id: "roupa", name: "Passar roupa", description: "Passa e dobra as roupas da semana.", hours: 4, minPrice: 80, icon: "shirt" },
+  { id: "padrao", name: "Faxina padrão", description: "Limpa a casa toda: chão, pó, cozinha e banheiros.", hours: 6, minPrice: 210, icon: "sparkles" },
+  { id: "pesada", name: "Faxina pesada", description: "Janelas, azulejos, dentro do armário e da geladeira.", hours: 8, minPrice: 300, icon: "brush" },
+  { id: "rapida", name: "Faxina rápida", description: "Só cozinha e banheiros, para manter a casa em dia.", hours: 4, minPrice: 140, icon: "chef" },
+  { id: "pos-obra", name: "Pós-obra", description: "Tira pó de obra, tinta e cimento depois de reforma.", hours: 8, minPrice: 400, icon: "hammer" },
+  { id: "roupa", name: "Passar roupa", description: "Passa e dobra as roupas da semana.", hours: 4, minPrice: 120, icon: "shirt" },
 ];
 
 // Catálogo vindo do banco (o painel cria e muda tipos); começa com a lista fixa.

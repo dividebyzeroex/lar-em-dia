@@ -56,7 +56,7 @@ function SouDiarista() {
               <p className="text-[19px] font-extrabold text-white">Para diaristas</p>
               <h1 className="mt-1 font-display text-[40px] font-extrabold leading-[1.05] sm:text-[54px]">Mais faxinas, com preço justo.</h1>
               <p className="mt-3 text-[21px] font-bold leading-8 text-white">
-                {freeDays}. {inStoreApp ? "O dinheiro das faxinas é todo seu." : `Depois, ${formatBRL(PLAN_PRICE)} por mês.`}
+                {campaign ? `${campaign.founderDays} dias grátis, que só começam quando você responder ao primeiro pedido` : freeDays}. {inStoreApp ? "O dinheiro das faxinas é todo seu." : `Depois, ${formatBRL(PLAN_PRICE)} por mês.`}
               </p>
               <WhereForPros className="mt-3" />
             </div>
@@ -65,7 +65,7 @@ function SouDiarista() {
               <p className="flex items-start gap-3 rounded-[22px] bg-sol p-4 text-[18px] font-extrabold leading-7 text-night">
                 <Award className="mt-1 size-6 shrink-0" aria-hidden="true" />
                 <span>
-                  Lançamento em {campaign.city}: cadastre-se agora e seja Diarista Fundadora. Seus {campaign.founderDays} dias grátis só começam quando você responder ao primeiro pedido. Na abertura oficial, você ganha o selo de Fundadora no perfil.
+                  Lançamento em {campaign.city}: cadastre-se agora e seja Diarista Fundadora. Na abertura oficial, você ganha o selo de Fundadora no perfil.
                 </span>
               </p>
             ) : null}
@@ -108,7 +108,7 @@ function SouDiarista() {
               <h2 id="tela-title" className="font-display text-[32px] font-extrabold leading-tight">Os pedidos chegam assim</h2>
               <p className="mt-3 text-[19px] font-bold">Você vê o dia, o bairro e o tamanho da casa. Toque no pedido e mande seu preço. A cliente escolhe.</p>
             </div>
-            <PhoneShot src="/telas/pedidos-diarista.webp" height={788} alt="Tela do Lustrei com pedidos de faxina: dia, tipo de faxina, bairro e preço mínimo." />
+            <PhoneShot src="/telas/pedidos-diarista.webp" height={788} alt="Tela do Lustrei com pedidos de faxina: dia, tipo de faxina, bairro e tamanho da casa." />
           </section>
 
           {inStoreApp ? null : (
