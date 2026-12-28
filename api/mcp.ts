@@ -3,6 +3,7 @@
 // Quem está falando: cabeçalho "X-Lustrei-Whatsapp", preenchido pelo sistema do WhatsApp, nunca pela IA.
 import { createHash, createHmac } from "node:crypto";
 import { createMcpHandler } from "@modelcontextprotocol/server";
+import { handleLeads, leadsPath } from "./_leads.js";
 import { env, json, siteUrl, supabaseRest } from "./_lib.js";
 import { buildServer, whatsappNumber } from "./_mcp.js";
 
@@ -12,10 +13,18 @@ function keyOf(request: Request): string {
 }
 
 const onlyPost = () => new Response(JSON.stringify({ error: "Este endereço é para programas de IA (MCP). Use POST." }), { status: 405, headers: { "Content-Type": "application/json; charset=utf-8", Allow: "POST" } });
-export const GET = onlyPost;
-export const DELETE = onlyPost;
 
-export async function POST(request: Request): Promise<Response> {
+/** /api/leads divide esta rota: a Vercel limita a 12. */
+const leadsOr = (other: (request: Request) => Response | Promise<Response>) => (request: Request): Response | Promise<Response> => {
+  const path = leadsPath(request);
+  return path === null ? other(request) : handleLeads(request, path);
+};
+export const GET = leadsOr(onlyPost);
+export const DELETE = leadsOr(onlyPost);
+export const PATCH = leadsOr(onlyPost);
+export const POST = leadsOr(serveMcp);
+
+async function serveMcp(request: Request): Promise<Response> {
   if (!env.serviceKey) return json({ error: "sem_configuracao" }, 503);
   const key = keyOf(request);
   const refused = () => new Response(JSON.stringify({ error: "Chave errada ou desligada. Confira no painel do Lustrei, em Ajustes." }), { status: 401, headers: { "Content-Type": "application/json; charset=utf-8", "WWW-Authenticate": 'Bearer realm="Lustrei"' } });

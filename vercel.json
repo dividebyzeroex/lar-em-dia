@@ -32,6 +32,14 @@
       "destination": "/api/mcp"
     },
     {
+      "source": "/api/leads",
+      "destination": "/api/mcp?leads="
+    },
+    {
+      "source": "/api/leads/:rota*",
+      "destination": "/api/mcp?leads=:rota*"
+    },
+    {
       "source": "/api/conta",
       "destination": "/api/cadastro"
     },

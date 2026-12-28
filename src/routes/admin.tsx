@@ -11,6 +11,7 @@ import { JobMailAdmin } from "@/components/lar/AdminJobMail";
 import { ClientInvites, JobStats } from "@/components/lar/AdminJobs";
 import { LaunchPanel } from "@/components/lar/AdminLaunch";
 import { LinkBuilder } from "@/components/lar/AdminLinks";
+import { LeadsAdmin } from "@/components/lar/AdminLeads";
 import { ClientsList, PinHelp, PlacesList, ProsList } from "@/components/lar/AdminLists";
 import { NewClientPanel } from "@/components/lar/AdminNewClient";
 import { ChannelsAdmin, GoalsAdmin, NumbersBar, type Metrics, type NumbersProps } from "@/components/lar/AdminNumbers";
@@ -244,6 +245,7 @@ function Panel({ onLogout, onDenied }: { onLogout: () => void; onDenied: (email:
       index: true,
       topics: [
         { id: "lancamento", label: "Lançamento por cidade", about: "Meta de diaristas e abertura de cada cidade", render: () => <LaunchPanel /> },
+        { id: "leads", label: "Leads de prospecção", about: "Quem o Muse abordou nas redes e quem virou pedido", render: () => <LeadsAdmin /> },
         { id: "locais", label: "Pedidos por local", about: "Cidades e bairros que mais pedem faxina", render: () => <PlacesList /> },
         { id: "permanencia", label: "Quanto tempo as diaristas ficam", about: "Meses pagos e custo por origem", render: () => <RetentionAdmin /> },
         { id: "promocoes", label: "Promoções", about: "Ligar, teto do mês, Pix e meses grátis para dar", render: () => <PromosAdmin /> },

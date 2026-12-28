@@ -6,6 +6,7 @@ const ERRORS: Record<string, string> = {
   sessao_expirada: "Sua sessão acabou. Entre de novo no painel.",
   pro_nome_invalido: "Confira o nome dela (de 2 a 80 letras).",
   cidade_fechada: "O cadastro ainda não está aberto nessa cidade.",
+  pedido_nao_encontrado: "Não achei esse pedido. Confira o link.",
   pedidos_fechados: "Os pedidos ainda não podem abrir nessa cidade: o site só aceita clientes da cidade de São Paulo.",
   pro_sem_cidade: "Escolha a cidade na lista.",
   pro_sem_bairro: "Escolha de 1 a 300 bairros, ou a cidade toda.",
