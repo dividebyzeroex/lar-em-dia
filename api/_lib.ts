@@ -96,6 +96,14 @@ export async function supabaseRest<T>(path: string, init: RequestInit = {}): Pro
   return (text ? JSON.parse(text) : null) as T;
 }
 
+/** Armazenamento de arquivos, com a chave do servidor. */
+export async function storage(path: string, init: RequestInit): Promise<Response> {
+  return fetch(`${env.supabaseUrl}/storage/v1/${path}`, {
+    ...init,
+    headers: { apikey: env.serviceKey, ...(env.serviceKey.startsWith("eyJ") ? { Authorization: `Bearer ${env.serviceKey}` } : {}), ...init.headers },
+  });
+}
+
 /** Assinatura do link "não quero mais receber". */
 export function optoutToken(email: string): string {
   return createHmac("sha256", `optout:${env.serviceKey}`).update(email.toLowerCase()).digest("base64url").slice(0, 32);

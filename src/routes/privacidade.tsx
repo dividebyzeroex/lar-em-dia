@@ -9,7 +9,7 @@ export const Route = createFileRoute("/privacidade")({ component: Privacidade })
 function Privacidade() {
   usePageMeta(SITE_PAGES.privacidade);
   return (
-    <LegalPage title="Política de privacidade" updated="27 de dezembro de 2026">
+    <LegalPage title="Política de privacidade" updated="28 de dezembro de 2026">
       <p>
         Esta política explica como o Lustrei, de {COMPANY_NAME}
         {COMPANY_DOC ? ` (${COMPANY_DOC})` : ""}, trata dados pessoais, de acordo com a Lei Geral de Proteção de Dados (Lei 13.709/2018).
@@ -19,6 +19,7 @@ function Privacidade() {
         <li><strong>Da diarista:</strong> e-mail (se tiver), nome, celular, bairros de atendimento, preço, chave Pix, agenda e, para emitir a cobrança do plano, CPF. Se ela pedir ajuda, a equipe do Lustrei preenche o cadastro com ela.</li>
         <li><strong>Do selo de identidade:</strong> se a diarista pedir o selo, a equipe vê o documento com foto e o rosto dela, em chamada de vídeo ou pessoalmente (consentimento). Não gravamos a chamada nem guardamos imagem ou número do documento. Fica registrado só o nome conferido, a data, a forma e quem da equipe conferiu. A página pública mostra o selo e o mês. A diarista pode pedir para tirar o selo a qualquer momento.</li>
         <li><strong>Da cliente:</strong> nome, celular, e-mail, cidade, bairro, endereço e recados informados no pedido ou cadastrados pela diarista, e a avaliação, se a cliente enviar. A diarista não vê o e-mail da cliente. Se a cliente criar uma conta, também a descrição da casa, para guardar o histórico de pedidos. Depois de cada faxina, a diarista pode dar uma nota à cliente, com marcações e um comentário curto.</li>
+        <li><strong>Da foto de perfil:</strong> diarista e cliente com conta podem colocar uma foto, se quiserem (consentimento). A foto da diarista é pública. A da cliente só aparece para a diarista escolhida, até o dia seguinte da faxina, e para a nossa equipe. O app tira da foto a localização e os outros dados da câmera. Não usamos reconhecimento de rosto. Cada uma troca ou tira a própria foto quando quiser.</li>
         <li><strong>De quem recebe a diarista:</strong> se a faxina for na casa de outra pessoa, o nome e, se informado, o telefone dela. Só a diarista escolhida e a nossa equipe veem, para combinar a chegada. Quem pede deve avisar essa pessoa. Para corrigir ou apagar, use a página do pedido ou escreva para {SUPPORT_EMAIL}.</li>
         <li><strong>Da casa:</strong> se a cliente escrever o combinado da casa, as tarefas de cada cômodo, os cuidados e o modo de entrar. Se ela permitir, também as fotos do antes e depois que a diarista enviar. O app tira das fotos a localização e os outros dados da câmera.</li>
         <li><strong>De quem dá referência:</strong> se uma diarista pedir a sua referência, o nome, o bairro, o WhatsApp e as respostas que você enviar. O perfil da diarista mostra só o primeiro nome, o bairro e as respostas de quem recomenda. O WhatsApp serve para a equipe conferir se a referência é verdadeira, e a diarista não o recebe de nós. Para apagar a sua referência, escreva para {SUPPORT_EMAIL}.</li>
@@ -52,7 +53,7 @@ function Privacidade() {
       <p>Não vendemos dados e não usamos os dados dos clientes da diarista para publicidade.</p>
       <h2>Quem mais acessa</h2>
       <ul>
-        <li>Supabase: hospedagem do banco de dados, do login e das fotos da faxina.</li>
+        <li>Supabase: hospedagem do banco de dados, do login, das fotos de perfil e das fotos da faxina.</li>
         <li>Vercel: hospedagem do site e contagem de visitas.</li>
         <li>Stripe: cobrança, recebimento e devolução dos planos e das taxas.</li>
         <li>Anthropic (Estados Unidos): inteligência artificial que lê o texto do pedido, já sem os dados acima, quando a cliente ou a equipe usa esse recurso. O texto pode ficar guardado lá por até 30 dias, por segurança.</li>
@@ -65,7 +66,7 @@ function Privacidade() {
         <li>Autoridades públicas, quando a lei exigir ou houver ordem judicial.</li>
       </ul>
       <p>
-        Na página pública da diarista aparecem só o nome, a cidade, os bairros, os serviços, o selo de identidade, as avaliações e o primeiro nome de quem avaliou. As diaristas veem as solicitações
+        Na página pública da diarista aparecem só o nome, a foto, se ela colocar, a cidade, os bairros, os serviços, o selo de identidade, as avaliações e o primeiro nome de quem avaliou. As diaristas veem as solicitações
         sem o telefone e o endereço da cliente, que só aparecem para a diarista escolhida. O combinado da casa também só aparece para a diarista escolhida, e o modo de entrar, só da véspera até o dia da faxina. As fotos da faxina só aparecem para a cliente e para a diarista que fez aquela faxina. A nota que as diaristas dão à cliente não é pública: só as diaristas veem, ao receber uma solicitação dela, sem saber quem escreveu
         cada avaliação, e a própria cliente vê a sua na conta. A chave Pix e o celular da diarista só aparecem para a cliente depois que ela escolhe a diarista.
         Na página dos moradores de um prédio parceiro aparecem o primeiro nome, as avaliações e os dias livres das diaristas do grupo do prédio. A empresa parceira vê no painel o primeiro nome das
@@ -74,7 +75,7 @@ function Privacidade() {
       <h2>Por quanto tempo guardamos</h2>
       <p>
         Enquanto a conta existir. Ao excluir a conta, apagamos na hora o perfil, a agenda, os endereços e os contatos. Os pedidos antigos da cliente ficam só como número, sem nome,
-        telefone nem endereço. Cópias técnicas somem em até 30 dias. Guardamos o que a lei mandar (por exemplo, registros de cobrança e o aceite dos termos). As fotos da faxina são apagadas depois de 30 dias, ou antes, se a cliente ou a diarista apagar.
+        telefone nem endereço. Cópias técnicas somem em até 30 dias. Guardamos o que a lei mandar (por exemplo, registros de cobrança e o aceite dos termos). As fotos da faxina são apagadas depois de 30 dias, ou antes, se a cliente ou a diarista apagar. A foto de perfil é apagada quando você troca, tira ou exclui a conta; cópias rápidas podem levar até 1 hora para sumir.
         As denúncias, com o nome e o celular de quem foi denunciado, ficam guardadas por 1 ano para a segurança das outras pessoas, mesmo que a conta seja excluída. Só a equipe do Lustrei lê, e a pessoa denunciada não fica sabendo quem
         denunciou. Quando uma diarista bloqueia uma cliente, guardamos o número do celular bloqueado até ela desbloquear ou excluir a conta.
       </p>

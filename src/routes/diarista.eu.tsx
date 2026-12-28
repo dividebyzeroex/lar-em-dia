@@ -1,7 +1,8 @@
 import { inStoreApp } from "@/lib/storeApp";
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { BadgeCheck, Bell, Building2, CalendarDays, CalendarPlus, CreditCard, Diamond, FileText, Gift, HeartHandshake, MessageCircle, Quote, ShieldCheck, Star, Tags, Wallet, type LucideIcon } from "lucide-react";
-import { Avatar, Button } from "@/components/lar/ui";
+import { ProfilePhoto } from "@/components/lar/ProfilePhoto";
+import { Button } from "@/components/lar/ui";
 import { SUPPORT_EMAIL, SUPPORT_WHATSAPP } from "@/lib/config";
 import { ratingSummary, whatsappLink } from "@/lib/model";
 import { useStore } from "@/lib/store";
@@ -77,7 +78,7 @@ function Eu() {
   return (
     <div className="pb-8">
       <section className="flex items-center gap-4 bg-linear-to-br from-night to-brand-deep px-5 pb-6 pt-24 text-primary-foreground">
-        <Avatar initial={profile.name.slice(0, 1)} name={profile.name} size="sm" verified />
+        <ProfilePhoto side="diarista" name={profile.name} light verified />
         <div className="min-w-0">
           <h1 className="font-display text-[28px] font-extrabold leading-tight">{profile.name}</h1>
           <p className="text-[17px] font-bold text-brand-soft">{rating.count > 0 ? `★ ${rating.average} · ${rating.count} ${rating.count === 1 ? "avaliação" : "avaliações"}` : "Ainda sem avaliações"}</p>

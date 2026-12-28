@@ -15,6 +15,7 @@ import { FreeWatchCard } from "@/components/lar/FreeDay";
 import { Shell } from "@/components/lar/ClientShell";
 import { FixedCard } from "@/components/lar/FixedCard";
 import { HousePicker } from "@/components/lar/HouseDetails";
+import { ProfilePhoto } from "@/components/lar/ProfilePhoto";
 import { PinAuth } from "@/components/lar/PinAuth";
 import { Badge, Button, Field, inputClass, Sheet } from "@/components/lar/ui";
 import {
@@ -146,9 +147,12 @@ function ContaLogada() {
     <Shell demo={false}>
       <TermsGate kind="cliente" />
       <div className="flex flex-col gap-5 px-5 pb-8 pt-6">
-        <div>
-          <p className="text-[16px] font-bold text-stone">Olá,</p>
-          <h1 className="font-display text-[34px] font-extrabold leading-tight">{account.name.split(" ")[0]}</h1>
+        <div className="flex items-center gap-4">
+          <ProfilePhoto side="cliente" name={account.name} />
+          <div className="min-w-0">
+            <p className="text-[16px] font-bold text-stone">Olá,</p>
+            <h1 className="font-display text-[34px] font-extrabold leading-tight">{account.name.split(" ")[0]}</h1>
+          </div>
         </div>
 
         <Button client className="min-h-14 text-[18px]" icon={<Plus className="size-5" aria-hidden="true" />} onClick={() => navigate({ to: "/pedir" })}>

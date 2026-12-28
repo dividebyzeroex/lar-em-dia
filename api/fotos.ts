@@ -1,6 +1,7 @@
-// Fotos do antes e depois da faxina. Ficam em pasta fechada: quem envia é a diarista daquele dia,
+// Fotos de perfil (ver _perfil.ts) e fotos do antes e depois da faxina. As da faxina ficam em pasta fechada: quem envia é a diarista daquele dia,
 // quem vê é ela e a cliente (com a chave do pedido), por links que valem uma hora.
-import { env, fail, getUser, json, supabaseRest } from "./_lib.js";
+import { env, fail, getUser, json, storage, supabaseRest } from "./_lib.js";
+import { profilePhoto } from "./_perfil.js";
 
 const BUCKET = "fotos-faxina";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -14,13 +15,6 @@ const ERRORS: Record<string, [string, number]> = {
 };
 
 const rpc = <T>(name: string, params: Record<string, unknown>) => supabaseRest<T>(`rpc/${name}`, { method: "POST", body: JSON.stringify(params) });
-
-async function storage(path: string, init: RequestInit): Promise<Response> {
-  return fetch(`${env.supabaseUrl}/storage/v1/${path}`, {
-    ...init,
-    headers: { apikey: env.serviceKey, ...(env.serviceKey.startsWith("eyJ") ? { Authorization: `Bearer ${env.serviceKey}` } : {}), ...init.headers },
-  });
-}
 
 /** Apaga do armazenamento os arquivos que já não têm registro (30 dias, ou apagados por alguém). */
 export async function sweepPhotos(): Promise<number> {
@@ -38,6 +32,13 @@ export async function POST(request: Request): Promise<Response> {
   const text = (key: string) => (typeof body?.[key] === "string" ? (body[key] as string) : "");
   const id = (key: string) => (UUID.test(text(key)) ? text(key) : null);
   if (!body) return fail("Pedido inválido.");
+
+  // Foto de perfil, da diarista ou da cliente: sempre com a conta aberta.
+  if (text("action").startsWith("perfil-")) {
+    const viewer = await getUser(request);
+    if (!viewer) return fail("Entre na sua conta de novo.", 401);
+    return profilePhoto({ action: text("action"), viewer: viewer.id, side: text("side"), target: id("user"), job: id("job"), image: text("image") });
+  }
 
   const job = id("job");
   const requestId = id("request");

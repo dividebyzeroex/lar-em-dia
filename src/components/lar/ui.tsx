@@ -138,9 +138,12 @@ export function Avatar({
   verified = false,
   recommended = false,
   tone = "manga",
+  photo = null,
 }: {
   initial: string;
   name: string;
+  /** Foto de perfil. Sem ela, ou se não abrir, fica a inicial. */
+  photo?: string | null | undefined;
   size?: "sm" | "md" | "lg";
   verified?: boolean;
   recommended?: boolean;
@@ -152,19 +155,21 @@ export function Avatar({
     turquoise: "bg-brand-pale text-brand-deep",
     goiaba: "bg-goiaba-tint text-goiaba-dark",
   };
+  const [broken, setBroken] = useState<string | null>(null);
+  const shown = photo && photo !== broken ? photo : null;
   return (
     <span
       role="img"
-      aria-label={`Inicial de ${name}`}
+      aria-label={shown ? `Foto de ${name}` : `Inicial de ${name}`}
       className={cn(
-        "flex shrink-0 items-center justify-center rounded-full font-display font-extrabold",
+        "flex shrink-0 items-center justify-center overflow-hidden rounded-full font-display font-extrabold",
         sizes[size],
         tones[tone],
         verified && "ring-4 ring-brand-light",
         recommended && "ring-4 ring-sol",
       )}
     >
-      {initial}
+      {shown ? <img src={shown} alt="" loading="lazy" decoding="async" draggable={false} onError={() => setBroken(shown)} className="size-full object-cover" /> : initial}
     </span>
   );
 }

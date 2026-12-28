@@ -16,6 +16,7 @@ import { JobShortcuts } from "@/components/lar/JobShortcuts";
 import { NoContact } from "@/components/lar/NoContact";
 import { ReceiverInfo } from "@/components/lar/Receiver";
 import { SafetyBar } from "@/components/lar/Safety";
+import { useClientPhoto } from "@/components/lar/ProfilePhoto";
 import { OnMyWay } from "@/components/lar/OnMyWay";
 import { useStore } from "@/lib/store";
 import { useFriends } from "@/lib/useFriends";
@@ -33,6 +34,7 @@ function FaxinaDetalhe() {
   useTitle(job ? `Faxina de ${job.clientName} · Lustrei` : "Faxina · Lustrei");
   const { friends, offers, reload } = useFriends();
   const [passing, setPassing] = useState(false);
+  const clientPhoto = useClientPhoto(job?.requestId ? job.id : null);
 
   if (!job) {
     return (
@@ -206,7 +208,7 @@ function FaxinaDetalhe() {
         {job.requestId && job.status !== "falta" && job.status !== "cancelada" ? <ProHomeCard job={job} /> : null}
         {client ? (
           <Link to="/diarista/clientes/$id" params={{ id: client.id }} className="card-lar flex min-h-[64px] items-center gap-3 p-3 transition active:scale-[0.98]">
-            <Avatar initial={initialOf(client.name)} name={client.name} size="sm" tone={toneFor(client.name)} />
+            <Avatar initial={initialOf(client.name)} name={client.name} photo={clientPhoto} size={clientPhoto ? "md" : "sm"} tone={toneFor(client.name)} />
             <span className="min-w-0 flex-1 truncate text-[17px] font-extrabold">Ficha de {client.name}</span>
             <ChevronRight className="size-5 shrink-0 text-stone" aria-hidden="true" />
           </Link>

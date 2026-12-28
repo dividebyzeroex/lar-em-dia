@@ -1,3 +1,4 @@
+import { AdminPhoto } from "@/components/lar/ProfilePhoto";
 import { ChevronDown, MapPin, MessageCircle, Search } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -172,6 +173,7 @@ export function ProsList() {
                   </button>
                   {expanded ? (
                     <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-mist pt-3 text-[15px] sm:grid-cols-4">
+                      <AdminPhoto side="diarista" user={row.id} name={row.name} />
                       <Info label="Pelo Lustrei" value={String(row.jobs_done_lustrei)} />
                       <Info label="Marcadas" value={String(row.jobs_upcoming)} />
                       <Info label="Recebido (pago)" value={formatBRL(Number(row.received))} />
@@ -534,6 +536,7 @@ export function ClientsList() {
                   </button>
                   {expanded ? (
                     <div className="mt-3 flex flex-col gap-3 border-t border-mist pt-3">
+                      {row.user ? <AdminPhoto side="cliente" user={row.user} name={row.name} /> : null}
                       <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-[15px] sm:grid-cols-4">
                         <Info label="Gastou em faxinas" value={formatBRL(Number(row.spent))} />
                         <Info label="Diaristas diferentes" value={String(row.pros)} />

@@ -353,6 +353,8 @@ export interface ProCard {
   name: string;
   fullName: string;
   slug: string;
+  /** Endereço da foto de perfil, se ela colocou. */
+  photo?: string | null;
   neighborhoods: string[];
   /** Outras cidades que ela atende. */
   extraCities?: string[];

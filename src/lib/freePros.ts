@@ -1,10 +1,12 @@
 // Página inicial: diaristas com o dia livre e o preço delas, antes do pedido.
 import { shownName } from "./model";
+import { proPhotoUrl } from "./photo";
 import { liveEnabled, supabase } from "./supabase";
 
 export interface FreePro {
   name: string;
   slug: string;
+  photo: string | null;
   /** Nulo enquanto a diarista não confirma o preço dela. */
   price: number | null;
   rating: number | null;
@@ -37,6 +39,7 @@ export async function freePros(service: string, date: string, neighborhood: stri
     pros: row.pros.map((pro) => ({
       name: shownName(String(pro.name)),
       slug: String(pro.slug),
+      photo: proPhotoUrl(pro.photo),
       price: pro.price === null || pro.price === undefined ? null : Number(pro.price),
       rating: pro.rating === null || pro.rating === undefined ? null : Number(pro.rating),
       reviewCount: Number(pro.review_count ?? 0),

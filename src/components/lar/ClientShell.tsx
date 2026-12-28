@@ -118,7 +118,7 @@ export function ProSummary({ pro, light = false }: { pro: ProCard; light?: boole
   const isNew = pro.reviewCount === 0;
   return (
     <div className="flex min-w-0 items-center gap-3">
-      <Avatar initial={pro.name.slice(0, 1)} name={pro.fullName} size="sm" verified={Boolean(pro.identityAt)} tone="turquoise" />
+      <Avatar initial={pro.name.slice(0, 1)} name={pro.fullName} photo={pro.photo} size={pro.photo ? "md" : "sm"} verified={Boolean(pro.identityAt)} tone="turquoise" />
       <div className="min-w-0">
         <p className={cn("truncate text-[19px] font-extrabold leading-tight", light && "text-primary-foreground")}>{pro.fullName}</p>
         <p className={cn("flex flex-wrap items-center gap-x-2 text-[15px] font-bold", light ? "text-brand-soft" : "text-stone")}>

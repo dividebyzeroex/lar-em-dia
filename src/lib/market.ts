@@ -41,6 +41,7 @@ import {
 } from "./model";
 import { carryHome } from "./home";
 import { tagRequest } from "./origin";
+import { proPhotoUrl } from "./photo";
 import { tagResidentRequest } from "./partners";
 import { pushNotify, watchRequestIfSubscribed } from "./push";
 import { anonRpc, callApi, liveEnabled, supabase } from "./supabase";
@@ -425,6 +426,7 @@ export function proFromRow(row: Row | null | undefined): ProCard | null {
     name: shownName(text(row.name)),
     fullName: shownName(text(row.full_name, text(row.name))),
     slug: text(row.slug),
+    photo: proPhotoUrl(row.photo),
     neighborhoods: Array.isArray(row.neighborhoods) ? (row.neighborhoods as string[]) : [],
     extraCities: Array.isArray(row.extra_cities) ? (row.extra_cities as string[]) : [],
     rating: row.rating === null || row.rating === undefined ? null : Number(row.rating),

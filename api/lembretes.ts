@@ -4,6 +4,7 @@
 // Cada aviso sai uma vez só (push_log), então pode rodar de novo sem repetir.
 import { env, fail, json, supabaseRest } from "./_lib.js";
 import { sweepPhotos } from "./fotos.js";
+import { sweepProfilePhotos } from "./_perfil.js";
 import { firstTime, send, subsOfProfiles, subsWatching } from "./push.js";
 
 interface Tomorrow {
@@ -89,6 +90,10 @@ export async function GET(request: Request): Promise<Response> {
     console.error("[lembretes] fotos", error);
     return 0;
   });
+  const perfis = await sweepProfilePhotos().catch((error) => {
+    console.error("[lembretes] fotos de perfil", error);
+    return 0;
+  });
 
-  return json({ fotos_apagadas: fotos, faxinas_amanha: data.tomorrow?.length ?? 0, sem_pagamento: data.unpaid?.length ?? 0, ...result });
+  return json({ fotos_apagadas: fotos + perfis, faxinas_amanha: data.tomorrow?.length ?? 0, sem_pagamento: data.unpaid?.length ?? 0, ...result });
 }

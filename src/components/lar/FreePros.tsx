@@ -142,7 +142,7 @@ export function FreePros({ types, place, initial = "padrao" }: { types: ServiceT
               {sorted.slice(0, count).map((pro) => (
                 <li key={pro.slug} className="flex items-center gap-3 p-3 pl-4">
                   <Link to="/$slug" params={{ slug: pro.slug }} aria-label={`Ver o perfil de ${pro.name}`} className="flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-2xl">
-                    <Avatar initial={pro.name.slice(0, 1)} name={pro.name} size="sm" tone="turquoise" verified={pro.identity} />
+                    <Avatar initial={pro.name.slice(0, 1)} name={pro.name} photo={pro.photo} size="sm" tone="turquoise" verified={pro.identity} />
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center gap-0.5 text-[20px] font-extrabold leading-tight">
                         <span className="truncate">{pro.name}</span>

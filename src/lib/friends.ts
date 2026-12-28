@@ -2,6 +2,7 @@
 import { readDemo, writeDemo } from "./demo";
 import { errorMessage, isDemoMarket, type Result } from "./market";
 import { addDays, houseFromRow, todayKey, type HouseDetails, type Job } from "./model";
+import { proPhotoUrl } from "./photo";
 import { pushNotify } from "./push";
 import { supabase } from "./supabase";
 
@@ -12,6 +13,7 @@ export interface Friend {
   direction: "enviado" | "recebido";
   name: string;
   slug: string;
+  photo?: string | null;
   city: string;
   neighborhoods: string[];
   rating: number | null;
@@ -54,6 +56,7 @@ function friendFromRow(row: Row): Friend {
     direction: text(row.direction) === "recebido" ? "recebido" : "enviado",
     name: text(row.name),
     slug: text(row.slug),
+    photo: proPhotoUrl(row.photo),
     city: text(row.city),
     neighborhoods: Array.isArray(row.neighborhoods) ? (row.neighborhoods as string[]) : [],
     rating: row.rating === null || row.rating === undefined ? null : Number(row.rating),

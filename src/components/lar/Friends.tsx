@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 export function FriendRow({ friend, selected, onSelect }: { friend: Friend; selected?: boolean; onSelect?: () => void }) {
   const body = (
     <>
-      <Avatar initial={initialOf(friend.name)} name={friend.name} size="sm" tone={toneFor(friend.name)} />
+      <Avatar initial={initialOf(friend.name)} name={friend.name} photo={friend.photo} size="sm" tone={toneFor(friend.name)} />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[18px] font-extrabold">{friend.name}</span>
         <span className="flex flex-wrap items-center gap-x-2 text-[15px] font-bold text-stone">

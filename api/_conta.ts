@@ -1,5 +1,6 @@
 // Excluir a conta e todos os dados (direito previsto na LGPD).
 import { stopBusiness } from "./_empresas.js";
+import { sweepProfilePhotos } from "./_perfil.js";
 import { deleteAuthUser, env, fail, findProfile, getUser, json, stripe, supabaseRest, todaySaoPaulo } from "./_lib.js";
 
 const patch = (path: string, body: unknown) => supabaseRest(path, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify(body) });
@@ -92,6 +93,7 @@ export async function deleteAccount(request: Request): Promise<Response> {
     await forgetClient(user.id, user.email);
     // Apagar o usuário apaga em cascata perfil, clientes, agenda, pedidos e avaliações.
     await deleteAuthUser(user.id);
+    await tryTo("fotos de perfil", sweepProfilePhotos);
     return json({ ok: true });
   } catch (error) {
     console.error("[conta]", error);

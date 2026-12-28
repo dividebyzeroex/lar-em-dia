@@ -4,6 +4,7 @@ import { SiteNotice } from "@/components/lar/SiteNotice";
 import { LaunchNudge, OneTip } from "@/components/lar/Tips";
 import { PriceCheckCard } from "@/components/lar/PriceCheck";
 import { BuildingsNudge } from "@/components/lar/BuildingsNudge";
+import { PhotoNudge, useMyPhoto } from "@/components/lar/ProfilePhoto";
 import { FixedInvites } from "@/components/lar/FixedInvites";
 import { ReferencesNudge } from "@/components/lar/References";
 import { SafetyBar } from "@/components/lar/Safety";
@@ -32,6 +33,7 @@ function Hoje() {
   const navigate = useNavigate();
   const profile = data.profile!;
   const name = firstName(profile.name);
+  const [photo] = useMyPhoto("diarista");
   const today = todayKey();
   const tomorrow = addDays(today, 1);
   // A faxina já paga desce: em cima fica a que ainda falta fazer.
@@ -64,7 +66,7 @@ function Hoje() {
       <section className="relative overflow-hidden bg-linear-to-br from-primary to-brand-deep px-5 pb-20 pt-24 text-primary-foreground">
         <SiteNotice audience="diaristas" className="mb-4" />
         <div className="flex items-center gap-3">
-          <Avatar initial={name.slice(0, 1)} name={profile.name} size="sm" verified />
+          <Avatar initial={name.slice(0, 1)} name={profile.name} photo={photo} size="sm" verified />
           <div>
             <p className="text-[17px] font-bold text-brand-soft">{dayInfo(today).long}</p>
             <h1 className="font-display text-[32px] font-extrabold leading-tight">
@@ -266,6 +268,7 @@ function Hoje() {
           <NotifyCard who="diarista" />
           {iphone ? null : <InstallCard who="diarista" />}
           {profile.launch && !profile.launch.position ? <LaunchNudge launch={profile.launch} /> : null}
+          <PhotoNudge photo={photo} />
           {data.reviews.length < 3 ? <ReferencesNudge /> : null}
           <BuildingsNudge />
           {profile.launch?.position ? <LaunchNudge launch={profile.launch} /> : null}
