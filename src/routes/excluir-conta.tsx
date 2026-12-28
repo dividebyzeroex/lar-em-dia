@@ -11,14 +11,15 @@ import { loginLabel, loginToEmail } from "@/lib/loginId";
 import { whatsappLink } from "@/lib/model";
 import { useStore } from "@/lib/store";
 import { callApi, supabase } from "@/lib/supabase";
-import { useTitle } from "@/lib/useTitle";
+import { SITE_PAGES } from "@/lib/sitePages";
+import { usePageMeta } from "@/lib/usePageMeta";
 
 export const Route = createFileRoute("/excluir-conta")({ component: ExcluirConta });
 
 const linkBox = "flex min-h-14 items-center justify-center gap-2 rounded-[18px] border-2 border-mist bg-card px-4 text-center text-[17px] font-extrabold text-primary";
 
 function ExcluirConta() {
-  useTitle("Excluir minha conta · Lustrei");
+  usePageMeta(SITE_PAGES.excluir);
   const [login, setLogin] = useState<string | null | undefined>(supabase ? undefined : null);
 
   useEffect(() => {

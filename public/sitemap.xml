@@ -8,6 +8,16 @@
   <url><loc>https://lustrei.com.br/faxina/vila-nova-conceicao</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
   <url><loc>https://lustrei.com.br/faxina/indianopolis</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
   <url><loc>https://lustrei.com.br/faxina/planalto-paulista</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://lustrei.com.br/servico/faxina-padrao</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://lustrei.com.br/servico/faxina-pesada</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://lustrei.com.br/servico/faxina-rapida</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://lustrei.com.br/servico/limpeza-pos-obra</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://lustrei.com.br/servico/passar-roupa</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://lustrei.com.br/servico/limpeza-de-mudanca</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://lustrei.com.br/servico/cozinhar-para-a-semana</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://lustrei.com.br/servico/organizacao-de-armarios</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://lustrei.com.br/servico/limpeza-pos-festa</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://lustrei.com.br/empresas</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://lustrei.com.br/negocios</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://lustrei.com.br/temporada</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://lustrei.com.br/termos</loc><changefreq>yearly</changefreq></url>

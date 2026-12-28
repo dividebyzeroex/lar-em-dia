@@ -2,12 +2,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { LegalPage } from "@/components/lar/LegalPage";
 import { SUPPORT_EMAIL } from "@/lib/config";
-import { useTitle } from "@/lib/useTitle";
+import { SITE_PAGES } from "@/lib/sitePages";
+import { usePageMeta } from "@/lib/usePageMeta";
 
 export const Route = createFileRoute("/codigo-de-conduta")({ component: Conduta });
 
 function Conduta() {
-  useTitle("Código de conduta · Lustrei");
+  usePageMeta(SITE_PAGES.conduta);
   return (
     <LegalPage title="Código de conduta">
       <p>Estas regras valem para todas as pessoas que usam o Lustrei: clientes, diaristas e empresas. Valem para tudo o que se escreve ou envia (nome, foto, recado, preço, avaliação) e para como as pessoas se tratam na faxina e no WhatsApp.</p>

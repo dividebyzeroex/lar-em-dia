@@ -48,12 +48,16 @@
       "destination": "/faxina/:bairro/index.html"
     },
     {
-      "source": "/:pagina(sou-diarista|negocios|temporada|pedir)",
+      "source": "/servico/:tipo(faxina-padrao|faxina-pesada|faxina-rapida|limpeza-pos-obra|passar-roupa|limpeza-de-mudanca|cozinhar-para-a-semana|organizacao-de-armarios|limpeza-pos-festa)",
+      "destination": "/servico/:tipo/index.html"
+    },
+    {
+      "source": "/:pagina(sou-diarista|negocios|temporada|pedir|empresas|termos|privacidade|codigo-de-conduta|excluir-conta)",
       "destination": "/:pagina/index.html"
     },
     {
       "source": "/((?!api/).*)",
-      "destination": "/index.html"
+      "destination": "/app.html"
     }
   ],
   "headers": [

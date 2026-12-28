@@ -5,7 +5,8 @@ import { SiteFooter } from "@/components/lar/SiteFooter";
 import { OnlyHere, SiteTop } from "@/components/lar/SiteTop";
 import { PLAN_PRICE, formatBRL } from "@/lib/model";
 import { liveEnabled } from "@/lib/supabase";
-import { useTitle } from "@/lib/useTitle";
+import { SITE_PAGES } from "@/lib/sitePages";
+import { usePageMeta } from "@/lib/usePageMeta";
 
 export const Route = createFileRoute("/empresas")({ component: Empresas });
 
@@ -39,7 +40,7 @@ const faqs = [
 ];
 
 function Empresas() {
-  useTitle("Parceria Lustrei · Condomínios e empresas");
+  usePageMeta(SITE_PAGES.empresas);
   useTopColor("night");
   return (
     <div className="min-h-screen bg-background">

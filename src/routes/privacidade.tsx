@@ -1,12 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { LegalPage } from "@/components/lar/LegalPage";
 import { COMPANY_DOC, COMPANY_NAME, SUPPORT_EMAIL } from "@/lib/config";
-import { useTitle } from "@/lib/useTitle";
+import { SITE_PAGES } from "@/lib/sitePages";
+import { usePageMeta } from "@/lib/usePageMeta";
 
 export const Route = createFileRoute("/privacidade")({ component: Privacidade });
 
 function Privacidade() {
-  useTitle("Política de privacidade · Lustrei");
+  usePageMeta(SITE_PAGES.privacidade);
   return (
     <LegalPage title="Política de privacidade" updated="27 de dezembro de 2026">
       <p>

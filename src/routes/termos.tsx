@@ -3,13 +3,14 @@ import { useAppSettings } from "@/lib/settings";
 import { LegalPage } from "@/components/lar/LegalPage";
 import { COMPANY_ADDRESS, COMPANY_DOC, COMPANY_NAME, SUPPORT_EMAIL } from "@/lib/config";
 import { MAX_PER_CLIENT_WEEK, PLAN_PRICE, formatBRL } from "@/lib/model";
-import { useTitle } from "@/lib/useTitle";
+import { SITE_PAGES } from "@/lib/sitePages";
+import { usePageMeta } from "@/lib/usePageMeta";
 
 export const Route = createFileRoute("/termos")({ component: Termos });
 
 function Termos() {
   const { promoCap, promoBonus, trialDays, referralTrialDays, referralCash, feeAgency, feeBusiness, bizFree, bizPlan, bizRental, bizOffice, bizTrialDays } = useAppSettings();
-  useTitle("Termos de uso · Lustrei");
+  usePageMeta(SITE_PAGES.termos);
   const price = formatBRL(PLAN_PRICE);
   return (
     <LegalPage title="Termos de uso">

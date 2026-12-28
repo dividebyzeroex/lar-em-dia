@@ -15,21 +15,13 @@ import { BuildingsBoard } from "@/components/lar/BuildingsBoard";
 import { InvitedByClient } from "@/components/lar/InvitePro";
 import { receivedInvite } from "@/lib/clientInvite";
 import { SITE_PAGES } from "@/lib/sitePages";
+import { PRO_GOOD } from "@/lib/siteText";
 import { usePageMeta } from "@/lib/usePageMeta";
 
 export const Route = createFileRoute("/sou-diarista")({ component: SouDiarista });
 
-const good = [
-  { icon: ClipboardList, title: "Pedidos de faxina em São Paulo", text: "Chegam só nos dias em que você está livre." },
-  { icon: HandCoins, title: "O dinheiro é todo seu", text: "A cliente paga no Pix, direto para você. O Lustrei não fica com nada da faxina." },
-  { icon: Scale, title: "Ninguém cobra barato demais", text: "Cada faxina tem um preço mínimo. Ninguém derruba o seu preço." },
-  { icon: Repeat2, title: "Clientes fixas", text: "Quem gosta do seu trabalho pode querer você toda semana ou a cada 15 dias. Você decide se aceita." },
-  { icon: Quote, title: "Traga sua boa fama", text: "Clientes antigas recomendam você por um link. Assim o seu perfil já começa com boas palavras." },
-  { icon: Star, title: "Suas estrelas ajudam", text: "Cliente feliz dá estrelas. Com mais estrelas, você é mais escolhida." },
-  { icon: ShieldCheck, title: "Alguém acompanha você", text: "Escolha uma pessoa de confiança para ver se você chegou e saiu bem. E tem botão de ajuda durante a faxina." },
-  { icon: CalendarCheck2, title: "Agenda pronta", text: "Faxina marcada já entra na agenda, com endereço e telefone." },
-  { icon: HeartHandshake, title: "Teve um imprevisto?", text: "Você pode passar a faxina para uma amiga de confiança." },
-];
+const icons = [ClipboardList, HandCoins, Scale, Repeat2, Quote, Star, ShieldCheck, CalendarCheck2, HeartHandshake];
+const good = PRO_GOOD.map((item, index) => ({ ...item, icon: icons[index] ?? Star }));
 
 const faqs = [
   { q: "Preciso pagar para testar?", a: "TRIAL_ANSWER" },

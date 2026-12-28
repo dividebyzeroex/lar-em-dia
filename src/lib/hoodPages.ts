@@ -1,6 +1,6 @@
 // Páginas por bairro (/faxina/moema). O texto daqui sai em dois lugares: na tela e no HTML que o Google lê (vite.config.ts).
 // Cada bairro tem texto próprio e verdadeiro. Não copie o de outro trocando só o nome: o Google trata isso como spam.
-import { escapeHtml, pageHtml } from "./sitePages";
+import { escapeHtml, readyHtml } from "./sitePages";
 
 export interface HoodPage {
   slug: string;
@@ -114,8 +114,5 @@ export function hoodHtml(index: string, page: HoodPage, site: string): string {
     `<p>${page.near.map((slug) => hoodPage(slug)!).map((near) => `<a href="${hoodPath(near)}">Diarista ${escapeHtml(near.where)}</a>`).join(" · ")}</p>`,
     `</main>`,
   ].join("");
-  const root = '<div id="root"></div>';
-  if (!index.includes(root)) throw new Error("Páginas de bairro: não achei #root no index.html");
-  const extra = `\n    <script type="application/ld+json">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>`;
-  return pageHtml(index, { path: hoodPath(page), title: hoodTitle(page), description: hoodDescription(page) }, site, extra).replace(root, () => `<div id="root">${body}</div>`);
+  return readyHtml(index, { path: hoodPath(page), title: hoodTitle(page), description: hoodDescription(page) }, site, body, data);
 }

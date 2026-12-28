@@ -1,6 +1,7 @@
 // Service worker do Lustrei: guarda o app no celular (abre rápido e sem internet) e mostra os avisos.
-const VERSION = "lustrei-v1";
-const SHELL = ["/", "/manifest.webmanifest", "/icon-192.png", "/favicon.svg"];
+const VERSION = "lustrei-v2";
+// O app sem o texto de nenhuma página: é ele que abre sem internet.
+const SHELL = ["/app.html", "/manifest.webmanifest", "/icon-192.png", "/favicon.svg"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(VERSION).then((cache) => cache.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -25,18 +26,19 @@ self.addEventListener("fetch", (event) => {
   // Telas: tenta a internet; sem sinal, abre a última versão guardada.
   if (request.mode === "navigate") {
     // O painel é um app separado, com o próprio HTML.
-    const shell = /^\/admin\/?$/.test(url.pathname) ? "/admin" : "/";
+    const shell = /^\/admin\/?$/.test(url.pathname) ? "/admin" : "/app.html";
     event.respondWith(
       fetch(request)
         .then((response) => {
-          // As páginas de bairro têm HTML próprio: não servem de tela inicial sem internet.
-          if (response.ok && !url.pathname.startsWith("/faxina/")) {
+          // Página com texto próprio (vite.config.ts) não serve de tela para as outras: guarda o app no lugar dela.
+          const ready = /^\/((faxina|servico)\/.*|(sou-diarista|negocios|temporada|pedir|empresas|termos|privacidade|codigo-de-conduta|excluir-conta)\/?)?$/.test(url.pathname);
+          if (response.ok) {
             const copy = response.clone();
-            caches.open(VERSION).then((cache) => cache.put(shell, copy));
+            caches.open(VERSION).then((cache) => (ready ? cache.add(shell) : cache.put(shell, copy))).catch(() => undefined);
           }
           return response;
         })
-        .catch(() => caches.match(shell).then((cached) => cached || caches.match("/")).then((cached) => cached || Response.error())),
+        .catch(() => caches.match(shell).then((cached) => cached || caches.match("/app.html")).then((cached) => cached || Response.error())),
     );
     return;
   }

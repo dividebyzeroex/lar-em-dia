@@ -18,22 +18,12 @@ import { getClientMemory, getServiceTypes, type SavedRequest } from "@/lib/marke
 import { useStore } from "@/lib/store";
 import { liveEnabled } from "@/lib/supabase";
 import { countStep } from "@/lib/funnel";
-import { useTitle } from "@/lib/useTitle";
+import { SERVICE_PAGES } from "@/lib/servicePages";
+import { SITE_PAGES } from "@/lib/sitePages";
+import { HOME_FAQS, HOME_TEXT, HOME_TITLE } from "@/lib/siteText";
+import { usePageMeta } from "@/lib/usePageMeta";
 
 export const Route = createFileRoute("/")({ component: Landing });
-
-const faqs = [
-  { q: "O preço da lista é o final?", a: "É a partir de quanto cada diarista cobra. Ela confirma o preço depois de ver o tamanho da sua casa, e você só fecha se gostar. Quando aparece “Preço a combinar”, ela diz o preço ao responder o seu pedido." },
-  { q: "Como sei se a diarista é boa?", a: "No perfil dela você vê as estrelas, os comentários e as recomendações que ela já tem. Quem está começando aparece como “Nova no Lustrei”. O selo “Identidade conferida” mostra quem já teve o documento conferido pela nossa equipe. Ele não é consulta de antecedentes criminais." },
-  { q: "E se a diarista não vier?", a: "Avise na página do seu pedido. A gente acha outra, sem você preencher tudo de novo. Se ninguém puder no mesmo dia, você escolhe outro. Você só paga depois da faxina." },
-  { q: "Já pedi. Onde vejo os preços?", a: "Abra esta página no mesmo celular em que você pediu: aparece um aviso no alto com o seu pedido. Se preferir, toque no botão do e-mail que mandamos para você." },
-  { q: "Preciso criar conta ou baixar aplicativo?", a: "Não. Você pede aqui mesmo, pelo celular, sem senha e sem cartão." },
-  { q: "Quanto custa pedir?", a: "Nada. Você só paga a faxina, direto para a diarista, depois que ela termina. Vale para qualquer dia, até para hoje e amanhã." },
-  { q: "Preciso escolher a diarista?", a: "Só se quiser. No fim do pedido, toque em “O Lustrei escolhe por mim” e diga até quanto quer pagar. A gente escolhe, manda o nome e o preço dela, e você ainda pode trocar. Não custa nada." },
-  { q: "Quanto tempo demora para receber um preço?", a: "Depende de quem está livre no dia. O pedido fica aberto por até 1 dia, e avisamos no seu e-mail quando chegar o primeiro preço. Quem pede com alguns dias de antecedência dá mais tempo para as diaristas responderem." },
-  { q: "Errei alguma coisa no pedido. E agora?", a: "Abra o seu pedido. Telefone e e-mail você corrige ali mesmo. Se errou o dia ou o tipo de faxina, toque em “Cancelar pedido” e faça outro. Não paga nada por isso." },
-  { q: "Posso pedir faxina para a casa dos meus pais?", a: "Pode. Você pede e paga pelo celular, de onde estiver. Avisamos quando a diarista chegar e quando ela terminar." },
-];
 
 /** Portas de quem não veio pedir faxina para casa. No app da loja, só a da diarista. */
 const doors = [
@@ -51,7 +41,7 @@ const sober = "[--font-title:var(--font-text)] [--radius:0.5rem] [&_.card-lar]:r
 const FIRST_FAQS = 4;
 
 function Landing() {
-  useTitle("Lustrei · faxina com diarista em São Paulo");
+  usePageMeta(SITE_PAGES.home);
   useTopColor("night");
   useEffect(() => countStep("inicial"), []);
   const [types, setTypes] = useState(SERVICE_TYPES);
@@ -90,8 +80,8 @@ function Landing() {
             <WelcomeBack />
             {entering ? <EnterOptions enterTo={enterTo} /> : null}
             <div className={sober}>
-              <h1 className="max-w-[13ch] font-display text-[clamp(38px,11vw,62px)] font-extrabold leading-[1.04] tracking-[-0.025em]">Escolha quem vai limpar sua casa</h1>
-              <p className="mt-4 max-w-[34ch] text-[20px] font-semibold leading-snug text-brand-soft">Veja o preço antes. Pague direto para a diarista, no Pix, depois da faxina.</p>
+              <h1 className="max-w-[13ch] font-display text-[clamp(38px,11vw,62px)] font-extrabold leading-[1.04] tracking-[-0.025em]">{HOME_TITLE}</h1>
+              <p className="mt-4 max-w-[34ch] text-[20px] font-semibold leading-snug text-brand-soft">{HOME_TEXT}</p>
               <div ref={mainCta} className="mt-7 max-w-md">
                 <Link to="/pedir" className="flex min-h-16 items-center justify-center rounded-2xl bg-manga px-4 text-[22px] font-extrabold text-night transition active:scale-[0.99]">
                   Pedir faxina
@@ -139,7 +129,7 @@ function Landing() {
           <section className="mx-auto max-w-3xl px-5 pt-12 sm:px-8" aria-labelledby="duvidas-title">
             <h2 id="duvidas-title" className="font-display text-[28px] font-extrabold leading-tight tracking-[-0.015em]">Dúvidas</h2>
             <div className="card-lar mt-4 divide-y-2 divide-mist">
-              {(allFaqs ? faqs : faqs.slice(0, FIRST_FAQS)).map(({ q, a }) => (
+              {(allFaqs ? HOME_FAQS : HOME_FAQS.slice(0, FIRST_FAQS)).map(({ q, a }) => (
                 <details key={q} className="group px-4">
                   <summary className="cursor-pointer list-none py-4 text-[19px] font-extrabold leading-snug marker:hidden">
                     <span className="flex items-center justify-between gap-3">
@@ -152,7 +142,7 @@ function Landing() {
               ))}
               {allFaqs ? null : (
                 <button type="button" onClick={() => setAllFaqs(true)} className={moreClass}>
-                  Ver mais {faqs.length - FIRST_FAQS} <ChevronDown className="size-5" aria-hidden="true" />
+                  Ver mais {HOME_FAQS.length - FIRST_FAQS} <ChevronDown className="size-5" aria-hidden="true" />
                 </button>
               )}
             </div>
@@ -160,6 +150,19 @@ function Landing() {
               <HelpButton text="Oi! Quero pedir uma faxina e estou com uma dúvida." label="Perguntar no WhatsApp" />
             </div>
           </section>
+
+          <nav className="mx-auto max-w-3xl px-5 pt-12 sm:px-8" aria-labelledby="servicos-title">
+            <h2 id="servicos-title" className="font-display text-[28px] font-extrabold leading-tight tracking-[-0.015em]">O que cada faxina inclui</h2>
+            <ul className="mt-4 flex flex-wrap gap-2">
+              {SERVICE_PAGES.map((page) => (
+                <li key={page.slug}>
+                  <Link to="/servico/$tipo" params={{ tipo: page.slug }} className="flex min-h-12 items-center rounded-xl border-2 border-mist bg-card px-4 text-[17px] font-extrabold text-primary">
+                    {page.name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
 
           <nav className="mx-auto max-w-3xl px-5 pt-12 sm:px-8" aria-labelledby="bairros-title">
             <h2 id="bairros-title" className="font-display text-[28px] font-extrabold leading-tight tracking-[-0.015em]">Veja no seu bairro</h2>

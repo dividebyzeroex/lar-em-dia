@@ -8,6 +8,11 @@ export interface SitePage {
 }
 
 export const SITE_PAGES = {
+  home: {
+    path: "/",
+    title: "Diarista em São Paulo: veja o preço e escolha quem vai · Lustrei",
+    description: "Peça uma faxina na cidade de São Paulo, veja o preço de cada diarista e escolha quem vai. Você paga direto para ela, no Pix. É diarista? Receba pedidos, sem comissão.",
+  },
   souDiarista: {
     path: "/sou-diarista",
     title: "Trabalhe como diarista em São Paulo, sem comissão · Lustrei",
@@ -28,6 +33,15 @@ export const SITE_PAGES = {
     title: "Pedir faxina em São Paulo · Lustrei",
     description: "Peça uma faxina em São Paulo em 4 passos. Conte como é a casa, escolha o dia e receba o preço das diaristas. Pedir é grátis, sem senha e sem cartão.",
   },
+  empresas: {
+    path: "/empresas",
+    title: "Parceria para condomínios e imobiliárias · Lustrei",
+    description: "Condomínios, imobiliárias e administradoras indicam diaristas para o Lustrei e recebem por cada uma que assinar. A parceria é gratuita.",
+  },
+  termos: { path: "/termos", title: "Termos de uso · Lustrei", description: "As regras do Lustrei para clientes, diaristas, empresas e parceiros." },
+  privacidade: { path: "/privacidade", title: "Política de privacidade · Lustrei", description: "Quais dados o Lustrei usa, para quê, com quem compartilha e como pedir para apagar." },
+  conduta: { path: "/codigo-de-conduta", title: "Código de conduta · Lustrei", description: "O que esperamos de clientes e diaristas: respeito, segurança e combinado cumprido." },
+  excluir: { path: "/excluir-conta", title: "Excluir minha conta · Lustrei", description: "Como apagar sua conta e seus dados do Lustrei." },
 } satisfies Record<string, SitePage>;
 
 export const escapeHtml = (value: string): string => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -48,6 +62,14 @@ export function pageHtml(index: string, page: SitePage, site: string, extra = ""
     if (!pattern.test(html)) throw new Error(`Página ${page.path}: não achei ${pattern} no index.html`);
     return html.replace(pattern, () => value);
   }, index);
+}
+
+/** Página com texto: o Google lê sem precisar abrir o app. O React troca este texto pela tela assim que carrega. */
+export function readyHtml(index: string, page: SitePage, site: string, body: string, data: object[] = []): string {
+  const root = '<div id="root"></div>';
+  if (!index.includes(root)) throw new Error(`Página ${page.path}: não achei #root no index.html`);
+  const extra = data.length ? `\n    <script type="application/ld+json">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>` : "";
+  return pageHtml(index, page, site, extra).replace(root, () => `<div id="root">${body}</div>`);
 }
 
 /** O painel instala como outro app: nome, ícone e manifesto próprios, e fora do Google. */

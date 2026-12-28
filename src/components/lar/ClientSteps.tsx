@@ -3,6 +3,7 @@ import { useLocation } from "@tanstack/react-router";
 import { ChevronDown, ShieldCheck } from "lucide-react";
 import { useEffect, useState } from "react";
 import { SpeechButton } from "@/components/lar/ui";
+import { SHORT_STEPS } from "@/lib/siteText";
 import { cn } from "@/lib/utils";
 
 interface Step {
@@ -27,12 +28,6 @@ const AFTER: Step[] = [
   { title: "Pague só depois da faxina", text: "Ela vai no dia marcado. Quando terminar, você paga direto para ela, no Pix.", image: "passo-7", height: 516, alt: "Tela com o valor e a chave Pix da diarista." },
 ];
 
-const SHORT = [
-  { title: "Peça", text: "Conte como é a casa e escolha o dia." },
-  { title: "Escolha", text: "Veja o preço e o perfil de cada diarista." },
-  { title: "Pague no fim", text: "Direto para ela, no Pix, depois da faxina." },
-];
-
 export function ClientSteps() {
   const wanted = useLocation({ select: (location) => location.hash === "passo-a-passo" });
   const [open, setOpen] = useState(wanted);
@@ -44,7 +39,7 @@ export function ClientSteps() {
       <h2 id="passos-title" className="font-display text-[28px] font-extrabold leading-tight tracking-[-0.015em]">Como funciona</h2>
       <ol className="relative mt-4 flex flex-col gap-5">
         <span className="absolute bottom-6 left-[19px] top-6 w-0.5 bg-mist" aria-hidden="true" />
-        {SHORT.map((step, index) => (
+        {SHORT_STEPS.map((step, index) => (
           <li key={step.title} className="relative flex items-center gap-4">
             <span className="flex size-10 shrink-0 items-center justify-center rounded-full border-2 border-primary bg-background text-[19px] font-extrabold text-primary">{index + 1}</span>
             <span>

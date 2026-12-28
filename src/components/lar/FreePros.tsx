@@ -19,11 +19,11 @@ const MORE = 8;
 const selectClass = "absolute inset-0 size-full cursor-pointer opacity-0";
 
 /** Com place, a lista é só de um bairro (páginas /faxina/...). */
-export function FreePros({ types, place }: { types: ServiceType[]; place?: { name: string; title: string } }) {
+export function FreePros({ types, place, initial = "padrao" }: { types: ServiceType[]; place?: { name: string; title: string }; initial?: string }) {
   const navigate = useNavigate();
   const hoods = useHoods(liveEnabled && !place ? SERVED_CITY : "");
   const regions = useMemo(() => regionsOf(hoods), [hoods]);
-  const [service, setService] = useState("padrao");
+  const [service, setService] = useState(initial);
   const [day, setDay] = useState("");
   const [hood, setHood] = useState(place?.name ?? "");
   const [needHood, setNeedHood] = useState(false);
