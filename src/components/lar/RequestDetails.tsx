@@ -117,3 +117,12 @@ export function QuestionField({ question, answers, onChange, error }: { question
     </fieldset>
   );
 }
+
+/** A diarista não leva produtos: a cliente precisa ter em casa. */
+export function SuppliesNote() {
+  return (
+    <p className="rounded-2xl bg-sol-tint px-4 py-3 text-[16px] font-extrabold text-warning">
+      Tenha em casa os produtos de limpeza, vassoura, rodo e balde. A diarista não leva.
+    </p>
+  );
+}

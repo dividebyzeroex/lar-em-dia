@@ -13,7 +13,7 @@ interface Journey {
   before: Record<string, number>;
   requests: { sent: number; priced: number; chosen: number; done: number; coming: number; open_unpriced: number; open_priced: number };
   express_jobs: { closed: number; done: number; coming: number };
-  express: { on: boolean; searches: number; accepted: number; closed: number; home: number; days: { day: string; opened: number; called: number }[] };
+  express: { on: boolean; searches: number; accepted: number; closed: number; home: number; /** Buscas em que alguém aceitou e que ainda esperam a cliente. */ open_offers: number; /** Buscas ainda procurando, sem aceite. */ open_called: number; /** Quantas propostas chegaram. */ offers: number; days: { day: string; opened: number; called: number }[] };
 }
 
 type Kind = "origem" | "porta" | "pedido" | "express" | "area" | "fim";
@@ -38,16 +38,18 @@ const NODES: Record<string, NodeDef> = {
   inicial: { label: "Página inicial", row: 1, lane: 0, kind: "porta" },
   pagina: { label: "Bairro ou perfil", row: 1, lane: 0.6, kind: "porta" },
   express_abriu: { label: "Abriu a express", row: 2, lane: 0.42, kind: "express" },
-  areas: { label: "Outras áreas", row: 2, lane: 0.76, kind: "area" },
+  diarista: { label: "Diaristas", row: 2, lane: 0.72, kind: "area" },
+  areas: { label: "Outras", row: 2, lane: 0.88, kind: "area" },
   tipo: { label: "Abriu o pedido", row: 3, lane: 0, kind: "pedido" },
-  express_chamou: { label: "Chamou diaristas", row: 3, lane: 0.55, kind: "express" },
+  express_contato: { label: "Chegou ao contato", row: 3, lane: 0.52, kind: "express" },
   detalhes: { label: "Escolheu a faxina", row: 4, lane: 0, kind: "pedido" },
-  express_aceitou: { label: "Alguém aceitou", row: 4, lane: 0.55, kind: "express" },
+  express_chamou: { label: "Chamou diaristas", row: 4, lane: 0.55, kind: "express" },
   quando: { label: "Contou como é a casa", row: 5, lane: 0, kind: "pedido" },
-  express_fechou: { label: "Fechou na express", row: 5, lane: 0.55, kind: "express" },
+  express_aceitou: { label: "Recebeu proposta", row: 5, lane: 0.55, kind: "express", lost: "sem fechar" },
   dados: { label: "Escolheu dia e hora", row: 6, lane: 0, kind: "pedido" },
   enviado: { label: "Enviou o pedido", row: 7, lane: 0, kind: "pedido" },
-  equipe: { label: "Fora do site", row: 6, lane: 0.55, kind: "origem" },
+  express_fechou: { label: "Fechou na express", row: 7, lane: 0.5, kind: "express" },
+  equipe: { label: "Fora do site", row: 6, lane: 0.6, kind: "origem" },
   preco: { label: "Recebeu preço", row: 8, lane: 0, kind: "pedido", lost: "sem preço" },
   marcada: { label: "Faxina marcada", row: 9, lane: 0, kind: "fim" },
   feita: { label: "Faxina feita", row: 10, lane: 0, kind: "fim" },
@@ -55,7 +57,7 @@ const NODES: Record<string, NodeDef> = {
 const ORDER = Object.keys(NODES);
 const COLOR: Record<Kind, string> = { origem: CHART.rest, porta: CHART.teal, pedido: CHART.teal, express: CHART.violet, area: CHART.rest, fim: "#187a43" };
 const PEDIDO = ["tipo", "detalhes", "quando", "dados", "enviado"];
-const EXPRESS = ["express_abriu", "express_chamou", "express_aceitou", "express_fechou"];
+const EXPRESS = ["express_abriu", "express_contato", "express_chamou", "express_aceitou", "express_fechou"];
 
 interface Edge {
   from: string;
@@ -70,6 +72,8 @@ interface Flow {
   lost: Record<string, number>;
   /** Ainda em andamento: não é perda. */
   waiting: Record<string, number>;
+  /** Visitas que foram direto para a área de diarista, a conta ou a de empresas: não são clientes procurando faxina. */
+  aside: number;
 }
 
 /** Um caminho por visita, sem idas e voltas: porta de entrada, express (se abriu) e pedido (se foi por ele). */
@@ -83,12 +87,14 @@ export function tidyPath(raw: string): string[] {
   const expressFirst = steps.findIndex((step) => EXPRESS.includes(step));
   const out = [origin, ...(door ? [door] : [])];
   // Quem foi do pedido para a express aparece na express; quem foi da express para o pedido aparece nos dois.
-  if (express) out.push(...EXPRESS.slice(0, EXPRESS.indexOf(express) + 1));
+  // As visitas vão só até chamar: quem aceitou e quem fechou vêm das buscas de verdade, mesmo com a tela fechada.
+  if (express) out.push(...EXPRESS.slice(0, Math.min(EXPRESS.indexOf(express), 2) + 1));
   if (order && (!express || (orderFirst > expressFirst && express !== "express_fechou"))) {
     if (express) out.splice(out.indexOf("express_abriu") + 1);
     out.push(...PEDIDO.slice(0, PEDIDO.indexOf(order) + 1));
   }
-  if (!express && !order && steps.some((step) => step.startsWith("area_"))) out.push("areas");
+  if (!express && !order && steps.includes("area_diarista")) out.push("diarista");
+  else if (!express && !order && steps.some((step) => step.startsWith("area_"))) out.push("areas");
   return out;
 }
 
@@ -99,6 +105,7 @@ export function buildFlow(data: Journey): Flow {
   // Cada caminho guardado conta quem CHEGOU até ali; o fim da visita é o total menos quem continuou.
   const reached = new Map(data.paths.map((item) => [item.path, item.n]));
   const ended = new Map(reached);
+  let aside = 0;
   for (const [path, n] of reached) {
     const parent = path.slice(0, path.lastIndexOf(">"));
     if (ended.has(parent)) ended.set(parent, ended.get(parent)! - n);
@@ -106,6 +113,11 @@ export function buildFlow(data: Journey): Flow {
   for (const [path, n] of ended) {
     if (n <= 0) continue;
     const steps = tidyPath(path);
+    // Nem passou por uma página de cliente.
+    if (steps[1] === "diarista" || steps[1] === "areas") {
+      aside += n;
+      continue;
+    }
     value[steps[0]!] = (value[steps[0]!] ?? 0) + n;
     steps.slice(1).forEach((step, index) => add(steps[index]!, step, n));
   }
@@ -116,16 +128,20 @@ export function buildFlow(data: Journey): Flow {
     return totals;
   };
   const oldOrder = old(PEDIDO);
-  const oldExpress = old(EXPRESS);
-  const home = Math.max(data.before.inicial ?? 0, oldOrder[0]! + oldExpress[0]!);
-  if (home > 0) {
-    value.antes = home;
+  // A tela de contato entrou no meio do dia 29/12: naquele dia ela não serve de medida.
+  const calls = ["express_abriu", "express_chamou"];
+  const oldExpress = old(calls);
+  const home = Math.max(data.before.inicial ?? 0, oldOrder[0]!);
+  if (home + oldExpress[0]! > 0) {
+    value.antes = home + oldExpress[0]!;
     add("antes", "inicial", home);
-    [oldOrder, oldExpress].forEach((totals, which) => (which ? EXPRESS : PEDIDO).forEach((step, i, chain) => add(i ? chain[i - 1]! : "inicial", step, totals[i]!)));
+    PEDIDO.forEach((step, i) => add(i ? PEDIDO[i - 1]! : "inicial", step, oldOrder[i]!));
+    // Em 29/12 quase todas chegaram à express direto das redes, sem passar pela página inicial.
+    calls.forEach((step, i) => add(i ? calls[i - 1]! : "antes", step, oldExpress[i]!));
   }
   const incoming = (id: string) => [...sums].filter(([key]) => key.endsWith(`>${id}`)).reduce((sum, [, n]) => sum + n, 0);
   // Do pedido em diante, os números vêm dos pedidos de verdade.
-  const { requests, express_jobs: jobs } = data;
+  const { requests, express, express_jobs: jobs } = data;
   const visits = incoming("enviado");
   const outside = Math.max(0, requests.sent - visits);
   if (outside > 0) {
@@ -134,7 +150,12 @@ export function buildFlow(data: Journey): Flow {
   }
   add("enviado", "preco", requests.priced);
   add("preco", "marcada", requests.chosen);
-  const closed = Math.min(incoming("express_fechou"), Math.max(jobs.closed, 0));
+  // Da busca em diante, a express também vem do banco. Nunca mais do que as visitas que chamaram.
+  const called = incoming("express_chamou");
+  const accepted = Math.min(called, express.accepted);
+  const closed = Math.min(accepted, Math.max(jobs.closed, 0));
+  add("express_chamou", "express_aceitou", accepted);
+  add("express_aceitou", "express_fechou", closed);
   add("express_fechou", "marcada", closed);
   add("marcada", "feita", requests.done + Math.min(jobs.done, closed));
 
@@ -143,17 +164,17 @@ export function buildFlow(data: Journey): Flow {
     return { from, to, n };
   });
   const lost: Record<string, number> = {};
-  const waiting: Record<string, number> = { enviado: requests.open_unpriced, preco: requests.open_priced, marcada: requests.coming + Math.min(jobs.coming, closed) };
+  const waiting: Record<string, number> = { express_chamou: express.open_called, express_aceitou: express.open_offers, enviado: requests.open_unpriced, preco: requests.open_priced, marcada: requests.coming + Math.min(jobs.coming, closed) };
   for (const id of ORDER) {
     const into = edges.filter((edge) => edge.to === id).reduce((sum, edge) => sum + edge.n, 0);
     if (into > 0) value[id] = into;
     const out = edges.filter((edge) => edge.from === id).reduce((sum, edge) => sum + edge.n, 0);
-    if (!value[id] || id === "feita" || id === "areas") continue;
+    if (!value[id] || id === "feita" || id === "areas" || id === "diarista") continue;
     const rest = Math.max(0, value[id]! - out);
     waiting[id] = Math.min(rest, waiting[id] ?? 0);
     lost[id] = rest - waiting[id]!;
   }
-  return { edges, value, lost, waiting };
+  return { edges, value, lost, waiting, aside };
 }
 
 const BAR = 14;
@@ -299,9 +320,11 @@ function Sankey({ flow, selected, onSelect }: { flow: Flow; selected: string | n
             const total = flow.value[id]!;
             const halo = { paintOrder: "stroke", stroke: "#ffffff", strokeWidth: 4, strokeLinejoin: "round" } as const;
             const exit = plan.falls.find((fall) => fall.node.id === id);
-            const lostText = [lost > 0 ? `${lost} ${lost === 1 ? "saiu" : "saíram"} (${share(lost, total)})` : "", waiting > 0 ? `${waiting} em andamento` : ""].filter(Boolean).join(", ");
-            // O texto da saída fica embaixo da faixa que some, sem passar da borda.
-            const lostX = Math.max(x, Math.min(exit ? exit.x + exit.w / 2 - wide(lostText) / 2 : x, Math.min(width, 860) - wide(lostText)));
+            const notes = [lost > 0 ? `${lost} ${lost === 1 ? "saiu" : "saíram"} (${share(lost, total)})` : "", waiting > 0 ? `${waiting} em andamento` : ""].filter(Boolean);
+            const lostText = notes.join(", ");
+            // O texto da saída fica embaixo da faixa que some, sem passar da borda. O que está em andamento vai na linha de baixo.
+            const longest = Math.max(0, ...notes.map(wide));
+            const lostX = Math.max(0, Math.min(Math.max(x, exit ? exit.x + exit.w / 2 - longest / 2 : x), Math.min(width, 860) - longest));
             return (
               <g key={id} role="button" tabIndex={0} aria-pressed={selected === id} aria-label={`${def.label}: ${amount(id, total)}${lostText ? `. ${lostText}` : ""}`} onClick={() => onSelect(selected === id ? null : id)} onKeyDown={(event) => (event.key === "Enter" || event.key === " ") && (event.preventDefault(), onSelect(selected === id ? null : id))} className="cursor-pointer focus:outline-none focus-visible:[&>rect:last-of-type]:stroke-[3]">
                 <rect x={text - 4} y={y - 58} width={wide(def.label) + 6} height={58} fill="transparent" />
@@ -309,7 +332,7 @@ function Sankey({ flow, selected, onSelect }: { flow: Flow; selected: string | n
                 <text x={text} y={def.row === 0 ? y - 41 : y - 25} fontSize="15" fontWeight="700" fill={CHART.ink} style={halo}>{def.label}</text>
                 <text x={text} y={def.row === 0 ? y - 23 : y - 7} fontSize="17" fontWeight="800" fill={CHART.ink} style={halo}>{total.toLocaleString("pt-BR")}</text>
                 <rect x={x} y={y} width={w} height={BAR} rx="3" fill={COLOR[def.kind]} stroke={CHART.ink} strokeWidth={selected === id ? 2 : 0} />
-                {lostText ? <text x={lostX} y={y + BAR + 25} fontSize="14" fontWeight="700" fill={CHART.ink} style={halo}>{lostText}</text> : null}
+                {notes.map((note, line) => <text key={note} x={lostX} y={y + BAR + 25 + line * 18} fontSize="14" fontWeight="700" fill={CHART.ink} style={halo}>{note}</text>)}
               </g>
             );
           })}
@@ -367,7 +390,7 @@ function ExpressUse({ data, flow }: { data: Journey; flow: Flow }) {
   const steps: [string, number][] = [
     ["Abriram a página", opened],
     ["Chamaram diaristas", express.searches],
-    ["Tiveram um aceite", express.accepted],
+    [`Receberam proposta (${express.offers} no total)`, express.accepted],
     ["Fecharam a faxina", express.closed],
   ];
   return (
@@ -443,7 +466,7 @@ export function JourneyAdmin({ days }: { days: number }) {
             {Object.keys(flow.value).length === 0 ? <p className="text-[17px]">Ainda não há visitas neste período.</p> : <Sankey flow={flow} selected={active} onSelect={setSelected} />}
             {estimated ? (
               <p className="rounded-2xl bg-sol-tint p-3 text-[15px] font-bold">
-                Até 29/12 o site só contava o total de cada tela. Nesses dias, a origem não foi medida e o caminho segue a ordem normal das telas. A partir de 30/12 é o caminho real de cada visita.
+                Até 29/12 o site só contava o total de cada tela. Nesses dias, a origem não foi medida, o caminho segue a ordem normal das telas e a express aparece separada da página inicial, porque quase todas vieram direto das redes. A partir de 30/12 é o caminho real de cada visita.
               </p>
             ) : null}
             <details className="border-t border-mist pt-2">
@@ -467,7 +490,7 @@ export function JourneyAdmin({ days }: { days: number }) {
               </div>
             </details>
             <p className="text-[15px] text-stone">
-              Desde {dateBR(data.since)}. Conta visitas, não pessoas: quem volta outro dia conta de novo. A página inicial também recebe diaristas e empresas, então nem toda saída dali é uma cliente perdida. Do pedido enviado em diante, os números são dos pedidos de verdade. “Fora do site” são pedidos sem visita medida, como os feitos pela equipe. As suas visitas não contam no navegador em que você abre o painel.
+              Desde {dateBR(data.since)}. Conta visitas, não pessoas: quem volta outro dia conta de novo. {flow.aside > 0 ? `Fora do gráfico: ${visits(flow.aside)} direto na área de diarista, na conta ou na de empresas. ` : ""}Diarista que só abre a página inicial e sai ainda conta como saída dali. Do pedido enviado em diante, e da busca em diante na express, os números são os de verdade, não os das telas. “Fora do site” são pedidos sem visita medida, como os feitos pela equipe. As suas visitas não contam no navegador em que você abre o painel.
             </p>
           </section>
           <ExpressUse data={data} flow={flow} />

@@ -11,7 +11,7 @@ import { SERVED_CITY } from "@/lib/coverage";
 import { cleanEmail, emailProblem, emailSuggestion } from "@/lib/email";
 import { cancelExpress, notifyExpress, whenText, closeExpress, EXPRESS_SIZE, expressInfo, expressStatus, homeText, savedExpress, saveExpress, savedReach, sizeExpress, startExpress, type ExpressInfo, type ExpressName, type ExpressOffer, type ExpressReach, type ExpressRef, type ExpressService, type ExpressView } from "@/lib/express";
 import { countStep } from "@/lib/funnel";
-import { getClientMemory, getRequest } from "@/lib/market";
+import { getClientMemory, getRequest, getServiceTypes } from "@/lib/market";
 import { addDays, dayInfo, formatBRLShort, hour, maskPhone, mobileProblem, todayKey, whatsappLink } from "@/lib/model";
 import { findHood, searchHoods } from "@/lib/places";
 import { usePush } from "@/lib/push";
@@ -63,6 +63,7 @@ function ExpressPage() {
   const [asking, setAsking] = useState(false);
   const [view, setView] = useState<ExpressView | null>(null);
   const [starting, setStarting] = useState<ExpressService | null>(null);
+  const [from, setFrom] = useState<Partial<Record<ExpressService, number>>>({});
   const [skipped, setSkipped] = useState<string[]>([]);
   const [picked, setPicked] = useState<string | null>(null);
   const [form, setForm] = useState(false);
@@ -90,6 +91,11 @@ function ExpressPage() {
       document.body.style.backgroundColor = before[1];
       if (color) theme?.setAttribute("content", color);
     };
+  }, []);
+
+  // "A partir de": o valor mínimo de cada faxina.
+  useEffect(() => {
+    void getServiceTypes().then((types) => setFrom(Object.fromEntries(types.map((type) => [type.id, type.minPrice]))));
   }, []);
 
   // O link do e-mail já foi lido: o endereço fica limpo.
@@ -335,7 +341,7 @@ function ExpressPage() {
     panel = (
       <>
         <Title>Faxina express</Title>
-        <Note>A primeira que aceitar aparece com o preço. Você só confirma.</Note>
+        <Note>Escolha e veja quem pode ir. Pedir é grátis.</Note>
         <div className="mt-1 grid grid-cols-2 gap-3">
           {(["padrao", "pesada"] as const).map((item) => (
             <button
@@ -345,10 +351,11 @@ function ExpressPage() {
               className={cn("min-h-[84px] rounded-[28px] text-[23px] font-semibold leading-tight transition active:scale-[0.96]", item === "padrao" ? "bg-[#5ff0d0] text-[#04211c]" : "bg-[#ff9446] text-[#2a1200]")}
             >
               {LABEL[item]}
+              {from[item] ? <span className="mt-1 block text-[16px] font-medium leading-tight">a partir de {formatBRLShort(from[item])}</span> : null}
             </button>
           ))}
         </div>
-        <Note>Preço para casa de até {homeText(EXPRESS_SIZE.bedrooms, EXPRESS_SIZE.bathrooms)}. Se for maior, a diarista confirma o valor antes. Pedir é grátis.</Note>
+        <Note>Preço para casa de até {homeText(EXPRESS_SIZE.bedrooms, EXPRESS_SIZE.bathrooms)}. Se for maior, a diarista confirma o valor antes.</Note>
       </>
     );
   }

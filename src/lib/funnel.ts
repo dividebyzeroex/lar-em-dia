@@ -8,7 +8,7 @@ const PATH_KEY = "lustrei-caminho";
 const TEAM_COOKIE = "lustrei_equipe";
 
 /** Passos que entram no diagrama da jornada. As perguntas do pedido ficam só na contagem simples. */
-const JOURNEY = new Set(["inicial", "pagina", "area_diarista", "area_empresa", "area_conta", "tipo", "detalhes", "quando", "dados", "enviado", "express_abriu", "express_chamou", "express_aceitou", "express_fechou"]);
+const JOURNEY = new Set(["inicial", "pagina", "area_diarista", "area_empresa", "area_conta", "tipo", "detalhes", "quando", "dados", "enviado", "express_abriu", "express_contato", "express_chamou", "express_aceitou", "express_fechou"]);
 
 /** Quem abre o painel neste navegador é da equipe: as visitas dela ao site não entram na conta. */
 export function markTeamDevice(): void {
@@ -42,7 +42,8 @@ export function countStep(step: string): void {
 /** Páginas que contam só por terem sido abertas. A inicial, o pedido e a express contam nas próprias telas. */
 const PAGES: [RegExp, string][] = [
   [/^\/(faxina|servico)\/[^/]+\/?$/, "pagina"],
-  [/^\/(sou-diarista|agenda-gratis|comecar)\/?$/, "area_diarista"],
+  // Quem já é diarista e entra na agenda também conta, para não parecer cliente perdida.
+  [/^\/(sou-diarista|agenda-gratis|comecar|diarista(\/.*)?)\/?$/, "area_diarista"],
   [/^\/(negocios|temporada|empresas|meu-negocio|parceiro)\/?$/, "area_empresa"],
   [/^\/entrar\/?$/, "area_conta"],
 ];

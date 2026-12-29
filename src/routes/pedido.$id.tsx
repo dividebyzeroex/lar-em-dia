@@ -19,7 +19,7 @@ import { Check, ChevronLeft, ChevronRight, ClipboardList, Heart, Home, Loader2, 
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Celebration, ProSummary, Shell, StatusLine } from "@/components/lar/ClientShell";
-import { RequestNotes } from "@/components/lar/RequestDetails";
+import { RequestNotes, SuppliesNote } from "@/components/lar/RequestDetails";
 import { JobDoneIllustration, SentIllustration } from "@/components/lar/illustrations";
 import { PixPaymentCard } from "@/components/lar/PixCode";
 import { Button, inputClass, Sheet, Stars } from "@/components/lar/ui";
@@ -450,6 +450,7 @@ function PedidoCliente() {
                   <StatusLine tone="wait">Esperando as diaristas responderem{answerByText ? `. Elas podem responder até ${answerByText}` : ""}.</StatusLine>
                 </Celebration>
                 <WaitSteps />
+                {request.house ? <SuppliesNote /> : null}
                 {canAuto ? <AutoOffer request={request} onDone={() => void load()} /> : null}
               </>
             ) : (
@@ -495,6 +496,7 @@ function PedidoCliente() {
                   </article>
                 ))}
                 <StatusLine tone="wait">Outras diaristas ainda podem aparecer.</StatusLine>
+                {request.house ? <SuppliesNote /> : null}
                 {canAuto ? <AutoOffer request={request} onDone={() => void load()} /> : null}
               </section>
             )}

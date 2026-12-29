@@ -83,45 +83,6 @@ export function MaxPrice({ value, onChange, from, error }: { value: number; onCh
   );
 }
 
-function Option({ on, title, text, onClick }: { on: boolean; title: string; text: string; onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      role="radio"
-      aria-checked={on}
-      onClick={onClick}
-      className={cn("flex min-h-16 items-start gap-3 rounded-2xl border-2 p-3 text-left transition active:scale-[0.98]", on ? "border-primary bg-brand-pale" : "border-mist bg-card")}
-    >
-      <span className={cn("mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full border-2", on ? "border-primary bg-primary text-primary-foreground" : "border-stone")}>
-        {on ? <Check className="size-4" aria-hidden="true" /> : null}
-      </span>
-      <span>
-        <span className="block text-[18px] font-extrabold">{title}</span>
-        <span className="block text-[16px] font-semibold text-stone">{text}</span>
-      </span>
-    </button>
-  );
-}
-
-/** No fim do pedido: ela escolhe, ou o Lustrei escolhe por ela. */
-export function WhoChooses({ auto, onAuto, max, onMax, minPrice, error }: { auto: boolean; onAuto: (auto: boolean) => void; max: number; onMax: (value: number) => void; minPrice: number; error?: string | undefined }) {
-  return (
-    <section className="card-lar flex flex-col gap-3 p-4" aria-labelledby="quem-escolhe">
-      <h2 id="quem-escolhe" className="text-[18px] font-extrabold">Quem escolhe a diarista?</h2>
-      <div role="radiogroup" aria-labelledby="quem-escolhe" className="flex flex-col gap-2">
-        <Option on={!auto} title="Eu quero escolher" text="Você vê o preço e o perfil de cada uma." onClick={() => onAuto(false)} />
-        <Option on={auto} title="O Lustrei escolhe por mim" text="Grátis. Você diz até quanto paga e a gente escolhe." onClick={() => onAuto(true)} />
-      </div>
-      {auto ? (
-        <div className="bubble-in flex flex-col gap-3">
-          <MaxPrice value={max} onChange={onMax} from={minPrice} error={error} />
-          <p className="text-[16px] font-semibold text-stone">Olhamos a nota, as faxinas já feitas e o preço. Mandamos o nome dela para você, e você ainda pode trocar antes de marcar.</p>
-        </div>
-      ) : null}
-    </section>
-  );
-}
-
 /** Liga a escolha automática ou muda o valor, com o pedido já feito. */
 function AutoSheet({ request, open, onClose, onDone }: { request: RequestView; open: boolean; onClose: () => void; onDone: () => void }) {
   const cheapest = request.bids.length ? Math.min(...request.bids.map((bid) => bid.price)) : 0;
