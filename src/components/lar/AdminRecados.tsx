@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { adminCall, dateTimeBR } from "@/lib/admin";
 import { cn } from "@/lib/utils";
+import { useAdminLive } from "@/lib/adminLive";
 
 interface Note {
   id: string;
@@ -91,6 +92,7 @@ export function NotesAdmin() {
     if (result.data) setThreads(result.data);
   }, []);
   useEffect(() => void load(), [load]);
+  useAdminLive(load);
 
   const send = async () => {
     setBusy(true);

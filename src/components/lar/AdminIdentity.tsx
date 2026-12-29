@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { adminCall, dateBR } from "@/lib/admin";
 import { firstName, whatsappLink } from "@/lib/model";
 import { cn } from "@/lib/utils";
+import { useAdminLive } from "@/lib/adminLive";
 
 interface IdentityRow {
   id: string;
@@ -42,6 +43,7 @@ export function IdentityAdmin() {
     if (result.data) setRows(result.data);
   }, []);
   useEffect(() => void load(), [load]);
+  useAdminLive(load);
 
   const remove = async (row: IdentityRow) => {
     if (!window.confirm(`Tirar o selo de ${row.name}?`)) return;

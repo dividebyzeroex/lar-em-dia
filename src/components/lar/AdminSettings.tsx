@@ -9,6 +9,7 @@ import { SERVICE_ICONS, type ServiceIconName } from "@/lib/model";
 import { loadAppSettings } from "@/lib/settings";
 import { callApi, supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
+import { useAdminLive } from "@/lib/adminLive";
 
 const input = "min-h-12 w-full rounded-2xl border-2 border-mist bg-card px-3 text-[17px] focus:border-primary focus:outline-none";
 
@@ -570,13 +571,15 @@ export function EmailLogAdmin() {
   const [rows, setRows] = useState<EmailLogRow[] | null>(null);
   const [open, setOpen] = useState(false);
 
-  useEffect(() => {
-    if (!open) return;
+  const load = (silent = false) =>
     void adminCall<EmailLogRow[]>("admin_email_log", { p_limit: 60 }).then((result) => {
-      if (result.error) toast.error(result.error);
-      else setRows(result.data ?? []);
+      if (result.error) return void (silent || toast.error(result.error));
+      setRows(result.data ?? []);
     });
+  useEffect(() => {
+    if (open) load();
   }, [open]);
+  useAdminLive(() => load(true), open);
 
   return (
     <Section

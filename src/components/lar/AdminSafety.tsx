@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/lar/ui";
 import { adminCall } from "@/lib/admin";
 import { onlyDigits } from "@/lib/model";
+import { useAdminLive } from "@/lib/adminLive";
 
 interface HelpRow {
   job_id: string;
@@ -29,9 +30,8 @@ export function SafetyAdmin() {
   }, []);
   useEffect(() => {
     void load();
-    const timer = window.setInterval(() => void load(), 60000);
-    return () => window.clearInterval(timer);
   }, [load]);
+  useAdminLive(load);
 
   const close = async (row: HelpRow) => {
     if (!window.confirm(`Você falou com ${row.pro_name} e está tudo bem?`)) return;

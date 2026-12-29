@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { adminCall, dateBR } from "@/lib/admin";
 import { firstName, whatsappLink } from "@/lib/model";
 import { WORKED } from "@/lib/references";
+import { useAdminLive } from "@/lib/adminLive";
 
 interface ReferenceRow {
   id: string;
@@ -28,10 +29,14 @@ const REASON: Record<string, string> = {
 
 export function ReferencesAdmin() {
   const [rows, setRows] = useState<ReferenceRow[] | null>(null);
-  const load = useCallback(async () => setRows((await adminCall<ReferenceRow[]>("admin_references")).data ?? []), []);
+  const load = useCallback(async () => {
+    const result = await adminCall<ReferenceRow[]>("admin_references");
+    setRows((now) => result.data ?? now ?? []);
+  }, []);
   useEffect(() => {
     void load();
   }, [load]);
+  useAdminLive(load);
 
   const set = async (row: ReferenceRow, publish: boolean) => {
     if (!publish && !window.confirm(`Deixar a referência de ${row.name} fora do perfil de ${row.pro_name}?`)) return;

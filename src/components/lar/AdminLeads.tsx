@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { adminCall, dateTimeBR } from "@/lib/admin";
 import { cn } from "@/lib/utils";
+import { useAdminLive } from "@/lib/adminLive";
 
 const ADDRESS = "https://lustrei.com.br/api/leads";
 const PAGE = 50;
@@ -241,6 +242,16 @@ export function LeadsAdmin() {
     [filter],
   );
   useEffect(() => void read(1), [read]);
+  // Atualização automática: traz o começo da lista de novo e junta com o que já está na tela,
+  // sem perder as páginas que você abriu com "Ver mais".
+  const live = useCallback(async () => {
+    const mine = round.current;
+    const result = await adminCall<Result>("admin_leads", { p_filter: filter, p_page: 1, p_size: PAGE });
+    if (mine !== round.current || !result.data) return;
+    const next = result.data;
+    setData((now) => (now ? { ...next, leads: [...next.leads, ...now.leads.filter((old) => !next.leads.some((lead) => lead.id === old.id))] } : next));
+  }, [filter]);
+  useAdminLive(live);
   useEffect(() => {
     const timer = window.setTimeout(() => setFilter((now) => (now.busca === search.trim() ? now : { ...now, busca: search.trim() })), 350);
     return () => window.clearTimeout(timer);
@@ -409,6 +420,7 @@ function LeadKeys({ onTested, open }: { onTested: () => void; open: boolean }) {
     if (result.data) setKeys(result.data);
   }, []);
   useEffect(() => void load(), [load]);
+  useAdminLive(load);
 
   const create = async () => {
     setBusy(true);

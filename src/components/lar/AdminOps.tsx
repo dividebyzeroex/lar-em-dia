@@ -11,6 +11,7 @@ import { addressProblem } from "@/lib/address";
 import { formatBRLShort, maskPhone, todayKey, whatsappLink } from "@/lib/model";
 import { callApi } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
+import { useAdminLive } from "@/lib/adminLive";
 
 const chip = (active: boolean) =>
   cn("min-h-11 rounded-full border-2 px-4 text-[15px] font-extrabold", active ? "border-primary bg-primary text-primary-foreground" : "border-mist bg-card");
@@ -275,7 +276,8 @@ export function RequestsAdmin({ onOpenCount }: { onOpenCount?: (total: number) =
   const load = useCallback(async (q: string) => {
     const result = await adminCall<RequestRow[]>("admin_requests", { p_filter: filter, p_query: q });
     setError(result.error);
-    setRows(result.data ?? []);
+    // Uma falha passageira não apaga a lista que já está na tela.
+    setRows((now) => result.data ?? now ?? []);
     if (result.data && filter === "abertos" && !q.trim()) onOpenCount?.(result.data.length);
   }, [filter, onOpenCount]);
 
@@ -283,6 +285,7 @@ export function RequestsAdmin({ onOpenCount }: { onOpenCount?: (total: number) =
     void load(query);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [load]);
+  useAdminLive(() => load(query));
 
   const assigned = (row: RequestRow) => {
     setOpenId(row.id);
@@ -444,10 +447,14 @@ export function PhoneBlocks() {
   const [phone, setPhone] = useState("");
   const [reason, setReason] = useState("");
 
-  const load = async () => setRows((await adminCall<{ phone_key: string; reason: string; created_at: string }[]>("admin_blocked_phones")).data ?? []);
+  const load = async () => {
+    const result = await adminCall<{ phone_key: string; reason: string; created_at: string }[]>("admin_blocked_phones");
+    setRows((now) => result.data ?? now ?? []);
+  };
   useEffect(() => {
     void load();
   }, []);
+  useAdminLive(load);
 
   const add = async () => {
     const result = await adminCall<boolean>("admin_block_phone", { p_phone: phone, p_reason: reason });
@@ -513,10 +520,14 @@ export function ReviewsAdmin() {
   const [removed, setRemoved] = useState(false);
   const [rows, setRows] = useState<ReviewRow[] | null>(null);
 
-  const load = useCallback(async () => setRows((await adminCall<ReviewRow[]>("admin_reviews", { p_removed: removed })).data ?? []), [removed]);
+  const load = useCallback(async () => {
+    const result = await adminCall<ReviewRow[]>("admin_reviews", { p_removed: removed });
+    setRows((now) => result.data ?? now ?? []);
+  }, [removed]);
   useEffect(() => {
     void load();
   }, [load]);
+  useAdminLive(load);
 
   const act = async (row: ReviewRow) => {
     if (!removed && !window.confirm(`Tirar a avaliação de ${row.name} para ${row.pro_name}? Ela some da página e das estrelas da diarista. Dá para devolver depois.`)) return;

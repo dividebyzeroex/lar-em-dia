@@ -10,6 +10,7 @@ import { SERVICE_TYPES, whatsappLink } from "@/lib/model";
 import { findHood, isWholeCity, placeKey, WHOLE_CITY } from "@/lib/places";
 import { callApi, supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
+import { useAdminLive } from "@/lib/adminLive";
 
 interface Person {
   id: string;
@@ -49,12 +50,14 @@ export function LaunchPanel() {
   const load = useCallback(async () => {
     const { data, error } = (await supabase?.rpc("admin_launches")) ?? { data: null, error: true };
     if (error || !Array.isArray(data)) return setFailed(true);
+    setFailed(false);
     setRows((data as Launch[]).map((row) => ({ ...row, pilot: row.pilot ?? [] })));
   }, []);
 
   useEffect(() => {
     void load();
   }, [load]);
+  useAdminLive(load);
 
   if (!rows || rows.length === 0) {
     return <p className="card-lar p-4 text-[17px] text-stone">{failed ? "Não conseguimos carregar os lançamentos. Atualize a página." : rows ? "Nenhuma cidade em lançamento." : "Carregando…"}</p>;

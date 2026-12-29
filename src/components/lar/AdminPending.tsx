@@ -11,6 +11,7 @@ import { NotifyPros } from "@/components/lar/AdminOps";
 import { adminCall } from "@/lib/admin";
 import { firstName, hour, todayKey, whatsappLink } from "@/lib/model";
 import { cn } from "@/lib/utils";
+import { useAdminLive } from "@/lib/adminLive";
 
 interface Pending {
   kind: "sem_resposta" | "sem_escolha" | "sem_endereco" | "sem_confirmacao" | "desistiu" | "avisar_cliente" | "atrasada";
@@ -316,19 +317,11 @@ export function PendingAdmin({ onChanged, onCount }: { onChanged?: () => void; o
     if (result.data) setItems(result.data);
   }, []);
 
-  // Fica aberto o dia todo: atualiza sozinho a cada 2 minutos e quando o painel volta para a frente.
+  // Fica aberto o dia todo: atualiza sozinho junto com o resto do painel.
   useEffect(() => {
     void load();
-    const refresh = () => {
-      if (document.visibilityState === "visible") void load();
-    };
-    const timer = window.setInterval(refresh, 120_000);
-    document.addEventListener("visibilitychange", refresh);
-    return () => {
-      window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", refresh);
-    };
   }, [load]);
+  useAdminLive(load);
 
   const total = (items?.length ?? 0) + alerts.length;
   const known = items !== null;

@@ -6,6 +6,7 @@ import { formatBRL, whatsappLink } from "@/lib/model";
 import { loadAppSettings } from "@/lib/settings";
 import { supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
+import { useAdminLive } from "@/lib/adminLive";
 
 const input = "min-h-12 rounded-2xl border-2 border-mist bg-card px-3 text-[17px] focus:border-primary focus:outline-none";
 
@@ -43,12 +44,13 @@ export function ReferralCashAdmin() {
   const [value, setValue] = useState("");
   const [saved, setSaved] = useState("");
 
-  const reload = useCallback(() => {
+  const reload = useCallback((silent = false) => {
     void adminCall<CashRow[]>("admin_referral_cash").then((result) => {
-      if (result.error) toast.error(result.error);
-      else setRows(result.data ?? []);
+      if (result.error) return void (silent || toast.error(result.error));
+      setRows(result.data ?? []);
     });
   }, []);
+  useAdminLive(() => reload(true));
 
   useEffect(() => {
     reload();
@@ -175,12 +177,14 @@ const pct = (part: number, whole: number) => (whole > 0 ? `${Math.round((part / 
 export function RetentionAdmin() {
   const [rows, setRows] = useState<RetentionRow[] | null>(null);
 
-  useEffect(() => {
+  const load = useCallback((silent = false) => {
     void adminCall<RetentionRow[]>("admin_retention").then((result) => {
-      if (result.error) toast.error(result.error);
-      else setRows(result.data ?? []);
+      if (result.error) return void (silent || toast.error(result.error));
+      setRows(result.data ?? []);
     });
   }, []);
+  useEffect(() => load(), [load]);
+  useAdminLive(() => load(true));
 
   return (
     <section className="flex flex-col gap-3" aria-labelledby="adm-permanencia">

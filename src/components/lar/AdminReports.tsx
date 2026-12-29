@@ -6,6 +6,7 @@ import { Button } from "@/components/lar/ui";
 import { adminCall } from "@/lib/admin";
 import { reasonLabel } from "@/lib/flag";
 import { firstName, whatsappLink } from "@/lib/model";
+import { useAdminLive } from "@/lib/adminLive";
 
 interface ReportRow {
   id: string;
@@ -41,10 +42,8 @@ export function ReportsAdmin({ solved = false }: { solved?: boolean }) {
   }, [solved]);
   useEffect(() => {
     void load();
-    if (solved) return;
-    const timer = window.setInterval(() => void load(), 120_000);
-    return () => window.clearInterval(timer);
-  }, [load, solved]);
+  }, [load]);
+  useAdminLive(load);
 
   if (rows.length === 0 && solved) {
     return <p className="card-lar p-4 text-[17px] text-stone">{!loaded ? "Carregando…" : failed ? "Não conseguimos carregar as denúncias. Atualize a página." : "Nenhuma denúncia resolvida ainda."}</p>;
