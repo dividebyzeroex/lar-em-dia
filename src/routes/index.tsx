@@ -3,7 +3,7 @@ import { useTopColor } from "@/lib/useTopColor";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { SiteNotice } from "@/components/lar/SiteNotice";
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, ChevronDown, ChevronRight, Handshake, KeyRound, Store, UserRound, type LucideIcon } from "lucide-react";
+import { ArrowRight, ChevronDown, ChevronRight, Handshake, KeyRound, Store, UserRound, Zap, type LucideIcon } from "lucide-react";
 import { BackupPanel } from "@/components/lar/BackupPanel";
 import { FreePros } from "@/components/lar/FreePros";
 import { HOOD_PAGES } from "@/lib/hoodPages";
@@ -18,6 +18,7 @@ import { getClientMemory, getServiceTypes, type SavedRequest } from "@/lib/marke
 import { useStore } from "@/lib/store";
 import { liveEnabled } from "@/lib/supabase";
 import { countStep } from "@/lib/funnel";
+import { useAppSettings } from "@/lib/settings";
 import { SERVICE_PAGES } from "@/lib/servicePages";
 import { SITE_PAGES } from "@/lib/sitePages";
 import { HOME_FAQS, HOME_TEXT, HOME_TITLE } from "@/lib/siteText";
@@ -65,6 +66,7 @@ function Landing() {
     watcher.observe(mainCta.current);
     return () => watcher.disconnect();
   }, []);
+  const { express } = useAppSettings();
   const enterTo = liveEnabled ? "/entrar" : "/demo";
   const [entering, setEntering] = useState(false);
   const openEnter = () => {
@@ -86,6 +88,11 @@ function Landing() {
                 <Link to="/pedir" className="flex min-h-16 items-center justify-center rounded-2xl bg-manga px-4 text-[22px] font-extrabold text-night transition active:scale-[0.99]">
                   Pedir faxina
                 </Link>
+                {express ? (
+                  <Link to="/faxina-express" className="mt-3 flex min-h-16 items-center justify-center gap-2 rounded-2xl border-2 border-[#5ff0d0] px-4 text-[20px] font-extrabold text-primary-foreground transition active:scale-[0.99]">
+                    <Zap className="size-6 shrink-0 text-[#5ff0d0]" aria-hidden="true" /> Faxina express, para hoje
+                  </Link>
+                ) : null}
               </div>
               <div className="mt-2 flex max-w-md flex-wrap items-center justify-between gap-x-4 text-[16px] font-semibold text-brand-soft">
                 <span>Pedir é grátis. Só na cidade de São Paulo.</span>

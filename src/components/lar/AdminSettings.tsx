@@ -239,6 +239,37 @@ function TypeEditor({ row, onSaved }: { row: TypeRow; onSaved: () => void }) {
   );
 }
 
+// ---------- Faxina express ----------
+
+export function ExpressAdmin() {
+  const [on, setOn] = useState<boolean | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    void loadAppSettings(true).then((settings) => setOn(settings.express));
+  }, []);
+  const change = async () => {
+    setBusy(true);
+    const result = await adminCall<boolean>("admin_set_setting", { p_key: "express", p_value: on ? 0 : 1 });
+    setBusy(false);
+    if (result.error) return void toast.error(result.error);
+    setOn(!on);
+    void loadAppSettings(true);
+    toast.success(on ? "Faxina express desligada" : "Faxina express ligada");
+  };
+  return (
+    <Section id="adm-express" title="Faxina express" intro="O botão da página inicial que chama na hora as diaristas livres hoje. Desligado, o botão some e ninguém começa uma busca nova.">
+      {on === null ? <p className="text-stone">Carregando…</p> : (
+        <div className="card-lar flex items-center justify-between gap-3 p-4">
+          <p className="text-[18px] font-extrabold">{on ? "Ligada" : "Desligada"}</p>
+          <button type="button" disabled={busy} onClick={() => void change()} className={cn("min-h-12 rounded-full px-5 text-[16px] font-extrabold disabled:opacity-50", on ? "bg-mist text-brand-deep" : "bg-primary text-primary-foreground")}>
+            {on ? "Desligar" : "Ligar"}
+          </button>
+        </div>
+      )}
+    </Section>
+  );
+}
+
 // ---------- Teste grátis ----------
 
 export function TrialAdmin() {
@@ -509,6 +540,8 @@ const EMAIL_KIND_LABEL: Record<string, string> = {
   pedido_recebido: "Pedido recebido",
   pedido_direto: "Pedido direto",
   primeira_resposta: "Primeira resposta",
+  express_novo: "Faxina express: chamada",
+  express_rever: "Faxina express: confirmar valor",
   auto_escolhida: "Escolhemos por ela",
   auto_sem_valor: "Nenhum preço coube no valor",
   pedido_cancelado: "Pedido cancelado",

@@ -623,6 +623,33 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
     after: ["Para saber na hora, ligue os avisos no celular: abra o Lustrei e toque em \"Quero ser avisada\"."],
   }),
 
+  express_novo: (d) => ({
+    subject: `Faxina para hoje${s(d.bairro) ? ` em ${s(d.bairro)}` : ""}: você pode ir?`,
+    title: "Faxina para hoje: você pode ir?",
+    greeting: hello(s(d.primeiro)),
+    paragraphs: ["Uma cliente está procurando agora. Se puder ir, abra e aceite com o seu preço e a hora que você chega. Quem aceita primeiro aparece primeiro."],
+    details: [
+      ["Serviço", s(d.servico)],
+      ["Bairro", s(d.bairro)],
+      ["Chegada", s(d.chegada) ? `a partir das ${s(d.chegada)}` : ""],
+    ],
+    button: { label: "Ver e aceitar", url: `${SITE}/diarista/express/${s(d.busca)}` },
+    after: ["A busca dura cerca de 40 minutos. Para saber na hora, ligue os avisos no celular: abra o Lustrei e toque em \"Quero ser avisada\"."],
+  }),
+
+  express_rever: (d) => ({
+    subject: "Confirme o valor da faxina de hoje",
+    title: "A casa é maior: confirme o valor",
+    greeting: hello(s(d.primeiro)),
+    paragraphs: ["A cliente quer fechar com você e contou o tamanho da casa. Confirme o preço ou mude, e ela já pode fechar."],
+    details: [
+      ["Bairro", s(d.bairro)],
+      ["Quartos", s(d.quartos)],
+      ["Banheiros", s(d.banheiros)],
+    ],
+    button: { label: "Confirmar o valor", url: `${SITE}/diarista/express/${s(d.busca)}` },
+  }),
+
   faxinas_abertas: (d) => {
     const jobs = openJobs(d);
     const one = jobs.length === 1 ? jobs[0]! : null;

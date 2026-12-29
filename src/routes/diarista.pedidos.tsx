@@ -2,6 +2,7 @@ import { inStoreApp } from "@/lib/storeApp";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ChevronRight, ClipboardList, Clock3, MapPin } from "lucide-react";
 import { ServiceIcon } from "@/components/lar/ServiceIcon";
+import { ExpressCalls } from "@/components/lar/ExpressCalls";
 import { Badge } from "@/components/lar/ui";
 import { HouseSummary } from "@/components/lar/HouseDetails";
 import { awaitingAnswer, bidLabel, closesIn } from "@/lib/feedLabels";
@@ -87,6 +88,8 @@ function Pedidos() {
           {inStoreApp ? "Você vê os pedidos, mas não consegue responder agora. A sua agenda continua grátis." : "Você vê os pedidos. Para responder, precisa do plano: toque aqui. A sua agenda continua grátis."}
         </Link>
       ) : null}
+
+      <ExpressCalls />
 
       <section className="flex flex-col gap-3" aria-labelledby="abertos">
         <h2 id="abertos" className="px-1 text-[18px] font-extrabold text-stone">

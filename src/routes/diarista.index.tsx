@@ -8,6 +8,7 @@ import { PhotoNudge, useMyPhoto } from "@/components/lar/ProfilePhoto";
 import { FixedInvites } from "@/components/lar/FixedInvites";
 import { ReferencesNudge } from "@/components/lar/References";
 import { SafetyBar } from "@/components/lar/Safety";
+import { ExpressCalls } from "@/components/lar/ExpressCalls";
 import { FreeDayCard } from "@/components/lar/FreeDay";
 import { JobShortcuts } from "@/components/lar/JobShortcuts";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -128,6 +129,7 @@ function Hoje() {
           </section>
         ))}
 
+        <ExpressCalls />
         {openFeed.length > 0 ? (
           <Link
             to="/diarista/pedidos"

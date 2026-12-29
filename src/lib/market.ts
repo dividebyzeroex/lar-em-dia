@@ -198,6 +198,16 @@ export type Result = { ok: true } | { ok: false; error: string };
 // ---------- Mensagens de erro ----------
 
 const ERRORS: Record<string, string> = {
+  express_desligada: "A faxina express está parada agora. Faça um pedido normal.",
+  express_tarde: "Hoje já não dá tempo para esse tipo de faxina. Peça para amanhã.",
+  express_bairro: "Escolha o bairro na lista.",
+  express_muitas: "Já houve muitas buscas agora há pouco. Faça um pedido normal ou tente mais tarde.",
+  express_ninguem: "Nenhuma diarista livre hoje nesse bairro. Peça para amanhã.",
+  express_acabou: "Esta busca já acabou. Comece outra.",
+  express_tamanho: "Confira os quartos e os banheiros.",
+  express_rever: "Falta a diarista confirmar o valor para o tamanho da sua casa.",
+  express_hora: "Esse horário já passou. Escolha outro.",
+  pessoas_bloqueadas: "Essa diarista não está disponível. Escolha outra.",
   denuncia_motivo: "Marque o que aconteceu.",
   denuncia_limite: "Já recebemos várias denúncias hoje. Escreva para contato@lustrei.com.br.",
   bloqueio_sem_celular: "Falta o celular desta pessoa para bloquear. Mande só a denúncia.",
@@ -387,6 +397,11 @@ function rememberRequest(input: OpenRequestInput, saved: SavedRequest): void {
     requests: [saved, ...(previous?.requests ?? []).filter((item) => item.id !== saved.id)].slice(0, 30),
   };
   window.localStorage.setItem(MINE_KEY, JSON.stringify(next));
+}
+
+/** Faxina express fechada: guarda o contato e o pedido, sem mexer na casa que a cliente já contou. */
+export function rememberExpress(contact: { name: string; phone: string; email: string; neighborhood: string; address: string }, saved: SavedRequest): void {
+  mergeSavedRequests([saved], { ...contact, city: "São Paulo" });
 }
 
 /** Junta pedidos vindos da conta (outro aparelho) à memória deste aparelho, para as telas de pedido abrirem. */

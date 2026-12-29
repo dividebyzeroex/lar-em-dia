@@ -1,0 +1,229 @@
+// Faxina express: a cliente toca em Básica ou Pesada e a busca sai na hora para as diaristas livres hoje.
+// O contato e o endereço só entram quando ela fecha com quem aceitou.
+import { claimFriendCode } from "./promo";
+import { errorMessage, proFromRow, rememberExpress } from "./market";
+import type { ProCard } from "./model";
+import { tagRequest } from "./origin";
+import { watchRequestIfSubscribed } from "./push";
+import { liveEnabled, supabase } from "./supabase";
+import { acceptTermsForRequest } from "./terms";
+
+type Row = Record<string, unknown>;
+const text = (value: unknown): string => (typeof value === "string" ? value : "");
+const rows = (value: unknown): Row[] => (Array.isArray(value) ? (value as Row[]) : []);
+
+export type ExpressService = "padrao" | "pesada";
+/** O preço da busca vale para uma casa deste tamanho. */
+export const EXPRESS_SIZE = { bedrooms: 2, bathrooms: 1 };
+
+export interface ExpressName {
+  name: string;
+  slug: string;
+}
+
+export interface ExpressInfo {
+  on: boolean;
+  padrao: boolean;
+  pesada: boolean;
+  pros: ExpressName[];
+}
+
+export interface ExpressOffer {
+  id: string;
+  price: number;
+  arrive: string;
+  /** "rever": a casa é maior, e a diarista ainda vai confirmar o valor. */
+  status: "ativa" | "rever";
+  bedrooms: number;
+  bathrooms: number;
+  pro: ProCard;
+}
+
+export interface ExpressView {
+  status: "buscando" | "acabou" | "fechada" | "cancelada";
+  service: ExpressService;
+  neighborhood: string;
+  bedrooms: number;
+  bathrooms: number;
+  createdAt: string;
+  called: number;
+  pros: ExpressName[];
+  offers: ExpressOffer[];
+}
+
+export interface ExpressRef {
+  id: string;
+  token: string;
+}
+
+type Failure = { ok: false; error: string };
+const fail = (raw?: string): Failure => ({ ok: false, error: errorMessage(raw) });
+const names = (value: unknown): ExpressName[] => rows(value).map((row) => ({ name: text(row.name), slug: text(row.slug) })).filter((row) => row.name);
+
+const KEY = "lustrei-express";
+
+/** A busca aberta neste celular: fechar e abrir a página não perde quem aceitou. */
+export function savedExpress(): ExpressRef | null {
+  try {
+    const parsed = JSON.parse(window.localStorage.getItem(KEY) ?? "null") as ExpressRef | null;
+    return parsed?.id && parsed.token ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveExpress(ref: ExpressRef | null): void {
+  try {
+    if (ref) window.localStorage.setItem(KEY, JSON.stringify(ref));
+    else window.localStorage.removeItem(KEY);
+  } catch {
+    // Sem armazenamento: a busca continua só enquanto a página estiver aberta.
+  }
+}
+
+export async function expressInfo(neighborhood = ""): Promise<ExpressInfo | null> {
+  if (!liveEnabled || !supabase) return null;
+  const { data, error } = await supabase.rpc("express_info", { p_neighborhood: neighborhood });
+  if (error || !data) return null;
+  const row = data as Row;
+  return { on: row.on === true, padrao: row.padrao === true, pesada: row.pesada === true, pros: names(row.pros) };
+}
+
+export async function startExpress(service: ExpressService, neighborhood: string): Promise<{ ok: true; ref: ExpressRef } | Failure> {
+  if (!supabase) return fail();
+  const { data, error } = await supabase.rpc("express_start", { p_service: service, p_neighborhood: neighborhood });
+  if (error || !data) return fail(error?.message);
+  const row = data as Row;
+  const ref = { id: text(row.id), token: text(row.token) };
+  saveExpress(ref);
+  return { ok: true, ref };
+}
+
+/** null: a busca não existe mais. undefined: sem internet agora, tenta de novo. */
+export async function expressStatus(ref: ExpressRef): Promise<ExpressView | null | undefined> {
+  if (!supabase) return null;
+  const { data, error } = await supabase.rpc("express_status", { p_id: ref.id, p_token: ref.token });
+  if (error) return undefined;
+  if (!data) return null;
+  const row = data as Row;
+  return {
+    status: text(row.status) as ExpressView["status"],
+    service: text(row.service_id) === "pesada" ? "pesada" : "padrao",
+    neighborhood: text(row.neighborhood),
+    bedrooms: Number(row.bedrooms),
+    bathrooms: Number(row.bathrooms),
+    createdAt: text(row.created_at),
+    called: Number(row.called ?? 0),
+    pros: names(row.pros),
+    offers: rows(row.offers).flatMap((offer): ExpressOffer[] => {
+      const pro = proFromRow(offer.pro as Row | null);
+      if (!pro) return [];
+      return [{ id: text(offer.id), price: Number(offer.price), arrive: text(offer.arrive), status: offer.status === "rever" ? "rever" : "ativa", bedrooms: Number(offer.bedrooms), bathrooms: Number(offer.bathrooms), pro }];
+    }),
+  };
+}
+
+export async function cancelExpress(ref: ExpressRef): Promise<void> {
+  saveExpress(null);
+  await supabase?.rpc("express_cancel", { p_id: ref.id, p_token: ref.token });
+}
+
+/** Conta o tamanho da casa. "rever": a diarista precisa confirmar o valor. */
+export async function sizeExpress(ref: ExpressRef, offerId: string, bedrooms: number, bathrooms: number): Promise<{ ok: true; state: "ativa" | "rever" } | Failure> {
+  if (!supabase) return fail();
+  const { data, error } = await supabase.rpc("express_size", { p_id: ref.id, p_token: ref.token, p_offer: offerId, p_bedrooms: bedrooms, p_bathrooms: bathrooms });
+  if (error) return fail(error.message);
+  return { ok: true, state: data === "ativa" ? "ativa" : "rever" };
+}
+
+export interface ExpressContact {
+  name: string;
+  phone: string;
+  email: string;
+  address: string;
+}
+
+export async function closeExpress(ref: ExpressRef, offerId: string, contact: ExpressContact, neighborhood: string): Promise<{ ok: true; requestId: string } | Failure> {
+  if (!supabase) return fail();
+  const { data, error } = await supabase.rpc("express_close", {
+    p_id: ref.id,
+    p_token: ref.token,
+    p_offer: offerId,
+    p_name: contact.name,
+    p_phone: contact.phone,
+    p_email: contact.email,
+    p_address: contact.address,
+  });
+  if (error || !data) return fail(error?.message);
+  const row = data as Row;
+  const saved = { id: text(row.id), token: text(row.token) };
+  // A partir daqui é uma faxina como as outras: a tela do pedido abre neste celular.
+  rememberExpress({ ...contact, neighborhood }, { ...saved, createdAt: new Date().toISOString() });
+  saveExpress(null);
+  void tagRequest(saved.id, saved.token);
+  void claimFriendCode(saved.id, saved.token).catch(() => undefined);
+  void acceptTermsForRequest(saved.id, saved.token).catch(() => undefined);
+  void watchRequestIfSubscribed(saved.id, saved.token).catch(() => undefined);
+  return { ok: true, requestId: saved.id };
+}
+
+// ---------- Diarista ----------
+
+export interface ExpressCall {
+  id: string;
+  service: string;
+  neighborhood: string;
+  bedrooms: number;
+  bathrooms: number;
+  minPrice: number;
+  /** O preço que ela já deixou no perfil. */
+  usual: number | null;
+  slots: string[];
+  open: boolean;
+  plan: boolean;
+  mine: { price: number; arrive: string; status: "ativa" | "rever" | "recusada" | "perdeu" | "aceita" | "venceu" } | null;
+}
+
+function callFromRow(row: Row): ExpressCall {
+  const mine = row.mine as Row | null;
+  return {
+    id: text(row.id),
+    service: text(row.service),
+    neighborhood: text(row.neighborhood),
+    bedrooms: Number(row.bedrooms),
+    bathrooms: Number(row.bathrooms),
+    minPrice: Number(row.min_price),
+    usual: row.usual === null || row.usual === undefined ? null : Number(row.usual),
+    slots: Array.isArray(row.slots) ? (row.slots as string[]) : [],
+    open: row.open === true,
+    plan: row.plan === true,
+    mine: mine ? { price: Number(mine.price), arrive: text(mine.arrive), status: text(mine.status) as NonNullable<ExpressCall["mine"]>["status"] } : null,
+  };
+}
+
+export async function expressCalls(): Promise<ExpressCall[]> {
+  if (!liveEnabled || !supabase) return [];
+  const { data, error } = await supabase.rpc("express_calls");
+  return error ? [] : rows(data).map(callFromRow);
+}
+
+/** undefined: sem internet agora. */
+export async function expressCall(id: string): Promise<ExpressCall | null | undefined> {
+  if (!liveEnabled || !supabase) return null;
+  const { data, error } = await supabase.rpc("express_call", { p_id: id });
+  if (error) return undefined;
+  return data ? callFromRow(data as Row) : null;
+}
+
+export async function acceptExpress(id: string, price: number, arrive: string): Promise<{ ok: true; call: ExpressCall } | Failure> {
+  if (!supabase) return fail();
+  const { data, error } = await supabase.rpc("express_accept", { p_id: id, p_price: price, p_arrive: arrive });
+  return error || !data ? fail(error?.message) : { ok: true, call: callFromRow(data as Row) };
+}
+
+export async function refuseExpress(id: string): Promise<void> {
+  await supabase?.rpc("express_refuse", { p_id: id });
+}
+
+export const homeText = (bedrooms: number, bathrooms: number): string =>
+  `${bedrooms} ${bedrooms === 1 ? "quarto" : "quartos"} e ${bathrooms} ${bathrooms === 1 ? "banheiro" : "banheiros"}`;

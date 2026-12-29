@@ -95,6 +95,11 @@ export function StepsAdmin({ days }: { days: number }) {
               Na lista de diaristas livres: {count("livres_escolheu")} pediram para uma diarista e {count("livres_todas")} pediram para todas.
             </p>
           ) : null}
+          {count("express_abriu") > 0 ? (
+            <p className="rounded-2xl bg-brand-pale p-3 text-[16px] font-bold">
+              Faxina express: {count("express_abriu")} abriram, {count("express_chamou")} chamaram, {count("express_aceitou")} viram alguém aceitar, {count("express_fechou")} fecharam e {count("express_ninguem")} esperaram 10 minutos sem resposta.
+            </p>
+          ) : null}
           {questions.length > 0 ? (
             <details>
               <summary className="min-h-11 cursor-pointer py-2 text-[16px] font-extrabold text-primary">Ver pergunta por pergunta</summary>

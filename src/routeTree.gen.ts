@@ -25,6 +25,7 @@ import { Route as MinhaContaRouteImport } from './routes/minha-conta'
 import { Route as NegociosRouteImport } from './routes/negocios'
 import { Route as NovoPinRouteImport } from './routes/novo-pin'
 import { Route as ParceiroRouteImport } from './routes/parceiro'
+import { Route as FaxinaExpressRouteImport } from './routes/faxina-express'
 import { Route as PedirRouteImport } from './routes/pedir'
 import { Route as PrivacidadeRouteImport } from './routes/privacidade'
 import { Route as SouDiaristaRouteImport } from './routes/sou-diarista'
@@ -62,6 +63,7 @@ import { Route as PedidoIdRouteImport } from './routes/pedido.$id'
 import { Route as ReferenciaCodeRouteImport } from './routes/referencia.$code'
 import { Route as DiaristaClientesIdRouteImport } from './routes/diarista.clientes_.$id'
 import { Route as DiaristaFaxinaIdRouteImport } from './routes/diarista.faxina.$id'
+import { Route as DiaristaExpressIdRouteImport } from './routes/diarista.express.$id'
 import { Route as DiaristaPedidoIdRouteImport } from './routes/diarista.pedido.$id'
 
 const IndexRoute = IndexRouteImport.update({
@@ -142,6 +144,11 @@ const NovoPinRoute = NovoPinRouteImport.update({
 const ParceiroRoute = ParceiroRouteImport.update({
   id: '/parceiro',
   path: '/parceiro',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FaxinaExpressRoute = FaxinaExpressRouteImport.update({
+  id: '/faxina-express',
+  path: '/faxina-express',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PedirRoute = PedirRouteImport.update({
@@ -329,6 +336,11 @@ const DiaristaFaxinaIdRoute = DiaristaFaxinaIdRouteImport.update({
   path: '/faxina/$id',
   getParentRoute: () => DiaristaRoute,
 } as any)
+const DiaristaExpressIdRoute = DiaristaExpressIdRouteImport.update({
+  id: '/express/$id',
+  path: '/express/$id',
+  getParentRoute: () => DiaristaRoute,
+} as any)
 const DiaristaPedidoIdRoute = DiaristaPedidoIdRouteImport.update({
   id: '/pedido/$id',
   path: '/pedido/$id',
@@ -352,6 +364,7 @@ export interface FileRoutesByFullPath {
   '/negocios': typeof NegociosRoute
   '/novo-pin': typeof NovoPinRoute
   '/parceiro': typeof ParceiroRoute
+  '/faxina-express': typeof FaxinaExpressRoute
   '/pedir': typeof PedirRoute
   '/privacidade': typeof PrivacidadeRoute
   '/sou-diarista': typeof SouDiaristaRoute
@@ -389,6 +402,7 @@ export interface FileRoutesByFullPath {
   '/diarista/': typeof DiaristaIndexRoute
   '/diarista/clientes/$id': typeof DiaristaClientesIdRoute
   '/diarista/faxina/$id': typeof DiaristaFaxinaIdRoute
+  '/diarista/express/$id': typeof DiaristaExpressIdRoute
   '/diarista/pedido/$id': typeof DiaristaPedidoIdRoute
 }
 export interface FileRoutesByTo {
@@ -407,6 +421,7 @@ export interface FileRoutesByTo {
   '/negocios': typeof NegociosRoute
   '/novo-pin': typeof NovoPinRoute
   '/parceiro': typeof ParceiroRoute
+  '/faxina-express': typeof FaxinaExpressRoute
   '/pedir': typeof PedirRoute
   '/privacidade': typeof PrivacidadeRoute
   '/sou-diarista': typeof SouDiaristaRoute
@@ -444,6 +459,7 @@ export interface FileRoutesByTo {
   '/diarista': typeof DiaristaIndexRoute
   '/diarista/clientes/$id': typeof DiaristaClientesIdRoute
   '/diarista/faxina/$id': typeof DiaristaFaxinaIdRoute
+  '/diarista/express/$id': typeof DiaristaExpressIdRoute
   '/diarista/pedido/$id': typeof DiaristaPedidoIdRoute
 }
 export interface FileRoutesById {
@@ -464,6 +480,7 @@ export interface FileRoutesById {
   '/negocios': typeof NegociosRoute
   '/novo-pin': typeof NovoPinRoute
   '/parceiro': typeof ParceiroRoute
+  '/faxina-express': typeof FaxinaExpressRoute
   '/pedir': typeof PedirRoute
   '/privacidade': typeof PrivacidadeRoute
   '/sou-diarista': typeof SouDiaristaRoute
@@ -501,6 +518,7 @@ export interface FileRoutesById {
   '/diarista/': typeof DiaristaIndexRoute
   '/diarista/clientes_/$id': typeof DiaristaClientesIdRoute
   '/diarista/faxina/$id': typeof DiaristaFaxinaIdRoute
+  '/diarista/express/$id': typeof DiaristaExpressIdRoute
   '/diarista/pedido/$id': typeof DiaristaPedidoIdRoute
 }
 export interface FileRouteTypes {
@@ -522,6 +540,7 @@ export interface FileRouteTypes {
     | '/negocios'
     | '/novo-pin'
     | '/parceiro'
+    | '/faxina-express'
     | '/pedir'
     | '/privacidade'
     | '/sou-diarista'
@@ -559,6 +578,7 @@ export interface FileRouteTypes {
     | '/diarista/'
     | '/diarista/clientes/$id'
     | '/diarista/faxina/$id'
+    | '/diarista/express/$id'
     | '/diarista/pedido/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -577,6 +597,7 @@ export interface FileRouteTypes {
     | '/negocios'
     | '/novo-pin'
     | '/parceiro'
+    | '/faxina-express'
     | '/pedir'
     | '/privacidade'
     | '/sou-diarista'
@@ -614,6 +635,7 @@ export interface FileRouteTypes {
     | '/diarista'
     | '/diarista/clientes/$id'
     | '/diarista/faxina/$id'
+    | '/diarista/express/$id'
     | '/diarista/pedido/$id'
   id:
     | '__root__'
@@ -633,6 +655,7 @@ export interface FileRouteTypes {
     | '/negocios'
     | '/novo-pin'
     | '/parceiro'
+    | '/faxina-express'
     | '/pedir'
     | '/privacidade'
     | '/sou-diarista'
@@ -670,6 +693,7 @@ export interface FileRouteTypes {
     | '/diarista/'
     | '/diarista/clientes_/$id'
     | '/diarista/faxina/$id'
+    | '/diarista/express/$id'
     | '/diarista/pedido/$id'
   fileRoutesById: FileRoutesById
 }
@@ -690,6 +714,7 @@ export interface RootRouteChildren {
   NegociosRoute: typeof NegociosRoute
   NovoPinRoute: typeof NovoPinRoute
   ParceiroRoute: typeof ParceiroRoute
+  FaxinaExpressRoute: typeof FaxinaExpressRoute
   PedirRoute: typeof PedirRoute
   PrivacidadeRoute: typeof PrivacidadeRoute
   SouDiaristaRoute: typeof SouDiaristaRoute
@@ -818,6 +843,13 @@ declare module '@tanstack/react-router' {
       path: '/parceiro'
       fullPath: '/parceiro'
       preLoaderRoute: typeof ParceiroRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/faxina-express': {
+      id: '/faxina-express'
+      path: '/faxina-express'
+      fullPath: '/faxina-express'
+      preLoaderRoute: typeof FaxinaExpressRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/pedir': {
@@ -1079,6 +1111,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DiaristaFaxinaIdRouteImport
       parentRoute: typeof DiaristaRoute
     }
+    '/diarista/express/$id': {
+      id: '/diarista/express/$id'
+      path: '/express/$id'
+      fullPath: '/diarista/express/$id'
+      preLoaderRoute: typeof DiaristaExpressIdRouteImport
+      parentRoute: typeof DiaristaRoute
+    }
     '/diarista/pedido/$id': {
       id: '/diarista/pedido/$id'
       path: '/pedido/$id'
@@ -1113,6 +1152,7 @@ interface DiaristaRouteChildren {
   DiaristaIndexRoute: typeof DiaristaIndexRoute
   DiaristaClientesIdRoute: typeof DiaristaClientesIdRoute
   DiaristaFaxinaIdRoute: typeof DiaristaFaxinaIdRoute
+  DiaristaExpressIdRoute: typeof DiaristaExpressIdRoute
   DiaristaPedidoIdRoute: typeof DiaristaPedidoIdRoute
 }
 
@@ -1140,6 +1180,7 @@ const DiaristaRouteChildren: DiaristaRouteChildren = {
   DiaristaIndexRoute: DiaristaIndexRoute,
   DiaristaClientesIdRoute: DiaristaClientesIdRoute,
   DiaristaFaxinaIdRoute: DiaristaFaxinaIdRoute,
+  DiaristaExpressIdRoute: DiaristaExpressIdRoute,
   DiaristaPedidoIdRoute: DiaristaPedidoIdRoute,
 }
 
@@ -1164,6 +1205,7 @@ const rootRouteChildren: RootRouteChildren = {
   NegociosRoute: NegociosRoute,
   NovoPinRoute: NovoPinRoute,
   ParceiroRoute: ParceiroRoute,
+  FaxinaExpressRoute: FaxinaExpressRoute,
   PedirRoute: PedirRoute,
   PrivacidadeRoute: PrivacidadeRoute,
   SouDiaristaRoute: SouDiaristaRoute,
