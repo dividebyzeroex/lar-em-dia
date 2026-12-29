@@ -47,6 +47,8 @@ export interface ServiceQuestion {
   /** Pode marcar mais de uma. A opção `none` desmarca as outras. */
   multi?: boolean;
   none?: string;
+  /** Não muda o preço: a cliente responde depois de escolher a diarista (pedido expresso). */
+  later?: boolean;
 }
 
 export interface ServiceGuide {
@@ -60,7 +62,7 @@ export interface ServiceGuide {
   questions: ServiceQuestion[];
 }
 
-const PLACE: ServiceQuestion = { id: "lugar", label: "Que lugar é?", short: "Lugar", options: ["Apartamento", "Casa térrea", "Casa com escada", "Outro lugar"] };
+const PLACE: ServiceQuestion = { id: "lugar", label: "Que lugar é?", short: "Lugar", options: ["Apartamento", "Casa térrea", "Casa com escada", "Outro lugar"], later: true };
 const STATE: ServiceQuestion = { id: "estado", label: "Como está a casa hoje?", short: "Como está", options: ["Em dia", "Sem faxina há um tempo", "Bem suja"] };
 const SUPPLIES: ServiceQuestion = {
   id: "produtos",
@@ -68,7 +70,7 @@ const SUPPLIES: ServiceQuestion = {
   short: "Produtos",
   options: ["Tenho tudo", "Falta alguma coisa", "Não tenho"],
 };
-const PETS: ServiceQuestion = { id: "bichos", label: "Tem bicho em casa?", short: "Bichos", options: ["Não tem", "Cachorro", "Gato", "Outro bicho"], multi: true, none: "Não tem" };
+const PETS: ServiceQuestion = { id: "bichos", label: "Tem bicho em casa?", short: "Bichos", options: ["Não tem", "Cachorro", "Gato", "Outro bicho"], multi: true, none: "Não tem", later: true };
 
 export const GUIDES: Record<string, ServiceGuide> = {
   padrao: {
@@ -117,7 +119,7 @@ export const GUIDES: Record<string, ServiceGuide> = {
     extras: [],
     questions: [
       { id: "roupa", label: "Quanta roupa tem para passar?", short: "Roupa", options: ["Até 1 cesto", "2 cestos", "3 cestos ou mais"] },
-      { id: "ferro", label: "Você tem ferro e tábua de passar?", short: "Ferro e tábua", options: ["Tenho os dois", "Só o ferro", "Não tenho"] },
+      { id: "ferro", label: "Você tem ferro e tábua de passar?", short: "Ferro e tábua", options: ["Tenho os dois", "Só o ferro", "Não tenho"], later: true },
       PETS,
     ],
   },
@@ -129,7 +131,7 @@ export const GUIDES: Record<string, ServiceGuide> = {
     questions: [
       PLACE,
       { id: "vazio", label: "O imóvel vai estar vazio?", short: "Imóvel", options: ["Vazio", "Com alguns móveis", "Todo mobiliado"] },
-      { id: "luz", label: "Vai ter água e luz ligadas no dia?", short: "Água e luz", options: ["As duas ligadas", "Falta uma delas", "Não sei"] },
+      { id: "luz", label: "Vai ter água e luz ligadas no dia?", short: "Água e luz", options: ["As duas ligadas", "Falta uma delas", "Não sei"], later: true },
       SUPPLIES,
     ],
   },
@@ -141,7 +143,7 @@ export const GUIDES: Record<string, ServiceGuide> = {
     questions: [
       { id: "pessoas", label: "É para quantas pessoas?", short: "Pessoas", options: ["1 ou 2", "3 ou 4", "5 ou mais"] },
       { id: "refeicoes", label: "Quantas marmitas ou porções?", short: "Porções", options: ["Até 10", "De 11 a 20", "Mais de 20"] },
-      { id: "potes", label: "Você tem potes para guardar?", short: "Potes", options: ["Tenho", "Vou comprar", "Não tenho"] },
+      { id: "potes", label: "Você tem potes para guardar?", short: "Potes", options: ["Tenho", "Vou comprar", "Não tenho"], later: true },
       PETS,
     ],
   },
@@ -175,7 +177,7 @@ export const GUIDES: Record<string, ServiceGuide> = {
     rooms: "all",
     extras: ["geladeira", "fogao", "varanda", "area_externa"],
     questions: [
-      { id: "festa", label: "Onde foi a festa?", short: "Festa", options: ["Em casa", "No apartamento", "No salão"] },
+      { id: "festa", label: "Onde foi a festa?", short: "Festa", options: ["Em casa", "No apartamento", "No salão"], later: true },
       { id: "convidados", label: "Quantas pessoas foram?", short: "Pessoas", options: ["Até 20", "De 21 a 50", "Mais de 50"] },
       SUPPLIES,
       PETS,

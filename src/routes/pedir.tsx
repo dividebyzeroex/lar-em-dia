@@ -12,7 +12,8 @@ import { AskDetails, askScreens } from "@/components/lar/AskDetails";
 import { HousePicker } from "@/components/lar/HouseDetails";
 import { IncludedList, QuestionField, RequestNotes } from "@/components/lar/RequestDetails";
 import { FilledNotice, FreeRequest } from "@/components/lar/FreeRequest";
-import { CityPicker, NeighborhoodSelect } from "@/components/lar/PlaceFields";
+import { CepField, CityPicker, NeighborhoodSelect } from "@/components/lar/PlaceFields";
+import { addressFromCep } from "@/lib/address";
 import { Waitlist } from "@/components/lar/Waitlist";
 import { ServiceIcon } from "@/components/lar/ServiceIcon";
 import { Button, Field, inputClass, Sheet } from "@/components/lar/ui";
@@ -24,12 +25,12 @@ import { getClientAccount } from "@/lib/clientAccount";
 import { clientAccess, saveTeamDraft, teamDraft, type ClientAccess, type FilledRequest } from "@/lib/freeRequest";
 import { clientLoginText } from "@/lib/loginId";
 import { isServedCity } from "@/lib/coverage";
-import { isWholeCity } from "@/lib/places";
+import { findHood, isWholeCity, neighborhoodsOf } from "@/lib/places";
 import { findPrelaunch, notOpenYet, prelaunchCities, type PrelaunchCity } from "@/lib/launch";
 import { createOpenRequest, createRequestForClient, getClientMemory, getPublicProfile, getServiceTypes, isDemoMarket, type PublicProfile } from "@/lib/market";
 import { addDays, dayInfo, extraLabels, FREQUENCIES, formatBRLShort, hour, houseRooms, houseSize, houseSummary, MAX_PER_CLIENT_WEEK, SERVICE_TYPES, START_TIMES, todayKey, TURN_ID, firstName, whatsappLink, mobileProblem, onlyDigits, maskPhone, type HouseDetails, type ServiceType } from "@/lib/model";
 import { DAYS_AHEAD } from "../../api/_guias";
-import { answered, buildNotes, houseFor, MESSAGE_MAX, serviceGuide, type Answers } from "@/lib/serviceDetails";
+import { answered, buildNotes, houseFor, MESSAGE_MAX, priceGuide, serviceGuide, type Answers } from "@/lib/serviceDetails";
 import { timesToday } from "@/lib/days";
 import { countStep } from "@/lib/funnel";
 import { OnlyHere } from "@/components/lar/SiteTop";
@@ -252,7 +253,9 @@ function Pedir() {
   const shownTypes = offered.length > 0 ? offered : types;
   const chosenType = types.find((item) => item.id === tipo);
   const type = chosenType ?? types[0]!;
-  const guide = serviceGuide(type);
+  const fullGuide = serviceGuide(type);
+  // Pedido expresso: aqui só o que muda o preço. O resto a cliente conta depois de escolher a diarista.
+  const guide = priceGuide(fullGuide);
   const directFirst = directPro ? directPro.fullName.trim().split(/\s+/)[0] : "";
   const today = todayKey();
   const tomorrow = addDays(today, 1);
@@ -367,7 +370,7 @@ function Pedir() {
   // O aviso some assim que a resposta fica certa.
   const shownError = (key: string) => (errors[key] ? (detailErrors[key] ?? contactErrors[key]) : undefined);
   const requestHouse = houseFor(guide, house);
-  const requestNotes = buildNotes(guide, answers, message);
+  const requestNotes = buildNotes(fullGuide, answers, message);
 
   // Contato já usado num pedido deste aparelho: não pergunta de novo.
   const contactKnown = Boolean(memory?.requests.length) && onlyDigits(memory?.phone ?? "") === onlyDigits(phone) && memory?.email === cleanEmail(email);
@@ -768,6 +771,14 @@ function Pedir() {
               ) : null}
               <div className="card-lar flex flex-col gap-3 p-4">
                 <p className="text-[15px] font-extrabold text-stone">Onde é a faxina?</p>
+                <CepField
+                  inputClassName="min-h-12 text-[17px]"
+                  onFound={(info) => {
+                    setCity(info.city);
+                    void neighborhoodsOf(info.city).then((list) => setNeighborhood(findHood(list, info.neighborhood)?.name ?? info.neighborhood));
+                    setAddress((value) => addressFromCep(value, info.street));
+                  }}
+                />
                 <div id="campo-city">
                   <CityPicker value={city} onChange={setCity} error={shownError("city") ?? (city.trim() ? contactErrors.city : undefined)} inputClassName="min-h-12 text-[17px]" />
                 </div>
@@ -780,7 +791,7 @@ function Pedir() {
                     <p className="mt-2 text-[15px] font-bold text-stone">Se não souber agora, a cliente põe quando escolher a diarista.</p>
                   </div>
                 ) : (
-                  <p className="text-[15px] font-bold text-stone">A rua e o número você põe depois, quando escolher a diarista. Só ela vê.</p>
+                  <p className="text-[15px] font-bold text-stone">O número e o complemento você põe depois, quando escolher a diarista. Só ela vê.</p>
                 )}
               </div>
               <div className="card-lar flex flex-col gap-3 p-4">

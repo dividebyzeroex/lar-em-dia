@@ -38,6 +38,26 @@ export function buildNotes(guide: ServiceGuide, answers: Answers, message: strin
   return lines.join("\n").slice(0, NOTES_MAX);
 }
 
+/** Pedido expresso: só as perguntas que mudam o preço. As outras vêm depois da escolha. */
+export function priceGuide(guide: ServiceGuide): ServiceGuide {
+  return { ...guide, questions: guide.questions.filter((question) => !question.later) };
+}
+
+/** Perguntas de depois que o pedido ainda não respondeu (pelas linhas "Pergunta: resposta" das observações). */
+export function laterQuestions(guide: ServiceGuide, notes: string): ServiceQuestion[] {
+  const lines = notes.split("\n").map((line) => line.trim());
+  return guide.questions.filter((question) => question.later && !lines.some((line) => line.startsWith(`${question.short}:`)));
+}
+
+/** As linhas das respostas de depois, no mesmo jeito das observações. */
+export function laterNotes(questions: ServiceQuestion[], answers: Answers): string {
+  return questions
+    .map((question) => ({ question, values: question.options.filter((option) => answered(question, answers).includes(option)) }))
+    .filter((item) => item.values.length > 0)
+    .map(({ question, values }) => `${question.short}: ${values.join(", ")}`)
+    .join("\n");
+}
+
 /** A casa que vai no pedido: só o que esta faxina usa. */
 export function houseFor(guide: ServiceGuide, house: HouseDetails): HouseDetails | null {
   if (guide.rooms === "none") return null;

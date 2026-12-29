@@ -975,6 +975,20 @@ export async function reportNoContact(jobId: string): Promise<Result> {
   return error ? { ok: false, error: errorMessage(error.message) } : { ok: true };
 }
 
+/** Pedido expresso: as respostas que não mudam o preço, depois da escolha. A diarista escolhida passa a ver. */
+export async function addRequestDetails(id: string, lines: string): Promise<Result> {
+  const token = tokenFor(id);
+  if (!token) return { ok: false, error: ERRORS.nao_encontrado! };
+  const text = lines.trim();
+  if (!text) return { ok: true };
+  if (isDemoMarket()) {
+    writeMarket(readMarket().map((item) => (item.id === id && item.token === token ? { ...item, notes: `${item.notes}\n${text}`.trim().slice(0, 500) } : item)));
+    return { ok: true };
+  }
+  const { error } = await supabase!.rpc("request_add_details", { p_id: id, p_token: token, p_lines: text });
+  return error ? { ok: false, error: errorMessage(error.message) } : { ok: true };
+}
+
 /** Rua e número da faxina. Se ela já está marcada, a diarista escolhida passa a ver e é avisada. */
 export async function setRequestAddress(id: string, value: string, someoneElse = false): Promise<Result> {
   const token = tokenFor(id);

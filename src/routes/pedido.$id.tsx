@@ -4,6 +4,7 @@ import { AutoOffer, AutoPicked, AutoTerms, momentText } from "@/components/lar/A
 import { InstallCard, NotifyCard } from "@/components/lar/Easy";
 import { BlockedList, FlagButton } from "@/components/lar/FlagPerson";
 import { AddressField, MissingAddressCard } from "@/components/lar/AddressCard";
+import { LaterDetailsCard } from "@/components/lar/LaterDetails";
 import { FreeWatchCard } from "@/components/lar/FreeDay";
 import { ReceiverCard } from "@/components/lar/Receiver";
 import { ArrivalCard, CallTodayButton } from "@/components/lar/ArrivalCard";
@@ -348,6 +349,9 @@ function PedidoCliente() {
         ) : null}
         {request.status === "aceito" && upcomingOrToday && addressProblem(request.address) ? (
           <MissingAddressCard requestId={request.id} pro={pro} neighborhood={request.neighborhood} initial={request.address} receiver={request.receiver} onSaved={() => void load()} />
+        ) : null}
+        {request.status === "aceito" && upcomingOrToday ? (
+          <LaterDetailsCard requestId={request.id} serviceId={request.serviceId} notes={request.notes} pro={pro} onSaved={() => void load()} />
         ) : null}
         {due && !paid && !noShow && !demo && request.date === today && !ended ? <ArrivalCard request={request} pro={pro} onDone={() => void load()} /> : null}
         {(request.status === "aberto" && request.date >= today) || (request.status === "aceito" && upcomingOrToday) ? request.business ? null : <ReceiverCard request={request} onSaved={() => void load()} /> : null}
