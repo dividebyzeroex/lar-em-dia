@@ -34,7 +34,7 @@ const NODES: Record<string, NodeDef> = {
   muse: { label: "Muse", row: 0, lane: 0, kind: "origem" },
   outro: { label: "Outros", row: 0, lane: 0, kind: "origem" },
   direto: { label: "Direto", row: 0, lane: 0, kind: "origem" },
-  antes: { label: "Origem não medida", row: 0, lane: 0, kind: "origem" },
+  antes: { label: "Antes", row: 0, lane: 0, kind: "origem" },
   inicial: { label: "Página inicial", row: 1, lane: 0, kind: "porta" },
   pagina: { label: "Bairro ou perfil", row: 1, lane: 0.6, kind: "porta" },
   express_abriu: { label: "Abriu a express", row: 2, lane: 0.42, kind: "express" },
@@ -88,7 +88,7 @@ export function tidyPath(raw: string): string[] {
   const out = [origin, ...(door ? [door] : [])];
   // Quem foi do pedido para a express aparece na express; quem foi da express para o pedido aparece nos dois.
   // As visitas vão só até chamar: quem aceitou e quem fechou vêm das buscas de verdade, mesmo com a tela fechada.
-  if (express) out.push(...EXPRESS.slice(0, Math.min(EXPRESS.indexOf(express), 2) + 1));
+  if (express) out.push(...EXPRESS.slice(0, Math.min(EXPRESS.indexOf(express), 2) + 1).filter((step) => step !== "express_contato" || steps.includes(step)));
   if (order && (!express || (orderFirst > expressFirst && express !== "express_fechou"))) {
     if (express) out.splice(out.indexOf("express_abriu") + 1);
     out.push(...PEDIDO.slice(0, PEDIDO.indexOf(order) + 1));
@@ -113,11 +113,8 @@ export function buildFlow(data: Journey): Flow {
   for (const [path, n] of ended) {
     if (n <= 0) continue;
     const steps = tidyPath(path);
-    // Nem passou por uma página de cliente.
-    if (steps[1] === "diarista" || steps[1] === "areas") {
-      aside += n;
-      continue;
-    }
+    // Nem passou por uma página de cliente: aparece no gráfico, mas não entra na conta de clientes.
+    if (steps[1] === "diarista" || steps[1] === "areas") aside += n;
     value[steps[0]!] = (value[steps[0]!] ?? 0) + n;
     steps.slice(1).forEach((step, index) => add(steps[index]!, step, n));
   }
@@ -363,7 +360,7 @@ function Detail({ flow, id }: { flow: Flow; id: string }) {
 
 /** Em uma frase: quantas entram, quantas pedem e onde o pedido perde mais gente. */
 function Summary({ flow }: { flow: Flow }) {
-  const total = ORDER.filter((id) => NODES[id]!.row === 0).reduce((sum, id) => sum + (flow.value[id] ?? 0), 0);
+  const total = ORDER.filter((id) => NODES[id]!.row === 0).reduce((sum, id) => sum + (flow.value[id] ?? 0), 0) - flow.aside;
   const opened = flow.value.tipo ?? 0;
   const sent = flow.edges.filter((edge) => edge.to === "enviado" && edge.from !== "equipe").reduce((sum, edge) => sum + edge.n, 0) + (flow.value.express_fechou ?? 0);
   const worst = PEDIDO.slice(0, -1).reduce((top, id) => ((flow.lost[id] ?? 0) > (flow.lost[top] ?? 0) ? id : top), "tipo");
@@ -466,7 +463,7 @@ export function JourneyAdmin({ days }: { days: number }) {
             {Object.keys(flow.value).length === 0 ? <p className="text-[17px]">Ainda não há visitas neste período.</p> : <Sankey flow={flow} selected={active} onSelect={setSelected} />}
             {estimated ? (
               <p className="rounded-2xl bg-sol-tint p-3 text-[15px] font-bold">
-                Até 29/12 o site só contava o total de cada tela. Nesses dias, a origem não foi medida, o caminho segue a ordem normal das telas e a express aparece separada da página inicial, porque quase todas vieram direto das redes. A partir de 30/12 é o caminho real de cada visita.
+                “Antes” são as visitas sem origem medida, até o começo da tarde de 29/12, quando o site só contava o total de cada tela. Para elas, o caminho segue a ordem normal das telas. Daí em diante é o caminho real de cada visita.
               </p>
             ) : null}
             <details className="border-t border-mist pt-2">
@@ -490,7 +487,7 @@ export function JourneyAdmin({ days }: { days: number }) {
               </div>
             </details>
             <p className="text-[15px] text-stone">
-              Desde {dateBR(data.since)}. Conta visitas, não pessoas: quem volta outro dia conta de novo. {flow.aside > 0 ? `Fora do gráfico: ${visits(flow.aside)} direto na área de diarista, na conta ou na de empresas. ` : ""}Diarista que só abre a página inicial e sai ainda conta como saída dali. Do pedido enviado em diante, e da busca em diante na express, os números são os de verdade, não os das telas. “Fora do site” são pedidos sem visita medida, como os feitos pela equipe. As suas visitas não contam no navegador em que você abre o painel.
+              Desde {dateBR(data.since)}. Conta visitas, não pessoas: quem volta outro dia conta de novo. {flow.aside > 0 ? `A frase do alto não conta ${visits(flow.aside)} que foram direto para a área de diarista, a conta ou a de empresas. ` : ""}“Outras” são as que foram para a tela de entrar na conta ou para a de empresas, e ali também há diaristas. Diarista que só abre a página inicial e sai ainda conta como saída dali. Do pedido enviado em diante, e da busca em diante na express, os números são os de verdade, não os das telas. “Fora do site” são pedidos sem visita medida, como os feitos pela equipe. As suas visitas não contam no navegador em que você abre o painel.
             </p>
           </section>
           <ExpressUse data={data} flow={flow} />
