@@ -3,6 +3,7 @@ import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-ro
 import { useState } from "react";
 import { BadgeCheck, Bell, Building2, CalendarDays, CalendarPlus, ChevronRight, CreditCard, Diamond, FileText, Gift, HeartHandshake, LogOut, MessageCircle, Quote, ShieldCheck, Star, Tags, UserRound, Wallet, type LucideIcon } from "lucide-react";
 import { ProfilePhoto } from "@/components/lar/ProfilePhoto";
+import { ProfileReadyCard } from "@/components/lar/ProfileReady";
 import { Button } from "@/components/lar/ui";
 import { SUPPORT_EMAIL, SUPPORT_WHATSAPP } from "@/lib/config";
 import { ratingSummary, whatsappLink } from "@/lib/model";
@@ -94,6 +95,7 @@ function Eu() {
         </div>
       </section>
       <div className="flex flex-col gap-6 px-5 pt-5">
+        {!demo ? <ProfileReadyCard /> : null}
         <Link to="/diarista/perfil" className="card-lar flex min-h-[84px] items-center gap-4 p-4 transition active:scale-[0.98]">
           <span className={cn("flex size-12 shrink-0 items-center justify-center rounded-2xl", tones.green)}>
             <UserRound className="size-7" aria-hidden="true" />

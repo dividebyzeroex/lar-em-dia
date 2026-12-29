@@ -22,6 +22,7 @@ import { Celebration, ProSummary, Shell, StatusLine } from "@/components/lar/Cli
 import { RequestNotes, SuppliesNote } from "@/components/lar/RequestDetails";
 import { JobDoneIllustration, SentIllustration } from "@/components/lar/illustrations";
 import { PixPaymentCard } from "@/components/lar/PixCode";
+import { CancelRulesBox } from "@/components/lar/CancelRules";
 import { Button, inputClass, Sheet, Stars } from "@/components/lar/ui";
 import { addressProblem, cleanAddress } from "@/lib/address";
 import { getClientAccount } from "@/lib/clientAccount";
@@ -726,6 +727,7 @@ function PedidoCliente() {
             </p>
             <AddressField value={address} onChange={setAddress} neighborhood={request.neighborhood} error={addressTried ? addressProblem(address) || undefined : undefined} />
             <p className="text-[15px] font-bold text-stone">Seu telefone e endereço vão só para ela.</p>
+            <CancelRulesBox />
             {feeDue > 0 && inStoreApp ? (
               <p className="rounded-2xl bg-sol-tint p-4 text-[16px] font-bold">Neste aplicativo não dá para escolher a diarista de um pedido de empresa.</p>
             ) : feeDue > 0 ? (

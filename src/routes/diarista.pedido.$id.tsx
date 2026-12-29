@@ -1,3 +1,4 @@
+import { feePercentText, formatMoney, proReceives } from "@/lib/rules";
 import { inStoreApp } from "@/lib/storeApp";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { CalendarDays, Heart, ClipboardList, Clock3, HeartHandshake, Home, Lock, MapPin, Repeat2, Sparkles, ThumbsDown, Undo2 } from "lucide-react";
@@ -218,6 +219,9 @@ function PedidoLance() {
               </p>
             ) : null}
             <PriceStepper value={price} min={item.minPrice} label="Seu preço" onChange={setPrice} />
+            <p className="rounded-2xl bg-mint p-3 text-[16px] font-bold text-primary">
+              Você recebe <strong className="font-extrabold">{formatMoney(proReceives(price))}</strong>. A cliente paga pelo app e o Lustrei fica com {feePercentText}. O dinheiro cai na sua conta depois da faxina.
+            </p>
             <label className="flex flex-col gap-2 text-[17px] font-bold">
               Recado para {item.clientName} (opcional)
               <input
