@@ -7,7 +7,7 @@ import { PendingAdmin } from "@/components/lar/AdminPending";
 import { adminCall } from "@/lib/admin";
 import { addDays, dayInfo, firstName, greeting, hour, whatsappLink } from "@/lib/model";
 import { cn } from "@/lib/utils";
-import { useAdminLive } from "@/lib/adminLive";
+import { useAdminEvery, useAdminLive } from "@/lib/adminLive";
 
 interface DayJob {
   id: string;
@@ -207,6 +207,7 @@ export function DayAdmin({ action, onCount }: { action?: ReactNode; onCount?: (t
     void load();
   }, [load]);
   useAdminLive(load);
+  useAdminEvery(load, 120_000);
 
   const tomorrow = day ? addDays(day.today, 1) : "";
   const now = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" });

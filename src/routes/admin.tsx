@@ -33,7 +33,7 @@ import { StepsAdmin } from "@/components/lar/AdminSteps";
 import { PinAuth } from "@/components/lar/PinAuth";
 import { Button } from "@/components/lar/ui";
 import { adminCall } from "@/lib/admin";
-import { useAdminLive, useAdminLiveDriver } from "@/lib/adminLive";
+import { useAdminEvery, useAdminLive, useAdminLiveDriver } from "@/lib/adminLive";
 import { forgetAdminDevice, setPanelBadge, usePanelManifest } from "@/lib/adminPush";
 import { panelHere } from "@/lib/host";
 import { liveEnabled, supabase } from "@/lib/supabase";
@@ -174,6 +174,7 @@ function useCounts() {
   }, [load]);
   // Atualiza junto com o resto do painel, inclusive quando chega um aviso no celular.
   useAdminLive(load);
+  useAdminEvery(load, 120_000);
   useEffect(() => {
     if (day !== null) setPanelBadge(day);
   }, [day]);

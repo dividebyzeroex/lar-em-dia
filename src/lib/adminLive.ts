@@ -1,12 +1,25 @@
 // Painel ao vivo: as telas abertas buscam os dados de novo sozinhas, sem sair e entrar.
 // Cada tela registra a própria busca com useAdminLive; o painel chama todas juntas
-// a cada poucos segundos, quando volta para a frente, quando a internet volta e
+// a cada 10 minutos, quando volta para a frente, quando a internet volta e
 // quando chega um aviso no celular. A busca troca os dados no lugar: o que está
 // aberto, o filtro, a busca e a rolagem continuam como estavam.
 import { useEffect, useRef } from "react";
 
 /** De quanto em quanto tempo o painel aberto busca dados novos. */
-export const LIVE_MS = 15_000;
+export const LIVE_MS = 10 * 60_000;
+
+/** Repete a busca no intervalo dado, só com o painel na frente. Para o que não pode esperar 10 minutos. */
+export function useAdminEvery(load: Load, ms: number) {
+  const ref = useRef(load);
+  ref.current = load;
+  useEffect(() => {
+    if (!ms) return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") void ref.current();
+    }, ms);
+    return () => window.clearInterval(timer);
+  }, [ms]);
+}
 
 type Load = () => unknown;
 const loads = new Set<{ current: Load }>();

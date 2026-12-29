@@ -11,7 +11,7 @@ import { NotifyPros } from "@/components/lar/AdminOps";
 import { adminCall } from "@/lib/admin";
 import { firstName, hour, todayKey, whatsappLink } from "@/lib/model";
 import { cn } from "@/lib/utils";
-import { useAdminLive } from "@/lib/adminLive";
+import { useAdminEvery, useAdminLive } from "@/lib/adminLive";
 
 interface Pending {
   kind: "sem_resposta" | "sem_escolha" | "sem_endereco" | "sem_confirmacao" | "desistiu" | "avisar_cliente" | "atrasada";
@@ -322,6 +322,7 @@ export function PendingAdmin({ onChanged, onCount }: { onChanged?: () => void; o
     void load();
   }, [load]);
   useAdminLive(load);
+  useAdminEvery(load, 120_000);
 
   const total = (items?.length ?? 0) + alerts.length;
   const known = items !== null;

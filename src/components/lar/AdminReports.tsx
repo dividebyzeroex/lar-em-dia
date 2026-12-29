@@ -6,7 +6,7 @@ import { Button } from "@/components/lar/ui";
 import { adminCall } from "@/lib/admin";
 import { reasonLabel } from "@/lib/flag";
 import { firstName, whatsappLink } from "@/lib/model";
-import { useAdminLive } from "@/lib/adminLive";
+import { useAdminEvery, useAdminLive } from "@/lib/adminLive";
 
 interface ReportRow {
   id: string;
@@ -44,6 +44,8 @@ export function ReportsAdmin({ solved = false }: { solved?: boolean }) {
     void load();
   }, [load]);
   useAdminLive(load);
+  // Denúncias abertas: continua conferindo a cada 2 minutos, como antes.
+  useAdminEvery(load, solved ? 0 : 120_000);
 
   if (rows.length === 0 && solved) {
     return <p className="card-lar p-4 text-[17px] text-stone">{!loaded ? "Carregando…" : failed ? "Não conseguimos carregar as denúncias. Atualize a página." : "Nenhuma denúncia resolvida ainda."}</p>;
