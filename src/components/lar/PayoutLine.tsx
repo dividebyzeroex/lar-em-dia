@@ -17,7 +17,7 @@ export function PayoutLine({ price, date, ownClient, premium = false }: { price:
   const bonus = q.proReceives - price * (1 - q.feePct / 100);
   if (!ready) return null;
   return (
-    <p className="rounded-2xl bg-mint p-3 text-[16px] font-bold text-primary">
+    <p className="rounded-2xl bg-mint p-3 text-[16px] font-bold text-night">
       Você recebe <strong className="font-extrabold">{formatMoney(q.proReceives)}</strong>
       {bonus > 0.004 ? `, já com ${formatMoney(bonus)} a mais porque a procura para esse dia é maior` : ""}. A cliente paga pelo app e o Lustrei fica com {q.feePct}%
       {ownClient ? ", a menor taxa, porque a cliente é sua" : ""}. O dinheiro cai na sua conta depois da faxina.
