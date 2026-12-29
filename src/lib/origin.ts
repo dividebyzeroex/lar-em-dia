@@ -19,10 +19,39 @@ export function cleanOrigin(value: string | null | undefined): string | null {
   return clean ? clean : null;
 }
 
+/** De onde veio esta visita, em poucos grupos: para o diagrama da jornada no painel. */
+let landing = "direto";
+export const landingOrigin = (): string => landing;
+
+function readLanding(params: URLSearchParams): string {
+  const origin = cleanOrigin(params.get("origem") ?? params.get("utm_source"));
+  if (origin) {
+    if (origin.startsWith("muse")) return "muse";
+    if (/google/.test(origin)) return "google";
+    if (/whats/.test(origin)) return "whatsapp";
+    if (/face|insta|tiktok|^fb$|^ig$/.test(origin)) return "redes";
+    return "link";
+  }
+  if (params.has("gclid")) return "google";
+  if (params.has("fbclid")) return "redes";
+  let host = "";
+  try {
+    host = document.referrer ? new URL(document.referrer).hostname : "";
+  } catch {
+    host = "";
+  }
+  if (!host || host === window.location.hostname || host.endsWith("lustrei.com.br")) return "direto";
+  if (/(^|\.)google\./.test(host)) return "google";
+  if (/facebook|instagram|tiktok|threads|(^|\.)t\.co$|youtube/.test(host)) return "redes";
+  if (/whatsapp|(^|\.)wa\.me$/.test(host)) return "whatsapp";
+  return "outro";
+}
+
 /** Lê o canal do endereço da página. Chamado uma vez quando o app abre. */
 export function captureOrigin(): void {
   if (typeof window === "undefined") return;
   const params = new URLSearchParams(window.location.search);
+  landing = readLanding(params);
   const origin = cleanOrigin(params.get("origem") ?? params.get("utm_source"));
   if (!origin || currentOrigin()) return;
   window.localStorage.setItem(KEY, JSON.stringify({ s: origin, at: Date.now() }));

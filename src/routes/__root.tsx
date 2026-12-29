@@ -3,6 +3,8 @@ import { captureClientInvite } from "@/lib/clientInvite";
 import { getServiceTypes } from "@/lib/market";
 import { Toaster } from "sonner";
 import "@/lib/install";
+import { useEffect } from "react";
+import { countPage } from "@/lib/funnel";
 import { captureOrigin } from "@/lib/origin";
 import { captureFriendCode } from "@/lib/promo";
 import { registerServiceWorker } from "@/lib/push";
@@ -74,6 +76,8 @@ function OutsideStoreApp() {
 }
 
 function RootComponent() {
+  const pathname = useLocation({ select: (location) => location.pathname });
+  useEffect(() => countPage(pathname), [pathname]);
   const outside = useLocation({ select: (location) => outsideStoreApp(location.pathname) });
   return (
     <StoreProvider>

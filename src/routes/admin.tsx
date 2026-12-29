@@ -30,7 +30,9 @@ import { ReportsAdmin } from "@/components/lar/AdminReports";
 import { SafetyAdmin } from "@/components/lar/AdminSafety";
 import { AdminsAdmin, EmailAdmin, EmailLogAdmin, ExpressAdmin, NoticeAdmin, ServiceTypesAdmin, TrialAdmin } from "@/components/lar/AdminSettings";
 import { AdminShell, useAdminPlace, type Area } from "@/components/lar/AdminShell";
+import { JourneyAdmin } from "@/components/lar/AdminJourney";
 import { StepsAdmin } from "@/components/lar/AdminSteps";
+import { markTeamDevice } from "@/lib/funnel";
 import { PinAuth } from "@/components/lar/PinAuth";
 import { Button } from "@/components/lar/ui";
 import { adminCall } from "@/lib/admin";
@@ -77,6 +79,7 @@ function Admin() {
       </Plain>
     );
   }
+  if (access.kind === "ok") markTeamDevice();
   if (access.kind === "entrar") return <PinAuth audience="diarista" afterLogin="/admin" />;
   if (access.kind === "ok") return <Panel onLogout={() => void logout()} onDenied={denied} />;
   if (access.kind === "carregando") {
@@ -260,6 +263,16 @@ function Panel({ onLogout, onDenied }: { onLogout: () => void; onDenied: (email:
       icon: BarChart3,
       topics: [
         { id: "geral", label: "Visão geral", render: () => <OverviewAdmin days={numbers.days} onDays={numbers.onDays} /> },
+        {
+          id: "jornada",
+          label: "Jornada da cliente",
+          render: () => (
+            <>
+              <NumbersBar {...numbers} />
+              <JourneyAdmin days={numbers.days} />
+            </>
+          ),
+        },
         { id: "metas", label: "Metas", render: () => <GoalsAdmin {...numbers} /> },
         {
           id: "caminho",

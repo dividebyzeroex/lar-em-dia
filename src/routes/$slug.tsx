@@ -3,6 +3,7 @@ import { isServedCity } from "@/lib/coverage";
 import { areaSummary } from "@/lib/places";
 import { ClipboardList, Loader2, MapPin, ShieldCheck, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
+import { countStep } from "@/lib/funnel";
 import { ProSummary, Shell } from "@/components/lar/ClientShell";
 import { FlagButton } from "@/components/lar/FlagPerson";
 import { IdentityNote } from "@/components/lar/Identity";
@@ -34,7 +35,9 @@ function PublicPro() {
   useEffect(() => {
     let alive = true;
     void getPublicProfile(slug).then((result) => {
-      if (alive) setProfile(result);
+      if (!alive) return;
+      setProfile(result);
+      if (result) countStep("pagina");
     });
     return () => {
       alive = false;
