@@ -12,6 +12,7 @@ import { ClientInvites, JobStats } from "@/components/lar/AdminJobs";
 import { LaunchPanel } from "@/components/lar/AdminLaunch";
 import { LinkBuilder } from "@/components/lar/AdminLinks";
 import { LeadsAdmin } from "@/components/lar/AdminLeads";
+import { SuggestedMessagesAdmin } from "@/components/lar/AdminMensagens";
 import { NotesAdmin } from "@/components/lar/AdminRecados";
 import { LoginChangesAdmin } from "@/components/lar/AdminLogin";
 import { ClientsList, PinHelp, PlacesList, ProsList } from "@/components/lar/AdminLists";
@@ -238,6 +239,7 @@ function Panel({ onLogout, onDenied }: { onLogout: () => void; onDenied: (email:
       icon: Rocket,
       index: true,
       topics: [
+        { id: "mensagens", label: "Mensagens para as diaristas", about: "Textos prontos do Claude com o botão de WhatsApp de cada uma", render: () => <SuggestedMessagesAdmin /> },
         { id: "lancamento", label: "Lançamento por cidade", about: "Meta de diaristas e abertura de cada cidade", render: () => <LaunchPanel /> },
         { id: "leads", label: "Leads de prospecção", about: "Quem o Muse abordou nas redes e quem virou pedido", render: () => <LeadsAdmin /> },
         { id: "recados", label: "Recados com o Muse", about: "O que ele encontrou e o que você e o Claude responderam", render: () => <NotesAdmin /> },
