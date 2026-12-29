@@ -1,3 +1,5 @@
+import { PayoutLine } from "@/components/lar/PayoutLine";
+import { PREMIUM_SERVICE_ID } from "@/lib/rules";
 import { inStoreApp } from "@/lib/storeApp";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { CalendarDays, Heart, ClipboardList, Clock3, HeartHandshake, Home, Lock, MapPin, Repeat2, Sparkles, ThumbsDown, Undo2 } from "lucide-react";
@@ -218,6 +220,7 @@ function PedidoLance() {
               </p>
             ) : null}
             <PriceStepper value={price} min={item.minPrice} label="Seu preço" onChange={setPrice} />
+            <PayoutLine price={price} date={item.date} ownClient={Boolean(item.direct)} premium={item.serviceId === PREMIUM_SERVICE_ID} />
             <label className="flex flex-col gap-2 text-[17px] font-bold">
               Recado para {item.clientName} (opcional)
               <input

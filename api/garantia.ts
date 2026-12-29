@@ -3,6 +3,7 @@
 // Pode rodar quantas vezes for: cada garantia é resolvida uma vez só.
 // Também devolve a taxa dos pedidos em que a faxina não aconteceu.
 import { refundFees, syncBusinesses } from "./_empresas.js";
+import { settlePayments } from "./_repasse.js";
 import { env, fail, findProfile, json, stripe, supabaseRest, updateProfile, validHook } from "./_lib.js";
 
 interface Due {
@@ -95,7 +96,11 @@ export async function GET(request: Request): Promise<Response> {
     console.error("[garantia] repasses", error);
     return null;
   });
-  return json({ ...result, taxas, repasses });
+  const faxinas = await settlePayments().catch((error) => {
+    console.error("[garantia] faxinas", error);
+    return null;
+  });
+  return json({ ...result, taxas, repasses, faxinas });
 }
 
 /** O banco chama a cada 10 minutos quando há taxa para devolver. */

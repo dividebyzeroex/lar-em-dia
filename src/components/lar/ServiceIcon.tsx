@@ -1,4 +1,4 @@
-import { Boxes, Brush, ChefHat, CookingPot, Hammer, KeyRound, PartyPopper, Shirt, Sparkles, Truck, type LucideIcon } from "lucide-react";
+import { Boxes, Brush, ChefHat, CookingPot, Dog, Drill, Droplets, Gem, Hammer, KeyRound, PaintRoller, PartyPopper, PlugZap, Shirt, Sofa, Sparkles, Sprout, Truck, Wrench, type LucideIcon } from "lucide-react";
 import type { ServiceIconName } from "@/lib/model";
 import { cn } from "@/lib/utils";
 
@@ -13,6 +13,15 @@ const ICONS: Record<ServiceIconName, LucideIcon> = {
   boxes: Boxes,
   party: PartyPopper,
   key: KeyRound,
+  drill: Drill,
+  sprout: Sprout,
+  roller: PaintRoller,
+  plug: PlugZap,
+  droplets: Droplets,
+  wrench: Wrench,
+  sofa: Sofa,
+  dog: Dog,
+  gem: Gem,
 };
 
 const TONES: Record<ServiceIconName, string> = {
@@ -26,6 +35,15 @@ const TONES: Record<ServiceIconName, string> = {
   boxes: "bg-sol-tint text-warning",
   party: "bg-goiaba-tint text-goiaba-dark",
   key: "bg-brand-pale text-brand",
+  drill: "bg-sol-tint text-warning",
+  sprout: "bg-success-bg text-success",
+  roller: "bg-goiaba-tint text-goiaba-dark",
+  plug: "bg-sol-tint text-warning",
+  droplets: "bg-brand-pale text-brand",
+  wrench: "bg-manga-tint text-warning",
+  sofa: "bg-goiaba-tint text-goiaba-dark",
+  dog: "bg-manga-tint text-warning",
+  gem: "bg-brand-pale text-brand-deep",
 };
 
 export function ServiceIcon({ icon, muted = false, className }: { icon: ServiceIconName; muted?: boolean; className?: string }) {

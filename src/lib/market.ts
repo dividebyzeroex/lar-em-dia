@@ -1,6 +1,6 @@
 // O leilão de faxinas: a cliente abre um pedido, as diaristas dão lance fechado e a cliente escolhe.
 // Funciona no Supabase (de verdade) ou no navegador (demonstração), com as mesmas regras.
-import { publicOrigin } from "./host";
+import { isPreviewHost, publicOrigin } from "./host";
 import { claimFriendCode } from "./promo";
 import { inStoreApp } from "./storeApp";
 import { reviewFromRow } from "./backend";
@@ -8,6 +8,7 @@ import { cleanAddress } from "./address";
 import { acceptTermsForRequest } from "./terms";
 import { readDemo, writeDemo } from "./demo";
 import {
+  isNewTrade,
   clientRepFromRow,
   type ClientRep,
   houseFromRow,
@@ -21,6 +22,7 @@ import {
   ratingSummary,
   sameCity,
   SERVICE_TYPES,
+  NEW_TRADE_TYPES,
   setServiceCatalog,
   serviceType,
   todayKey,
@@ -198,6 +200,8 @@ export type Result = { ok: true } | { ok: false; error: string };
 // ---------- Mensagens de erro ----------
 
 const ERRORS: Record<string, string> = {
+  premium_experiencia: "Marque a sua experiência e há quanto tempo trabalha em casas assim.",
+  premium_falta_conferir: "Antes de aprovar, confira a identidade e o atestado.",
   express_desligada: "A faxina express está parada agora. Faça um pedido normal.",
   express_tarde: "Hoje já não dá tempo para esse tipo de faxina. Escolha outro dia.",
   express_dia: "Escolha um dia, de hoje até 14 dias.",
@@ -331,12 +335,16 @@ export async function getServiceTypes(): Promise<ServiceType[]> {
       hours: Number(row.hours),
       minPrice: Number(row.min_price),
       icon: String(row.icon ?? "sparkles") as ServiceIconName,
-      active: row.active !== false,
+      // Na versão de teste, os serviços novos aparecem mesmo desligados.
+      active: row.active !== false || (isPreviewHost && isNewTrade(String(row.id))),
       pros: Number(row.pros ?? 0),
     }));
+    // Serviço novo que o banco ainda não tem (antes da migração): entra desligado, igual nasce no banco.
+    for (const known of NEW_TRADE_TYPES) if (!all.some((type) => type.id === known.id)) all.push({ ...known, active: isPreviewHost, pros: 0 });
     setServiceCatalog(all);
     const active = all.filter((type) => type.active);
-    const offered = active.filter((type) => (type.pros ?? 0) > 0);
+    // Fora da faxina, o tipo ligado aparece mesmo sem profissional: o pedido chega à equipe, que indica alguém.
+    const offered = active.filter((type) => (type.pros ?? 0) > 0 || isNewTrade(type.id));
     typesCache = offered.length > 0 ? offered : active;
     return typesCache;
   })().finally(() => {
@@ -453,6 +461,7 @@ export function proFromRow(row: Row | null | undefined): ProCard | null {
     lastReview: (row.last_review as string | null) ?? null,
     founder: row.founder === true,
     identityAt: (row.identity_at as string | null) ?? null,
+    premium: row.premium === true,
     references: Number(row.references ?? 0),
   };
 }
@@ -1181,6 +1190,29 @@ export async function payRequestFee(id: string, bidId: string): Promise<{ ok: tr
   void acceptTermsForRequest(id, token).catch(() => undefined);
   const result = await callApi<{ url?: string }>("/api/assinatura", { method: "POST", body: JSON.stringify({ action: "taxa", id, token, bid: bidId }) });
   return result.ok ? { ok: true, url: result.data.url ?? null } : result;
+}
+
+/** Faxina paga pelo app: abre o pagamento da faxina inteira (Pix ou cartão). off: a cobrança pelo app está desligada no banco. */
+export async function payFaxina(id: string, bidId: string, method: "pix" | "card"): Promise<{ ok: true; url: string | null; off: boolean } | { ok: false; error: string }> {
+  const token = tokenFor(id);
+  if (!token) return { ok: false, error: ERRORS.nao_encontrado! };
+  void acceptTermsForRequest(id, token).catch(() => undefined);
+  const result = await callApi<{ url?: string; off?: boolean }>("/api/assinatura", { method: "POST", body: JSON.stringify({ action: "faxina_pagar", id, token, bid: bidId, method }) });
+  return result.ok ? { ok: true, url: result.data.url ?? null, off: result.data.off === true } : result;
+}
+
+/** A diarista deste lance já recebe pelo app? Se não, a escolha segue como hoje. */
+export async function payReady(bidId: string): Promise<boolean> {
+  const { data } = await anonRpc<boolean>("pay_ready", { p_bid: bidId });
+  return data === true;
+}
+
+/** Voltou do pagamento da faxina: confere sem esperar o aviso do Stripe. */
+export async function checkFaxinaPayment(id: string): Promise<string | null> {
+  const token = tokenFor(id);
+  if (!token) return null;
+  const result = await callApi<{ status: string | null }>("/api/assinatura", { method: "POST", body: JSON.stringify({ action: "faxina_conferir", id, token }) });
+  return result.ok ? result.data.status : "pendente";
 }
 
 /** Voltou do pagamento: confere sem esperar o aviso do Stripe. */

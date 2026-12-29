@@ -21,12 +21,17 @@ import { useFounderCampaign } from "@/lib/launch";
 import { useTitle } from "@/lib/useTitle";
 import { cn } from "@/lib/utils";
 
-export const Route = createFileRoute("/comecar")({ component: Comecar });
+export const Route = createFileRoute("/comecar")({
+  // Convite para outra profissão (montador, jardineiro...): segue para o cadastro já escolhida.
+  validateSearch: (search: Record<string, unknown>): { profissao?: string } =>
+    typeof search.profissao === "string" && /^[a-z-]{3,20}$/.test(search.profissao) ? { profissao: search.profissao } : {},
+  component: Comecar,
+});
 
 type Step = "inicio" | "email" | "pin" | "repetir" | "confirmar";
 const ORDER: Step[] = ["inicio", "email", "pin", "repetir", "confirmar"];
-/** Total de passos da jornada: 3 da conta + 8 do cadastro. */
-const TOTAL = ACCOUNT_STEPS + 8;
+/** Total de passos da jornada: 3 da conta + 9 do cadastro da diarista. */
+const TOTAL = ACCOUNT_STEPS + 9;
 
 const validEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 
@@ -45,6 +50,7 @@ function Comecar() {
 }
 
 function Jornada() {
+  const { profissao } = Route.useSearch();
   const { trialDays: TRIAL_DAYS, referralTrialDays: REFERRAL_TRIAL_DAYS } = useAppSettings();
   const campaign = useFounderCampaign();
   const navigate = useNavigate();
@@ -69,7 +75,7 @@ function Jornada() {
     const { data: result, error: authError } = await supabase!.auth.signUp({
       email: email.trim().toLowerCase(),
       password: pin,
-      options: { emailRedirectTo: `${window.location.origin}/diarista/cadastro` },
+      options: { emailRedirectTo: `${window.location.origin}/diarista/cadastro${profissao ? `?profissao=${profissao}` : ""}` },
     });
     setSending(false);
     if (authError) {
@@ -84,7 +90,7 @@ function Jornada() {
     markJourney();
     if (result.session) {
       await acceptTerms("diarista");
-      void navigate({ to: "/diarista/cadastro" });
+      void navigate({ to: "/diarista/cadastro", search: profissao ? { profissao } : {} });
       return;
     }
     goTo("confirmar");

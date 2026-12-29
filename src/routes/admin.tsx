@@ -7,6 +7,7 @@ import { ChatRequestAdmin } from "@/components/lar/AdminChatRequest";
 import { DayAdmin } from "@/components/lar/AdminDay";
 import { FixedAdmin } from "@/components/lar/AdminFixed";
 import { IdentityAdmin } from "@/components/lar/AdminIdentity";
+import { PremiumAdmin } from "@/components/lar/AdminPremium";
 import { JobMailAdmin } from "@/components/lar/AdminJobMail";
 import { ClientInvites, JobStats } from "@/components/lar/AdminJobs";
 import { LaunchPanel } from "@/components/lar/AdminLaunch";
@@ -229,6 +230,7 @@ function Panel({ onLogout, onDenied }: { onLogout: () => void; onDenied: (email:
       topics: [
         { id: "diaristas", label: "Diaristas", render: () => <ProsList /> },
         { id: "identidade", label: "Selo de identidade", render: () => <IdentityAdmin /> },
+        { id: "premium", label: "Faxina premium", render: () => <PremiumAdmin /> },
         { id: "clientes", label: "Clientes", render: () => <ClientsList /> },
         { id: "login", label: "Trocas de celular", render: () => <LoginChangesAdmin /> },
         { id: "pin", label: "Esqueceu o PIN", render: () => <PinHelp /> },
@@ -296,7 +298,7 @@ function Panel({ onLogout, onDenied }: { onLogout: () => void; onDenied: (email:
       icon: Settings,
       index: true,
       topics: [
-        { id: "servicos", label: "Tipos de faxina e preço mínimo", about: "O que a cliente pode pedir e a partir de quanto", render: () => <ServiceTypesAdmin /> },
+        { id: "servicos", label: "Serviços e preço mínimo", about: "O que a cliente pode pedir, a partir de quanto, e ligar ou desligar cada serviço", render: () => <ServiceTypesAdmin /> },
         { id: "bairros", label: "Cidades e bairros", about: "As cidades do Lustrei, os bairros de cada uma e as sugestões", render: () => <NeighborhoodsAdmin /> },
         { id: "express", label: "Faxina express", about: "Liga ou desliga o pedido rápido", render: () => <ExpressAdmin /> },
         { id: "teste", label: "Teste grátis das diaristas", about: "Quantos dias dura o teste", render: () => <TrialAdmin /> },
