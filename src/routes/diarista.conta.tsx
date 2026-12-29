@@ -2,8 +2,8 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ChevronRight, KeyRound, LogOut, RotateCcw, ScrollText, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { InstallCard, NotifySetting } from "@/components/lar/Easy";
+import { LoginCard } from "@/components/lar/LoginChange";
 import { SubPage } from "@/components/lar/SubPage";
-import { loginLabel } from "@/lib/loginId";
 import { useStore } from "@/lib/store";
 import { callApi } from "@/lib/supabase";
 import { useTitle } from "@/lib/useTitle";
@@ -22,7 +22,7 @@ function MenuRow({ icon: Icon, label, onClick, danger = false }: { icon: typeof 
 
 function Conta() {
   useTitle("Avisos, PIN e sair · Lustrei");
-  const { mode, email, signOut, resetDemo } = useStore();
+  const { mode, signOut, resetDemo } = useStore();
   const navigate = useNavigate();
   const demo = mode === "demo";
 
@@ -42,7 +42,8 @@ function Conta() {
   };
 
   return (
-    <SubPage title="Avisos e conta" intro={email ? `Você entra com ${loginLabel(email)}` : undefined}>
+    <SubPage title="Avisos e conta">
+      {!demo ? <LoginCard /> : null}
       {!demo ? <NotifySetting /> : null}
       <InstallCard who="diarista" />
       <section className="card-lar flex flex-col px-4 py-1" aria-label="Conta">

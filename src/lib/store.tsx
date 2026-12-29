@@ -138,6 +138,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     db.auth.getSession().then(({ data: result }) => apply(result.session));
     const { data: listener } = db.auth.onAuthStateChange((event, session) => {
       if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "USER_UPDATED") apply(session);
+      // O login pode ter mudado: a sessão renovada traz o novo.
+      else if (event === "TOKEN_REFRESHED" && session?.user.email) setEmail(session.user.email);
     });
     return () => {
       active = false;

@@ -84,6 +84,13 @@ function Perfil() {
         <Field label="Seu celular (WhatsApp)">
           <input className={inputClass} value={phone} onChange={(event) => setPhone(maskPhone(event.target.value))} inputMode="tel" />
         </Field>
+        <p className="text-[15px] text-stone">
+          Este é o número de contato. O e-mail ou celular de entrada muda em{" "}
+          <Link to="/diarista/conta" className="font-extrabold text-primary underline">
+            Avisos, PIN e sair
+          </Link>
+          .
+        </p>
         <SlugField value={slug} onChange={setSlug} onValidity={setSlugOk} />
         {slug !== profile.slug ? <p className="text-[15px] font-bold text-warning">Atenção: o endereço antigo da sua página para de funcionar.</p> : null}
         <CityField value={city} onChange={changeCity} />

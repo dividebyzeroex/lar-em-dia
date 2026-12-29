@@ -13,6 +13,7 @@ import { LaunchPanel } from "@/components/lar/AdminLaunch";
 import { LinkBuilder } from "@/components/lar/AdminLinks";
 import { LeadsAdmin } from "@/components/lar/AdminLeads";
 import { NotesAdmin } from "@/components/lar/AdminRecados";
+import { LoginChangesAdmin } from "@/components/lar/AdminLogin";
 import { ClientsList, PinHelp, PlacesList, ProsList } from "@/components/lar/AdminLists";
 import { NewClientPanel } from "@/components/lar/AdminNewClient";
 import { ChannelsAdmin, GoalsAdmin, NumbersBar, type Metrics, type NumbersProps } from "@/components/lar/AdminNumbers";
@@ -232,6 +233,7 @@ function Panel({ onLogout, onDenied }: { onLogout: () => void; onDenied: (email:
         { id: "diaristas", label: "Diaristas", render: () => <ProsList /> },
         { id: "identidade", label: "Selo de identidade", render: () => <IdentityAdmin /> },
         { id: "clientes", label: "Clientes", render: () => <ClientsList /> },
+        { id: "login", label: "Trocas de celular", render: () => <LoginChangesAdmin /> },
         { id: "pin", label: "Esqueceu o PIN", render: () => <PinHelp /> },
         { id: "avaliacoes", label: "Avaliações", render: () => <ReviewsAdmin /> },
         { id: "referencias", label: "Referências de clientes antigas", render: () => <ReferencesAdmin /> },

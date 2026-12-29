@@ -2,6 +2,7 @@ import { AdminPhoto } from "@/components/lar/ProfilePhoto";
 import { ChevronDown, MapPin, MessageCircle, Search } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { LoginForce } from "@/components/lar/AdminLogin";
 import { NewClientPanel, useRequestFor } from "@/components/lar/AdminNewClient";
 import { NewProPanel } from "@/components/lar/AdminNewPro";
 import { isPhoneLogin, loginLabel, loginLink, loginToEmail } from "@/lib/loginId";
@@ -195,6 +196,7 @@ export function ProsList() {
                         </a>
                       ) : null}
                       <TermsHistory userId={row.id} />
+                      <LoginForce user={row.id} name={row.name.split(" ")[0] || "Ela"} onDone={load} />
                       <ProActions row={row} onDone={load} />
                     </div>
                   ) : null}
