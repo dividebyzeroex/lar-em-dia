@@ -60,6 +60,8 @@ export interface Profile {
   blockedAt?: string | null;
   planStatus: PlanStatus;
   trialEndsAt: string | null;
+  /** Só faz serviço ainda desligado no painel: os dias grátis estão parados. */
+  trialPausedAt?: string | null;
   paidUntil: string | null;
   /** Problema na última cobrança (cartão recusado etc.). Some quando ela paga. */
   paymentIssue: string | null;
@@ -807,9 +809,11 @@ export interface PlanInfo {
   label: string;
   /** Pré-lançamento: os dias grátis só começam no primeiro preço enviado ou na primeira faxina fechada. */
   prelaunch?: boolean;
+  /** Só faz serviço ainda desligado no painel: os dias grátis estão parados até ele abrir. */
+  paused?: boolean;
 }
 
-export function planInfo(profile: Pick<Profile, "planStatus" | "trialEndsAt" | "paidUntil"> & Partial<Pick<Profile, "paymentIssue" | "cancelAt" | "launch" | "blockedAt">> | null): PlanInfo {
+export function planInfo(profile: Pick<Profile, "planStatus" | "trialEndsAt" | "paidUntil"> & Partial<Pick<Profile, "paymentIssue" | "cancelAt" | "launch" | "blockedAt" | "trialPausedAt">> | null): PlanInfo {
   if (!profile) return { status: "trial", active: false, daysLeft: 0, until: null, label: "" };
   if (profile.blockedAt) {
     return { status: profile.planStatus, active: false, daysLeft: 0, until: null, label: "Sua conta está suspensa. Fale com o suporte do Lustrei." };
@@ -819,6 +823,9 @@ export function planInfo(profile: Pick<Profile, "planStatus" | "trialEndsAt" | "
   }
   const today = todayKey();
   const paidUntil = profile.paidUntil?.slice(0, 10) ?? null;
+  if (profile.planStatus === "trial" && profile.trialPausedAt && !(paidUntil && paidUntil >= today)) {
+    return { status: "trial", active: true, daysLeft: 999, until: null, paused: true, label: "Grátis: seus dias só começam quando o seu serviço abrir para as clientes" };
+  }
   const trialUntil = profile.trialEndsAt ? toKey(new Date(profile.trialEndsAt)) : null;
   const short = (key: string) => dayInfo(key).long.split(", ")[1];
   if (paidUntil && paidUntil >= today && profile.planStatus === "overdue") {

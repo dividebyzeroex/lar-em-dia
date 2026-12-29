@@ -84,7 +84,9 @@ export function StorePlanCard({ profile, plan, onChanged }: { profile: Profile; 
         {plan.status === "overdue" && plan.until ? `Seu plano está atrasado. Você recebe pedidos até ${dateBR(plan.until)}.` : planLabel(plan.label)}
       </p>
       <p className="text-[17px] font-semibold text-stone">
-        {plan.prelaunch
+        {plan.paused
+          ? "O seu serviço ainda não abriu para as clientes. Seus dias grátis só começam a contar quando ele abrir, e avisamos você."
+          : plan.prelaunch
           ? `Seus ${profile.launch?.founderDays ?? 30} dias grátis só começam quando você responder ao primeiro pedido ou fechar a primeira faxina pelo Lustrei.`
           : plan.active
             ? "Você pode ver e responder pedidos."
@@ -214,7 +216,7 @@ export function PlanCard({ profile, plan, demo, onChanged }: { profile: Profile;
         </p>
       ) : null}
 
-      {plan.prelaunch ? (
+      {plan.paused ? null : plan.prelaunch ? (
         <p className="text-[16px] font-semibold text-stone">
           Seus {profile.launch?.founderDays ?? 30} dias grátis só começam quando você responder ao primeiro pedido ou fechar a primeira faxina pelo Lustrei. Até lá, você não paga nada. Quando os dias grátis acabarem, o plano custa {formatBRL(PLAN_PRICE)} por mês, no
           Pix ou no cartão, se você quiser continuar. O dinheiro das faxinas é todo seu.

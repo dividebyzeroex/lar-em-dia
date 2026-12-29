@@ -296,7 +296,11 @@ function Cadastro() {
         <h1 className="mt-5 text-center font-display text-[36px] font-extrabold leading-tight">Tudo pronto, {firstName(name)}!</h1>
         <p className="mt-2 text-center text-[19px] text-brand-soft">
           {inviter ? `Com o convite ${inviter}, você tem ${trial} dias grátis.` : `Você tem ${trial} dias grátis para experimentar.`}
-          {founder || soon ? " Eles só começam quando você responder ao primeiro pedido." : ""}
+          {!isDiarista && mainType?.active === false
+            ? " Eles só começam quando o seu serviço abrir para as clientes."
+            : founder || soon
+              ? " Eles só começam quando você responder ao primeiro pedido."
+              : ""}
         </p>
         <ol className="mb-6 mt-6 flex flex-col gap-3">
           {[
