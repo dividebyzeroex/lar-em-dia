@@ -10,6 +10,20 @@
 -- 4. Falta da diarista ou pedido cancelado: devolve à cliente o preço menos a multa; a multa
 --    (menos a taxa) vai para a diarista. pay_tick ou pay_cancel_client marcam 'devolver'.
 
+-- A tabela de ajustes só aceita chaves conhecidas: soma as novas às que já existem.
+do $$
+declare
+  def text;
+  keys text[];
+begin
+  select pg_get_constraintdef(oid) into def from pg_constraint where conname = 'app_settings_key_check' and conrelid = 'public.app_settings'::regclass;
+  select coalesce(array_agg(m[1]), '{}') into keys from regexp_matches(coalesce(def, ''), '''([a-z_]+)''', 'g') as m;
+  keys := keys || array['pay_in_app', 'fee_min_pct', 'fee_base_pct', 'fee_own_pct', 'fee_premium_pct', 'fee_max_pct', 'demand_today_pct',
+    'demand_tomorrow_pct', 'demand_weekend_pct', 'demand_pro_share_pct', 'card_extra_pct', 'pay_late_pct'];
+  alter table public.app_settings drop constraint if exists app_settings_key_check;
+  execute format('alter table public.app_settings add constraint app_settings_key_check check (key = any (%L::text[]))', (select array_agg(distinct k) from unnest(keys) as k));
+end $$;
+
 -- Mesmos números de src/lib/rules.ts. A taxa nunca fica abaixo de fee_min_pct.
 insert into public.app_settings (key, value) values
   ('pay_in_app', 0), ('fee_min_pct', 10), ('fee_base_pct', 15), ('fee_own_pct', 10), ('fee_premium_pct', 20), ('fee_max_pct', 25),

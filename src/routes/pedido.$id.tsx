@@ -27,7 +27,7 @@ import { formatMoney, PAY_IN_APP, PREMIUM_SERVICE_ID, quote as priceQuote, type 
 import { Button, inputClass, Sheet, Stars } from "@/components/lar/ui";
 import { addressProblem, cleanAddress } from "@/lib/address";
 import { getClientAccount } from "@/lib/clientAccount";
-import { acceptBid, cancelRequest, checkRequestFee, payFaxina, confirmAtHome, openToAll, getRequest, isDemoMarket, mergeSavedRequests, payRequestFee, reportJob, setRequestAddress, submitReview, tokenFor, type BidView, type RequestFee, type RequestView } from "@/lib/market";
+import { acceptBid, cancelRequest, checkRequestFee, checkFaxinaPayment, payFaxina, confirmAtHome, openToAll, getRequest, isDemoMarket, mergeSavedRequests, payRequestFee, reportJob, setRequestAddress, submitReview, tokenFor, type BidView, type RequestFee, type RequestView } from "@/lib/market";
 import { SUPPORT_WHATSAPP } from "@/lib/config";
 import { addDays, dayInfo, extraLabels, firstName, formatBRLShort, hour, houseSummary, openExternal, relativeDay, REVIEW_TAGS, todayKey, TURN_ID, whatsappLink } from "@/lib/model";
 import { useTitle } from "@/lib/useTitle";
@@ -91,13 +91,18 @@ function PedidoCliente() {
   }, [load, demo]);
 
   // Voltou do pagamento da taxa: confere até o Stripe confirmar.
-  const [paying, setPaying] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("taxa") === "ok");
+  const [paying, setPaying] = useState(() => {
+    if (typeof window === "undefined") return false;
+    const search = new URLSearchParams(window.location.search);
+    return search.get("taxa") === "ok" || search.get("pago") === "ok";
+  });
   useEffect(() => {
     if (!paying || demo) return;
     let alive = true;
     void (async () => {
       for (let round = 0; alive && round < 12; round += 1) {
-        const status = await checkRequestFee(id);
+        const faxina = new URLSearchParams(window.location.search).get("pago") === "ok";
+        const status = faxina ? await checkFaxinaPayment(id) : await checkRequestFee(id);
         if (!alive) return;
         if (status !== "pendente") break;
         await new Promise((resolve) => window.setTimeout(resolve, 2500));

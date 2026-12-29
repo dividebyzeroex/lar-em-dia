@@ -1,7 +1,7 @@
 // Assinatura do plano mensal pelo Stripe: Checkout para assinar, portal para trocar cartão,
 // lista de faturas para o histórico.
 import { businessAction, checkFee, startFee } from "./_empresas.js";
-import { cancelPayment, payoutOnboarding, payoutRefresh, startPayment } from "./_repasse.js";
+import { cancelPayment, checkPayment, payoutOnboarding, payoutRefresh, startPayment } from "./_repasse.js";
 import { env, fail, findProfile, getUser, json, siteUrl, stripe, StripeError, updateProfile, type AuthUser, type ProfileRow } from "./_lib.js";
 
 interface Subscription {
@@ -101,6 +101,7 @@ export async function POST(request: Request): Promise<Response> {
     if (action === "taxa_conferir") return await checkFee(body);
     if (action === "faxina_pagar") return await startPayment(body, siteUrl(request));
     if (action === "faxina_desistir") return await cancelPayment(body);
+    if (action === "faxina_conferir") return await checkPayment(body);
   } catch (error) {
     console.error("[assinatura:taxa]", error);
     return fail("Não conseguimos abrir o pagamento. Tente de novo em instantes.", 502);

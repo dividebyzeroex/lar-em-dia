@@ -1192,6 +1192,14 @@ export async function payFaxina(id: string, bidId: string, method: "pix" | "card
   return result.ok ? { ok: true, url: result.data.url ?? null, off: result.data.off === true } : result;
 }
 
+/** Voltou do pagamento da faxina: confere sem esperar o aviso do Stripe. */
+export async function checkFaxinaPayment(id: string): Promise<string | null> {
+  const token = tokenFor(id);
+  if (!token) return null;
+  const result = await callApi<{ status: string | null }>("/api/assinatura", { method: "POST", body: JSON.stringify({ action: "faxina_conferir", id, token }) });
+  return result.ok ? result.data.status : "pendente";
+}
+
 /** Voltou do pagamento: confere sem esperar o aviso do Stripe. */
 export async function checkRequestFee(id: string): Promise<string | null> {
   const token = tokenFor(id);

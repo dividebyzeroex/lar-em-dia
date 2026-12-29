@@ -148,6 +148,22 @@ export async function paymentEvent(type: string, object: Record<string, unknown>
   return true;
 }
 
+/** Voltou do pagamento: confere sem esperar o aviso do Stripe. */
+export async function checkPayment(body: Record<string, unknown>): Promise<Response> {
+  const { id, token } = body;
+  if (typeof id !== "string" || typeof token !== "string" || !uuid.test(id) || !uuid.test(token)) return fail("Pedido não encontrado.", 404);
+  type Row = { status: string; session_id: string | null };
+  const rows = await supabaseRest<{ faxina_payments: Row | Row[] | null }[]>(`booking_requests?id=eq.${id}&client_token=eq.${token}&select=faxina_payments(status,session_id)`);
+  const found = rows[0]?.faxina_payments;
+  const payment = Array.isArray(found) ? found[0] : found;
+  if (!payment) return json({ status: null });
+  if (payment.status !== "pendente" || !payment.session_id) return json({ status: payment.status });
+  const session = await stripe<PaidSession & { id: string }>(`/checkout/sessions/${payment.session_id}`, undefined, "GET");
+  if (session.payment_status !== "paid") return json({ status: "pendente" });
+  await paymentEvent("checkout.session.completed", session as unknown as Record<string, unknown>);
+  return json({ status: "paga" });
+}
+
 /** A cliente desiste de uma faxina paga. */
 export async function cancelPayment(body: Record<string, unknown>): Promise<Response> {
   const { id, token } = body;
