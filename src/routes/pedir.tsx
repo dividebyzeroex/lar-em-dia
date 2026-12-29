@@ -842,6 +842,9 @@ function Pedir() {
                 </SummaryRow>
                 <RequestNotes notes={requestNotes} title="O que você contou" />
               </section>
+              <p className="rounded-2xl bg-card px-4 py-3 text-[16px] font-bold">
+                <span className="font-extrabold">A partir de {formatBRLShort(type.minPrice)}.</span> O preço final é uma estimativa e pode mudar conforme os adicionais que você escolheu.
+              </p>
               {guide.rooms !== "none" ? <SuppliesNote /> : null}
               <p className="flex items-start gap-2 text-[15px] font-bold text-stone">
                 <Sparkles className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
