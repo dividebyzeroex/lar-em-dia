@@ -1,0 +1,74 @@
+# Faxina para hoje: desenho
+
+Estado: aguardando a aprovação do João. Nada foi construído.
+
+## Para quê
+Dar à cliente um jeito rápido e bonito de conseguir uma diarista para o mesmo dia, com a espera viva
+(nuvem de diaristas) e o preço à vista antes de fechar.
+
+O que o João decidiu: sempre para o mesmo dia; a cliente escolhe o tipo; nuvem com fotos ou iniciais
+flutuando e "Procurando diaristas"; a primeira que aceita aparece com o nome; o preço aparece junto do
+aceite; a cliente confirma com um toque; só então abre o contato para combinar detalhes.
+
+## Objetivos, limites e o que seria fracasso
+- Objetivo: a cliente vê um nome e um preço em minutos, sem preencher o pedido longo.
+- Fora desta etapa: outras cidades, pagamento pelo site, empresas, mapa, rastreio.
+- Fracasso: nuvem que mostra gente que não foi chamada; vínculo sem preço; telefone ou endereço
+  liberado antes da confirmação; cliente esperando sem saber que ninguém vem.
+
+## Caminhos considerados
+1. **Tela nova sobre o motor atual (escolhido).** O pedido para hoje já existe (`same_day`), com aviso para
+   todas, resposta com preço (`place_bid`) e fechamento (`accept_bid`). Só muda a experiência. Menos risco.
+2. Sistema separado de chamada instantânea. Mais liberdade, mas duplica regras de bloqueio, limite semanal,
+   agenda, cancelamento e e-mails.
+3. Só enfeitar a tela de espera atual. Mais barato, mas mantém o pedido longo, onde as pessoas desistem.
+
+## Como funciona
+### Cliente
+1. Botão "Faxina para hoje" na página inicial, logo abaixo de "Pedir faxina". Aparece das 7h às 14h
+   (São Paulo). Fora disso, some; "Pedir faxina" continua.
+2. Tela única: tipo, quartos, salas, banheiros e bairro. Depois nome, WhatsApp e e-mail, já preenchidos
+   para quem voltou. Sem endereço nesta parte. Só aparecem tipos que terminam até as 20h, contando a
+   primeira chegada possível mais a duração do tipo (`service_types.hours`).
+3. Nuvem: círculos com foto ou inicial, primeiro nome, movimento lento. Texto "Procurando diaristas" e
+   quantas foram chamadas. A nuvem só tem diaristas ativas, que fazem o tipo, atendem o bairro, têm o dia
+   livre na agenda e não estão bloqueadas. Até 14 círculos; se houver mais, "+N". Com menos de 3, a tela
+   diz isso em palavras. Quem ativou "reduzir movimento" vê a nuvem parada.
+4. Primeiro aceite: o círculo vai ao centro e cresce. Cartão com nome, foto, preço, hora de chegada, nota e
+   selo, se houver. Botões "Fechar com a Maria" e "Esperar outra". Esperar não dispensa a Maria: ela fica
+   na lista e outras entram abaixo.
+5. Fechar pede o endereço completo (exigência atual de `accept_bid`) e confirma. Então abre o WhatsApp das duas.
+6. Sem aceite em 10 minutos: "Ainda ninguém aceitou", com "Continuar esperando" ou "Marcar para amanhã".
+   A busca segue até uma hora antes do último horário possível. A cliente pode sair da tela: o e-mail de
+   primeira resposta, que já existe, avisa.
+
+### Diarista
+1. Aviso "Faxina para hoje: você pode ir?" (já existe). Quem não tem aviso recebe e-mail em cerca de 1 minuto.
+2. A tela mostra tipo, casa e bairro, o preço dela já preenchido (ajusta com + e -) e "Chego às", com três
+   horários possíveis. Botão "Aceitar por R$ 220". Nunca aceita sem ver o preço.
+3. Depois: "Esperando a cliente confirmar". Se a cliente fechar com outra, ela é avisada e o dia continua livre.
+4. O preço mínimo por tipo continua valendo.
+
+## Regras
+- Contato e endereço só depois da confirmação da cliente.
+- Dia, limite semanal e bloqueios: as mesmas checagens de hoje, refeitas no fechamento.
+- Um pedido para hoje aberto por telefone.
+- Liga e desliga no painel. Começa desligado; o João testa por um endereço próprio.
+- Contagem de passos: abriu, chamou, primeira aceitou, fechou, ninguém aceitou.
+
+## O que muda por dentro
+- Banco: hora de chegada na resposta (`bids.arrive_at`), marca de pedido expresso em `booking_requests`,
+  função que lista a nuvem usando as mesmas condições de `push_targets_for_request` mais o bairro
+  (`free_pros` recusa a data de hoje, por isso não serve), chave do painel e passos novos em `count_step`.
+  `accept_bid` passa a usar a hora de chegada no início e no fim da faxina.
+- Site: rota nova da cliente, cartão de aceite, tela da diarista com "Chego às". A tela consulta a cada
+  3 segundos enquanto está aberta (hoje são 12).
+- Testes: ninguém aceita, duas aceitam juntas, cliente fecha depois de a diarista ocupar o dia, diarista
+  retira o aceite, horário limite, cidade fora de São Paulo, celular sem conexão.
+
+## Antes de divulgar
+Em 29/12, 39 diaristas ativas em São Paulo, 5 com avisos no celular, 14 com preço confirmado e 2 com foto.
+Meta sugerida para abrir ao público: 20 com avisos ligados. A decisão de ligar é do João.
+
+## Escolhas minhas, para o João corrigir
+Horário das 7h às 14h; 10 minutos até o aviso; término até as 20h; até 14 círculos; meta de 20 com avisos.
