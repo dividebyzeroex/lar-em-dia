@@ -30,6 +30,7 @@ import { ReportsAdmin } from "@/components/lar/AdminReports";
 import { SafetyAdmin } from "@/components/lar/AdminSafety";
 import { AdminsAdmin, EmailAdmin, EmailLogAdmin, ExpressAdmin, NoticeAdmin, ServiceTypesAdmin, TrialAdmin } from "@/components/lar/AdminSettings";
 import { AdminShell, useAdminPlace, type Area } from "@/components/lar/AdminShell";
+import { ExpressList } from "@/components/lar/AdminExpress";
 import { JourneyAdmin } from "@/components/lar/AdminJourney";
 import { StepsAdmin } from "@/components/lar/AdminSteps";
 import { markTeamDevice } from "@/lib/funnel";
@@ -215,6 +216,7 @@ function Panel({ onLogout, onDenied }: { onLogout: () => void; onDenied: (email:
       count: counts.requests,
       topics: [
         { id: "lista", label: "Lista de pedidos", render: () => <RequestsAdmin onOpenCount={counts.setRequests} /> },
+        { id: "express", label: "Faxina express", render: () => <ExpressList /> },
         { id: "novo", label: "Pedir por uma cliente", render: () => <ChatRequestAdmin /> },
         { id: "fixas", label: "Diaristas fixas", render: () => <FixedAdmin /> },
         { id: "email", label: "E-mail das faxinas", render: () => <JobMailAdmin /> },
