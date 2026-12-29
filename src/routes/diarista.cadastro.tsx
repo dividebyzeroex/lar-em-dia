@@ -502,7 +502,7 @@ function Cadastro() {
         </div>
         <div className={cn("mt-3 flex", offset ? "gap-1" : "gap-1.5")} aria-hidden="true">
           {Array.from({ length: STEPS.length + offset }, (_, index) => (
-            <span key={index} className={cn("h-2 flex-1 rounded-full transition-colors duration-300", index <= stepIndex + offset ? "bg-sol" : "bg-white/35")} />
+            <span key={index} className={cn("h-2 flex-1 rounded-full transition-colors duration-300", index <= stepIndex + offset ? "bg-sol" : "bg-card/35")} />
           ))}
         </div>
         <h1 className="mt-5 font-display text-[32px] font-extrabold leading-tight">{screen.title}</h1>
