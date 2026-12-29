@@ -27,7 +27,7 @@ import { isServedCity, SERVED_CITY } from "@/lib/coverage";
 import { findHood, isWholeCity, neighborhoodsOf } from "@/lib/places";
 import { findPrelaunch, notOpenYet, prelaunchCities, type PrelaunchCity } from "@/lib/launch";
 import { createOpenRequest, createRequestForClient, getClientMemory, getPublicProfile, getServiceTypes, isDemoMarket, type PublicProfile } from "@/lib/market";
-import { addDays, CATEGORIES, categoryOf, dayInfo, extraLabels, isNewTrade, FREQUENCIES, formatBRLShort, hour, houseRooms, houseSize, houseSummary, MAX_PER_CLIENT_WEEK, relativeDay, SERVICE_TYPES, START_TIMES, todayKey, TURN_ID, firstName, whatsappLink, mobileProblem, onlyDigits, maskPhone, type HouseDetails, type ServiceType } from "@/lib/model";
+import { addDays, CATEGORIES, categoryOf, dayInfo, extraLabels, isCleaning, isNewTrade, FREQUENCIES, formatBRLShort, hour, houseRooms, houseSize, houseSummary, MAX_PER_CLIENT_WEEK, relativeDay, SERVICE_TYPES, START_TIMES, todayKey, TURN_ID, firstName, whatsappLink, mobileProblem, onlyDigits, maskPhone, type HouseDetails, type ServiceType } from "@/lib/model";
 import { DAYS_AHEAD } from "../../api/_guias";
 import { advancedQuestions, answered, BASIC_EXTRAS, buildNotes, houseFor, MESSAGE_MAX, serviceGuide, standardGuide, type Answers } from "@/lib/serviceDetails";
 import { timesToday } from "@/lib/days";
@@ -255,7 +255,7 @@ function Pedir() {
   const chosenType = types.find((item) => item.id === tipo);
   const type = chosenType ?? types[0]!;
   // Fora da faxina, o pedido fala de profissional e de serviço.
-  const trade = isNewTrade(type.id);
+  const trade = !isCleaning(type.id);
   const words = trade
     ? { pro: "o profissional", Pro: "O profissional", pros: "os profissionais", job: "o serviço" }
     : { pro: "a diarista", Pro: "A diarista", pros: "as diaristas", job: "a faxina" };
@@ -263,6 +263,8 @@ function Pedir() {
   const repeats = !trade || type.id === "jardinagem" || type.id === "passeio-caes";
   // Com serviços além da faxina ligados, o começo do pedido fala de serviço e separa por grupo.
   const mixed = shownTypes.some((item) => isNewTrade(item.id));
+  // Tem serviço que não é limpeza: o começo fala de serviço e de profissional.
+  const beyond = shownTypes.some((item) => !isCleaning(item.id));
   const shownFrequency = repeats ? frequency : FREQUENCIES[0]!;
   const fullGuide = serviceGuide(type);
   // Pedido expresso: aqui só o básico. O avançado fica num botão, sem ser obrigatório; o resto vem depois da escolha.
@@ -548,9 +550,9 @@ function Pedir() {
               <h1 className="px-5 pt-6 font-display text-[28px] font-extrabold leading-tight">{name.trim() ? `Pedido para ${firstName(name)}` : "Pedido para a cliente"}</h1>
             ) : (
               <div className="px-5 pt-5">
-                <h1 className="font-display text-[32px] font-extrabold leading-tight">{mixed ? "Do que você precisa?" : "Peça sua faxina"}</h1>
+                <h1 className="font-display text-[32px] font-extrabold leading-tight">{beyond ? "Do que você precisa?" : "Peça sua faxina"}</h1>
                 <p className="mt-1 text-[17px] font-bold">
-                  {mixed ? "Toque no serviço. Os profissionais mandam o preço, e você escolhe quem vai." : "Toque no tipo. As diaristas mandam o preço, e você escolhe quem vai."}
+                  {beyond ? "Toque no serviço. Os profissionais mandam o preço, e você escolhe quem vai." : "Toque no tipo. As diaristas mandam o preço, e você escolhe quem vai."}
                 </p>
                 <p className="mt-1 text-[16px] font-bold text-stone">Pedir é grátis. Só na cidade de São Paulo.</p>
               </div>
@@ -587,7 +589,7 @@ function Pedir() {
               ))}
               <p className="flex items-start gap-2 rounded-2xl bg-card p-3 text-[15px] font-bold text-stone">
                 <ShieldCheck className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
-                Existe um valor mínimo para cada {mixed ? "serviço" : "faxina"}, para ninguém trabalhar por menos do que vale.
+                Existe um valor mínimo para cada {beyond ? "serviço" : "faxina"}, para ninguém trabalhar por menos do que vale.
               </p>
             </div>
             {team ? null : (

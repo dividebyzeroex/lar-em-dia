@@ -3,7 +3,7 @@
 import { publicOrigin } from "./host";
 import { CLEANING_EXTRAS, isNewTrade } from "../../api/_guias";
 
-export { CATEGORIES, CLEANING_EXTRAS, FREQUENCIES, PROFESSIONS, START_TIMES, categoryOf, isNewTrade, professionOf } from "../../api/_guias";
+export { CATEGORIES, CLEANING_EXTRAS, FREQUENCIES, PROFESSIONS, START_TIMES, categoryOf, isCleaning, isNewTrade, professionOf } from "../../api/_guias";
 
 export type JobStatus = "esperando" | "confirmada" | "falta" | "paga" | "cancelada";
 export type RequestStatus = "aberto" | "aceito" | "cancelado";
@@ -24,8 +24,8 @@ export interface Colleague {
 
 export type ServiceIconName =
   | "sparkles" | "brush" | "hammer" | "shirt" | "chef" | "truck" | "pot" | "boxes" | "party" | "key"
-  | "drill" | "sprout" | "roller" | "plug" | "droplets" | "wrench" | "sofa" | "dog";
-export const SERVICE_ICONS: ServiceIconName[] = ["sparkles", "brush", "hammer", "shirt", "chef", "truck", "pot", "boxes", "party", "drill", "sprout", "roller", "plug", "droplets", "wrench", "sofa", "dog"];
+  | "drill" | "sprout" | "roller" | "plug" | "droplets" | "wrench" | "sofa" | "dog" | "gem";
+export const SERVICE_ICONS: ServiceIconName[] = ["sparkles", "brush", "hammer", "shirt", "chef", "truck", "pot", "boxes", "party", "drill", "sprout", "roller", "plug", "droplets", "wrench", "sofa", "dog", "gem"];
 
 /** Um tipo de faxina que a diarista oferece, com preço e duração. */
 export interface Service {
@@ -297,6 +297,7 @@ export const NEW_TRADE_TYPES: ServiceType[] = [
   { id: "encanador", name: "Encanador", description: "Vazamento, torneira, descarga e pia entupida.", hours: 2, minPrice: 150, icon: "droplets", active: false },
   { id: "reparos", name: "Marido de aluguel", description: "Quadro, prateleira, cortina, suporte de TV e pequenos consertos.", hours: 3, minPrice: 150, icon: "wrench", active: false },
   { id: "sofa-colchao", name: "Limpeza de sofá e colchão", description: "Lava sofá, colchão e cadeiras com máquina, na sua casa.", hours: 3, minPrice: 150, icon: "sofa", active: false },
+  { id: "premium", name: "Faxina premium", description: "Diarista com antecedentes conferidos e experiência em casas de alto padrão.", hours: 8, minPrice: 420, icon: "gem", active: false },
   { id: "passeio-caes", name: "Passeio com cachorro", description: "Busca, passeia uma hora perto de casa e traz de volta.", hours: 1, minPrice: 40, icon: "dog", active: false },
 ];
 
@@ -398,6 +399,8 @@ export interface ProCard {
   founder?: boolean;
   /** Quando a equipe conferiu o documento dela. Nulo: ainda não conferiu. */
   identityAt?: string | null;
+  /** Aprovada pela equipe no Premium. */
+  premium?: boolean;
 }
 
 export type BidStatus = "ativo" | "aceito" | "perdeu" | "retirado";

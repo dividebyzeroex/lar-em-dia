@@ -1,4 +1,4 @@
-import { Boxes, Brush, ChefHat, CookingPot, Dog, Drill, Droplets, Hammer, KeyRound, PaintRoller, PartyPopper, PlugZap, Shirt, Sofa, Sparkles, Sprout, Truck, Wrench, type LucideIcon } from "lucide-react";
+import { Boxes, Brush, ChefHat, CookingPot, Dog, Drill, Droplets, Gem, Hammer, KeyRound, PaintRoller, PartyPopper, PlugZap, Shirt, Sofa, Sparkles, Sprout, Truck, Wrench, type LucideIcon } from "lucide-react";
 import type { ServiceIconName } from "@/lib/model";
 import { cn } from "@/lib/utils";
 
@@ -21,6 +21,7 @@ const ICONS: Record<ServiceIconName, LucideIcon> = {
   wrench: Wrench,
   sofa: Sofa,
   dog: Dog,
+  gem: Gem,
 };
 
 const TONES: Record<ServiceIconName, string> = {
@@ -42,6 +43,7 @@ const TONES: Record<ServiceIconName, string> = {
   wrench: "bg-manga-tint text-warning",
   sofa: "bg-goiaba-tint text-goiaba-dark",
   dog: "bg-manga-tint text-warning",
+  gem: "bg-brand-pale text-brand-deep",
 };
 
 export function ServiceIcon({ icon, muted = false, className }: { icon: ServiceIconName; muted?: boolean; className?: string }) {

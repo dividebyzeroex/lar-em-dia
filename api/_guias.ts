@@ -302,6 +302,22 @@ Object.assign(GUIDES, {
       PETS,
     ],
   },
+  premium: {
+    includes: [
+      "Tudo da faxina padrão, com mais tempo e capricho",
+      "Cuidado com mármore, madeira, inox e roupas delicadas",
+      "Diarista com antecedentes e referências conferidos pelo Lustrei",
+    ],
+    excludes: ["Lavar ou passar roupa", "Limpar lustre e obra de arte de valor sem combinar antes"],
+    rooms: "all",
+    extras: ["louca", "geladeira", "forno", "fogao", "janelas", "varanda", "area_externa"],
+    questions: [
+      PLACE,
+      { id: "acabamento", label: "O que pede cuidado especial?", short: "Cuidado com", options: ["Mármore ou granito", "Madeira", "Inox", "Prata e cristais", "Roupas delicadas", "Nada especial"], multi: true, none: "Nada especial" },
+      STATE,
+      PETS,
+    ],
+  },
   "passeio-caes": {
     includes: ["Buscar o cachorro em casa", "Passear perto de casa, na coleira", "Trazer de volta com água no pote"],
     excludes: ["Banho e tosa", "Levar ao veterinário", "Cuidar em casa por muitas horas"],
@@ -325,10 +341,15 @@ export interface ServiceCategory {
   pro: string;
   /** Tipos do grupo, na ordem. */
   services: string[];
+  /** É limpeza: o pedido fala de faxina e de diarista. */
+  cleaning?: boolean;
+  /** Só entra quem a equipe aprova: não aparece como profissão no cadastro. */
+  apply?: boolean;
 }
 
 export const CATEGORIES: ServiceCategory[] = [
-  { id: "faxina", name: "Limpeza da casa", pro: "Diarista", services: ["padrao", "pesada", "rapida", "pos-obra", "mudanca", "pos-festa", "organizar", "troca-hospede", "roupa", "cozinhar"] },
+  { id: "faxina", name: "Limpeza da casa", pro: "Diarista", cleaning: true, services: ["padrao", "pesada", "rapida", "pos-obra", "mudanca", "pos-festa", "organizar", "troca-hospede", "roupa", "cozinhar"] },
+  { id: "premium", name: "Premium", pro: "Diarista premium", services: ["premium"], cleaning: true, apply: true },
   { id: "montagem", name: "Montagem de móveis", pro: "Montador de móveis", services: ["montagem"] },
   { id: "jardim", name: "Jardim", pro: "Jardineiro", services: ["jardinagem"] },
   { id: "pintura", name: "Pintura", pro: "Pintor", services: ["pintura"] },
@@ -352,7 +373,7 @@ export const PROFESSIONS: Profession[] = [
   { id: "diarista", label: "Diarista", main: "padrao", services: CATEGORIES[0]!.services },
   { id: "passadeira", label: "Passadeira", main: "roupa", services: ["roupa"] },
   { id: "cozinheira", label: "Cozinheira", main: "cozinhar", services: ["cozinhar"] },
-  ...CATEGORIES.slice(1).map((category) => ({ id: category.id, label: category.pro, main: category.services[0]!, services: category.services })),
+  ...CATEGORIES.slice(1).filter((category) => !category.apply).map((category) => ({ id: category.id, label: category.pro, main: category.services[0]!, services: category.services })),
 ];
 
 export const professionOf = (id: string | null | undefined): Profession => PROFESSIONS.find((item) => item.id === id) ?? PROFESSIONS[0]!;
@@ -364,6 +385,9 @@ export function categoryOf(serviceId: string | null | undefined): ServiceCategor
 
 /** Fora da faxina: a cliente vê o tipo ligado mesmo sem profissional, e o profissional se cadastra mesmo com o tipo desligado. */
 export const isNewTrade = (serviceId: string | null | undefined): boolean => categoryOf(serviceId).id !== "faxina";
+
+/** Limpeza (faxina e premium): o pedido fala de faxina e de diarista. */
+export const isCleaning = (serviceId: string | null | undefined): boolean => categoryOf(serviceId).cleaning === true;
 
 /** Tipo criado depois no painel: perguntas gerais e a descrição dele. */
 export function serviceGuide(type: { id: string; description: string }): ServiceGuide {

@@ -200,6 +200,8 @@ export type Result = { ok: true } | { ok: false; error: string };
 // ---------- Mensagens de erro ----------
 
 const ERRORS: Record<string, string> = {
+  premium_experiencia: "Marque a sua experiência e há quanto tempo trabalha em casas assim.",
+  premium_falta_conferir: "Antes de aprovar, confira a identidade e o atestado.",
   express_desligada: "A faxina express está parada agora. Faça um pedido normal.",
   express_tarde: "Hoje já não dá tempo para esse tipo de faxina. Escolha outro dia.",
   express_dia: "Escolha um dia, de hoje até 14 dias.",
@@ -459,6 +461,7 @@ export function proFromRow(row: Row | null | undefined): ProCard | null {
     lastReview: (row.last_review as string | null) ?? null,
     founder: row.founder === true,
     identityAt: (row.identity_at as string | null) ?? null,
+    premium: row.premium === true,
     references: Number(row.references ?? 0),
   };
 }

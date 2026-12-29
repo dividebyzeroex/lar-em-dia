@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { ServiceIcon } from "@/components/lar/ServiceIcon";
 import { PriceStepper } from "@/components/lar/PriceStepper";
 import { CATEGORIES, categoryOf, formatBRLShort, normalizeServices, serviceType, type Service } from "@/lib/model";
+import { myPremium } from "@/lib/premium";
 import { useStore } from "@/lib/store";
 import { useTitle } from "@/lib/useTitle";
 import { cn } from "@/lib/utils";
@@ -98,7 +99,25 @@ function MeusServicos() {
   const others = groups.filter((group) => !mineIds.includes(group.id));
   const [showOthers, setShowOthers] = useState(false);
 
-  const card = (service: Service) => (
+  // Premium: só liga quem a equipe aprovou. Antes disso, o cartão leva ao pedido para entrar.
+  const [premiumOk, setPremiumOk] = useState(false);
+  useEffect(() => {
+    if (!services.some((service) => service.id === "premium")) return;
+    void myPremium().then((info) => setPremiumOk(Boolean(info?.approvedAt)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const card = (service: Service) =>
+    service.id === "premium" && !premiumOk ? (
+      <Link key={service.id} to="/diarista/premium" className="card-lar flex items-center gap-3 border-2 border-mist p-4">
+        <ServiceIcon icon={service.icon} />
+        <span className="min-w-0 flex-1">
+          <span className="block text-[20px] font-extrabold leading-tight">{service.name}</span>
+          <span className="block text-[16px] font-bold text-stone">Casas de alto padrão. Só entra quem a equipe confere.</span>
+        </span>
+        <span className="shrink-0 text-[16px] font-extrabold text-primary underline underline-offset-4">Pedir para entrar</span>
+      </Link>
+    ) : (
     <article
       key={service.id}
       className={cn("card-lar flex flex-col gap-4 p-4 transition-colors", service.enabled ? "border-2 border-transparent" : "bg-foam shadow-none border-2 border-mist")}
@@ -131,7 +150,7 @@ function MeusServicos() {
         </div>
       ) : null}
     </article>
-  );
+    );
 
   const back = () => (window.history.length > 1 ? router.history.back() : navigate({ to: "/diarista/eu" }));
 

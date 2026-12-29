@@ -28,7 +28,7 @@ begin
   if char_length(trim(coalesce(p_name, ''))) < 2 or char_length(p_name) > 40 then raise exception 'nome_invalido'; end if;
   if p_hours < 1 or p_hours > 12 then raise exception 'horas_invalidas'; end if;
   if p_min_price < 20 or p_min_price > 5000 then raise exception 'preco_invalido'; end if;
-  if p_icon not in ('sparkles', 'brush', 'hammer', 'shirt', 'chef', 'truck', 'pot', 'boxes', 'party', 'drill', 'sprout', 'roller', 'plug', 'droplets', 'wrench', 'sofa', 'dog') then raise exception 'icone_invalido'; end if;
+  if p_icon not in ('sparkles', 'brush', 'hammer', 'shirt', 'chef', 'truck', 'pot', 'boxes', 'party', 'drill', 'sprout', 'roller', 'plug', 'droplets', 'wrench', 'sofa', 'dog', 'gem') then raise exception 'icone_invalido'; end if;
   base := left(nullif(base, ''), 24);
   if base is null then raise exception 'nome_invalido'; end if;
   new_id := base;
