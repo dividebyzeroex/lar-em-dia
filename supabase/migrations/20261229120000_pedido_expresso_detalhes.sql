@@ -7,7 +7,7 @@ declare
   r public.booking_requests;
   v text := left(trim(regexp_replace(coalesce(p_lines, ''), E'[\\r\\t]+', ' ', 'g')), 300);
   line text;
-  add text := '';
+  extra text := '';
 begin
   select * into r from public.booking_requests where id = p_id and client_token = p_token for update;
   if not found then raise exception 'nao_encontrado'; end if;
@@ -15,12 +15,12 @@ begin
   foreach line in array string_to_array(v, E'\n') loop
     line := trim(line);
     if line <> '' and position(line in coalesce(r.notes, '')) = 0 then
-      add := add || E'\n' || line;
+      extra := extra || E'\n' || line;
     end if;
   end loop;
-  if add = '' then return true; end if;
-  update public.booking_requests set notes = left(trim(coalesce(notes, '') || add), 500) where id = r.id;
-  update public.jobs set notes = left(trim(coalesce(notes, '') || add), 500)
+  if extra = '' then return true; end if;
+  update public.booking_requests set notes = left(trim(coalesce(notes, '') || extra), 500) where id = r.id;
+  update public.jobs set notes = left(trim(coalesce(notes, '') || extra), 500)
     where request_id = r.id and status in ('esperando', 'confirmada');
   return true;
 end $$;
