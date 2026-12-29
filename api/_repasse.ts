@@ -58,6 +58,16 @@ export async function payoutOnboarding(user: AuthUser, profile: ProfileRow, base
   return json({ url: link.url });
 }
 
+/** Confere no Stripe se a conta da diarista já pode receber (ao voltar do cadastro), sem depender de aviso. */
+export async function payoutRefresh(profile: ProfileRow): Promise<Response> {
+  const rows = await supabaseRest<{ stripe_account: string }[]>(`pro_payout_accounts?pro=eq.${profile.id}&select=stripe_account`);
+  const account = rows[0]?.stripe_account;
+  if (!account) return json({ ready: false });
+  const current = await stripe<ConnectAccount>(`/accounts/${account}`, undefined, "GET");
+  await rpc("pay_account_set", { p_pro: profile.id, p_account: current.id, p_payouts: current.payouts_enabled, p_details: current.details_submitted });
+  return json({ ready: current.payouts_enabled });
+}
+
 /** Aviso do Stripe sobre a conta da diarista. */
 export async function accountEvent(type: string, object: Record<string, unknown>): Promise<boolean> {
   if (type !== "account.updated") return false;

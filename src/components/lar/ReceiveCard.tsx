@@ -18,8 +18,15 @@ export function ReceiveCard() {
 
   useEffect(() => {
     if (!supabase) return;
-    void supabase.rpc("my_payout").then(({ data, error }) => {
-      if (!error && data) setState(data as Payout);
+    void supabase.rpc("my_payout").then(async ({ data, error }) => {
+      if (error || !data) return;
+      const payout = data as Payout;
+      setState(payout);
+      // Voltou do cadastro no Stripe: confere se já pode receber.
+      if (payout.on && payout.started && !payout.ready) {
+        const check = await callApi<{ ready?: boolean }>("/api/assinatura", { method: "POST", body: JSON.stringify({ action: "receber_conferir" }) });
+        if (check.ok && check.data.ready) setState({ ...payout, ready: true });
+      }
     });
   }, []);
 
