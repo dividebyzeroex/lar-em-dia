@@ -38,15 +38,22 @@ export function buildNotes(guide: ServiceGuide, answers: Answers, message: strin
   return lines.join("\n").slice(0, NOTES_MAX);
 }
 
-/** Pedido expresso: só as perguntas que mudam o preço. As outras vêm depois da escolha. */
-export function priceGuide(guide: ServiceGuide): ServiceGuide {
-  return { ...guide, questions: guide.questions.filter((question) => !question.later) };
+/** Pedido expresso: o passo curto pergunta só o básico. O que é avançado fica num botão; o resto, para depois da escolha. */
+export function standardGuide(guide: ServiceGuide): ServiceGuide {
+  return { ...guide, questions: guide.questions.filter((question) => !question.tier) };
 }
+
+export function advancedQuestions(guide: ServiceGuide): ServiceQuestion[] {
+  return guide.questions.filter((question) => question.tier === "advanced");
+}
+
+/** Extras do passo curto. Os outros ficam em "Configurações avançadas". */
+export const BASIC_EXTRAS = ["area_externa"];
 
 /** Perguntas de depois que o pedido ainda não respondeu (pelas linhas "Pergunta: resposta" das observações). */
 export function laterQuestions(guide: ServiceGuide, notes: string): ServiceQuestion[] {
   const lines = notes.split("\n").map((line) => line.trim());
-  return guide.questions.filter((question) => question.later && !lines.some((line) => line.startsWith(`${question.short}:`)));
+  return guide.questions.filter((question) => question.tier === "later" && !lines.some((line) => line.startsWith(`${question.short}:`)));
 }
 
 /** As linhas das respostas de depois, no mesmo jeito das observações. */

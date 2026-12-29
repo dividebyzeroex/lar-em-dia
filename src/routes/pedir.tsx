@@ -30,7 +30,7 @@ import { findPrelaunch, notOpenYet, prelaunchCities, type PrelaunchCity } from "
 import { createOpenRequest, createRequestForClient, getClientMemory, getPublicProfile, getServiceTypes, isDemoMarket, type PublicProfile } from "@/lib/market";
 import { addDays, dayInfo, extraLabels, FREQUENCIES, formatBRLShort, hour, houseRooms, houseSize, houseSummary, MAX_PER_CLIENT_WEEK, SERVICE_TYPES, START_TIMES, todayKey, TURN_ID, firstName, whatsappLink, mobileProblem, onlyDigits, maskPhone, type HouseDetails, type ServiceType } from "@/lib/model";
 import { DAYS_AHEAD } from "../../api/_guias";
-import { answered, buildNotes, houseFor, MESSAGE_MAX, priceGuide, serviceGuide, type Answers } from "@/lib/serviceDetails";
+import { advancedQuestions, answered, BASIC_EXTRAS, buildNotes, houseFor, MESSAGE_MAX, serviceGuide, standardGuide, type Answers } from "@/lib/serviceDetails";
 import { timesToday } from "@/lib/days";
 import { countStep } from "@/lib/funnel";
 import { OnlyHere } from "@/components/lar/SiteTop";
@@ -254,8 +254,11 @@ function Pedir() {
   const chosenType = types.find((item) => item.id === tipo);
   const type = chosenType ?? types[0]!;
   const fullGuide = serviceGuide(type);
-  // Pedido expresso: aqui só o que muda o preço. O resto a cliente conta depois de escolher a diarista.
-  const guide = priceGuide(fullGuide);
+  // Pedido expresso: aqui só o básico. O avançado fica num botão, sem ser obrigatório; o resto vem depois da escolha.
+  const guide = standardGuide(fullGuide);
+  const advanced = advancedQuestions(fullGuide);
+  const basicExtras = guide.extras.filter((id) => BASIC_EXTRAS.includes(id));
+  const moreExtras = guide.extras.filter((id) => !BASIC_EXTRAS.includes(id));
   const directFirst = directPro ? directPro.fullName.trim().split(/\s+/)[0] : "";
   const today = todayKey();
   const tomorrow = addDays(today, 1);
@@ -601,6 +604,7 @@ function Pedir() {
             <AskDetails
               type={type}
               guide={guide}
+              advanced={advanced}
               asking={asking}
               house={house}
               onHouse={setHouse}
@@ -644,12 +648,26 @@ function Pedir() {
               ) : null}
               {guide.rooms !== "none" ? (
                 <div id="campo-casa" className="scroll-mt-40">
-                  <HousePicker value={house} onChange={setHouse} bathroomsOnly={guide.rooms === "bathrooms"} extras={guide.extras} error={shownError("casa")} />
+                  <HousePicker value={house} onChange={setHouse} bathroomsOnly={guide.rooms === "bathrooms"} extras={basicExtras} error={shownError("casa")} />
                 </div>
               ) : null}
               {guide.questions.map((question) => (
                 <QuestionField key={question.id} question={question} answers={answers} onChange={setAnswers} error={shownError(question.id)} />
               ))}
+              {advanced.length > 0 || moreExtras.length > 0 ? (
+                <details className="card-lar p-4" open={advanced.some((question) => answered(question, answers).length > 0) || house.extras.some((id) => moreExtras.includes(id))}>
+                  <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-[17px] font-extrabold text-primary">
+                    <ChevronRight className="size-5" aria-hidden="true" /> Configurações avançadas
+                  </summary>
+                  <p className="mt-1 text-[15px] font-bold text-stone">Se quiser, conte mais. Ajuda a diarista a dar o preço certo.</p>
+                  <div className="mt-3 flex flex-col gap-4">
+                    {advanced.map((question) => (
+                      <QuestionField key={question.id} question={question} answers={answers} onChange={setAnswers} />
+                    ))}
+                    {moreExtras.length > 0 ? <HousePicker part="extras" value={house} onChange={setHouse} extras={moreExtras} /> : null}
+                  </div>
+                </details>
+              ) : null}
               <label className="card-lar flex flex-col gap-2 p-4 text-[17px] font-extrabold">
                 <span className="flex items-center gap-2">
                   <MessageSquareText className="size-5 text-primary" aria-hidden="true" /> Quer explicar mais alguma coisa?

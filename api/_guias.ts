@@ -47,8 +47,9 @@ export interface ServiceQuestion {
   /** Pode marcar mais de uma. A opção `none` desmarca as outras. */
   multi?: boolean;
   none?: string;
-  /** Não muda o preço: a cliente responde depois de escolher a diarista (pedido expresso). */
-  later?: boolean;
+  /** Pedido expresso. Sem nada: no passo curto. advanced: em "Configurações avançadas", sem ser obrigatória.
+   * later: não muda o preço, a cliente responde depois de escolher a diarista. */
+  tier?: "advanced" | "later";
 }
 
 export interface ServiceGuide {
@@ -62,9 +63,9 @@ export interface ServiceGuide {
   questions: ServiceQuestion[];
 }
 
-const PLACE: ServiceQuestion = { id: "lugar", label: "Que lugar é?", short: "Lugar", options: ["Apartamento", "Casa térrea", "Casa com escada", "Outro lugar"], later: true };
-const STATE: ServiceQuestion = { id: "estado", label: "Como está a casa hoje?", short: "Como está", options: ["Em dia", "Sem faxina há um tempo", "Bem suja"] };
-const PETS: ServiceQuestion = { id: "bichos", label: "Tem bicho em casa?", short: "Bichos", options: ["Não tem", "Cachorro", "Gato", "Outro bicho"], multi: true, none: "Não tem", later: true };
+const PLACE: ServiceQuestion = { id: "lugar", label: "Que lugar é?", short: "Lugar", options: ["Apartamento", "Casa térrea", "Casa com escada", "Outro lugar"] };
+const STATE: ServiceQuestion = { id: "estado", label: "Como está a casa hoje?", short: "Como está", options: ["Em dia", "Sem faxina há um tempo", "Bem suja"], tier: "advanced" };
+const PETS: ServiceQuestion = { id: "bichos", label: "Tem bicho em casa?", short: "Bichos", options: ["Não tem", "Cachorro", "Gato", "Outro bicho"], multi: true, none: "Não tem" };
 
 // Produtos de limpeza, vassoura, rodo e balde são da cliente: a diarista não leva, e o pedido avisa.
 export const GUIDES: Record<string, ServiceGuide> = {
@@ -83,7 +84,7 @@ export const GUIDES: Record<string, ServiceGuide> = {
     questions: [
       PLACE,
       STATE,
-      { id: "azulejo", label: "Onde tem azulejo para lavar?", short: "Azulejo", options: ["Cozinha", "Banheiros", "Área de serviço", "Não tem"], multi: true, none: "Não tem" },
+      { id: "azulejo", label: "Onde tem azulejo para lavar?", short: "Azulejo", options: ["Cozinha", "Banheiros", "Área de serviço", "Não tem"], multi: true, none: "Não tem", tier: "advanced" },
       PETS,
     ],
   },
@@ -101,8 +102,8 @@ export const GUIDES: Record<string, ServiceGuide> = {
     extras: ["janelas", "varanda", "area_externa"],
     questions: [
       PLACE,
-      { id: "obra", label: "Como foi a obra?", short: "Obra", options: ["Só pintura", "Reforma de um cômodo", "Reforma da casa toda"] },
-      { id: "entulho", label: "O entulho já saiu?", short: "Entulho", options: ["Já saiu tudo", "Sai antes da faxina", "Ainda tem"] },
+      { id: "obra", label: "Como foi a obra?", short: "Obra", options: ["Só pintura", "Reforma de um cômodo", "Reforma da casa toda"], tier: "advanced" },
+      { id: "entulho", label: "O entulho já saiu?", short: "Entulho", options: ["Já saiu tudo", "Sai antes da faxina", "Ainda tem"], tier: "advanced" },
     ],
   },
   roupa: {
@@ -112,7 +113,7 @@ export const GUIDES: Record<string, ServiceGuide> = {
     extras: [],
     questions: [
       { id: "roupa", label: "Quanta roupa tem para passar?", short: "Roupa", options: ["Até 1 cesto", "2 cestos", "3 cestos ou mais"] },
-      { id: "ferro", label: "Você tem ferro e tábua de passar?", short: "Ferro e tábua", options: ["Tenho os dois", "Só o ferro", "Não tenho"], later: true },
+      { id: "ferro", label: "Você tem ferro e tábua de passar?", short: "Ferro e tábua", options: ["Tenho os dois", "Só o ferro", "Não tenho"], tier: "later" },
       PETS,
     ],
   },
@@ -123,8 +124,8 @@ export const GUIDES: Record<string, ServiceGuide> = {
     extras: ["geladeira", "forno", "varanda", "area_externa"],
     questions: [
       PLACE,
-      { id: "vazio", label: "O imóvel vai estar vazio?", short: "Imóvel", options: ["Vazio", "Com alguns móveis", "Todo mobiliado"] },
-      { id: "luz", label: "Vai ter água e luz ligadas no dia?", short: "Água e luz", options: ["As duas ligadas", "Falta uma delas", "Não sei"], later: true },
+      { id: "vazio", label: "O imóvel vai estar vazio?", short: "Imóvel", options: ["Vazio", "Com alguns móveis", "Todo mobiliado"], tier: "advanced" },
+      { id: "luz", label: "Vai ter água e luz ligadas no dia?", short: "Água e luz", options: ["As duas ligadas", "Falta uma delas", "Não sei"], tier: "later" },
     ],
   },
   cozinhar: {
@@ -135,7 +136,7 @@ export const GUIDES: Record<string, ServiceGuide> = {
     questions: [
       { id: "pessoas", label: "É para quantas pessoas?", short: "Pessoas", options: ["1 ou 2", "3 ou 4", "5 ou mais"] },
       { id: "refeicoes", label: "Quantas marmitas ou porções?", short: "Porções", options: ["Até 10", "De 11 a 20", "Mais de 20"] },
-      { id: "potes", label: "Você tem potes para guardar?", short: "Potes", options: ["Tenho", "Vou comprar", "Não tenho"], later: true },
+      { id: "potes", label: "Você tem potes para guardar?", short: "Potes", options: ["Tenho", "Vou comprar", "Não tenho"], tier: "later" },
       PETS,
     ],
   },
@@ -169,8 +170,8 @@ export const GUIDES: Record<string, ServiceGuide> = {
     rooms: "all",
     extras: ["geladeira", "fogao", "varanda", "area_externa"],
     questions: [
-      { id: "festa", label: "Onde foi a festa?", short: "Festa", options: ["Em casa", "No apartamento", "No salão"], later: true },
-      { id: "convidados", label: "Quantas pessoas foram?", short: "Pessoas", options: ["Até 20", "De 21 a 50", "Mais de 50"] },
+      { id: "festa", label: "Onde foi a festa?", short: "Festa", options: ["Em casa", "No apartamento", "No salão"], tier: "later" },
+      { id: "convidados", label: "Quantas pessoas foram?", short: "Pessoas", options: ["Até 20", "De 21 a 50", "Mais de 50"], tier: "advanced" },
       PETS,
     ],
   },

@@ -8,7 +8,8 @@ import { IncludedList } from "@/components/lar/RequestDetails";
 import { ServiceIcon } from "@/components/lar/ServiceIcon";
 import { Button, inputClass } from "@/components/lar/ui";
 import { formatBRLShort, type HouseDetails, type ServiceType } from "@/lib/model";
-import { answered, MESSAGE_MAX, toggleAnswer, type Answers, type ServiceGuide } from "@/lib/serviceDetails";
+import { QuestionField } from "@/components/lar/RequestDetails";
+import { answered, BASIC_EXTRAS, MESSAGE_MAX, toggleAnswer, type Answers, type ServiceGuide, type ServiceQuestion } from "@/lib/serviceDetails";
 import { cn } from "@/lib/utils";
 
 /** As telas do passo 2, em ordem. O lugar vem antes da contagem: a casinha já aparece com a forma certa. */
@@ -20,6 +21,7 @@ export function askScreens(guide: ServiceGuide): string[] {
 export function AskDetails({
   type,
   guide,
+  advanced = [],
   asking,
   house,
   onHouse,
@@ -35,6 +37,8 @@ export function AskDetails({
 }: {
   type: ServiceType;
   guide: ServiceGuide;
+  /** Pedido expresso: perguntas que ficam em "Configurações avançadas", sem ser obrigatórias. */
+  advanced?: ServiceQuestion[];
   asking: string;
   house: HouseDetails;
   onHouse: (value: HouseDetails) => void;
@@ -58,7 +62,9 @@ export function AskDetails({
   const [tried, setTried] = useState(false);
   // Resposta de antes (a pessoa voltou): mostra "Continuar". Resposta nova segue sozinha.
   const [kept, setKept] = useState(false);
-  const extrasChosen = house.extras.some((id) => guide.extras.includes(id));
+  const basicExtras = guide.extras.filter((id) => BASIC_EXTRAS.includes(id));
+  const moreExtras = guide.extras.filter((id) => !BASIC_EXTRAS.includes(id));
+  const extrasChosen = house.extras.some((id) => moreExtras.includes(id)) || advanced.some((item) => answered(item, answers).length > 0);
   const [more, setMore] = useState(extrasChosen || message.trim() !== "");
 
   // Leitor de tela e botão "Ouvir" começam pela pergunta nova.
@@ -124,6 +130,7 @@ export function AskDetails({
         ) : null}
 
         {asking === "casa" ? <HousePicker part="comodos" value={house} onChange={onHouse} bathroomsOnly={guide.rooms === "bathrooms"} error={tried ? houseError : undefined} /> : null}
+        {asking === "casa" && basicExtras.length > 0 ? <HousePicker part="extras" value={house} onChange={onHouse} extras={basicExtras} /> : null}
 
         {question ? (
           <div role={question.multi ? "group" : "radiogroup"} aria-label={question.label} className="flex flex-col gap-2.5">
@@ -154,12 +161,11 @@ export function AskDetails({
         {asking === "mais" ? (
           more ? (
             <>
-              {guide.extras.length > 0 ? (
-                <>
-                  <p className="-mt-2 text-[17px] font-bold text-stone">Marque só o que precisar. Pode mudar o preço.</p>
-                  <HousePicker part="extras" value={house} onChange={onHouse} extras={guide.extras} />
-                </>
-              ) : null}
+              {advanced.length > 0 || moreExtras.length > 0 ? <p className="-mt-2 text-[17px] font-bold text-stone">Nada aqui é obrigatório. Ajuda a diarista a dar o preço certo.</p> : null}
+              {advanced.map((item) => (
+                <QuestionField key={item.id} question={item} answers={answers} onChange={onAnswers} />
+              ))}
+              {moreExtras.length > 0 ? <HousePicker part="extras" value={house} onChange={onHouse} extras={moreExtras} /> : null}
               <label className="flex flex-col gap-2 text-[18px] font-extrabold">
                 <span className="flex items-center gap-2">
                   <MessageSquareText className="size-5 text-primary" aria-hidden="true" /> Recado para a diarista (se quiser)
@@ -176,8 +182,8 @@ export function AskDetails({
             </>
           ) : (
             <div className="flex flex-col gap-2.5">
-              <Choice onClick={onFinish}>{guide.extras.length > 0 ? `Não, só a ${type.name.toLowerCase()}` : "Não, já contei tudo"}</Choice>
-              <Choice onClick={() => setMore(true)}>{guide.extras.length > 0 ? "Sim, ver o que dá para pedir a mais" : "Sim, escrever um recado"}</Choice>
+              <Choice onClick={onFinish}>Não, já contei tudo</Choice>
+              <Choice onClick={() => setMore(true)}>{advanced.length > 0 || moreExtras.length > 0 ? "Configurações avançadas" : "Sim, escrever um recado"}</Choice>
             </div>
           )
         ) : null}
