@@ -5,8 +5,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { PriceStepper } from "@/components/lar/PriceStepper";
 import { Button } from "@/components/lar/ui";
-import { acceptExpress, expressCall, homeText, refuseExpress, type ExpressCall } from "@/lib/express";
-import { formatBRLShort, hour } from "@/lib/model";
+import { acceptExpress, whenText, expressCall, homeText, refuseExpress, type ExpressCall } from "@/lib/express";
+import { formatBRLShort, hour, todayKey } from "@/lib/model";
 import { useStore } from "@/lib/store";
 import { useTitle } from "@/lib/useTitle";
 import { cn } from "@/lib/utils";
@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/diarista/express/$id")({ component: ExpressCallPage });
 
 function ExpressCallPage() {
-  useTitle("Faxina para hoje · Lustrei");
+  useTitle("Faxina express · Lustrei");
   const { id } = Route.useParams();
   const navigate = useNavigate();
   const { refresh } = useStore();
@@ -58,12 +58,13 @@ function ExpressCallPage() {
   const mine = call?.mine ?? null;
   if (won) {
     return (
-      <Message title="Você foi escolhida!" text={`Faxina hoje às ${hour(mine!.arrive)}, em ${call!.neighborhood}, por ${formatBRLShort(mine!.price)}. O endereço e o WhatsApp da cliente já estão na sua agenda.`} action="Ver minha faxina" />
+      <Message title="Você foi escolhida!" text={`Faxina ${whenText(call!.date)}, às ${hour(mine!.arrive)}, em ${call!.neighborhood}, por ${formatBRLShort(mine!.price)}. O endereço e o WhatsApp da cliente já estão na sua agenda.`} action="Ver minha faxina" />
     );
   }
   if (mine?.status === "perdeu") return <Message title="Não foi desta vez" text="A cliente fechou com outra diarista ou cancelou. Seu dia continua livre." action="Voltar" />;
-  if (!call || !call.open) return <Message title="Esta busca já acabou" text="Outra faxina para hoje pode aparecer. Deixe os avisos do celular ligados." action="Voltar" />;
+  if (!call || !call.open) return <Message title="Esta busca já acabou" text="Outra faxina pode aparecer. Deixe os avisos do celular ligados." action="Voltar" />;
 
+  const isToday = call.date === todayKey();
   const waiting = mine?.status === "ativa";
   const review = mine?.status === "rever";
   const times = review && mine && !call.slots.includes(mine.arrive) ? [mine.arrive, ...call.slots] : call.slots;
@@ -90,9 +91,9 @@ function ExpressCallPage() {
   return (
     <div className="flex flex-col gap-5 px-5 pb-8 pt-28">
       <div>
-        <h1 className="font-display text-[32px] font-extrabold leading-tight">{review ? "A casa é maior: confirme o valor" : waiting ? "Esperando a cliente" : "Faxina para hoje. Você pode ir?"}</h1>
+        <h1 className="font-display text-[32px] font-extrabold leading-tight">{review ? "A casa é maior: confirme o valor" : waiting ? "Esperando a cliente" : `Faxina para ${whenText(call.date)}. Você pode ir?`}</h1>
         <p className="mt-1 text-[18px] text-stone">
-          {review ? "Ela quer fechar com você. Confirme o preço ou mude." : waiting ? "Ela já vê seu nome, seu preço e a hora. Ainda não está marcado: avisamos se ela fechar. Seu aceite vale 20 minutos." : "A cliente está procurando agora. Ela ainda não confirmou com ninguém."}
+          {review ? "Ela quer fechar com você. Confirme o preço ou mude." : waiting ? `Ela já vê seu nome, seu preço e a hora. Ainda não está marcado: avisamos se ela fechar. Seu aceite vale ${isToday ? "20 minutos" : "6 horas"}.` : "A cliente está procurando agora. Ela ainda não confirmou com ninguém."}
         </p>
       </div>
       <div className="card-lar flex flex-col gap-2 p-5 text-[18px] font-bold">
@@ -122,14 +123,14 @@ function ExpressCallPage() {
           </section>
           <section className="flex flex-col gap-2" aria-label="Hora de chegada">
             <h2 className="text-[19px] font-extrabold">Chego às</h2>
-            <div className="grid grid-cols-3 gap-2">
+            <div className={cn("grid gap-2", times.length > 3 ? "grid-cols-4" : "grid-cols-3")}>
               {times.map((time) => (
                 <button key={time} type="button" aria-pressed={time === arrive} onClick={() => setArrive(time)} className={cn("min-h-14 rounded-2xl border-2 text-[20px] font-extrabold", time === arrive ? "border-primary bg-brand-pale text-brand-deep" : "border-mist bg-card")}>
                   {hour(time)}
                 </button>
               ))}
             </div>
-            {times.length === 0 ? <p className="text-[17px] font-bold text-stone">Já não dá tempo de chegar hoje.</p> : null}
+            {times.length === 0 ? <p className="text-[17px] font-bold text-stone">Já não dá tempo de chegar nesse dia.</p> : null}
           </section>
           {error ? <p role="alert" className="text-[17px] font-bold text-error-deep">{error}</p> : null}
           <Button variant="success" className="min-h-16 text-[21px]" sending={busy} disabled={!times.includes(arrive)} onClick={() => void accept()}>

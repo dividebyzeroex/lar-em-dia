@@ -199,10 +199,12 @@ export type Result = { ok: true } | { ok: false; error: string };
 
 const ERRORS: Record<string, string> = {
   express_desligada: "A faxina express está parada agora. Faça um pedido normal.",
-  express_tarde: "Hoje já não dá tempo para esse tipo de faxina. Peça para amanhã.",
+  express_tarde: "Hoje já não dá tempo para esse tipo de faxina. Escolha outro dia.",
+  express_dia: "Escolha um dia, de hoje até 14 dias.",
+  express_noite: "As buscas começam às 7h. Se preferir, faça um pedido normal agora.",
   express_bairro: "Escolha o bairro na lista.",
   express_muitas: "Já houve muitas buscas agora há pouco. Faça um pedido normal ou tente mais tarde.",
-  express_ninguem: "Nenhuma diarista livre hoje nesse bairro. Peça para amanhã.",
+  express_ninguem: "Nenhuma diarista livre nesse dia, nesse bairro. Escolha outro dia.",
   express_acabou: "Esta busca já acabou. Comece outra.",
   express_tamanho: "Confira os quartos e os banheiros.",
   express_rever: "Falta a diarista confirmar o valor para o tamanho da sua casa.",

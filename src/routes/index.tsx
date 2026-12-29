@@ -89,8 +89,12 @@ function Landing() {
                   Pedir faxina
                 </Link>
                 {express ? (
-                  <Link to="/faxina-express" className="mt-3 flex min-h-16 items-center justify-center gap-2 rounded-2xl border-2 border-[#5ff0d0] px-4 text-[20px] font-extrabold text-primary-foreground transition active:scale-[0.99]">
-                    <Zap className="size-6 shrink-0 text-[#5ff0d0]" aria-hidden="true" /> Faxina express, para hoje
+                  <Link to="/faxina-express" className="mt-3 flex min-h-[72px] items-center gap-3 rounded-2xl border-2 border-[#5ff0d0] px-4 py-2 text-primary-foreground transition active:scale-[0.99]">
+                    <Zap className="size-7 shrink-0 text-[#5ff0d0]" aria-hidden="true" />
+                    <span>
+                      <span className="block text-[20px] font-extrabold leading-tight">Faxina express</span>
+                      <span className="block text-[16px] font-semibold leading-snug text-brand-soft">Sem esperar propostas: a primeira que aceitar</span>
+                    </span>
                   </Link>
                 ) : null}
               </div>

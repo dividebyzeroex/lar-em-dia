@@ -623,18 +623,37 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
     after: ["Para saber na hora, ligue os avisos no celular: abra o Lustrei e toque em \"Quero ser avisada\"."],
   }),
 
-  express_novo: (d) => ({
-    subject: `Faxina para hoje${s(d.bairro) ? ` em ${s(d.bairro)}` : ""}: você pode ir?`,
-    title: "Faxina para hoje: você pode ir?",
-    greeting: hello(s(d.primeiro)),
-    paragraphs: ["Uma cliente está procurando agora. Se puder ir, abra e aceite com o seu preço e a hora que você chega. Quem aceita primeiro aparece primeiro."],
+  express_novo: (d) => {
+    const when = s(d.quando) || "hoje";
+    return {
+      subject: `Faxina para ${when}${s(d.bairro) ? ` em ${s(d.bairro)}` : ""}: você pode ir?`,
+      title: `Faxina para ${when}: você pode ir?`,
+      greeting: hello(s(d.primeiro)),
+      paragraphs: ["Uma cliente está procurando agora. Se puder ir, abra e aceite com o seu preço e a hora que você chega. Quem aceita primeiro aparece primeiro."],
+      details: [
+        ["Serviço", s(d.servico)],
+        ["Dia", when],
+        ["Bairro", s(d.bairro)],
+        ["Chegada", s(d.chegada) ? `a partir das ${s(d.chegada)}` : ""],
+      ],
+      button: { label: "Ver e aceitar", url: `${SITE}/diarista/express/${s(d.busca)}` },
+      after: ["Para saber na hora, ligue os avisos no celular: abra o Lustrei e toque em \"Quero ser avisada\"."],
+    };
+  },
+
+  express_aceite: (d) => ({
+    subject: `${s(d.diarista)} aceitou a sua faxina`,
+    title: `${s(d.diarista)} aceitou a sua faxina`,
+    paragraphs: ["Falta só você confirmar. Abra, confira o preço e feche."],
     details: [
-      ["Serviço", s(d.servico)],
+      ["Diarista", s(d.diarista)],
+      ["Preço", money(d.valor)],
+      ["Dia", s(d.quando)],
+      ["Chegada", s(d.chegada)],
       ["Bairro", s(d.bairro)],
-      ["Chegada", s(d.chegada) ? `a partir das ${s(d.chegada)}` : ""],
     ],
-    button: { label: "Ver e aceitar", url: `${SITE}/diarista/express/${s(d.busca)}` },
-    after: ["A busca dura cerca de 40 minutos. Para saber na hora, ligue os avisos no celular: abra o Lustrei e toque em \"Quero ser avisada\"."],
+    button: { label: "Ver e fechar", url: `${SITE}/faxina-express?busca=${s(d.busca)}&t=${s(d.token)}` },
+    after: [`Ela espera a sua resposta por ${d.hoje === true ? "20 minutos" : "até 6 horas"}. Depois disso, a agenda dela fica livre de novo.`],
   }),
 
   // Novidade mandada a pedido do João. Quem já liga os avisos não recebe o passo a passo.
@@ -655,7 +674,7 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
   }),
 
   express_rever: (d) => ({
-    subject: "Confirme o valor da faxina de hoje",
+    subject: "Confirme o valor da faxina",
     title: "A casa é maior: confirme o valor",
     greeting: hello(s(d.primeiro)),
     paragraphs: ["A cliente quer fechar com você e contou o tamanho da casa. Confirme o preço ou mude, e ela já pode fechar."],

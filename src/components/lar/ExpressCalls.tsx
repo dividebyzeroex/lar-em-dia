@@ -2,7 +2,7 @@
 import { Link } from "@tanstack/react-router";
 import { ChevronRight, Zap } from "lucide-react";
 import { useEffect, useState } from "react";
-import { expressCalls, homeText, type ExpressCall } from "@/lib/express";
+import { expressCalls, homeText, whenText, type ExpressCall } from "@/lib/express";
 import { formatBRLShort } from "@/lib/model";
 
 const stateText = (call: ExpressCall): string => {
@@ -36,7 +36,7 @@ export function ExpressCalls() {
             <Zap className="size-7" aria-hidden="true" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-[19px] font-extrabold leading-tight">Para hoje, em {call.neighborhood}</span>
+            <span className="block text-[19px] font-extrabold leading-tight">Para {whenText(call.date)}, em {call.neighborhood}</span>
             <span className="block text-[16px] font-semibold text-brand-soft">{stateText(call)}</span>
           </span>
           <ChevronRight className="size-7 shrink-0" aria-hidden="true" />

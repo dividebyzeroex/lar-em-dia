@@ -402,7 +402,7 @@ function ExpressUse({ data, flow }: { data: Journey; flow: Flow }) {
           </ul>
         </div>
       ) : null}
-      {(flow.value.express_abriu ?? 0) > 0 && express.searches === 0 ? <p className="text-[15px] text-stone">A Básica abre das 7h às 12h45 e a Pesada até 10h45. Fora disso, quem abre só vê a opção de pedir para amanhã.</p> : null}
+      {(flow.value.express_abriu ?? 0) > 0 && express.searches === 0 ? <p className="text-[15px] text-stone">As buscas começam das 7h às 21h30. Fora disso, quem abre só vê a opção de fazer um pedido normal.</p> : null}
     </section>
   );
 }

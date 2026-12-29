@@ -257,7 +257,7 @@ export function ExpressAdmin() {
     toast.success(on ? "Faxina express desligada" : "Faxina express ligada");
   };
   return (
-    <Section id="adm-express" title="Faxina express" intro="O botão da página inicial que chama na hora as diaristas livres hoje. Desligado, o botão some e ninguém começa uma busca nova.">
+    <Section id="adm-express" title="Faxina express" intro="O botão da página inicial que chama as diaristas livres no dia escolhido. A primeira que aceita aparece para a cliente. Desligado, o botão some e ninguém começa uma busca nova.">
       {on === null ? <p className="text-stone">Carregando…</p> : (
         <div className="card-lar flex items-center justify-between gap-3 p-4">
           <p className="text-[18px] font-extrabold">{on ? "Ligada" : "Desligada"}</p>
@@ -543,6 +543,7 @@ const EMAIL_KIND_LABEL: Record<string, string> = {
   express_novo: "Faxina express: chamada",
   express_novidade: "Novidade: faxina express",
   express_rever: "Faxina express: confirmar valor",
+  express_aceite: "Faxina express: alguém aceitou",
   auto_escolhida: "Escolhemos por ela",
   auto_sem_valor: "Nenhum preço coube no valor",
   pedido_cancelado: "Pedido cancelado",

@@ -1,6 +1,6 @@
-// Faxina express: um toque em Básica ou Pesada, as fotos das diaristas girando enquanto procura e, quando a
+// Faxina express: Básica ou Pesada, o dia, e pronto. As fotos das diaristas girando enquanto procura e, quando a
 // primeira aceita, nome, preço e hora de chegada. Contato e endereço só na hora de fechar.
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Minus, Plus, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
@@ -9,15 +9,22 @@ import { useHoods } from "@/components/lar/PlaceFields";
 import { addressFormProblem } from "@/lib/address";
 import { SERVED_CITY } from "@/lib/coverage";
 import { cleanEmail, emailProblem, emailSuggestion } from "@/lib/email";
-import { cancelExpress, closeExpress, EXPRESS_SIZE, expressInfo, expressStatus, homeText, savedExpress, saveExpress, sizeExpress, startExpress, type ExpressInfo, type ExpressName, type ExpressOffer, type ExpressRef, type ExpressService, type ExpressView } from "@/lib/express";
+import { cancelExpress, notifyExpress, whenText, closeExpress, EXPRESS_SIZE, expressInfo, expressStatus, homeText, savedExpress, saveExpress, sizeExpress, startExpress, type ExpressInfo, type ExpressName, type ExpressOffer, type ExpressRef, type ExpressService, type ExpressView } from "@/lib/express";
 import { countStep } from "@/lib/funnel";
 import { getClientMemory, getRequest } from "@/lib/market";
-import { addDays, formatBRLShort, hour, maskPhone, mobileProblem, todayKey, whatsappLink } from "@/lib/model";
+import { addDays, dayInfo, formatBRLShort, hour, maskPhone, mobileProblem, todayKey, whatsappLink } from "@/lib/model";
 import { findHood, searchHoods } from "@/lib/places";
 import { useTitle } from "@/lib/useTitle";
 import { cn } from "@/lib/utils";
 
-export const Route = createFileRoute("/faxina-express")({ component: ExpressPage });
+const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+export const Route = createFileRoute("/faxina-express")({
+  // O e-mail "alguém aceitou" abre a busca em qualquer celular.
+  validateSearch: (search: Record<string, unknown>): { busca?: string; t?: string } =>
+    typeof search.busca === "string" && uuid.test(search.busca) && typeof search.t === "string" && uuid.test(search.t) ? { busca: search.busca, t: search.t } : {},
+  component: ExpressPage,
+});
 
 const FONT = "https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap";
 const LONELY_MS = 10 * 60_000;
@@ -31,16 +38,27 @@ interface Done {
   requestId: string;
   offer: ExpressOffer;
   phone: string;
+  date: string;
 }
 
 function ExpressPage() {
-  useTitle("Faxina express para hoje · Lustrei");
+  useTitle("Faxina express · Lustrei");
+  const search = Route.useSearch();
+  const navigate = useNavigate();
   const memory = useMemo(() => getClientMemory(), []);
   const hoods = useHoods(SERVED_CITY);
   const [hood, setHood] = useState("");
-  const [picking, setPicking] = useState<ExpressService | "trocar" | null>(null);
+  const [picking, setPicking] = useState<"busca" | "trocar" | null>(null);
   const [info, setInfo] = useState<ExpressInfo | null | undefined>(undefined);
-  const [ref, setRef] = useState<ExpressRef | null>(() => savedExpress());
+  const [ref, setRef] = useState<ExpressRef | null>(() => {
+    if (!search.busca || !search.t) return savedExpress();
+    const linked = { id: search.busca, token: search.t };
+    saveExpress(linked);
+    return linked;
+  });
+  // Tipo já escolhido: falta o dia. Dia escolhido: falta o bairro.
+  const [kind, setKind] = useState<ExpressService | null>(null);
+  const [date, setDate] = useState("");
   const [view, setView] = useState<ExpressView | null>(null);
   const [starting, setStarting] = useState<ExpressService | null>(null);
   const [skipped, setSkipped] = useState<string[]>([]);
@@ -71,6 +89,11 @@ function ExpressPage() {
       if (color) theme?.setAttribute("content", color);
     };
   }, []);
+
+  // O link do e-mail já foi lido: o endereço fica limpo.
+  useEffect(() => {
+    if (search.busca) void navigate({ to: "/faxina-express", search: {}, replace: true });
+  }, [search.busca, navigate]);
 
   // O bairro do último pedido já vem escolhido.
   useEffect(() => {
@@ -135,11 +158,12 @@ function ExpressPage() {
     if (lonely) countStep("express_ninguem");
   }, [lonely]);
 
-  const start = async (service: ExpressService, where = hood) => {
-    if (!where) return setPicking(service);
+  const start = async (service: ExpressService, day: string, where = hood) => {
+    setDate(day);
+    if (!where) return setPicking("busca");
     setPicking(null);
     setStarting(service);
-    const result = await startExpress(service, where);
+    const result = await startExpress(service, where, day);
     setStarting(null);
     if (!result.ok) {
       toast.error(result.error);
@@ -147,6 +171,7 @@ function ExpressPage() {
       return;
     }
     countStep("express_chamou");
+    setKind(null);
     setRef(result.ref);
   };
 
@@ -156,9 +181,9 @@ function ExpressPage() {
     if (open) await cancelExpress(open);
   };
 
-  const later = (service: ExpressService) => ({ tipo: service, dia: addDays(todayKey(), 1), ...(view?.neighborhood || hood ? { bairro: view?.neighborhood || hood } : {}) });
+  const later = (service: ExpressService) => ({ tipo: service, dia: view && view.date > todayKey() ? view.date : addDays(todayKey(), 1), ...(view?.neighborhood || hood ? { bairro: view?.neighborhood || hood } : {}) });
 
-  const service = view?.service ?? starting ?? "padrao";
+  const service = view?.service ?? starting ?? kind ?? "padrao";
   const winner = done?.offer.pro ?? current?.pro ?? null;
   // Quem aceitou entra sempre no desenho, mesmo que a lista mostre outras.
   const names: ExpressName[] = [...(done ? [done.offer] : offers).map((offer) => ({ name: offer.pro.name, slug: offer.pro.slug, photo: offer.pro.photo ?? null })), ...(view?.pros ?? info?.pros ?? [])].filter((pro, index, all) => all.findIndex((item) => item.slug === pro.slug) === index);
@@ -181,9 +206,9 @@ function ExpressPage() {
         }}
         onDone={(requestId) => {
           countStep("express_fechou");
-          setDone({ requestId, offer: current, phone: "" });
+          setDone({ requestId, offer: current, phone: "", date: view.date });
           setForm(false);
-          void getRequest(requestId).then((request) => request && setDone({ requestId, offer: current, phone: request.proPhone }));
+          void getRequest(requestId).then((request) => request && setDone({ requestId, offer: current, phone: request.proPhone, date: view.date }));
         }}
         onLost={() => {
           setForm(false);
@@ -211,7 +236,7 @@ function ExpressPage() {
       ) : (
         <>
           <p className="text-[18px] text-[#b4d3cd]" role="status">
-            {current.pro.name} aceitou e chega às {hour(current.arrive)}
+            {current.pro.name} aceitou: {whenText(view.date)}, às {hour(current.arrive)}
           </p>
           <p className="text-[60px] font-semibold leading-none tracking-[-0.03em]">{formatBRLShort(current.price)}</p>
           <Note>
@@ -237,13 +262,13 @@ function ExpressPage() {
   } else if (ref && view && (view.status === "acabou" || lonely)) {
     panel = (
       <>
-        <Title live>{view.status === "acabou" ? "Ninguém pôde ir hoje" : "Ainda ninguém aceitou"}</Title>
-        <Note>{view.status === "acabou" ? "Sentimos muito. Peça para amanhã." : "Já faz 10 minutos. Sua busca continua valendo."}</Note>
+        <Title live>{view.status === "acabou" ? "Ninguém aceitou desta vez" : "Ainda ninguém aceitou"}</Title>
+        <Note>{view.status === "acabou" ? "Sentimos muito. Tente outro dia ou faça um pedido normal." : "Já faz 10 minutos. Sua busca continua valendo."}</Note>
         <Link to="/pedir" search={later(view.service)} onClick={() => void cancel()} className={cn(mint, "flex items-center justify-center")}>
-          Pedir para amanhã
+          Fazer um pedido normal
         </Link>
         <button type="button" className={quiet} onClick={() => (view.status === "acabou" ? reset() : setPatient(true))}>
-          {view.status === "acabou" ? "Voltar" : "Continuar esperando"}
+          {view.status === "acabou" ? "Escolher outro dia" : "Continuar esperando"}
         </button>
       </>
     );
@@ -254,9 +279,10 @@ function ExpressPage() {
         <Note>
           {offers.length > 0
             ? "Quem já aceitou continua esperando você."
-            : `Chamamos ${view.called} ${view.called === 1 ? "diarista livre" : "diaristas livres"} hoje em ${view.neighborhood}. Deixe esta tela aberta.`}
+            : `Chamamos ${view.called} ${view.called === 1 ? "diarista livre" : "diaristas livres"} ${whenText(view.date)} em ${view.neighborhood}. A primeira que aceitar aparece aqui.`}
         </Note>
         <Others offers={offers} onPick={setPicked} />
+        {offers.length === 0 ? <EmailMe reference={ref} saved={view.email} /> : null}
         <button type="button" className={quiet} onClick={() => void cancel()}>
           Cancelar
         </button>
@@ -271,19 +297,18 @@ function ExpressPage() {
           const next = picking;
           setHood(name);
           setPicking(null);
-          if (next !== "trocar") void start(next, name);
+          if (next === "busca" && kind) void start(kind, date, name);
         }}
       />
     );
-  } else if (info === undefined) panel = <Title>Faxina para hoje</Title>;
-  else if (info === null || !info.on || (!info.padrao && !info.pesada)) {
-    const early = new Date().getHours() < 7;
+  } else if (info === undefined) panel = <Title>Faxina express</Title>;
+  else if (info === null || !info.on || !info.open) {
     panel = (
       <>
-        <Title>{info === null ? "Sem conexão agora" : !info.on ? "Express em pausa" : early ? "Abre às 7h" : "Por hoje, encerrou"}</Title>
-        <Note>{info === null ? "Confira a internet e tente de novo." : !info.on ? "Você ainda pode pedir uma faxina e escolher o dia." : early ? "A faxina express é para o mesmo dia." : "Já não dá tempo de terminar uma faxina hoje. A express volta amanhã às 7h."}</Note>
+        <Title>{info === null ? "Sem conexão agora" : !info.on ? "Express em pausa" : "Abre às 7h"}</Title>
+        <Note>{info === null ? "Confira a internet e tente de novo." : !info.on ? "Você ainda pode pedir uma faxina e escolher o dia." : "A esta hora não chamamos as diaristas. Se preferir, deixe um pedido normal agora."}</Note>
         <Link to="/pedir" search={later("padrao")} className={cn(mint, "flex items-center justify-center")}>
-          Pedir para amanhã
+          Fazer um pedido normal
         </Link>
         {info === null ? (
           <button type="button" className={quiet} onClick={() => void loadInfo()}>
@@ -292,21 +317,22 @@ function ExpressPage() {
         ) : null}
       </>
     );
+  } else if (kind) {
+    panel = <DayPicker today={info[kind]} busy={starting !== null} onPick={(day) => void start(kind, day)} onBack={() => setKind(null)} />;
   } else {
     panel = (
       <>
-        <Title>{starting ? "Chamando diaristas" : "Faxina para hoje"}</Title>
+        <Title>Faxina express</Title>
+        <Note>A primeira que aceitar aparece com o preço. Você só confirma.</Note>
         <div className="mt-1 grid grid-cols-2 gap-3">
           {(["padrao", "pesada"] as const).map((item) => (
             <button
               key={item}
               type="button"
-              disabled={!info[item] || starting !== null}
-              onClick={() => void start(item)}
-              className={cn("min-h-[84px] rounded-[28px] text-[23px] font-semibold leading-tight transition active:scale-[0.96]", !info[item] ? "bg-[#12302d] text-[#b4d3cd]" : item === "padrao" ? "bg-[#5ff0d0] text-[#04211c]" : "bg-[#ff9446] text-[#2a1200]", starting && starting !== item && "opacity-45")}
+              onClick={() => setKind(item)}
+              className={cn("min-h-[84px] rounded-[28px] text-[23px] font-semibold leading-tight transition active:scale-[0.96]", item === "padrao" ? "bg-[#5ff0d0] text-[#04211c]" : "bg-[#ff9446] text-[#2a1200]")}
             >
               {LABEL[item]}
-              {info[item] ? null : <span className="block text-[14px] font-medium">encerrou por hoje</span>}
             </button>
           ))}
         </div>
@@ -316,7 +342,7 @@ function ExpressPage() {
   }
 
   const compact = form && Boolean(current) && !done;
-  const choosing = Boolean(picking) && !ref;
+  const choosing = Boolean(picking) && !ref && !starting;
   return (
     <div className="min-h-[100dvh] bg-[#050d0d] text-[#f3fffc]" style={{ fontFamily: 'Outfit, "Nunito Sans", sans-serif' }}>
       <div className={cn("relative mx-auto flex min-h-[100dvh] max-w-[520px] flex-col", !compact && !choosing && "h-[100dvh] min-h-[560px] overflow-hidden")}>
@@ -369,6 +395,84 @@ function Others({ offers, onPick }: { offers: ExpressOffer[]; onPick: (id: strin
   );
 }
 
+/** Hoje, amanhã ou outro dia. Um toque já começa a busca. */
+function DayPicker({ today, busy, onPick, onBack }: { today: boolean; busy: boolean; onPick: (date: string) => void; onBack: () => void }) {
+  const [more, setMore] = useState(false);
+  const base = todayKey();
+  const option = "min-h-[64px] rounded-[24px] bg-[#12302d] text-[20px] font-semibold transition active:scale-[0.97] disabled:opacity-50";
+  if (busy) return <Title live>Chamando diaristas</Title>;
+  return (
+    <>
+      <Title>Para quando?</Title>
+      {more ? (
+        <div className="grid grid-cols-4 gap-2">
+          {Array.from({ length: 12 }, (_, index) => addDays(base, index + 2)).map((key) => {
+            const info = dayInfo(key);
+            return (
+              <button key={key} type="button" onClick={() => onPick(key)} aria-label={info.long} className="flex min-h-[62px] flex-col items-center justify-center rounded-2xl bg-[#12302d] transition active:scale-[0.96]">
+                <span className="text-[14px] text-[#b4d3cd]">{info.weekdayShort}</span>
+                <span className="text-[20px] font-semibold leading-tight">{info.day}</span>
+              </button>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="grid gap-3">
+          <div className={cn("grid gap-3", today && "grid-cols-2")}>
+            {today ? (
+              <button type="button" onClick={() => onPick(base)} className={cn(option, "bg-[#5ff0d0] text-[#04211c]")}>
+                Hoje
+              </button>
+            ) : null}
+            <button type="button" onClick={() => onPick(addDays(base, 1))} className={cn(option, "bg-[#5ff0d0] text-[#04211c]")}>
+              Amanhã
+            </button>
+          </div>
+          <button type="button" onClick={() => setMore(true)} className={option}>
+            Outro dia
+          </button>
+        </div>
+      )}
+      {today ? null : <Note>Para hoje já não dá tempo.</Note>}
+      <button type="button" className={quiet} onClick={() => (more ? setMore(false) : onBack())}>
+        Voltar
+      </button>
+    </>
+  );
+}
+
+/** Quem não quer esperar deixa o e-mail e pode fechar a página. */
+function EmailMe({ reference, saved }: { reference: ExpressRef; saved: string }) {
+  const [email, setEmail] = useState(() => getClientMemory()?.email ?? "");
+  const [sent, setSent] = useState(saved);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  if (sent) return <p className="rounded-2xl bg-[#0e2422] p-3 text-[16px]" role="status">Pode fechar esta tela. Avisamos em {sent} quando alguém aceitar.</p>;
+  const send = async (event: FormEvent) => {
+    event.preventDefault();
+    const problem = email.trim() ? emailProblem(email) : "Escreva seu e-mail.";
+    setError(problem);
+    if (problem || busy) return;
+    setBusy(true);
+    const result = await notifyExpress(reference, cleanEmail(email));
+    setBusy(false);
+    if (result.ok) setSent(cleanEmail(email));
+    else setError(result.error);
+  };
+  return (
+    <form onSubmit={(event) => void send(event)} noValidate className="grid gap-2 text-left">
+      <label htmlFor="express-aviso" className="text-[16px] text-[#b4d3cd]">Não quer esperar? Avisamos por e-mail.</label>
+      <div className="flex gap-2">
+        <input id="express-aviso" className={cn(field, "min-w-0 flex-1")} type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" maxLength={120} placeholder="Seu e-mail" />
+        <button type="submit" disabled={busy} className="min-h-[52px] shrink-0 rounded-2xl bg-[#12302d] px-4 text-[17px] font-semibold disabled:opacity-50">
+          Avisar
+        </button>
+      </div>
+      {error ? <span role="alert" className="text-[16px] font-medium text-[#ffb0a5]">{error}</span> : null}
+    </form>
+  );
+}
+
 function HoodPicker({ hoods, onPick, onClose }: { hoods: Parameters<typeof searchHoods>[0]; onPick: (name: string) => void; onClose: () => void }) {
   const [query, setQuery] = useState("");
   const found = searchHoods(hoods, query, 8);
@@ -404,7 +508,7 @@ function CloseForm({ reference, view, offer, onBack, onReview, onDone, onLost }:
     return {
       name: memory?.name ?? "",
       phone: memory?.phone ?? "",
-      email: memory?.email ?? "",
+      email: memory?.email || view.email,
       address: same ? (memory?.address ?? "") : "",
       bedrooms: !sized && same && memory?.house ? memory.house.bedrooms : view.bedrooms,
       bathrooms: !sized && same && memory?.house ? Math.max(1, memory.house.bathrooms) : view.bathrooms,
@@ -467,7 +571,7 @@ function CloseForm({ reference, view, offer, onBack, onReview, onDone, onLost }:
       <div className="text-center">
         <Title>Fechar com a {offer.pro.name}</Title>
         <p className="mt-1 text-[16px] text-[#b4d3cd]">
-          Hoje às {hour(offer.arrive)}, em {view.neighborhood}
+          <span className="capitalize">{whenText(view.date)}</span>, às {hour(offer.arrive)}, em {view.neighborhood}
         </p>
       </div>
       <Counter label="Quartos" value={draft.bedrooms} min={0} max={10} onChange={(bedrooms) => change({ bedrooms })} />
@@ -528,11 +632,11 @@ function DonePanel({ done }: { done: Done }) {
   return (
     <>
       <Title live>
-        {name} vem hoje, às {hour(done.offer.arrive)}
+        {name} vem {whenText(done.date)}, às {hour(done.offer.arrive)}
       </Title>
       <Note>Ficou por {formatBRLShort(done.offer.price)}. Agora vocês já podem combinar os detalhes.</Note>
       {done.phone ? (
-        <a className={cn(mint, "flex items-center justify-center")} href={whatsappLink(done.phone, `Oi, ${name}! Fechamos a faxina de hoje às ${hour(done.offer.arrive)} pelo Lustrei.`)} target="_blank" rel="noreferrer">
+        <a className={cn(mint, "flex items-center justify-center")} href={whatsappLink(done.phone, `Oi, ${name}! Fechamos a faxina pelo Lustrei: ${whenText(done.date)}, às ${hour(done.offer.arrive)}.`)} target="_blank" rel="noreferrer">
           Falar com a {name}
         </a>
       ) : null}

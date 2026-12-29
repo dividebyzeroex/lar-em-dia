@@ -1,8 +1,8 @@
-// Faxina express: a cliente toca em Básica ou Pesada e a busca sai na hora para as diaristas livres hoje.
+// Faxina express: tipo, dia e pronto. A busca sai na hora para as diaristas livres nesse dia, e a primeira que aceita aparece.
 // O contato e o endereço só entram quando ela fecha com quem aceitou.
 import { claimFriendCode } from "./promo";
 import { errorMessage, proFromRow, rememberExpress } from "./market";
-import { shownName, type ProCard } from "./model";
+import { relativeDay, shownName, type ProCard } from "./model";
 import { tagRequest } from "./origin";
 import { proPhotoUrl } from "./photo";
 import { watchRequestIfSubscribed } from "./push";
@@ -26,6 +26,9 @@ export interface ExpressName {
 
 export interface ExpressInfo {
   on: boolean;
+  /** As buscas começam entre 7h e 21h30. */
+  open: boolean;
+  /** Ainda dá tempo hoje? */
   padrao: boolean;
   pesada: boolean;
   pros: ExpressName[];
@@ -46,6 +49,10 @@ export interface ExpressView {
   status: "buscando" | "acabou" | "fechada" | "cancelada";
   service: ExpressService;
   neighborhood: string;
+  /** Dia da faxina (AAAA-MM-DD). */
+  date: string;
+  /** E-mail para avisar quando alguém aceitar. */
+  email: string;
   bedrooms: number;
   bathrooms: number;
   createdAt: string;
@@ -89,12 +96,12 @@ export async function expressInfo(neighborhood = ""): Promise<ExpressInfo | null
   const { data, error } = await supabase.rpc("express_info", { p_neighborhood: neighborhood });
   if (error || !data) return null;
   const row = data as Row;
-  return { on: row.on === true, padrao: row.padrao === true, pesada: row.pesada === true, pros: names(row.pros) };
+  return { on: row.on === true, open: row.open === true, padrao: row.padrao === true, pesada: row.pesada === true, pros: names(row.pros) };
 }
 
-export async function startExpress(service: ExpressService, neighborhood: string): Promise<{ ok: true; ref: ExpressRef } | Failure> {
+export async function startExpress(service: ExpressService, neighborhood: string, date: string): Promise<{ ok: true; ref: ExpressRef } | Failure> {
   if (!supabase) return fail();
-  const { data, error } = await supabase.rpc("express_start", { p_service: service, p_neighborhood: neighborhood });
+  const { data, error } = await supabase.rpc("express_begin", { p_service: service, p_neighborhood: neighborhood, p_date: date });
   if (error || !data) return fail(error?.message);
   const row = data as Row;
   const ref = { id: text(row.id), token: text(row.token) };
@@ -113,6 +120,8 @@ export async function expressStatus(ref: ExpressRef): Promise<ExpressView | null
     status: text(row.status) as ExpressView["status"],
     service: text(row.service_id) === "pesada" ? "pesada" : "padrao",
     neighborhood: text(row.neighborhood),
+    date: text(row.date),
+    email: text(row.email),
     bedrooms: Number(row.bedrooms),
     bathrooms: Number(row.bathrooms),
     createdAt: text(row.created_at),
@@ -129,6 +138,13 @@ export async function expressStatus(ref: ExpressRef): Promise<ExpressView | null
 export async function cancelExpress(ref: ExpressRef): Promise<void> {
   saveExpress(null);
   await supabase?.rpc("express_cancel", { p_id: ref.id, p_token: ref.token });
+}
+
+/** "Me avise no e-mail": quem não quer esperar pode fechar a página. */
+export async function notifyExpress(ref: ExpressRef, email: string): Promise<{ ok: true } | Failure> {
+  if (!supabase) return fail();
+  const { error } = await supabase.rpc("express_notify", { p_id: ref.id, p_token: ref.token, p_email: email });
+  return error ? fail(error.message) : { ok: true };
 }
 
 /** Conta o tamanho da casa. "rever": a diarista precisa confirmar o valor. */
@@ -175,6 +191,7 @@ export async function closeExpress(ref: ExpressRef, offerId: string, contact: Ex
 export interface ExpressCall {
   id: string;
   service: string;
+  date: string;
   neighborhood: string;
   bedrooms: number;
   bathrooms: number;
@@ -192,6 +209,7 @@ function callFromRow(row: Row): ExpressCall {
   return {
     id: text(row.id),
     service: text(row.service),
+    date: text(row.date),
     neighborhood: text(row.neighborhood),
     bedrooms: Number(row.bedrooms),
     bathrooms: Number(row.bathrooms),
@@ -227,6 +245,9 @@ export async function acceptExpress(id: string, price: number, arrive: string): 
 export async function refuseExpress(id: string): Promise<void> {
   await supabase?.rpc("express_refuse", { p_id: id });
 }
+
+/** "hoje", "amanhã" ou "sexta, 2". */
+export const whenText = (date: string): string => relativeDay(date).toLowerCase();
 
 export const homeText = (bedrooms: number, bathrooms: number): string =>
   `${bedrooms} ${bedrooms === 1 ? "quarto" : "quartos"} e ${bathrooms} ${bathrooms === 1 ? "banheiro" : "banheiros"}`;

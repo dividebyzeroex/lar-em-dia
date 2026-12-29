@@ -10,6 +10,8 @@ Como ficou, onde difere do texto abaixo:
 - Terminar até as 20h faz a Básica fechar às 12h45 e a Pesada às 10h45.
 - Bairro: do último pedido ou escolhido na hora. Localização do celular ficou de fora.
 - O aceite vale 20 minutos. Sem e-mail da cliente antes de fechar, ela precisa manter a tela aberta.
+- Mudança do João em 29/12: deixou de ser só para o mesmo dia. É o pedido ultrarrápido: tipo, dia (hoje a 14 dias) e a
+  primeira que aceita. Buscas das 7h às 21h30; aceite vale 6 horas para outro dia; "me avise por e-mail" para quem sai.
 - Limites: 3 buscas por hora por conexão, 15 por hora no total, 6 chamadas por dia para cada diarista.
 
 ## Para quê
