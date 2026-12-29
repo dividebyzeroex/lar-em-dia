@@ -637,6 +637,23 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
     after: ["A busca dura cerca de 40 minutos. Para saber na hora, ligue os avisos no celular: abra o Lustrei e toque em \"Quero ser avisada\"."],
   }),
 
+  // Novidade mandada a pedido do João. Quem já liga os avisos não recebe o passo a passo.
+  express_novidade: (d) => ({
+    subject: "Novidade: faxina para hoje, com o seu preço",
+    title: "Agora chegam faxinas para o mesmo dia",
+    greeting: hello(s(d.primeiro)),
+    paragraphs: [
+      "O Lustrei tem uma novidade: a Faxina express. A cliente pede uma faxina para hoje, e chamamos as diaristas do bairro que estão com o dia livre na agenda.",
+      "Quando a chamada chegar, você vê o tipo de faxina e o bairro, confere o seu preço e diz a hora que chega. Se quiser ir, toque em Aceitar. A faxina só fica marcada quando a cliente fecha com você.",
+      "As chamadas chegam das 7h até 12h45. Se não puder ir, é só não aceitar.",
+      ...(d.avisos === true
+        ? ["Seus avisos do celular já estão ligados. Deixe também seus preços e seus dias livres em dia."]
+        : ["Quem aceita primeiro aparece primeiro para a cliente. Por isso, vale ligar os avisos do celular. Toque no botão abaixo, entre na sua conta e ligue em \"Avisos no celular\". Se o celular perguntar, toque em Permitir."]),
+    ],
+    button: d.avisos === true ? { label: "Conferir meus preços", url: `${SITE}/diarista/servicos` } : { label: "Ligar meus avisos", url: `${SITE}/diarista/conta` },
+    after: d.avisos === true ? [] : ["No iPhone, primeiro coloque o Lustrei na tela de início: abra o site no Safari, toque em Compartilhar e em Adicionar à Tela de Início. Abra o Lustrei por lá e ligue os avisos.", "Ficou com dúvida? Responda este e-mail."],
+  }),
+
   express_rever: (d) => ({
     subject: "Confirme o valor da faxina de hoje",
     title: "A casa é maior: confirme o valor",
@@ -1580,7 +1597,7 @@ export async function POST(request: Request): Promise<Response> {
       const rows = await supabaseRest<OutboxRow[]>("rpc/email_claim", { method: "POST", body: JSON.stringify({ p_limit: 10 }) });
       if (!rows.length) break;
       for (const row of rows) {
-        const unsubscribe = row.kind === "faxinas_abertas" ? `${SITE}/api/email?sair=${encodeURIComponent(row.to_email)}&t=${optoutToken(row.to_email)}` : "";
+        const unsubscribe = row.kind === "faxinas_abertas" || row.kind === "express_novidade" ? `${SITE}/api/email?sair=${encodeURIComponent(row.to_email)}&t=${optoutToken(row.to_email)}` : "";
         const mail = renderOutbox(row.kind, row.data ?? {}, unsubscribe);
         if (!mail) {
           await done(row.id, false, `modelo desconhecido: ${row.kind}`);

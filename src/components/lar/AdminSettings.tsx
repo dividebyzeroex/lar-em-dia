@@ -541,6 +541,7 @@ const EMAIL_KIND_LABEL: Record<string, string> = {
   pedido_direto: "Pedido direto",
   primeira_resposta: "Primeira resposta",
   express_novo: "Faxina express: chamada",
+  express_novidade: "Novidade: faxina express",
   express_rever: "Faxina express: confirmar valor",
   auto_escolhida: "Escolhemos por ela",
   auto_sem_valor: "Nenhum preço coube no valor",
