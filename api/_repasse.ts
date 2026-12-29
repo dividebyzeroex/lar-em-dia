@@ -1,4 +1,4 @@
-// Faxina paga pelo app, com Stripe Connect (contas Express das diaristas).
+// Faxina paga pelo app, com Stripe Connect na conta Stripe atual (contas das diaristas com painel Express).
 // A cliente paga ao Lustrei; depois da faxina o Lustrei transfere a parte da diarista.
 // Tudo desligado enquanto o banco disser pay_in_app = 0 (ver a migração 20261230000000).
 import { env, fail, json, stripe, StripeError, supabaseRest, type AuthUser, type ProfileRow } from "./_lib.js";
@@ -30,7 +30,14 @@ export async function payoutOnboarding(user: AuthUser, profile: ProfileRow, base
   let account = rows[0]?.stripe_account;
   if (!account) {
     const created = await stripe<ConnectAccount>("/accounts", {
-      type: "express",
+      // Mesmo jeito das contas que a sua conta Stripe já tem conectadas, com o painel simples (Express).
+      // As perdas ficam com o Lustrei, porque a cobrança é feita na conta do Lustrei e depois transferida.
+      controller: {
+        fees: { payer: "application" },
+        losses: { payments: "application" },
+        requirement_collection: "stripe",
+        stripe_dashboard: { type: "express" },
+      },
       country: "BR",
       email: user.email?.endsWith("@lustrei.local") ? undefined : user.email,
       business_type: "individual",
