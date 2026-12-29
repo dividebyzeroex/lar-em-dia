@@ -12,14 +12,13 @@ import { AskDetails, askScreens } from "@/components/lar/AskDetails";
 import { HousePicker } from "@/components/lar/HouseDetails";
 import { IncludedList, QuestionField, RequestNotes } from "@/components/lar/RequestDetails";
 import { FilledNotice, FreeRequest } from "@/components/lar/FreeRequest";
-import { CepField, CityPicker, NeighborhoodSelect } from "@/components/lar/PlaceFields";
+import { CityPicker, NeighborhoodSelect } from "@/components/lar/PlaceFields";
 import { Waitlist } from "@/components/lar/Waitlist";
 import { ServiceIcon } from "@/components/lar/ServiceIcon";
 import { Button, Field, inputClass, Sheet } from "@/components/lar/ui";
 import { ReceiverFields, receiverNameProblem, receiverPhoneProblem, WhoFor } from "@/components/lar/Receiver";
 import { EmailField } from "@/components/lar/ContactCard";
 import { maxPriceProblem, WhoChooses } from "@/components/lar/AutoChoice";
-import { addressFormProblem, addressFromCep } from "@/lib/address";
 import { cleanEmail, emailProblem, emailSuggestion } from "@/lib/email";
 import { getClientAccount } from "@/lib/clientAccount";
 import { clientAccess, saveTeamDraft, teamDraft, type ClientAccess, type FilledRequest } from "@/lib/freeRequest";
@@ -29,7 +28,6 @@ import { isWholeCity } from "@/lib/places";
 import { findPrelaunch, notOpenYet, prelaunchCities, type PrelaunchCity } from "@/lib/launch";
 import { createOpenRequest, createRequestForClient, getClientMemory, getPublicProfile, getServiceTypes, isDemoMarket, type PublicProfile } from "@/lib/market";
 import { addDays, dayInfo, extraLabels, FREQUENCIES, formatBRLShort, hour, houseRooms, houseSize, houseSummary, MAX_PER_CLIENT_WEEK, SERVICE_TYPES, START_TIMES, todayKey, TURN_ID, firstName, whatsappLink, mobileProblem, onlyDigits, maskPhone, type HouseDetails, type ServiceType } from "@/lib/model";
-import { findHood, neighborhoodsOf } from "@/lib/places";
 import { DAYS_AHEAD } from "../../api/_guias";
 import { answered, buildNotes, houseFor, MESSAGE_MAX, serviceGuide, type Answers } from "@/lib/serviceDetails";
 import { timesToday } from "@/lib/days";
@@ -356,14 +354,11 @@ function Pedir() {
   };
 
   const contactErrors: Record<string, string> = {};
-  if (!isServedCity(city)) contactErrors.city = "Ainda não atendemos essa cidade.";
+  if (!isServedCity(city)) contactErrors.city = "Por enquanto, os pedidos são só na cidade de São Paulo.";
   if (neighborhood.trim().length < 2) contactErrors.neighborhood = other ? "Escreva o bairro." : "Escreva seu bairro.";
   if (other && receiverNameProblem(receiverName)) contactErrors.recebe = receiverNameProblem(receiverName);
   if (other && receiverPhoneProblem(receiverPhone)) contactErrors.recebeFone = receiverPhoneProblem(receiverPhone);
-  // O endereço completo é obrigatório já no pedido: ninguém precisa perguntar depois.
-  const flat = guide.questions.some((question) => question.id === "lugar") && answers.lugar?.[0] === "Apartamento";
-  const missingPart = addressFormProblem(address, flat);
-  if (missingPart) contactErrors.address = missingPart;
+  // O endereço completo não entra no pedido: ele é pedido quando a cliente escolhe a diarista, e só ela vê.
   if (byLustrei && maxPriceProblem(max, type.minPrice)) contactErrors.maximo = maxPriceProblem(max, type.minPrice);
   if (name.trim().length < 2) contactErrors.name = "Escreva seu nome.";
   if (mobileProblem(phone)) contactErrors.phone = mobileProblem(phone);
@@ -760,7 +755,7 @@ function Pedir() {
           </>
         ) : (
           <>
-            <StepTop title="Endereço e contato" subtitle="Passo 4 de 4" onBack={() => goTo("quando", tipo, true)} />
+            <StepTop title="Bairro e contato" subtitle="Passo 4 de 4" onBack={() => goTo("quando", tipo, true)} />
             <Progress done={4} />
             {filled ? <FilledNotice missing={0} team={team} /> : null}
             <div className="flex flex-col gap-5 px-5 pb-8 pt-5">
@@ -773,24 +768,20 @@ function Pedir() {
               ) : null}
               <div className="card-lar flex flex-col gap-3 p-4">
                 <p className="text-[15px] font-extrabold text-stone">Onde é a faxina?</p>
-                <CepField
-                  inputClassName="min-h-12 text-[17px]"
-                  onFound={(info) => {
-                    setCity(info.city);
-                    void neighborhoodsOf(info.city).then((list) => setNeighborhood(findHood(list, info.neighborhood)?.name ?? info.neighborhood));
-                    setAddress((value) => addressFromCep(value, info.street));
-                  }}
-                />
                 <div id="campo-city">
-                  <CityPicker value={city} onChange={setCity} error={shownError("city")} inputClassName="min-h-12 text-[17px]" />
+                  <CityPicker value={city} onChange={setCity} error={shownError("city") ?? (city.trim() ? contactErrors.city : undefined)} inputClassName="min-h-12 text-[17px]" />
                 </div>
                 <div id="campo-neighborhood">
                   <NeighborhoodSelect city={city} value={neighborhood} onChange={setNeighborhood} error={shownError("neighborhood")} inputClassName="min-h-12 text-[17px]" />
                 </div>
-                <div id="campo-address">
-                  <AddressParts value={address} onChange={setAddress} flat={flat} auto={!other && !team} error={shownError("address")} />
-                  <p className="mt-2 text-[15px] font-bold text-stone">Só quem for fazer a faxina vê o endereço.</p>
-                </div>
+                {team ? (
+                  <div id="campo-address">
+                    <AddressParts value={address} onChange={setAddress} auto={false} />
+                    <p className="mt-2 text-[15px] font-bold text-stone">Se não souber agora, a cliente põe quando escolher a diarista.</p>
+                  </div>
+                ) : (
+                  <p className="text-[15px] font-bold text-stone">A rua e o número você põe depois, quando escolher a diarista. Só ela vê.</p>
+                )}
               </div>
               <div className="card-lar flex flex-col gap-3 p-4">
                 <p className="text-[15px] font-extrabold text-stone">{team ? "Dados da cliente" : "Seus dados. Sem senha e sem cartão."}</p>
