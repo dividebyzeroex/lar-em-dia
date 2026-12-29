@@ -1,4 +1,4 @@
-// Faxina express: um toque em Básica ou Pesada, os nomes em órbita enquanto procura e, quando a
+// Faxina express: um toque em Básica ou Pesada, as fotos das diaristas girando enquanto procura e, quando a
 // primeira aceita, nome, preço e hora de chegada. Contato e endereço só na hora de fechar.
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Minus, Plus, X } from "lucide-react";
@@ -161,7 +161,7 @@ function ExpressPage() {
   const service = view?.service ?? starting ?? "padrao";
   const winner = done?.offer.pro ?? current?.pro ?? null;
   // Quem aceitou entra sempre no desenho, mesmo que a lista mostre outras.
-  const names: ExpressName[] = [...(done ? [done.offer] : offers).map((offer) => ({ name: offer.pro.name, slug: offer.pro.slug })), ...(view?.pros ?? info?.pros ?? [])].filter((pro, index, all) => all.findIndex((item) => item.slug === pro.slug) === index);
+  const names: ExpressName[] = [...(done ? [done.offer] : offers).map((offer) => ({ name: offer.pro.name, slug: offer.pro.slug, photo: offer.pro.photo ?? null })), ...(view?.pros ?? info?.pros ?? [])].filter((pro, index, all) => all.findIndex((item) => item.slug === pro.slug) === index);
 
   let panel: ReactNode;
   if (done) panel = <DonePanel done={done} />;

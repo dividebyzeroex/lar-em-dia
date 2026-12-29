@@ -2,8 +2,9 @@
 // O contato e o endereço só entram quando ela fecha com quem aceitou.
 import { claimFriendCode } from "./promo";
 import { errorMessage, proFromRow, rememberExpress } from "./market";
-import type { ProCard } from "./model";
+import { shownName, type ProCard } from "./model";
 import { tagRequest } from "./origin";
+import { proPhotoUrl } from "./photo";
 import { watchRequestIfSubscribed } from "./push";
 import { liveEnabled, supabase } from "./supabase";
 import { acceptTermsForRequest } from "./terms";
@@ -19,6 +20,8 @@ export const EXPRESS_SIZE = { bedrooms: 2, bathrooms: 1 };
 export interface ExpressName {
   name: string;
   slug: string;
+  /** Foto de perfil. Sem ela, a tela mostra a primeira letra do nome. */
+  photo: string | null;
 }
 
 export interface ExpressInfo {
@@ -58,7 +61,7 @@ export interface ExpressRef {
 
 type Failure = { ok: false; error: string };
 const fail = (raw?: string): Failure => ({ ok: false, error: errorMessage(raw) });
-const names = (value: unknown): ExpressName[] => rows(value).map((row) => ({ name: text(row.name), slug: text(row.slug) })).filter((row) => row.name);
+const names = (value: unknown): ExpressName[] => rows(value).map((row) => ({ name: shownName(text(row.name)), slug: text(row.slug), photo: proPhotoUrl(row.photo) })).filter((row) => row.name);
 
 const KEY = "lustrei-express";
 
