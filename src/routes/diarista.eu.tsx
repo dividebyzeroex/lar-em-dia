@@ -1,6 +1,7 @@
 import { inStoreApp } from "@/lib/storeApp";
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
-import { BadgeCheck, Bell, Building2, CalendarDays, CalendarPlus, ChevronRight, CreditCard, Diamond, FileText, Gift, HeartHandshake, MessageCircle, Quote, ShieldCheck, Star, Tags, UserRound, Wallet, type LucideIcon } from "lucide-react";
+import { useState } from "react";
+import { BadgeCheck, Bell, Building2, CalendarDays, CalendarPlus, ChevronRight, CreditCard, Diamond, FileText, Gift, HeartHandshake, LogOut, MessageCircle, Quote, ShieldCheck, Star, Tags, UserRound, Wallet, type LucideIcon } from "lucide-react";
 import { ProfilePhoto } from "@/components/lar/ProfilePhoto";
 import { Button } from "@/components/lar/ui";
 import { SUPPORT_EMAIL, SUPPORT_WHATSAPP } from "@/lib/config";
@@ -68,8 +69,15 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
 
 function Eu() {
   useTitle("Eu · Lustrei");
-  const { data, mode, plan } = useStore();
+  const { data, mode, plan, signOut } = useStore();
   const navigate = useNavigate();
+  const [leaving, setLeaving] = useState(false);
+  const leave = async () => {
+    if (!window.confirm("Sair da sua conta neste celular? Para voltar, é só entrar de novo com seu login e PIN.")) return;
+    setLeaving(true);
+    await signOut();
+    navigate({ to: "/entrar" });
+  };
   const profile = data.profile!;
   const rating = ratingSummary(data.reviews);
   const demo = mode === "demo";
@@ -126,6 +134,11 @@ function Eu() {
         {demo && liveEnabled ? (
           <Button variant="manga" onClick={() => navigate({ to: "/entrar" })}>
             Criar minha conta de verdade
+          </Button>
+        ) : null}
+        {!demo ? (
+          <Button variant="danger" sending={leaving} icon={<LogOut className="size-6" aria-hidden="true" />} onClick={() => void leave()}>
+            Sair da conta
           </Button>
         ) : null}
       </div>
