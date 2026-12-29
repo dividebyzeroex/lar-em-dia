@@ -3,9 +3,6 @@
 // e só perfil completo recebe pedidos. Os números ficam aqui para mudar num lugar só.
 import type { Review } from "./model";
 
-/** Parte do Lustrei em cada faxina paga pelo app. A diarista recebe o resto. */
-export const LUSTREI_FEE = 0.15;
-
 /** A partir deste dia, só perfil completo dá lance e aparece na lista. */
 export const PROFILE_RULES_FROM = "2027-01-15";
 export const MIN_REFERENCES = 2;
@@ -15,12 +12,92 @@ export const REVIEWS_BEFORE_RATING = 5;
 
 const cents = (value: number) => Math.round(value * 100) / 100;
 
-/** Quanto a diarista recebe de um preço. */
-export function proReceives(price: number): number {
-  return cents(price * (1 - LUSTREI_FEE));
+// ---------- Taxa e preço (todos os números para ajustar ficam aqui) ----------
+// O preço da diarista é o lance. A taxa do Lustrei sai do lance e nunca fica abaixo de 10%.
+// O preço dinâmico entra por cima do lance, no que a cliente paga: metade do acréscimo vai
+// para a diarista, para valer a pena pegar faxina para hoje. O mesmo cálculo está no banco
+// (public.pay_quote, migração 20261230000000) e é o do banco que vale na cobrança.
+
+export const FEE = {
+  /** Nunca abaixo disto. */
+  minPct: 10,
+  /** Pedido comum, cliente que o Lustrei trouxe. */
+  basePct: 15,
+  /** Pedido direto pela página da diarista: a cliente é dela. */
+  ownClientPct: 10,
+  /** Categoria Premium (clientes de alto padrão). */
+  premiumPct: 20,
+  maxPct: 25,
+} as const;
+
+/** Taxa única que a diarista paga para entrar no Premium; cobre a checagem de antecedentes e documentos.
+ *  Sugestão, a definir. A mensalidade do Premium só começa quando houver clientes premium pedindo. */
+export const PREMIUM_ENTRY_FEE = 120;
+/** Id do serviço Premium em service_types (o mesmo da tarefa que cria a categoria). */
+export const PREMIUM_SERVICE_ID = "premium";
+
+/** Liga a cobrança pelo app na tela. O banco também precisa de pay_in_app = 1. */
+export const PAY_IN_APP = (import.meta.env.VITE_PAGAMENTO_APP as string | undefined) === "1";
+
+/** Acréscimo no preço para a cliente, conforme a procura. */
+export const DEMAND = {
+  todayPct: 20,
+  tomorrowPct: 10,
+  weekendPct: 10,
+  /** Parte do acréscimo que vai para a diarista. */
+  proSharePct: 50,
+} as const;
+
+/** O Stripe cobra mais no cartão que no Pix; a diferença vai no preço do cartão. */
+export const CARD_EXTRA_PCT = 3;
+
+export type PayMethod = "pix" | "card";
+
+export interface Quote {
+  /** O lance da diarista. */
+  lance: number;
+  feePct: number;
+  demandPct: number;
+  /** O que a cliente paga. */
+  clientPays: number;
+  /** O que a diarista recebe depois da faxina. */
+  proReceives: number;
+  /** O que fica com o Lustrei antes do custo do pagamento. */
+  lustrei: number;
 }
 
-export const feePercentText = `${Math.round(LUSTREI_FEE * 100)}%`;
+const clampFee = (pct: number) => Math.min(FEE.maxPct, Math.max(FEE.minPct, pct));
+
+/** Dias entre hoje e a faxina, no fuso de São Paulo. */
+function daysAhead(date: string, now: Date): number {
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(now);
+  return Math.round((Date.parse(`${date}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 86_400_000);
+}
+
+export function demandPct(date: string, now = new Date()): number {
+  const ahead = daysAhead(date, now);
+  const weekday = new Date(`${date}T12:00:00Z`).getUTCDay();
+  let pct = ahead <= 0 ? DEMAND.todayPct : ahead === 1 ? DEMAND.tomorrowPct : 0;
+  if (weekday === 6 || weekday === 0) pct = Math.max(pct, DEMAND.weekendPct);
+  return pct;
+}
+
+export function quote(input: { lance: number; date: string; ownClient?: boolean; premium?: boolean; method?: PayMethod; now?: Date }): Quote {
+  const feePct = clampFee(input.premium ? FEE.premiumPct : input.ownClient ? FEE.ownClientPct : FEE.basePct);
+  const demand = demandPct(input.date, input.now);
+  const extra = cents((input.lance * demand) / 100);
+  const card = input.method === "card" ? cents(((input.lance + extra) * CARD_EXTRA_PCT) / 100) : 0;
+  const clientPays = cents(input.lance + extra + card);
+  const proReceives = cents(input.lance * (1 - feePct / 100) + (extra * DEMAND.proSharePct) / 100);
+  return { lance: input.lance, feePct, demandPct: demand, clientPays, proReceives, lustrei: cents(clientPays - proReceives) };
+}
+
+/** Quanto a diarista recebe de um lance num pedido comum (sem acréscimo). */
+export function proReceives(price: number, ownClient = false): number {
+  return cents(price * (1 - clampFee(ownClient ? FEE.ownClientPct : FEE.basePct) / 100));
+}
+
+export const feePercentText = `${FEE.basePct}%`;
 
 export function formatMoney(value: number): string {
   return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(value);

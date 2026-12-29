@@ -2,6 +2,7 @@
 // Também paga a indicação: quando a indicada paga a primeira mensalidade (ou a segunda,
 // na regra nova das promoções), quem indicou ganha o prêmio.
 import { businessEvent } from "./_empresas.js";
+import { accountEvent, paymentEvent } from "./_repasse.js";
 import {
   addMonths,
   env,
@@ -163,6 +164,8 @@ export async function POST(request: Request): Promise<Response> {
   try {
     // Taxa do pedido e plano das empresas: não mexem no plano da diarista.
     if (await businessEvent(event.type, object)) return json({ received: true });
+    // Faxina paga pelo app e contas das diaristas.
+    if ((await paymentEvent(event.type, object)) || (await accountEvent(event.type, object))) return json({ received: true });
     switch (event.type) {
       case "checkout.session.completed": {
         const session = object as unknown as CheckoutSession;

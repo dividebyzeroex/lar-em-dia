@@ -1183,6 +1183,15 @@ export async function payRequestFee(id: string, bidId: string): Promise<{ ok: tr
   return result.ok ? { ok: true, url: result.data.url ?? null } : result;
 }
 
+/** Faxina paga pelo app: abre o pagamento da faxina inteira (Pix ou cartão). off: a cobrança pelo app está desligada no banco. */
+export async function payFaxina(id: string, bidId: string, method: "pix" | "card"): Promise<{ ok: true; url: string | null; off: boolean } | { ok: false; error: string }> {
+  const token = tokenFor(id);
+  if (!token) return { ok: false, error: ERRORS.nao_encontrado! };
+  void acceptTermsForRequest(id, token).catch(() => undefined);
+  const result = await callApi<{ url?: string; off?: boolean }>("/api/assinatura", { method: "POST", body: JSON.stringify({ action: "faxina_pagar", id, token, bid: bidId, method }) });
+  return result.ok ? { ok: true, url: result.data.url ?? null, off: result.data.off === true } : result;
+}
+
 /** Voltou do pagamento: confere sem esperar o aviso do Stripe. */
 export async function checkRequestFee(id: string): Promise<string | null> {
   const token = tokenFor(id);
