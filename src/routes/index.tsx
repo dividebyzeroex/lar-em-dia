@@ -12,7 +12,8 @@ import { HelpButton } from "@/components/lar/Easy";
 import { ServiceIcon } from "@/components/lar/ServiceIcon";
 import { SiteTop } from "@/components/lar/SiteTop";
 import { SiteFooter } from "@/components/lar/SiteFooter";
-import { SERVICE_TYPES, TURN_ID, firstName } from "@/lib/model";
+import { expressStatus, savedExpress, type ExpressView } from "@/lib/express";
+import { SERVICE_TYPES, TURN_ID, firstName, formatBRLShort } from "@/lib/model";
 import { isStandalone } from "@/lib/install";
 import { getClientMemory, getServiceTypes, type SavedRequest } from "@/lib/market";
 import { useStore } from "@/lib/store";
@@ -79,6 +80,7 @@ function Landing() {
         <header className="bg-night pb-8 pt-5 text-primary-foreground sm:pb-14">
           <div className="mx-auto flex max-w-3xl flex-col gap-7 px-5 sm:px-8">
             <SiteTop enterTo={enterTo} onEnter={openEnter} quiet />
+            <ExpressResume />
             <WelcomeBack />
             {entering ? <EnterOptions enterTo={enterTo} /> : null}
             <div className={sober}>
@@ -237,6 +239,40 @@ function EnterOptions({ enterTo }: { enterTo: "/entrar" | "/demo" }) {
         Parceiro que indica diaristas
       </Link></>}
     </div>
+  );
+}
+
+/** Busca da Faxina express aberta neste celular: quem saiu da tela volta por aqui. */
+function ExpressResume() {
+  const [view, setView] = useState<ExpressView | null>(null);
+  useEffect(() => {
+    const ref = savedExpress();
+    if (!ref) return;
+    let alive = true;
+    const load = () => {
+      if (document.visibilityState !== "visible") return;
+      void expressStatus(ref).then((next) => alive && next !== undefined && setView(next));
+    };
+    load();
+    const timer = window.setInterval(load, 10_000);
+    document.addEventListener("visibilitychange", load);
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", load);
+    };
+  }, []);
+  if (view?.status !== "buscando") return null;
+  const offer = view.offers.find((item) => item.status === "ativa");
+  return (
+    <Link to="/faxina-express" className="flex min-h-16 items-center gap-3 rounded-3xl bg-[#5ff0d0] p-4 text-[#04211c] shadow-float">
+      <Zap className="size-7 shrink-0" aria-hidden="true" />
+      <span className="flex-1" role="status">
+        <span className="block text-[20px] font-extrabold leading-tight">{offer ? `${offer.pro.name} aceitou por ${formatBRLShort(offer.price)}` : "Sua busca está aberta"}</span>
+        <span className="block text-[17px] font-bold">{offer ? "Toque para ver e fechar" : "Procurando diaristas. Toque para acompanhar"}</span>
+      </span>
+      <ArrowRight className="size-6 shrink-0" aria-hidden="true" />
+    </Link>
   );
 }
 

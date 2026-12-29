@@ -21,6 +21,9 @@ export function registerServiceWorker(): void {
   });
 }
 
+/** O que a cliente quer acompanhar neste celular: um pedido ou uma busca da Faxina express. */
+export type Watch = { requestId: string; searchId?: undefined; token: string } | { searchId: string; requestId?: undefined; token: string };
+
 export type PushState =
   | "carregando"
   | "sem-suporte" // navegador não tem avisos
@@ -61,9 +64,9 @@ async function readState(): Promise<PushState> {
 
 /**
  * Liga os avisos neste celular. Para a diarista, ligados à conta dela;
- * para a cliente, ao pedido (requestId + token).
+ * para a cliente, ao pedido (requestId + token) ou à busca da express (searchId + token).
  */
-async function subscribe(watch?: { requestId: string; token: string }): Promise<{ ok: boolean; error?: string }> {
+async function subscribe(watch?: Watch): Promise<{ ok: boolean; error?: string }> {
   try {
     return await subscribeNow(watch);
   } catch {
@@ -87,7 +90,7 @@ export async function deviceSubscription(): Promise<{ ok: true; sub: PushSubscri
   return { ok: true, sub };
 }
 
-async function subscribeNow(watch?: { requestId: string; token: string }): Promise<{ ok: boolean; error?: string }> {
+async function subscribeNow(watch?: Watch): Promise<{ ok: boolean; error?: string }> {
   const device = await deviceSubscription();
   if (!device.ok) return device;
   const saved = await callApi("/api/push", {
@@ -106,7 +109,7 @@ async function unsubscribe(): Promise<void> {
   await sub.unsubscribe().catch(() => undefined);
 }
 
-export function usePush(watch?: { requestId: string; token: string }) {
+export function usePush(watch?: Watch) {
   const [state, setState] = useState<PushState>("carregando");
   const [busy, setBusy] = useState(false);
 
@@ -124,7 +127,7 @@ export function usePush(watch?: { requestId: string; token: string }) {
     setState(await readState().catch((): PushState => "desligado"));
     setBusy(false);
     return result;
-  }, [watch?.requestId, watch?.token]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [watch?.requestId, watch?.searchId, watch?.token]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const turnOff = useCallback(async () => {
     setBusy(true);
@@ -137,11 +140,13 @@ export function usePush(watch?: { requestId: string; token: string }) {
 }
 
 /** Celular da cliente que já ligou avisos: passa a acompanhar mais este pedido, sem pedir de novo. */
-export async function watchRequestIfSubscribed(requestId: string, token: string): Promise<void> {
+export const watchRequestIfSubscribed = (requestId: string, token: string): Promise<void> => watchIfSubscribed({ requestId, token });
+
+export async function watchIfSubscribed(watch: Watch): Promise<void> {
   if (!liveEnabled || !pushSupported() || Notification.permission !== "granted") return;
   const sub = await currentSubscription();
   if (!sub) return;
-  await callApi("/api/push", { method: "POST", body: JSON.stringify({ action: "subscribe", subscription: sub.toJSON(), requestId, token }) });
+  await callApi("/api/push", { method: "POST", body: JSON.stringify({ action: "subscribe", subscription: sub.toJSON(), ...watch }) });
 }
 
 /** Conta ao servidor que algo aconteceu; ele confere e avisa quem precisa saber. Nunca atrapalha o fluxo. */

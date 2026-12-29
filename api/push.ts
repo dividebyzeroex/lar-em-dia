@@ -109,10 +109,23 @@ export async function subsWatching(requestId: string): Promise<Sub[]> {
   return rows.map((row) => row.push_subscriptions).filter((sub): sub is Sub => Boolean(sub));
 }
 
+/** Celulares da cliente que acompanham uma busca da Faxina express. */
+async function subsOfSearch(searchId: string): Promise<Sub[]> {
+  const rows = await supabaseRest<{ push_subscriptions: Sub | null }[]>(`express_watch?search_id=eq.${searchId}&select=push_subscriptions(${SUB_COLUMNS})`);
+  return rows.map((row) => row.push_subscriptions).filter((sub): sub is Sub => Boolean(sub));
+}
+
+async function searchWithToken(id: unknown, token: unknown): Promise<string | null> {
+  if (typeof id !== "string" || typeof token !== "string" || !uuid.test(id) || !uuid.test(token)) return null;
+  const rows = await supabaseRest<{ id: string }[]>(`express_searches?id=eq.${id}&token=eq.${token}&select=id`);
+  return rows[0]?.id ?? null;
+}
+
 interface QueuedPush {
   id: number;
   profile_id: string | null;
   request_id: string | null;
+  search_id?: string | null;
   admin_id?: string | null;
   topic?: string | null;
   title: string;
@@ -258,7 +271,9 @@ async function subscribe(request: Request, body: Record<string, unknown>): Promi
   }
   const watched = body.requestId ? await requestWithToken(body.requestId, body.token) : null;
   if (body.requestId && !watched) return fail("Pedido não encontrado.", 404);
-  if (!profileId && !watched) return fail("Entre na sua conta para receber avisos.", 401);
+  const search = body.searchId ? await searchWithToken(body.searchId, body.token) : null;
+  if (body.searchId && !search) return fail("Busca não encontrada.", 404);
+  if (!profileId && !watched && !search) return fail("Entre na sua conta para receber avisos.", 401);
 
   const row: Record<string, unknown> = { ...device };
   if (profileId) row.profile_id = profileId;
@@ -273,6 +288,13 @@ async function subscribe(request: Request, body: Record<string, unknown>): Promi
       method: "POST",
       headers: { Prefer: "resolution=ignore-duplicates,return=minimal" },
       body: JSON.stringify({ subscription_id: subId, request_id: watched.id }),
+    });
+  }
+  if (subId && search) {
+    await supabaseRest("express_watch?on_conflict=subscription_id,search_id", {
+      method: "POST",
+      headers: { Prefer: "resolution=ignore-duplicates,return=minimal" },
+      body: JSON.stringify({ subscription_id: subId, search_id: search }),
     });
   }
   return json({ ok: true });
@@ -356,7 +378,7 @@ async function notify(request: Request, body: Record<string, unknown>): Promise<
             if (row.admin_id) {
               return await send(await subsOfAdmin(row.admin_id, row.topic ?? ""), { title: row.title, body: row.body, url: row.url, tag: row.tag, ...(badge === undefined ? {} : { badge }) });
             }
-            const subs = row.profile_id ? await subsOfProfiles([row.profile_id]) : row.request_id ? await subsWatching(row.request_id) : [];
+            const subs = row.profile_id ? await subsOfProfiles([row.profile_id]) : row.request_id ? await subsWatching(row.request_id) : row.search_id ? await subsOfSearch(row.search_id) : [];
             return await send(subs, { title: row.title, body: row.body, url: row.url, tag: row.tag });
           } catch (error) {
             console.error("[push] fila", row.id, error);

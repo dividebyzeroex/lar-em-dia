@@ -97,7 +97,7 @@ export function StepsAdmin({ days }: { days: number }) {
           ) : null}
           {count("express_abriu") > 0 ? (
             <p className="rounded-2xl bg-brand-pale p-3 text-[16px] font-bold">
-              Faxina express: {count("express_abriu")} abriram, {count("express_chamou")} chamaram, {count("express_aceitou")} viram alguém aceitar, {count("express_fechou")} fecharam e {count("express_ninguem")} esperaram 10 minutos sem resposta.
+              Faxina express: {count("express_abriu")} abriram, {count("express_contato")} chegaram ao contato, {count("express_chamou")} chamaram, {count("express_aceitou")} viram alguém aceitar, {count("express_fechou")} fecharam e {count("express_ninguem")} esperaram 10 minutos sem resposta.
             </p>
           ) : null}
           {questions.length > 0 ? (

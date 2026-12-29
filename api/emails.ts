@@ -642,8 +642,8 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
   },
 
   express_aceite: (d) => ({
-    subject: `${s(d.diarista)} aceitou a sua faxina`,
-    title: `${s(d.diarista)} aceitou a sua faxina`,
+    subject: `${s(d.diarista)} ${d.confirmou === true ? "confirmou o valor da" : "aceitou a"} sua faxina`,
+    title: `${s(d.diarista)} ${d.confirmou === true ? "confirmou o valor da" : "aceitou a"} sua faxina`,
     paragraphs: ["Falta só você confirmar. Abra, confira o preço e feche."],
     details: [
       ["Diarista", s(d.diarista)],
@@ -654,6 +654,39 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
     ],
     button: { label: "Ver e fechar", url: `${SITE}/faxina-express?busca=${s(d.busca)}&t=${s(d.token)}` },
     after: [`Ela espera a sua resposta por ${d.hoje === true ? "20 minutos" : "até 6 horas"}. Depois disso, a agenda dela fica livre de novo.`],
+  }),
+
+  // A proposta está perto de vencer, e a cliente não voltou.
+  express_lembrete: (d) => ({
+    subject: `${s(d.diarista)} ainda espera a sua resposta`,
+    title: `${s(d.diarista)} ainda espera você`,
+    paragraphs: ["A proposta vence logo. Se você ainda quer a faxina, abra e feche agora."],
+    details: [
+      ["Diarista", s(d.diarista)],
+      ["Preço", money(d.valor)],
+      ["Dia", s(d.quando)],
+      ["Chegada", s(d.chegada)],
+      ["Bairro", s(d.bairro)],
+    ],
+    button: { label: "Ver e fechar", url: `${SITE}/faxina-express?busca=${s(d.busca)}&t=${s(d.token)}` },
+    after: ["Se não quiser mais, não precisa fazer nada. A agenda dela fica livre de novo."],
+  }),
+
+  // A busca acabou sem fechar.
+  express_fim: (d) => ({
+    subject: d.houve === true ? "Sua busca de faxina terminou" : "Ninguém aceitou a sua faxina desta vez",
+    title: d.houve === true ? "O tempo da proposta acabou" : "Ninguém aceitou desta vez",
+    paragraphs: [
+      d.houve === true
+        ? "A diarista esperou a sua resposta, e a agenda dela já ficou livre de novo. Se você ainda precisa da faxina, faça um pedido normal: as diaristas mandam o preço e você escolhe com calma."
+        : "Sentimos muito. Chamamos as diaristas livres, e nenhuma pôde ir. Você pode fazer um pedido normal: as diaristas têm mais tempo para mandar o preço, e você escolhe.",
+    ],
+    details: [
+      ["Dia pedido", s(d.quando)],
+      ["Bairro", s(d.bairro)],
+    ],
+    button: { label: "Fazer um pedido normal", url: `${SITE}/pedir?tipo=${encodeURIComponent(s(d.tipo))}&dia=${encodeURIComponent(s(d.dia))}&bairro=${encodeURIComponent(s(d.bairro))}` },
+    after: ["Pedir é grátis."],
   }),
 
   // Novidade mandada a pedido do João. Quem já liga os avisos não recebe o passo a passo.

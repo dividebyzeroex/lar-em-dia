@@ -88,3 +88,12 @@ Meta sugerida para abrir ao público: 20 com avisos ligados. A decisão de ligar
 
 ## Escolhas minhas, para o João corrigir
 Horário das 7h às 14h; 10 minutos até o aviso; término até as 20h; até 9 nomes em órbita; aceite vale 5 minutos; meta de 20 com avisos.
+
+## Rastreio da busca (aprovado pelo João em 29/12)
+Problema: o e-mail era opcional, e quem saía da tela sumia. Duas opções: pedir o contato antes ou depois de chamar.
+Escolhida: antes (WhatsApp e e-mail), porque nenhuma busca fica sem dono; o custo é um passo a mais.
+- Aviso por e-mail e no celular a cada diarista que aceita com a tela fechada, até 3 por busca, mais a confirmação de valor.
+- Um lembrete antes de a proposta vencer, das 7h às 22h, e um aviso quando a busca acaba sem fechar.
+- Na página inicial, a busca aberta aparece no mesmo celular.
+- No painel, contato de cada busca e destaque para quem recebeu proposta e não respondeu.
+- Fora: WhatsApp automático. O contato de busca que não fechou some em 30 dias.

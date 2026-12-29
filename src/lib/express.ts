@@ -1,11 +1,11 @@
 // Faxina express: tipo, dia e pronto. A busca sai na hora para as diaristas livres nesse dia, e a primeira que aceita aparece.
-// O contato e o endereço só entram quando ela fecha com quem aceitou.
+// O contato entra antes da busca, para avisar quem saiu da tela. O endereço, só quando ela fecha com quem aceitou.
 import { claimFriendCode } from "./promo";
-import { errorMessage, proFromRow, rememberExpress } from "./market";
+import { errorMessage, getClientMemory, proFromRow, rememberExpress } from "./market";
 import { relativeDay, shownName, type ProCard } from "./model";
 import { tagRequest } from "./origin";
 import { proPhotoUrl } from "./photo";
-import { watchRequestIfSubscribed } from "./push";
+import { watchIfSubscribed, watchRequestIfSubscribed } from "./push";
 import { liveEnabled, supabase } from "./supabase";
 import { acceptTermsForRequest } from "./terms";
 
@@ -53,6 +53,7 @@ export interface ExpressView {
   date: string;
   /** E-mail para avisar quando alguém aceitar. */
   email: string;
+  phone: string;
   bedrooms: number;
   bathrooms: number;
   createdAt: string;
@@ -99,13 +100,37 @@ export async function expressInfo(neighborhood = ""): Promise<ExpressInfo | null
   return { on: row.on === true, open: row.open === true, padrao: row.padrao === true, pesada: row.pesada === true, pros: names(row.pros) };
 }
 
-export async function startExpress(service: ExpressService, neighborhood: string, date: string): Promise<{ ok: true; ref: ExpressRef } | Failure> {
+const CONTACT_KEY = "lustrei-express-contato";
+
+export interface ExpressReach {
+  phone: string;
+  email: string;
+}
+
+/** O contato já usado neste celular, no pedido ou em outra busca. */
+export function savedReach(): ExpressReach {
+  const memory = getClientMemory();
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(CONTACT_KEY) ?? "null") as Partial<ExpressReach> | null;
+    return { phone: text(saved?.phone) || memory?.phone || "", email: text(saved?.email) || memory?.email || "" };
+  } catch {
+    return { phone: memory?.phone ?? "", email: memory?.email ?? "" };
+  }
+}
+
+export async function startExpress(service: ExpressService, neighborhood: string, date: string, reach: ExpressReach): Promise<{ ok: true; ref: ExpressRef } | Failure> {
   if (!supabase) return fail();
-  const { data, error } = await supabase.rpc("express_begin", { p_service: service, p_neighborhood: neighborhood, p_date: date });
+  const { data, error } = await supabase.rpc("express_begin", { p_service: service, p_neighborhood: neighborhood, p_date: date, p_phone: reach.phone, p_email: reach.email });
   if (error || !data) return fail(error?.message);
   const row = data as Row;
   const ref = { id: text(row.id), token: text(row.token) };
   saveExpress(ref);
+  try {
+    window.localStorage.setItem(CONTACT_KEY, JSON.stringify(reach));
+  } catch {
+    // Sem armazenamento: da próxima vez ela escreve de novo.
+  }
+  void watchIfSubscribed({ searchId: ref.id, token: ref.token }).catch(() => undefined);
   return { ok: true, ref };
 }
 
@@ -122,6 +147,7 @@ export async function expressStatus(ref: ExpressRef): Promise<ExpressView | null
     neighborhood: text(row.neighborhood),
     date: text(row.date),
     email: text(row.email),
+    phone: text(row.phone),
     bedrooms: Number(row.bedrooms),
     bathrooms: Number(row.bathrooms),
     createdAt: text(row.created_at),

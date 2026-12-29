@@ -1,5 +1,5 @@
 // Faxina express: Básica ou Pesada, o dia, e pronto. As fotos das diaristas girando enquanto procura e, quando a
-// primeira aceita, nome, preço e hora de chegada. Contato e endereço só na hora de fechar.
+// primeira aceita, nome, preço e hora de chegada. O contato entra antes da busca, para avisar quem sai da tela; o endereço, só ao fechar.
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Minus, Plus, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
@@ -9,11 +9,12 @@ import { useHoods } from "@/components/lar/PlaceFields";
 import { addressFormProblem } from "@/lib/address";
 import { SERVED_CITY } from "@/lib/coverage";
 import { cleanEmail, emailProblem, emailSuggestion } from "@/lib/email";
-import { cancelExpress, notifyExpress, whenText, closeExpress, EXPRESS_SIZE, expressInfo, expressStatus, homeText, savedExpress, saveExpress, sizeExpress, startExpress, type ExpressInfo, type ExpressName, type ExpressOffer, type ExpressRef, type ExpressService, type ExpressView } from "@/lib/express";
+import { cancelExpress, notifyExpress, whenText, closeExpress, EXPRESS_SIZE, expressInfo, expressStatus, homeText, savedExpress, saveExpress, savedReach, sizeExpress, startExpress, type ExpressInfo, type ExpressName, type ExpressOffer, type ExpressReach, type ExpressRef, type ExpressService, type ExpressView } from "@/lib/express";
 import { countStep } from "@/lib/funnel";
 import { getClientMemory, getRequest } from "@/lib/market";
 import { addDays, dayInfo, formatBRLShort, hour, maskPhone, mobileProblem, todayKey, whatsappLink } from "@/lib/model";
 import { findHood, searchHoods } from "@/lib/places";
+import { usePush } from "@/lib/push";
 import { useTitle } from "@/lib/useTitle";
 import { cn } from "@/lib/utils";
 
@@ -56,9 +57,10 @@ function ExpressPage() {
     saveExpress(linked);
     return linked;
   });
-  // Tipo já escolhido: falta o dia. Dia escolhido: falta o bairro.
+  // Tipo já escolhido: falta o dia. Dia escolhido: falta o bairro (se não souber) e o contato.
   const [kind, setKind] = useState<ExpressService | null>(null);
   const [date, setDate] = useState("");
+  const [asking, setAsking] = useState(false);
   const [view, setView] = useState<ExpressView | null>(null);
   const [starting, setStarting] = useState<ExpressService | null>(null);
   const [skipped, setSkipped] = useState<string[]>([]);
@@ -158,12 +160,17 @@ function ExpressPage() {
     if (lonely) countStep("express_ninguem");
   }, [lonely]);
 
-  const start = async (service: ExpressService, day: string, where = hood) => {
+  const askContact = (day: string, where = hood) => {
     setDate(day);
     if (!where) return setPicking("busca");
     setPicking(null);
+    setAsking(true);
+    countStep("express_contato");
+  };
+
+  const start = async (service: ExpressService, reach: ExpressReach) => {
     setStarting(service);
-    const result = await startExpress(service, where, day);
+    const result = await startExpress(service, hood, date, reach);
     setStarting(null);
     if (!result.ok) {
       toast.error(result.error);
@@ -172,6 +179,7 @@ function ExpressPage() {
     }
     countStep("express_chamou");
     setKind(null);
+    setAsking(false);
     setRef(result.ref);
   };
 
@@ -264,6 +272,7 @@ function ExpressPage() {
       <>
         <Title live>{view.status === "acabou" ? "Ninguém aceitou desta vez" : "Ainda ninguém aceitou"}</Title>
         <Note>{view.status === "acabou" ? "Sentimos muito. Tente outro dia ou faça um pedido normal." : "Já faz 10 minutos. Sua busca continua valendo."}</Note>
+        {view.status === "acabou" ? null : <Leave reference={ref} email={view.email} />}
         <Link to="/pedir" search={later(view.service)} onClick={() => void cancel()} className={cn(mint, "flex items-center justify-center")}>
           Fazer um pedido normal
         </Link>
@@ -282,7 +291,7 @@ function ExpressPage() {
             : `Chamamos ${view.called} ${view.called === 1 ? "diarista livre" : "diaristas livres"} ${whenText(view.date)} em ${view.neighborhood}. A primeira que aceitar aparece aqui.`}
         </Note>
         <Others offers={offers} onPick={setPicked} />
-        {offers.length === 0 ? <EmailMe reference={ref} saved={view.email} /> : null}
+        <Leave reference={ref} email={view.email} />
         <button type="button" className={quiet} onClick={() => void cancel()}>
           Cancelar
         </button>
@@ -297,7 +306,7 @@ function ExpressPage() {
           const next = picking;
           setHood(name);
           setPicking(null);
-          if (next === "busca" && kind) void start(kind, date, name);
+          if (next === "busca" && kind) askContact(date, name);
         }}
       />
     );
@@ -317,8 +326,11 @@ function ExpressPage() {
         ) : null}
       </>
     );
+  } else if (starting) panel = <Title live>Chamando diaristas</Title>;
+  else if (kind && asking) {
+    panel = <ContactForm date={date} hood={hood} onSend={(reach) => void start(kind, reach)} onBack={() => setAsking(false)} />;
   } else if (kind) {
-    panel = <DayPicker today={info[kind]} busy={starting !== null} onPick={(day) => void start(kind, day)} onBack={() => setKind(null)} />;
+    panel = <DayPicker today={info[kind]} onPick={(day) => askContact(day)} onBack={() => setKind(null)} />;
   } else {
     panel = (
       <>
@@ -342,7 +354,7 @@ function ExpressPage() {
   }
 
   const compact = form && Boolean(current) && !done;
-  const choosing = Boolean(picking) && !ref && !starting;
+  const choosing = (Boolean(picking) || asking) && !ref && !starting;
   return (
     <div className="min-h-[100dvh] bg-[#050d0d] text-[#f3fffc]" style={{ fontFamily: 'Outfit, "Nunito Sans", sans-serif' }}>
       <div className={cn("relative mx-auto flex min-h-[100dvh] max-w-[520px] flex-col", !compact && !choosing && "h-[100dvh] min-h-[560px] overflow-hidden")}>
@@ -396,11 +408,10 @@ function Others({ offers, onPick }: { offers: ExpressOffer[]; onPick: (id: strin
 }
 
 /** Hoje, amanhã ou outro dia. Um toque já começa a busca. */
-function DayPicker({ today, busy, onPick, onBack }: { today: boolean; busy: boolean; onPick: (date: string) => void; onBack: () => void }) {
+function DayPicker({ today, onPick, onBack }: { today: boolean; onPick: (date: string) => void; onBack: () => void }) {
   const [more, setMore] = useState(false);
   const base = todayKey();
   const option = "min-h-[64px] rounded-[24px] bg-[#12302d] text-[20px] font-semibold transition active:scale-[0.97] disabled:opacity-50";
-  if (busy) return <Title live>Chamando diaristas</Title>;
   return (
     <>
       <Title>Para quando?</Title>
@@ -441,7 +452,80 @@ function DayPicker({ today, busy, onPick, onBack }: { today: boolean; busy: bool
   );
 }
 
-/** Quem não quer esperar deixa o e-mail e pode fechar a página. */
+/** WhatsApp e e-mail antes de chamar: nenhuma busca fica sem dono, e ela pode sair da tela. */
+function ContactForm({ date, hood, onSend, onBack }: { date: string; hood: string; onSend: (reach: ExpressReach) => void; onBack: () => void }) {
+  const [draft, setDraft] = useState(savedReach);
+  const [errors, setErrors] = useState<Partial<ExpressReach>>({});
+  const hint = emailSuggestion(draft.email);
+  const send = (event: FormEvent) => {
+    event.preventDefault();
+    const problems = { phone: mobileProblem(draft.phone), email: draft.email.trim() ? emailProblem(draft.email) : "Escreva seu e-mail." };
+    setErrors(problems);
+    if (problems.phone || problems.email) return document.getElementById(problems.phone ? "express-contato-fone" : "express-contato-email")?.focus();
+    onSend({ phone: draft.phone, email: cleanEmail(draft.email) });
+  };
+  return (
+    <form onSubmit={send} noValidate className="grid gap-3 pt-6 text-left">
+      <Title>Onde avisamos você?</Title>
+      <Note>
+        Faxina {whenText(date)}, em {hood}. Assim você pode sair da tela, e avisamos quando alguém aceitar.
+      </Note>
+      <label className="mt-1 grid gap-1 text-[16px] text-[#b4d3cd]">
+        Seu WhatsApp
+        <input id="express-contato-fone" className={field} value={draft.phone} onChange={(event) => setDraft({ ...draft, phone: maskPhone(event.target.value) })} inputMode="tel" autoComplete="tel" placeholder="(11) 91234-5678" />
+        {errors.phone ? <span role="alert" className="text-[16px] font-medium text-[#ffb0a5]">{errors.phone}</span> : null}
+      </label>
+      <label className="grid gap-1 text-[16px] text-[#b4d3cd]">
+        Seu e-mail
+        <input id="express-contato-email" className={field} type="email" value={draft.email} onChange={(event) => setDraft({ ...draft, email: event.target.value })} autoComplete="email" maxLength={120} />
+        {errors.email ? <span role="alert" className="text-[16px] font-medium text-[#ffb0a5]">{errors.email}</span> : null}
+      </label>
+      {hint ? (
+        <button type="button" onClick={() => setDraft({ ...draft, email: hint })} className="min-h-11 text-left text-[16px] font-medium text-[#ffcb45] underline underline-offset-4">
+          Não seria {hint}?
+        </button>
+      ) : null}
+      <button type="submit" className={mint}>
+        Chamar diaristas
+      </button>
+      <Note>
+        As diaristas não veem seu contato agora. Só a equipe do Lustrei, para ajudar nesta faxina. <Link to="/privacidade" target="_blank" className="underline">Privacidade</Link>
+      </Note>
+      <button type="button" className={quiet} onClick={onBack}>
+        Voltar
+      </button>
+    </form>
+  );
+}
+
+/** "Pode sair": onde o aviso chega e, se o celular aceitar, o botão para ligar o aviso na tela. */
+function Leave({ reference, email }: { reference: ExpressRef; email: string }) {
+  const push = usePush({ searchId: reference.id, token: reference.token });
+  if (!email) return <EmailMe reference={reference} saved="" />;
+  return (
+    <div className="grid gap-2 rounded-2xl bg-[#0e2422] p-3 text-[16px]">
+      <p role="status" className="[overflow-wrap:anywhere]">
+        Pode sair desta tela. Avisamos em {email}
+        {push.state === "ligado" ? " e neste celular" : ""} quando alguém aceitar.
+      </p>
+      {push.state === "desligado" ? (
+        <button
+          type="button"
+          disabled={push.busy}
+          onClick={async () => {
+            const result = await push.turnOn();
+            if (!result.ok && result.error) toast.error(result.error);
+          }}
+          className="min-h-[52px] rounded-full bg-[#12302d] px-4 text-[17px] font-semibold disabled:opacity-50"
+        >
+          {push.busy ? "Ligando" : "Avisar também neste celular"}
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+/** Busca começada sem contato (link antigo): ainda dá para deixar o e-mail. */
 function EmailMe({ reference, saved }: { reference: ExpressRef; saved: string }) {
   const [email, setEmail] = useState(() => getClientMemory()?.email ?? "");
   const [sent, setSent] = useState(saved);
@@ -507,8 +591,8 @@ function CloseForm({ reference, view, offer, onBack, onReview, onDone, onLost }:
     const sized = view.bedrooms !== EXPRESS_SIZE.bedrooms || view.bathrooms !== EXPRESS_SIZE.bathrooms;
     return {
       name: memory?.name ?? "",
-      phone: memory?.phone ?? "",
-      email: memory?.email || view.email,
+      phone: view.phone || memory?.phone || "",
+      email: view.email || memory?.email || "",
       address: same ? (memory?.address ?? "") : "",
       bedrooms: !sized && same && memory?.house ? memory.house.bedrooms : view.bedrooms,
       bathrooms: !sized && same && memory?.house ? Math.max(1, memory.house.bathrooms) : view.bathrooms,

@@ -5,7 +5,7 @@ import { Badge } from "@/components/lar/ui";
 import { adminCall, dateTimeBR } from "@/lib/admin";
 import { useAdminLive } from "@/lib/adminLive";
 import { homeText } from "@/lib/express";
-import { formatBRLShort, hour, relativeDay, whatsappLink } from "@/lib/model";
+import { formatBRLShort, hour, maskPhone, relativeDay, whatsappLink } from "@/lib/model";
 
 interface Row {
   id: string;
@@ -28,7 +28,13 @@ interface Row {
   client_report: string | null;
   /** Do toque até fechar. */
   minutes: number | null;
-  offers: { pro: string; price: number; arrive: string; chosen: boolean }[];
+  offers: { pro: string; price: number; arrive: string; chosen: boolean; fresh: boolean }[];
+  client_email: string;
+  /** Última vez que ela viu a busca. */
+  seen_at: string;
+  token: string;
+  /** Uma diarista aceitou e espera, e a cliente ainda não respondeu. */
+  waiting: boolean;
   refused: number;
 }
 
@@ -58,6 +64,30 @@ function Person({ role, name, phone }: { role: string; name: string; phone: stri
   );
 }
 
+const siteLink = (row: Row): string => `https://lustrei.com.br/faxina-express?busca=${row.id}&t=${row.token}`;
+
+/** O recado sai pronto conforme o ponto em que a busca parou. */
+function clientText(row: Row): string {
+  const fresh = row.offers.find((offer) => offer.fresh);
+  if (row.waiting && fresh) return `Oi! Aqui é do Lustrei. A ${fresh.pro} aceitou a sua faxina de ${relativeDay(row.date).toLowerCase()} por ${formatBRLShort(Number(fresh.price))} e está esperando você. Para fechar: ${siteLink(row)}`;
+  return `Oi! Aqui é do Lustrei. Vi que você procurou uma faxina em ${row.neighborhood}. Ainda precisa? Posso ajudar.`;
+}
+
+function ClientContact({ row }: { row: Row }) {
+  if (!row.client_phone) return null;
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <p className="min-w-0 text-[16px] font-bold">
+        {maskPhone(row.client_phone)}
+        {row.client_email ? <span className="block truncate text-[15px] text-stone">{row.client_email}</span> : null}
+      </p>
+      <a href={whatsappLink(row.client_phone, clientText(row))} target="_blank" rel="noreferrer" aria-label={`Chamar a cliente de ${row.neighborhood} no WhatsApp`} className="flex min-h-12 shrink-0 items-center gap-2 rounded-full bg-success-bg px-4 text-[16px] font-extrabold text-success-deep">
+        <MessageCircle className="size-5" aria-hidden="true" /> WhatsApp
+      </a>
+    </div>
+  );
+}
+
 export function ExpressList() {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [error, setError] = useState("");
@@ -70,11 +100,27 @@ export function ExpressList() {
   useAdminLive(load);
 
   const closed = (rows ?? []).filter((row) => row.state === "fechada");
-  const others = (rows ?? []).filter((row) => row.state !== "fechada");
+  const waiting = (rows ?? []).filter((row) => row.waiting);
+  const others = (rows ?? []).filter((row) => row.state !== "fechada" && !row.waiting);
   const total = closed.reduce((sum, row) => sum + Number(row.price ?? 0), 0);
 
   return (
     <section className="flex flex-col gap-4" aria-labelledby="express-fechadas">
+      {waiting.length > 0 ? (
+        <>
+          <h2 className="font-display text-[24px] font-extrabold">Recebeu proposta e não respondeu</h2>
+          {waiting.map((row) => (
+            <article key={row.id} className="card-lar flex flex-col gap-3 border-2 border-manga p-4" aria-label={`Busca em ${row.neighborhood} esperando a cliente`}>
+              <p className="text-[18px] font-extrabold leading-tight">
+                {row.service}, {row.neighborhood}
+                <span className="block text-[16px] font-bold text-stone">Para {relativeDay(row.date).toLowerCase()}. Ela viu a busca pela última vez em {dateTimeBR(row.seen_at)}.</span>
+              </p>
+              <p className="text-[17px] font-bold">Esperando: {row.offers.filter((offer) => offer.fresh).map((offer) => `${offer.pro} (${formatBRLShort(Number(offer.price))})`).join(", ")}</p>
+              <ClientContact row={row} />
+            </article>
+          ))}
+        </>
+      ) : null}
       <h2 id="express-fechadas" className="font-display text-[24px] font-extrabold">Quem fechou na express</h2>
       {error ? <p role="alert" className="text-[16px] font-bold text-error-deep">{error}</p> : null}
       {rows === null ? (
@@ -124,10 +170,11 @@ export function ExpressList() {
                     <p className="text-[16px] font-bold">
                       {row.offers.length > 0 ? `Aceitaram: ${row.offers.map((offer) => `${offer.pro} (${formatBRLShort(Number(offer.price))})`).join(", ")}` : "Ninguém aceitou"}
                     </p>
+                    {row.state === "cancelada" ? null : <ClientContact row={row} />}
                   </li>
                 ))}
               </ul>
-              <p className="text-[15px] text-stone">Nas buscas sem fechar, a cliente ainda não tinha deixado nome nem telefone.</p>
+              <p className="text-[15px] text-stone">As buscas até 29/12 não têm contato. O contato de quem não fechou é apagado depois de 30 dias.</p>
             </>
           ) : null}
         </>
