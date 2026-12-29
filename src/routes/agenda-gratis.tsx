@@ -65,7 +65,7 @@ function AgendaGratis() {
                 })}
               </ul>
             </div>
-            <PhoneShot src="/telas/agenda-diarista.webp" height={788} alt="Tela do Lustrei com a agenda da semana e a faxina de uma cliente fixa." />
+            <PhoneShot src="/telas/agenda-diarista.webp" height={633} alt="Tela do Lustrei com a agenda da semana e a faxina de uma cliente fixa." />
           </section>
 
           <section className="flex items-start gap-4 rounded-[22px] bg-brand-pale p-5 text-brand-deep" aria-labelledby="suas-title">
