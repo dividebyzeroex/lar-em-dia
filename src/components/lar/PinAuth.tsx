@@ -194,7 +194,7 @@ export function PinAuth({ audience, initialStep, afterLogin }: { audience: Audie
               <Button variant="ghost" icon={<KeyRound className="size-5" aria-hidden="true" />} onClick={() => go("esqueci")}>
                 Esqueci meu PIN
               </Button>
-              <div className="mt-2 rounded-[20px] bg-mint p-4 text-center">
+              <div className="mt-2 rounded-[20px] bg-mint p-4 text-center text-night">
                 <p className="text-[17px] font-bold">Primeira vez no Lustrei?</p>
                 <Button variant="secondary" className="mt-3" icon={<UserPlus className="size-5" aria-hidden="true" />} onClick={() => (audience === "diarista" && !afterLogin ? void navigate({ to: "/comecar" }) : go("criar"))}>
                   Criar minha conta

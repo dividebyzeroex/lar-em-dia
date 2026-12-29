@@ -194,7 +194,7 @@ function LoginSheet({ open, current, pending, onPending, onClose }: { open: bool
           <p className="text-[17px]">
             Toque no botão verde e mande a mensagem <strong>pelo WhatsApp do {loginLabel(pending.login)}</strong>. Assim a equipe sabe que o número é seu.
           </p>
-          <p className="rounded-2xl bg-mint p-4 text-center font-display text-[32px] font-extrabold tracking-[0.25em] text-brand-deep">{pending.code}</p>
+          <p className="rounded-2xl bg-mint p-4 text-center font-display text-[32px] font-extrabold tracking-[0.25em] text-night">{pending.code}</p>
           <a
             href={whatsappLink(SUPPORT_WHATSAPP, `Oi! Quero entrar no Lustrei com este celular, ${loginLabel(pending.login)}. Meu código é ${pending.code}.`)}
             target="_blank"
