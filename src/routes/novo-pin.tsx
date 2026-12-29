@@ -65,7 +65,7 @@ function NovoPin() {
   return (
     <main className="min-h-screen bg-night sm:p-5">
       <div className="relative mx-auto flex min-h-screen w-full max-w-[430px] flex-col overflow-clip bg-foam shadow-float sm:min-h-[860px] sm:rounded-[32px]">
-        <section className="bg-linear-to-br from-night via-brand-deep to-primary px-5 pb-8 pt-6 text-primary-foreground">
+        <section className="bg-hero px-5 pb-8 pt-6 text-primary-foreground">
           <div className="flex items-center gap-2">
             <BrandMark className="size-10" />
             <BrandName compact />

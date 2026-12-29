@@ -230,7 +230,7 @@ function Cadastro() {
 
   if (step === "inicio") {
     return (
-      <div className="relative flex min-h-screen flex-col overflow-hidden bg-linear-to-b from-night via-brand-deep to-primary px-5 pb-8 pt-28 text-primary-foreground sm:min-h-[900px]" data-speech>
+      <div className="relative flex min-h-screen flex-col overflow-hidden bg-hero px-5 pb-8 pt-28 text-primary-foreground sm:min-h-[900px]" data-speech>
         <WelcomeIllustration className="mx-auto w-full max-w-[240px]" />
         <h1 className="mt-4 font-display text-[36px] font-extrabold leading-tight">Vamos criar seu cadastro</h1>
         <p className="mt-2 text-[19px] text-brand-soft">Uma pergunta por tela. Leva uns 3 minutos.</p>
@@ -240,7 +240,7 @@ function Cadastro() {
             { icon: Users, text: "Suas clientes e sua agenda" },
             { icon: QrCode, text: "Pix direto na sua conta" },
           ].map(({ icon: Icon, text }) => (
-            <li key={text} className="flex items-center gap-3 rounded-2xl bg-card/12 p-3">
+            <li key={text} className="flex items-center gap-3 rounded-2xl bg-white/12 p-3">
               <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sol text-night">
                 <Icon className="size-6" aria-hidden="true" />
               </span>
@@ -262,7 +262,7 @@ function Cadastro() {
     const trial = inviter ? REFERRAL_TRIAL_DAYS : TRIAL_DAYS;
     const soon = isSoonCity(city);
     return (
-      <div className="relative flex min-h-screen flex-col overflow-hidden bg-linear-to-b from-night via-brand-deep to-primary px-5 pb-8 pt-28 text-primary-foreground sm:min-h-[900px]" data-speech>
+      <div className="relative flex min-h-screen flex-col overflow-hidden bg-hero px-5 pb-8 pt-28 text-primary-foreground sm:min-h-[900px]" data-speech>
         <span className="mx-auto flex size-24 items-center justify-center rounded-full bg-sol text-night">
           <PartyPopper className="size-12" aria-hidden="true" />
         </span>
@@ -278,7 +278,7 @@ function Cadastro() {
             { icon: CalendarDays, text: "Se a cliente escolher você, a faxina entra na sua agenda." },
             { icon: Bell, text: soon ? "Ligue os avisos para o celular tocar no dia da abertura." : "Ligue os avisos para o celular tocar quando chegar pedido." },
           ].map(({ icon: Icon, text }, index) => (
-            <li key={text} className="flex items-center gap-3 rounded-2xl bg-card/12 p-3">
+            <li key={text} className="flex items-center gap-3 rounded-2xl bg-white/12 p-3">
               <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-sol text-[19px] font-extrabold text-night" aria-hidden="true">
                 {index + 1}
               </span>
@@ -491,7 +491,7 @@ function Cadastro() {
 
   return (
     <div className="flex min-h-[calc(100vh-1px)] flex-col pb-6">
-      <section className="bg-linear-to-br from-primary to-brand-deep px-5 pb-6 pt-28 text-primary-foreground" data-speech>
+      <section className="bg-hero px-5 pb-6 pt-28 text-primary-foreground" data-speech>
         <div className="flex items-center justify-between gap-3">
           <button type="button" onClick={goBack} className="-ml-2 flex min-h-12 items-center gap-1 rounded-xl px-2 text-[17px] font-extrabold text-brand-soft">
             <ArrowLeft className="size-6" aria-hidden="true" /> Voltar
@@ -502,7 +502,7 @@ function Cadastro() {
         </div>
         <div className={cn("mt-3 flex", offset ? "gap-1" : "gap-1.5")} aria-hidden="true">
           {Array.from({ length: STEPS.length + offset }, (_, index) => (
-            <span key={index} className={cn("h-2 flex-1 rounded-full transition-colors duration-300", index <= stepIndex + offset ? "bg-sol" : "bg-card/35")} />
+            <span key={index} className={cn("h-2 flex-1 rounded-full transition-colors duration-300", index <= stepIndex + offset ? "bg-sol" : "bg-white/35")} />
           ))}
         </div>
         <h1 className="mt-5 font-display text-[32px] font-extrabold leading-tight">{screen.title}</h1>

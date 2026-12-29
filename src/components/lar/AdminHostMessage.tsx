@@ -17,7 +17,7 @@ export function AdminHostMessage() {
       <summary className="cursor-pointer text-[18px] font-extrabold">Mensagem para quem aluga no Airbnb</summary>
       <p className="mt-3 whitespace-pre-wrap rounded-2xl bg-foam p-3 text-[16px]">{message}</p>
       <div className="mt-3 flex flex-col gap-2">
-        <a href={`https://wa.me/?text=${encodeURIComponent(message)}`} target="_blank" rel="noopener noreferrer" className="flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-success px-4 text-[17px] font-extrabold text-card">
+        <a href={`https://wa.me/?text=${encodeURIComponent(message)}`} target="_blank" rel="noopener noreferrer" className="flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-success px-4 text-[17px] font-extrabold text-primary-foreground">
           <MessageCircle className="size-5" aria-hidden="true" /> Mandar no WhatsApp
         </a>
         <button

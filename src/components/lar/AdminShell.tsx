@@ -80,7 +80,7 @@ export function AdminShell({ areas, area, topic, alerts, onLogout }: { areas: Ar
   const many = area.topics.length > 1;
   return (
     <div className="min-h-screen bg-background lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
-      <aside className="sticky top-0 hidden h-screen flex-col gap-6 overflow-y-auto bg-brand-deep px-4 py-6 text-primary-foreground lg:flex">
+      <aside className="sticky top-0 hidden h-screen flex-col gap-6 overflow-y-auto bg-night px-4 py-6 text-primary-foreground lg:flex">
         <p className="px-3 font-display text-[28px] font-extrabold leading-none">Lustrei</p>
         <nav aria-label="Partes do painel">
           <ul className="flex flex-col gap-1">
@@ -91,20 +91,20 @@ export function AdminShell({ areas, area, topic, alerts, onLogout }: { areas: Ar
                   <a
                     href={`#${item.id}`}
                     aria-current={current(on && (!many || topic === null))}
-                    className={cn("flex min-h-12 items-center gap-3 rounded-2xl px-3 text-[17px] font-extrabold", on ? "bg-card text-brand-deep" : "hover:bg-card/10")}
+                    className={cn("flex min-h-12 items-center gap-3 rounded-2xl px-3 text-[17px] font-extrabold", on ? "bg-card text-brand-deep" : "hover:bg-white/10")}
                   >
                     <item.icon className="size-5 shrink-0" aria-hidden="true" />
                     <span className="flex-1">{item.label}</span>
                     {item.count ? <Count value={item.count} label={item.label} /> : null}
                   </a>
                   {on && many ? (
-                    <ul className="my-1 ml-5 flex flex-col border-l-2 border-card/25 pl-3">
+                    <ul className="my-1 ml-5 flex flex-col border-l-2 border-white/25 pl-3">
                       {item.topics.map((entry) => (
                         <li key={entry.id}>
                           <a
                             href={`#${item.id}/${entry.id}`}
                             aria-current={current(entry.id === topic?.id)}
-                            className={cn("flex min-h-10 items-center rounded-xl px-3 py-1.5 text-[15px] leading-tight", entry.id === topic?.id ? "bg-card/15 font-extrabold" : "font-semibold hover:bg-card/10")}
+                            className={cn("flex min-h-10 items-center rounded-xl px-3 py-1.5 text-[15px] leading-tight", entry.id === topic?.id ? "bg-white/15 font-extrabold" : "font-semibold hover:bg-white/10")}
                           >
                             {entry.label}
                           </a>
@@ -117,7 +117,7 @@ export function AdminShell({ areas, area, topic, alerts, onLogout }: { areas: Ar
             })}
           </ul>
         </nav>
-        <button type="button" onClick={onLogout} className="mt-auto flex min-h-12 items-center gap-3 rounded-2xl px-3 text-[16px] font-extrabold hover:bg-card/10">
+        <button type="button" onClick={onLogout} className="mt-auto flex min-h-12 items-center gap-3 rounded-2xl px-3 text-[16px] font-extrabold hover:bg-white/10">
           <LogOut className="size-5" aria-hidden="true" /> Sair
         </button>
       </aside>
@@ -139,7 +139,7 @@ export function AdminShell({ areas, area, topic, alerts, onLogout }: { areas: Ar
                 key={entry.id}
                 href={`#${area.id}/${entry.id}`}
                 aria-current={current(entry.id === topic?.id)}
-                className={cn("flex min-h-11 shrink-0 items-center rounded-full px-4 text-[15px] font-extrabold", entry.id === topic?.id ? "bg-brand-deep text-primary-foreground" : "bg-mist text-foreground")}
+                className={cn("flex min-h-11 shrink-0 items-center rounded-full px-4 text-[15px] font-extrabold", entry.id === topic?.id ? "bg-night text-primary-foreground" : "bg-mist text-foreground")}
               >
                 {entry.label}
               </a>

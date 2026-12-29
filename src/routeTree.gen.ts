@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SlugRouteImport } from './routes/$slug'
 import { Route as AdminRouteImport } from './routes/admin'
+import { Route as AgendaGratisRouteImport } from './routes/agenda-gratis'
 import { Route as CodigoDeCondutaRouteImport } from './routes/codigo-de-conduta'
 import { Route as ComecarRouteImport } from './routes/comecar'
 import { Route as DemoRouteImport } from './routes/demo'
@@ -19,13 +20,13 @@ import { Route as DiaristaRouteImport } from './routes/diarista'
 import { Route as EmpresasRouteImport } from './routes/empresas'
 import { Route as EntrarRouteImport } from './routes/entrar'
 import { Route as ExcluirContaRouteImport } from './routes/excluir-conta'
+import { Route as FaxinaExpressRouteImport } from './routes/faxina-express'
 import { Route as GuiaRouteImport } from './routes/guia'
 import { Route as MeuNegocioRouteImport } from './routes/meu-negocio'
 import { Route as MinhaContaRouteImport } from './routes/minha-conta'
 import { Route as NegociosRouteImport } from './routes/negocios'
 import { Route as NovoPinRouteImport } from './routes/novo-pin'
 import { Route as ParceiroRouteImport } from './routes/parceiro'
-import { Route as FaxinaExpressRouteImport } from './routes/faxina-express'
 import { Route as PedirRouteImport } from './routes/pedir'
 import { Route as PrivacidadeRouteImport } from './routes/privacidade'
 import { Route as SouDiaristaRouteImport } from './routes/sou-diarista'
@@ -56,14 +57,15 @@ import { Route as DiaristaPrediosRouteImport } from './routes/diarista.predios'
 import { Route as DiaristaReferenciasRouteImport } from './routes/diarista.referencias'
 import { Route as DiaristaSegurancaRouteImport } from './routes/diarista.seguranca'
 import { Route as DiaristaServicosRouteImport } from './routes/diarista.servicos'
-import { Route as IndicacaoCodeRouteImport } from './routes/indicacao.$code'
 import { Route as FaxinaBairroRouteImport } from './routes/faxina.$bairro'
+import { Route as IndicacaoCodeRouteImport } from './routes/indicacao.$code'
 import { Route as PCodeRouteImport } from './routes/p.$code'
 import { Route as PedidoIdRouteImport } from './routes/pedido.$id'
 import { Route as ReferenciaCodeRouteImport } from './routes/referencia.$code'
+import { Route as ServicoTipoRouteImport } from './routes/servico.$tipo'
 import { Route as DiaristaClientesIdRouteImport } from './routes/diarista.clientes_.$id'
-import { Route as DiaristaFaxinaIdRouteImport } from './routes/diarista.faxina.$id'
 import { Route as DiaristaExpressIdRouteImport } from './routes/diarista.express.$id'
+import { Route as DiaristaFaxinaIdRouteImport } from './routes/diarista.faxina.$id'
 import { Route as DiaristaPedidoIdRouteImport } from './routes/diarista.pedido.$id'
 
 const IndexRoute = IndexRouteImport.update({
@@ -79,6 +81,11 @@ const SlugRoute = SlugRouteImport.update({
 const AdminRoute = AdminRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AgendaGratisRoute = AgendaGratisRouteImport.update({
+  id: '/agenda-gratis',
+  path: '/agenda-gratis',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CodigoDeCondutaRoute = CodigoDeCondutaRouteImport.update({
@@ -116,6 +123,11 @@ const ExcluirContaRoute = ExcluirContaRouteImport.update({
   path: '/excluir-conta',
   getParentRoute: () => rootRouteImport,
 } as any)
+const FaxinaExpressRoute = FaxinaExpressRouteImport.update({
+  id: '/faxina-express',
+  path: '/faxina-express',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const GuiaRoute = GuiaRouteImport.update({
   id: '/guia',
   path: '/guia',
@@ -144,11 +156,6 @@ const NovoPinRoute = NovoPinRouteImport.update({
 const ParceiroRoute = ParceiroRouteImport.update({
   id: '/parceiro',
   path: '/parceiro',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const FaxinaExpressRoute = FaxinaExpressRouteImport.update({
-  id: '/faxina-express',
-  path: '/faxina-express',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PedirRoute = PedirRouteImport.update({
@@ -301,14 +308,14 @@ const DiaristaServicosRoute = DiaristaServicosRouteImport.update({
   path: '/servicos',
   getParentRoute: () => DiaristaRoute,
 } as any)
-const IndicacaoCodeRoute = IndicacaoCodeRouteImport.update({
-  id: '/indicacao/$code',
-  path: '/indicacao/$code',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const FaxinaBairroRoute = FaxinaBairroRouteImport.update({
   id: '/faxina/$bairro',
   path: '/faxina/$bairro',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const IndicacaoCodeRoute = IndicacaoCodeRouteImport.update({
+  id: '/indicacao/$code',
+  path: '/indicacao/$code',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PCodeRoute = PCodeRouteImport.update({
@@ -326,19 +333,24 @@ const ReferenciaCodeRoute = ReferenciaCodeRouteImport.update({
   path: '/referencia/$code',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ServicoTipoRoute = ServicoTipoRouteImport.update({
+  id: '/servico/$tipo',
+  path: '/servico/$tipo',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DiaristaClientesIdRoute = DiaristaClientesIdRouteImport.update({
   id: '/clientes_/$id',
   path: '/clientes/$id',
   getParentRoute: () => DiaristaRoute,
 } as any)
-const DiaristaFaxinaIdRoute = DiaristaFaxinaIdRouteImport.update({
-  id: '/faxina/$id',
-  path: '/faxina/$id',
-  getParentRoute: () => DiaristaRoute,
-} as any)
 const DiaristaExpressIdRoute = DiaristaExpressIdRouteImport.update({
   id: '/express/$id',
   path: '/express/$id',
+  getParentRoute: () => DiaristaRoute,
+} as any)
+const DiaristaFaxinaIdRoute = DiaristaFaxinaIdRouteImport.update({
+  id: '/faxina/$id',
+  path: '/faxina/$id',
   getParentRoute: () => DiaristaRoute,
 } as any)
 const DiaristaPedidoIdRoute = DiaristaPedidoIdRouteImport.update({
@@ -351,6 +363,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/$slug': typeof SlugRoute
   '/admin': typeof AdminRoute
+  '/agenda-gratis': typeof AgendaGratisRoute
   '/codigo-de-conduta': typeof CodigoDeCondutaRoute
   '/comecar': typeof ComecarRoute
   '/demo': typeof DemoRoute
@@ -358,13 +371,13 @@ export interface FileRoutesByFullPath {
   '/empresas': typeof EmpresasRoute
   '/entrar': typeof EntrarRoute
   '/excluir-conta': typeof ExcluirContaRoute
+  '/faxina-express': typeof FaxinaExpressRoute
   '/guia': typeof GuiaRoute
   '/meu-negocio': typeof MeuNegocioRoute
   '/minha-conta': typeof MinhaContaRoute
   '/negocios': typeof NegociosRoute
   '/novo-pin': typeof NovoPinRoute
   '/parceiro': typeof ParceiroRoute
-  '/faxina-express': typeof FaxinaExpressRoute
   '/pedir': typeof PedirRoute
   '/privacidade': typeof PrivacidadeRoute
   '/sou-diarista': typeof SouDiaristaRoute
@@ -394,34 +407,36 @@ export interface FileRoutesByFullPath {
   '/diarista/referencias': typeof DiaristaReferenciasRoute
   '/diarista/seguranca': typeof DiaristaSegurancaRoute
   '/diarista/servicos': typeof DiaristaServicosRoute
-  '/indicacao/$code': typeof IndicacaoCodeRoute
   '/faxina/$bairro': typeof FaxinaBairroRoute
+  '/indicacao/$code': typeof IndicacaoCodeRoute
   '/p/$code': typeof PCodeRoute
   '/pedido/$id': typeof PedidoIdRoute
   '/referencia/$code': typeof ReferenciaCodeRoute
+  '/servico/$tipo': typeof ServicoTipoRoute
   '/diarista/': typeof DiaristaIndexRoute
   '/diarista/clientes/$id': typeof DiaristaClientesIdRoute
-  '/diarista/faxina/$id': typeof DiaristaFaxinaIdRoute
   '/diarista/express/$id': typeof DiaristaExpressIdRoute
+  '/diarista/faxina/$id': typeof DiaristaFaxinaIdRoute
   '/diarista/pedido/$id': typeof DiaristaPedidoIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/$slug': typeof SlugRoute
   '/admin': typeof AdminRoute
+  '/agenda-gratis': typeof AgendaGratisRoute
   '/codigo-de-conduta': typeof CodigoDeCondutaRoute
   '/comecar': typeof ComecarRoute
   '/demo': typeof DemoRoute
   '/empresas': typeof EmpresasRoute
   '/entrar': typeof EntrarRoute
   '/excluir-conta': typeof ExcluirContaRoute
+  '/faxina-express': typeof FaxinaExpressRoute
   '/guia': typeof GuiaRoute
   '/meu-negocio': typeof MeuNegocioRoute
   '/minha-conta': typeof MinhaContaRoute
   '/negocios': typeof NegociosRoute
   '/novo-pin': typeof NovoPinRoute
   '/parceiro': typeof ParceiroRoute
-  '/faxina-express': typeof FaxinaExpressRoute
   '/pedir': typeof PedirRoute
   '/privacidade': typeof PrivacidadeRoute
   '/sou-diarista': typeof SouDiaristaRoute
@@ -451,15 +466,16 @@ export interface FileRoutesByTo {
   '/diarista/referencias': typeof DiaristaReferenciasRoute
   '/diarista/seguranca': typeof DiaristaSegurancaRoute
   '/diarista/servicos': typeof DiaristaServicosRoute
-  '/indicacao/$code': typeof IndicacaoCodeRoute
   '/faxina/$bairro': typeof FaxinaBairroRoute
+  '/indicacao/$code': typeof IndicacaoCodeRoute
   '/p/$code': typeof PCodeRoute
   '/pedido/$id': typeof PedidoIdRoute
   '/referencia/$code': typeof ReferenciaCodeRoute
+  '/servico/$tipo': typeof ServicoTipoRoute
   '/diarista': typeof DiaristaIndexRoute
   '/diarista/clientes/$id': typeof DiaristaClientesIdRoute
-  '/diarista/faxina/$id': typeof DiaristaFaxinaIdRoute
   '/diarista/express/$id': typeof DiaristaExpressIdRoute
+  '/diarista/faxina/$id': typeof DiaristaFaxinaIdRoute
   '/diarista/pedido/$id': typeof DiaristaPedidoIdRoute
 }
 export interface FileRoutesById {
@@ -467,6 +483,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/$slug': typeof SlugRoute
   '/admin': typeof AdminRoute
+  '/agenda-gratis': typeof AgendaGratisRoute
   '/codigo-de-conduta': typeof CodigoDeCondutaRoute
   '/comecar': typeof ComecarRoute
   '/demo': typeof DemoRoute
@@ -474,13 +491,13 @@ export interface FileRoutesById {
   '/empresas': typeof EmpresasRoute
   '/entrar': typeof EntrarRoute
   '/excluir-conta': typeof ExcluirContaRoute
+  '/faxina-express': typeof FaxinaExpressRoute
   '/guia': typeof GuiaRoute
   '/meu-negocio': typeof MeuNegocioRoute
   '/minha-conta': typeof MinhaContaRoute
   '/negocios': typeof NegociosRoute
   '/novo-pin': typeof NovoPinRoute
   '/parceiro': typeof ParceiroRoute
-  '/faxina-express': typeof FaxinaExpressRoute
   '/pedir': typeof PedirRoute
   '/privacidade': typeof PrivacidadeRoute
   '/sou-diarista': typeof SouDiaristaRoute
@@ -510,15 +527,16 @@ export interface FileRoutesById {
   '/diarista/referencias': typeof DiaristaReferenciasRoute
   '/diarista/seguranca': typeof DiaristaSegurancaRoute
   '/diarista/servicos': typeof DiaristaServicosRoute
-  '/indicacao/$code': typeof IndicacaoCodeRoute
   '/faxina/$bairro': typeof FaxinaBairroRoute
+  '/indicacao/$code': typeof IndicacaoCodeRoute
   '/p/$code': typeof PCodeRoute
   '/pedido/$id': typeof PedidoIdRoute
   '/referencia/$code': typeof ReferenciaCodeRoute
+  '/servico/$tipo': typeof ServicoTipoRoute
   '/diarista/': typeof DiaristaIndexRoute
   '/diarista/clientes_/$id': typeof DiaristaClientesIdRoute
-  '/diarista/faxina/$id': typeof DiaristaFaxinaIdRoute
   '/diarista/express/$id': typeof DiaristaExpressIdRoute
+  '/diarista/faxina/$id': typeof DiaristaFaxinaIdRoute
   '/diarista/pedido/$id': typeof DiaristaPedidoIdRoute
 }
 export interface FileRouteTypes {
@@ -527,6 +545,7 @@ export interface FileRouteTypes {
     | '/'
     | '/$slug'
     | '/admin'
+    | '/agenda-gratis'
     | '/codigo-de-conduta'
     | '/comecar'
     | '/demo'
@@ -534,13 +553,13 @@ export interface FileRouteTypes {
     | '/empresas'
     | '/entrar'
     | '/excluir-conta'
+    | '/faxina-express'
     | '/guia'
     | '/meu-negocio'
     | '/minha-conta'
     | '/negocios'
     | '/novo-pin'
     | '/parceiro'
-    | '/faxina-express'
     | '/pedir'
     | '/privacidade'
     | '/sou-diarista'
@@ -570,34 +589,36 @@ export interface FileRouteTypes {
     | '/diarista/referencias'
     | '/diarista/seguranca'
     | '/diarista/servicos'
-    | '/indicacao/$code'
     | '/faxina/$bairro'
+    | '/indicacao/$code'
     | '/p/$code'
     | '/pedido/$id'
     | '/referencia/$code'
+    | '/servico/$tipo'
     | '/diarista/'
     | '/diarista/clientes/$id'
-    | '/diarista/faxina/$id'
     | '/diarista/express/$id'
+    | '/diarista/faxina/$id'
     | '/diarista/pedido/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/$slug'
     | '/admin'
+    | '/agenda-gratis'
     | '/codigo-de-conduta'
     | '/comecar'
     | '/demo'
     | '/empresas'
     | '/entrar'
     | '/excluir-conta'
+    | '/faxina-express'
     | '/guia'
     | '/meu-negocio'
     | '/minha-conta'
     | '/negocios'
     | '/novo-pin'
     | '/parceiro'
-    | '/faxina-express'
     | '/pedir'
     | '/privacidade'
     | '/sou-diarista'
@@ -627,21 +648,23 @@ export interface FileRouteTypes {
     | '/diarista/referencias'
     | '/diarista/seguranca'
     | '/diarista/servicos'
-    | '/indicacao/$code'
     | '/faxina/$bairro'
+    | '/indicacao/$code'
     | '/p/$code'
     | '/pedido/$id'
     | '/referencia/$code'
+    | '/servico/$tipo'
     | '/diarista'
     | '/diarista/clientes/$id'
-    | '/diarista/faxina/$id'
     | '/diarista/express/$id'
+    | '/diarista/faxina/$id'
     | '/diarista/pedido/$id'
   id:
     | '__root__'
     | '/'
     | '/$slug'
     | '/admin'
+    | '/agenda-gratis'
     | '/codigo-de-conduta'
     | '/comecar'
     | '/demo'
@@ -649,13 +672,13 @@ export interface FileRouteTypes {
     | '/empresas'
     | '/entrar'
     | '/excluir-conta'
+    | '/faxina-express'
     | '/guia'
     | '/meu-negocio'
     | '/minha-conta'
     | '/negocios'
     | '/novo-pin'
     | '/parceiro'
-    | '/faxina-express'
     | '/pedir'
     | '/privacidade'
     | '/sou-diarista'
@@ -685,15 +708,16 @@ export interface FileRouteTypes {
     | '/diarista/referencias'
     | '/diarista/seguranca'
     | '/diarista/servicos'
-    | '/indicacao/$code'
     | '/faxina/$bairro'
+    | '/indicacao/$code'
     | '/p/$code'
     | '/pedido/$id'
     | '/referencia/$code'
+    | '/servico/$tipo'
     | '/diarista/'
     | '/diarista/clientes_/$id'
-    | '/diarista/faxina/$id'
     | '/diarista/express/$id'
+    | '/diarista/faxina/$id'
     | '/diarista/pedido/$id'
   fileRoutesById: FileRoutesById
 }
@@ -701,6 +725,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   SlugRoute: typeof SlugRoute
   AdminRoute: typeof AdminRoute
+  AgendaGratisRoute: typeof AgendaGratisRoute
   CodigoDeCondutaRoute: typeof CodigoDeCondutaRoute
   ComecarRoute: typeof ComecarRoute
   DemoRoute: typeof DemoRoute
@@ -708,13 +733,13 @@ export interface RootRouteChildren {
   EmpresasRoute: typeof EmpresasRoute
   EntrarRoute: typeof EntrarRoute
   ExcluirContaRoute: typeof ExcluirContaRoute
+  FaxinaExpressRoute: typeof FaxinaExpressRoute
   GuiaRoute: typeof GuiaRoute
   MeuNegocioRoute: typeof MeuNegocioRoute
   MinhaContaRoute: typeof MinhaContaRoute
   NegociosRoute: typeof NegociosRoute
   NovoPinRoute: typeof NovoPinRoute
   ParceiroRoute: typeof ParceiroRoute
-  FaxinaExpressRoute: typeof FaxinaExpressRoute
   PedirRoute: typeof PedirRoute
   PrivacidadeRoute: typeof PrivacidadeRoute
   SouDiaristaRoute: typeof SouDiaristaRoute
@@ -724,11 +749,12 @@ export interface RootRouteChildren {
   AvisosCodeRoute: typeof AvisosCodeRoute
   CCodeRoute: typeof CCodeRoute
   ComprovanteCodeRoute: typeof ComprovanteCodeRoute
-  IndicacaoCodeRoute: typeof IndicacaoCodeRoute
   FaxinaBairroRoute: typeof FaxinaBairroRoute
+  IndicacaoCodeRoute: typeof IndicacaoCodeRoute
   PCodeRoute: typeof PCodeRoute
   PedidoIdRoute: typeof PedidoIdRoute
   ReferenciaCodeRoute: typeof ReferenciaCodeRoute
+  ServicoTipoRoute: typeof ServicoTipoRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -752,6 +778,13 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/agenda-gratis': {
+      id: '/agenda-gratis'
+      path: '/agenda-gratis'
+      fullPath: '/agenda-gratis'
+      preLoaderRoute: typeof AgendaGratisRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/codigo-de-conduta': {
@@ -803,6 +836,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ExcluirContaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/faxina-express': {
+      id: '/faxina-express'
+      path: '/faxina-express'
+      fullPath: '/faxina-express'
+      preLoaderRoute: typeof FaxinaExpressRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/guia': {
       id: '/guia'
       path: '/guia'
@@ -843,13 +883,6 @@ declare module '@tanstack/react-router' {
       path: '/parceiro'
       fullPath: '/parceiro'
       preLoaderRoute: typeof ParceiroRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/faxina-express': {
-      id: '/faxina-express'
-      path: '/faxina-express'
-      fullPath: '/faxina-express'
-      preLoaderRoute: typeof FaxinaExpressRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/pedir': {
@@ -1062,18 +1095,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DiaristaServicosRouteImport
       parentRoute: typeof DiaristaRoute
     }
-    '/indicacao/$code': {
-      id: '/indicacao/$code'
-      path: '/indicacao/$code'
-      fullPath: '/indicacao/$code'
-      preLoaderRoute: typeof IndicacaoCodeRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/faxina/$bairro': {
       id: '/faxina/$bairro'
       path: '/faxina/$bairro'
       fullPath: '/faxina/$bairro'
       preLoaderRoute: typeof FaxinaBairroRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/indicacao/$code': {
+      id: '/indicacao/$code'
+      path: '/indicacao/$code'
+      fullPath: '/indicacao/$code'
+      preLoaderRoute: typeof IndicacaoCodeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/p/$code': {
@@ -1097,6 +1130,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ReferenciaCodeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/servico/$tipo': {
+      id: '/servico/$tipo'
+      path: '/servico/$tipo'
+      fullPath: '/servico/$tipo'
+      preLoaderRoute: typeof ServicoTipoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/diarista/clientes_/$id': {
       id: '/diarista/clientes_/$id'
       path: '/clientes/$id'
@@ -1104,18 +1144,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DiaristaClientesIdRouteImport
       parentRoute: typeof DiaristaRoute
     }
-    '/diarista/faxina/$id': {
-      id: '/diarista/faxina/$id'
-      path: '/faxina/$id'
-      fullPath: '/diarista/faxina/$id'
-      preLoaderRoute: typeof DiaristaFaxinaIdRouteImport
-      parentRoute: typeof DiaristaRoute
-    }
     '/diarista/express/$id': {
       id: '/diarista/express/$id'
       path: '/express/$id'
       fullPath: '/diarista/express/$id'
       preLoaderRoute: typeof DiaristaExpressIdRouteImport
+      parentRoute: typeof DiaristaRoute
+    }
+    '/diarista/faxina/$id': {
+      id: '/diarista/faxina/$id'
+      path: '/faxina/$id'
+      fullPath: '/diarista/faxina/$id'
+      preLoaderRoute: typeof DiaristaFaxinaIdRouteImport
       parentRoute: typeof DiaristaRoute
     }
     '/diarista/pedido/$id': {
@@ -1151,8 +1191,8 @@ interface DiaristaRouteChildren {
   DiaristaServicosRoute: typeof DiaristaServicosRoute
   DiaristaIndexRoute: typeof DiaristaIndexRoute
   DiaristaClientesIdRoute: typeof DiaristaClientesIdRoute
-  DiaristaFaxinaIdRoute: typeof DiaristaFaxinaIdRoute
   DiaristaExpressIdRoute: typeof DiaristaExpressIdRoute
+  DiaristaFaxinaIdRoute: typeof DiaristaFaxinaIdRoute
   DiaristaPedidoIdRoute: typeof DiaristaPedidoIdRoute
 }
 
@@ -1179,8 +1219,8 @@ const DiaristaRouteChildren: DiaristaRouteChildren = {
   DiaristaServicosRoute: DiaristaServicosRoute,
   DiaristaIndexRoute: DiaristaIndexRoute,
   DiaristaClientesIdRoute: DiaristaClientesIdRoute,
-  DiaristaFaxinaIdRoute: DiaristaFaxinaIdRoute,
   DiaristaExpressIdRoute: DiaristaExpressIdRoute,
+  DiaristaFaxinaIdRoute: DiaristaFaxinaIdRoute,
   DiaristaPedidoIdRoute: DiaristaPedidoIdRoute,
 }
 
@@ -1192,6 +1232,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   SlugRoute: SlugRoute,
   AdminRoute: AdminRoute,
+  AgendaGratisRoute: AgendaGratisRoute,
   CodigoDeCondutaRoute: CodigoDeCondutaRoute,
   ComecarRoute: ComecarRoute,
   DemoRoute: DemoRoute,
@@ -1199,13 +1240,13 @@ const rootRouteChildren: RootRouteChildren = {
   EmpresasRoute: EmpresasRoute,
   EntrarRoute: EntrarRoute,
   ExcluirContaRoute: ExcluirContaRoute,
+  FaxinaExpressRoute: FaxinaExpressRoute,
   GuiaRoute: GuiaRoute,
   MeuNegocioRoute: MeuNegocioRoute,
   MinhaContaRoute: MinhaContaRoute,
   NegociosRoute: NegociosRoute,
   NovoPinRoute: NovoPinRoute,
   ParceiroRoute: ParceiroRoute,
-  FaxinaExpressRoute: FaxinaExpressRoute,
   PedirRoute: PedirRoute,
   PrivacidadeRoute: PrivacidadeRoute,
   SouDiaristaRoute: SouDiaristaRoute,
@@ -1215,11 +1256,12 @@ const rootRouteChildren: RootRouteChildren = {
   AvisosCodeRoute: AvisosCodeRoute,
   CCodeRoute: CCodeRoute,
   ComprovanteCodeRoute: ComprovanteCodeRoute,
-  IndicacaoCodeRoute: IndicacaoCodeRoute,
   FaxinaBairroRoute: FaxinaBairroRoute,
+  IndicacaoCodeRoute: IndicacaoCodeRoute,
   PCodeRoute: PCodeRoute,
   PedidoIdRoute: PedidoIdRoute,
   ReferenciaCodeRoute: ReferenciaCodeRoute,
+  ServicoTipoRoute: ServicoTipoRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -6,14 +6,14 @@ import { useEffect } from "react";
  */
 export function useTopColor(color: "primary" | "night"): void {
   useEffect(() => {
-    const value = { primary: "var(--color-primary)", night: "var(--color-night)" }[color];
+    const value = { primary: "var(--hero-verde)", night: "var(--color-night)" }[color];
     const html = document.documentElement;
     const body = document.body;
     html.style.backgroundColor = value;
     body.style.backgroundColor = value;
     const meta = document.querySelector('meta[name="theme-color"]');
     const previous = meta?.getAttribute("content") ?? null;
-    meta?.setAttribute("content", { primary: "#0B7F78", night: getComputedStyle(html).getPropertyValue("--noite").trim() || "#0F2A2A" }[color]);
+    meta?.setAttribute("content", { primary: "#0f5a50", night: getComputedStyle(html).getPropertyValue("--noite").trim() || "#0b211e" }[color]);
     return () => {
       html.style.backgroundColor = "";
       body.style.backgroundColor = "";

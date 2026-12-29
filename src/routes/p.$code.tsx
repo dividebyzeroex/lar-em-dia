@@ -36,7 +36,7 @@ function ConviteParceiro() {
 
   const invited = Boolean(partner);
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-[480px] flex-col bg-linear-to-b from-night via-brand-deep to-primary px-5 pb-8 pt-12 text-primary-foreground">
+    <main className="mx-auto flex min-h-screen w-full max-w-[480px] flex-col bg-hero px-5 pb-8 pt-12 text-primary-foreground">
       <p className="font-display text-[26px] font-extrabold">Lustrei</p>
       <span className="mt-8 flex size-16 items-center justify-center rounded-full bg-sol text-night">
         <Building2 className="size-8" aria-hidden="true" />
@@ -54,7 +54,7 @@ function ConviteParceiro() {
           { icon: QrCode, text: "A cliente paga no Pix, direto para você" },
           { icon: BadgeCheck, text: "Cancele quando quiser, sem multa" },
         ].map(({ icon: Icon, text }) => (
-          <li key={text} className="flex items-center gap-3 rounded-2xl bg-card/12 p-3">
+          <li key={text} className="flex items-center gap-3 rounded-2xl bg-white/12 p-3">
             <Icon className="size-6 shrink-0 text-sol" aria-hidden="true" />
             <span className="text-[18px] font-extrabold">{text}</span>
           </li>

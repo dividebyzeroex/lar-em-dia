@@ -87,7 +87,7 @@ function RootComponent() {
         toastOptions={{
           style: {
             background: "var(--card)",
-            color: "var(--noite)",
+            color: "var(--tinta)",
             border: "2px solid var(--nevoa)",
             fontFamily: "var(--font-text)",
             fontWeight: 800,

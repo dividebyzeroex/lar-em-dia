@@ -89,7 +89,7 @@ export function adminHtml(index: string): string {
     [/<link rel="manifest" href="[^"]*"\s*\/?>/, `<link rel="manifest" href="/painel.webmanifest" />`],
     [/<link rel="apple-touch-icon" href="[^"]*"\s*\/?>/, `<link rel="apple-touch-icon" href="/painel-apple.png" />`],
     [/<meta name="apple-mobile-web-app-title" content="[^"]*"\s*\/?>/, `<meta name="apple-mobile-web-app-title" content="Painel" />`],
-    [/<meta name="theme-color" content="[^"]*"\s*\/?>/, `<meta name="theme-color" content="#EFFAF7" />`],
+    [/<meta name="theme-color" content="[^"]*"\s*\/?>/, `<meta name="theme-color" content="#050d0d" />`],
   ];
   return swaps.reduce((html, [pattern, value]) => {
     if (!pattern.test(html)) throw new Error(`Painel: não achei ${pattern} no index.html`);

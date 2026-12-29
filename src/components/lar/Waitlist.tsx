@@ -65,7 +65,7 @@ export function Waitlist({ cities, initial, serviceId, onOpenCity }: Props) {
   if (asking) {
     return (
       <>
-        <div className="bg-linear-to-br from-primary to-brand-deep px-5 pb-6 pt-6 text-primary-foreground">
+        <div className="bg-hero px-5 pb-6 pt-6 text-primary-foreground">
           <p className="flex items-center gap-2 text-[16px] font-extrabold text-white">
             <MapPin className="size-4" aria-hidden="true" /> {pilots.map((item) => item.city).join(", ")}
           </p>
@@ -107,7 +107,7 @@ export function Waitlist({ cities, initial, serviceId, onOpenCity }: Props) {
 
   return (
     <>
-      <div className="bg-linear-to-br from-primary to-brand-deep px-5 pb-6 pt-6 text-primary-foreground">
+      <div className="bg-hero px-5 pb-6 pt-6 text-primary-foreground">
         <p className="flex items-center gap-2 text-[16px] font-extrabold text-white">
           <Sparkles className="size-4" aria-hidden="true" /> {pilots.length > 0 ? "Em breve no seu bairro" : `Em breve em ${names}`}
         </p>

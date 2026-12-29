@@ -515,7 +515,7 @@ function Pedir() {
         ) : step === "tipo" ? (
           <>
             {directPro ? (
-              <div className="rounded-b-[32px] bg-linear-to-b from-night to-primary px-5 pb-6 pt-4 text-primary-foreground">
+              <div className="rounded-b-[32px] bg-hero px-5 pb-6 pt-4 text-primary-foreground">
                 <p className="flex items-center gap-2 text-[16px] font-extrabold text-white">
                   <Heart className="size-4" aria-hidden="true" /> Pedido direto
                 </p>

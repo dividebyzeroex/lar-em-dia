@@ -64,7 +64,7 @@ function Hoje() {
 
   return (
     <div className="pb-6">
-      <section className="relative overflow-hidden bg-linear-to-br from-primary to-brand-deep px-5 pb-20 pt-24 text-primary-foreground">
+      <section className="relative overflow-hidden bg-hero px-5 pb-20 pt-24 text-primary-foreground">
         <SiteNotice audience="diaristas" className="mb-4" />
         <div className="flex items-center gap-3">
           <Avatar initial={name.slice(0, 1)} name={profile.name} photo={photo} size="sm" verified />
@@ -84,7 +84,7 @@ function Hoje() {
 
       <div className="relative -mt-14 flex flex-col gap-4 px-5">
         {todayJobs.map((job) => (
-          <section key={job.id} className="rounded-3xl bg-linear-to-br from-night to-brand-deep p-5 text-primary-foreground shadow-float" aria-label={`Faxina de hoje na casa de ${homeOf(job)}`}>
+          <section key={job.id} className="rounded-3xl bg-hero p-5 text-primary-foreground shadow-float" aria-label={`Faxina de hoje na casa de ${homeOf(job)}`}>
             <div className="flex items-center justify-between gap-3">
               <span className="flex items-center gap-2 text-[17px] font-extrabold text-mint">
                 <span className="soft-pulse block size-3 rounded-full bg-sol" aria-hidden="true" />
@@ -97,7 +97,7 @@ function Hoje() {
                 <span className="font-display text-[44px] font-extrabold leading-none">{hour(job.start)}</span>
                 <span className="font-display text-[26px] font-bold">Casa de {homeOf(job)}</span>
               </span>
-              <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-card/15" aria-label="Ver detalhes da faxina">
+              <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-white/15" aria-label="Ver detalhes da faxina">
                 <ChevronRight className="size-6" aria-hidden="true" />
               </span>
             </Link>

@@ -121,7 +121,7 @@ function PedidoLance() {
 
   return (
     <div className="pb-8">
-      <section className="relative overflow-hidden bg-linear-to-br from-manga to-manga-tint px-5 pb-16 pt-28">
+      <section className="relative overflow-hidden bg-hero px-5 pb-16 pt-28">
         <Badge tone={label.tone}>{label.text}</Badge>
         {item.direct ? (
           <p className="mt-3 inline-flex items-center gap-2 rounded-full bg-card/80 px-3 py-1 text-[15px] font-extrabold text-brand-deep">
@@ -140,7 +140,7 @@ function PedidoLance() {
           {dayInfo(item.date).long}
           {open ? ` · ${closesIn(item.expiresAt)}` : ""}
         </p>
-        <Home className="absolute -right-4 bottom-4 size-32 text-card/70" strokeWidth={1.5} aria-hidden="true" />
+        <Home className="absolute -right-4 bottom-4 size-32 text-white/15" strokeWidth={1.5} aria-hidden="true" />
       </section>
       <div className="relative -mt-8 flex flex-col gap-4 px-5">
         <section className="card-lar flex flex-col gap-4 p-5">

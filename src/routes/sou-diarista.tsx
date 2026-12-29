@@ -48,7 +48,7 @@ function SouDiarista() {
   return (
     <div className="min-h-screen bg-background">
       <div data-speech>
-        <header className="bg-linear-to-br from-primary to-brand-deep px-5 pb-10 pt-5 text-primary-foreground sm:px-10">
+        <header className="bg-hero px-5 pb-10 pt-5 text-primary-foreground sm:px-10">
           <div className="mx-auto flex max-w-3xl flex-col gap-6">
             <SiteTop enterTo={enterTo} />
             <SiteNotice audience="diaristas" />

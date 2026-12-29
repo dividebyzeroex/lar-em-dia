@@ -76,7 +76,7 @@ export function HelpButton({ text = "Oi! Preciso de ajuda com o Lustrei.", label
       href={whatsappLink(SUPPORT_WHATSAPP, text)}
       target="_blank"
       rel="noopener noreferrer"
-      className={`flex min-h-14 items-center justify-center gap-2 rounded-[18px] border-2 px-4 text-[17px] font-extrabold ${dark ? "border-card/40 text-primary-foreground" : "border-mist bg-card text-success"}`}
+      className={`flex min-h-14 items-center justify-center gap-2 rounded-[18px] border-2 px-4 text-[17px] font-extrabold ${dark ? "border-white/40 text-primary-foreground" : "border-mist bg-card text-success"}`}
     >
       <MessageCircle className="size-6 shrink-0" aria-hidden="true" />
       {label}

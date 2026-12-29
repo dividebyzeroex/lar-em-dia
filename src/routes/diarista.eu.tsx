@@ -86,7 +86,7 @@ function Eu() {
 
   return (
     <div className="pb-8">
-      <section className="flex items-center gap-4 bg-linear-to-br from-night to-brand-deep px-5 pb-6 pt-24 text-primary-foreground">
+      <section className="flex items-center gap-4 bg-hero px-5 pb-6 pt-24 text-primary-foreground">
         <ProfilePhoto side="diarista" name={profile.name} light verified />
         <div className="min-w-0">
           <h1 className="font-display text-[28px] font-extrabold leading-tight">{profile.name}</h1>

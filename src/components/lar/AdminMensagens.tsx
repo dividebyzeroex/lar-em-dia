@@ -116,7 +116,7 @@ function ProRow({ pro, message, opened, onOpened }: { pro: Pro; message: Suggest
           onClick={() => onOpened(true)}
           className={cn(
             "flex min-h-12 items-center justify-center gap-2 rounded-full px-4 text-[16px] font-extrabold",
-            opened ? "border-2 border-mist bg-card text-success" : "bg-success text-card",
+            opened ? "border-2 border-mist bg-card text-success" : "bg-success text-primary-foreground",
           )}
         >
           {opened ? <Check className="size-5" aria-hidden="true" /> : <MessageCircle className="size-5" aria-hidden="true" />} {opened ? "Abrir de novo" : "WhatsApp"}
@@ -185,7 +185,7 @@ function MessageCard({ message, pros, reload, patchOpened }: { message: Suggeste
       </div>
       <div className="flex flex-wrap gap-2">
         {!archived ? (
-          <button type="button" onClick={() => setShowPros(!showPros)} aria-expanded={showPros} className="flex min-h-12 items-center gap-2 rounded-full bg-success px-5 text-[16px] font-extrabold text-card">
+          <button type="button" onClick={() => setShowPros(!showPros)} aria-expanded={showPros} className="flex min-h-12 items-center gap-2 rounded-full bg-success px-5 text-[16px] font-extrabold text-primary-foreground">
             <MessageCircle className="size-5" aria-hidden="true" /> {showPros ? "Fechar lista" : "Mandar para as diaristas"}
           </button>
         ) : null}

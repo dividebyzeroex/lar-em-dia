@@ -51,7 +51,7 @@ function Temporada() {
   ];
   return (
     <div className="min-h-screen bg-background">
-      <header className="bg-linear-to-br from-night via-brand-deep to-primary px-5 pb-10 pt-5 text-primary-foreground sm:px-10">
+      <header className="bg-hero px-5 pb-10 pt-5 text-primary-foreground sm:px-10">
         <div className="mx-auto flex max-w-3xl flex-col gap-6">
           <SiteTop enterTo="/meu-negocio" />
           <div>

@@ -208,7 +208,7 @@ export function PlanCard({ profile, plan, demo, onChanged }: { profile: Profile;
       <GuaranteeNote demo={demo} />
 
       {billing && billing.credit > 0 ? (
-        <p className="flex items-start gap-2 rounded-2xl bg-sol-tint p-3 text-[16px] font-extrabold text-night">
+        <p className="flex items-start gap-2 rounded-2xl bg-sol-tint p-3 text-[16px] font-extrabold text-sol">
           <Gift className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
           Você tem {formatBRL(billing.credit)} de crédito por indicação. Ele desconta sozinho da próxima mensalidade.
         </p>
@@ -222,7 +222,7 @@ export function PlanCard({ profile, plan, demo, onChanged }: { profile: Profile;
       ) : !hasSubscription ? (
         <>
           {plan.status === "active" && plan.active && plan.until ? (
-            <p className={`rounded-2xl p-3 text-[16px] font-bold ${plan.daysLeft <= 5 ? "bg-sol-tint text-night" : "bg-brand-pale text-brand-deep"}`}>
+            <p className={`rounded-2xl p-3 text-[16px] font-bold ${plan.daysLeft <= 5 ? "bg-sol-tint text-sol" : "bg-brand-pale text-brand-deep"}`}>
               Seu mês pago vale até {dateBR(plan.until)}. Pix não renova sozinho: {plan.daysLeft <= 5 ? "pague o próximo mês agora para não ficar sem pedidos." : "perto dessa data, pague o próximo mês aqui."}
             </p>
           ) : null}

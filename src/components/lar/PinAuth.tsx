@@ -152,7 +152,7 @@ export function PinAuth({ audience, initialStep, afterLogin }: { audience: Audie
   return (
     <main className="min-h-screen bg-night sm:p-5">
       <div className="relative mx-auto flex min-h-screen w-full max-w-[430px] flex-col overflow-clip bg-foam shadow-float sm:min-h-[860px] sm:rounded-[32px]">
-        <section className="relative overflow-hidden bg-linear-to-br from-night via-brand-deep to-primary px-5 pb-8 pt-6 text-primary-foreground">
+        <section className="relative overflow-hidden bg-hero px-5 pb-8 pt-6 text-primary-foreground">
           <Link to="/" className="flex items-center gap-2" aria-label="Início do Lustrei">
             <BrandMark className="size-10" />
             <BrandName compact />

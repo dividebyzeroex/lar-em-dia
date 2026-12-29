@@ -7,8 +7,8 @@
   "start_url": "/admin#dia",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#EFFAF7",
-  "theme_color": "#EFFAF7",
+  "background_color": "#050d0d",
+  "theme_color": "#050d0d",
   "icons": [
     { "src": "/painel-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "/painel-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
