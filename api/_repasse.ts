@@ -43,7 +43,8 @@ export async function payoutOnboarding(user: AuthUser, profile: ProfileRow, base
       business_type: "individual",
       capabilities: { transfers: { requested: true } },
       business_profile: { mcc: "7349", product_description: "Faxina residencial feita pela diarista, contratada pelo Lustrei." },
-      settings: { payouts: { schedule: { interval: "daily" } } },
+      // Repasse manual: a diarista vê o saldo no painel e toca em "Transferir para o meu banco".
+      settings: { payouts: { schedule: { interval: "manual" } } },
       metadata: { profile_id: profile.id },
     });
     account = created.id;
@@ -233,4 +234,164 @@ export async function settlePayments(): Promise<{ liberadas: number; devolvidas:
     }
   }
   return result;
+}
+
+// ---------- Saldo da diarista e transferência para o banco dela ----------
+
+interface Money {
+  amount: number;
+  currency: string;
+}
+interface StripeBalance {
+  available: Money[];
+  pending: Money[];
+}
+const brl = (list: Money[] | undefined) => (list ?? []).filter((item) => item.currency === "brl").reduce((sum, item) => sum + item.amount, 0) / 100;
+
+async function payoutAccountOf(profile: ProfileRow): Promise<{ stripe_account: string; payouts_enabled: boolean } | null> {
+  const rows = await supabaseRest<{ stripe_account: string; payouts_enabled: boolean }[]>(`pro_payout_accounts?pro=eq.${profile.id}&select=stripe_account,payouts_enabled`);
+  return rows[0] ?? null;
+}
+
+/** Painel da diarista: o que está na conta Stripe dela e o que ainda vai entrar. */
+export async function payoutBalance(profile: ProfileRow): Promise<Response> {
+  const account = await payoutAccountOf(profile);
+  if (!account) return json({ account: false });
+  const [balance, payouts, waiting] = await Promise.all([
+    stripe<StripeBalance>("/balance", undefined, "GET", account.stripe_account),
+    stripe<{ data: { id: string; amount: number; arrival_date: number; status: string }[] }>("/payouts", { limit: 5 }, "GET", account.stripe_account),
+    supabaseRest<{ pro_amount: number; method: string; status: string }[]>(`faxina_payments?pro=eq.${profile.id}&status=in.(paga,liberar)&select=pro_amount,method,status`),
+  ]);
+  return json({
+    account: true,
+    ready: account.payouts_enabled,
+    available: brl(balance.available),
+    pending: brl(balance.pending),
+    // Faxinas pagas pela cliente que ainda não foram passadas para a conta dela (são passadas 24h depois do fim da faxina).
+    upcoming: waiting.reduce((sum, row) => sum + Number(row.pro_amount), 0),
+    payouts: payouts.data.map((item) => ({ amount: item.amount / 100, arrival: new Date(item.arrival_date * 1000).toISOString(), status: item.status })),
+  });
+}
+
+/** "Transferir para o meu banco": manda todo o saldo disponível para a conta bancária que ela cadastrou no Stripe. */
+export async function payoutWithdraw(profile: ProfileRow): Promise<Response> {
+  const account = await payoutAccountOf(profile);
+  if (!account?.payouts_enabled) return fail("Termine o cadastro para receber antes de transferir.", 409);
+  const balance = await stripe<StripeBalance>("/balance", undefined, "GET", account.stripe_account);
+  const cents = Math.round(brl(balance.available) * 100);
+  if (cents < 100) return fail("Ainda não há saldo disponível para transferir.", 409);
+  try {
+    const payout = await stripe<{ id: string; amount: number; arrival_date: number }>(
+      "/payouts",
+      { amount: cents, currency: "brl", description: "Lustrei: faxinas", metadata: { profile_id: profile.id } },
+      "POST",
+      account.stripe_account,
+    );
+    return json({ amount: payout.amount / 100, arrival: new Date(payout.arrival_date * 1000).toISOString() });
+  } catch (error) {
+    if (error instanceof StripeError) return fail("O Stripe não aceitou a transferência agora. Tente de novo mais tarde ou fale com o Lustrei.", 502);
+    throw error;
+  }
+}
+
+/** Abre o painel do Stripe da diarista (dados do banco, extrato). */
+export async function payoutDashboard(profile: ProfileRow): Promise<Response> {
+  const account = await payoutAccountOf(profile);
+  if (!account?.payouts_enabled) return fail("Termine o cadastro para receber primeiro.", 409);
+  const link = await stripe<{ url: string }>(`/accounts/${account.stripe_account}/login_links`, {});
+  return json({ url: link.url });
+}
+
+// ---------- Visão financeira do Lustrei (painel admin) ----------
+
+interface Intent {
+  id: string;
+  amount_received: number;
+  created: number;
+  description: string | null;
+  invoice?: string | null;
+  metadata: Record<string, string>;
+  latest_charge?: { amount_refunded: number; balance_transaction?: { fee: number } | null } | null;
+}
+interface Invoice {
+  payment_intent: string | null;
+  subscription_details?: { metadata?: Record<string, string> } | null;
+  metadata?: Record<string, string> | null;
+}
+
+const KIND_LABEL: Record<string, string> = {
+  faxina: "Faxinas pagas pelo app",
+  taxa_pedido: "Taxas de pedido",
+  empresa_pix: "Planos de empresas",
+  pix_mes: "Planos das diaristas",
+  plano: "Planos das diaristas",
+  empresa_plano: "Planos de empresas",
+};
+
+/**
+ * Busca direto no Stripe os últimos 30 dias. A conta Stripe também recebe de outro negócio, então só entra
+ * o que tem a marca do Lustrei (metadata kind, ou assinatura com profile_id ou business_id).
+ */
+export async function financeOverview(): Promise<Response> {
+  const since = Math.floor(Date.now() / 1000) - 30 * 86400;
+  const intents: Intent[] = [];
+  let page: string | undefined;
+  for (let i = 0; i < 5; i++) {
+    const result = await stripe<{ data: Intent[]; has_more: boolean; next_page?: string }>(
+      "/payment_intents/search",
+      { query: `status:'succeeded' AND created>${since}`, limit: 100, page, expand: ["data.latest_charge.balance_transaction"] },
+      "GET",
+    );
+    intents.push(...result.data);
+    if (!result.has_more || !result.next_page) break;
+    page = result.next_page;
+  }
+  const invoices = await stripe<{ data: Invoice[] }>("/invoices", { status: "paid", "created[gte]": since, limit: 100 }, "GET");
+  const invoiceKind = new Map<string, string>();
+  for (const invoice of invoices.data) {
+    const meta = { ...(invoice.subscription_details?.metadata ?? {}), ...(invoice.metadata ?? {}) };
+    if (!invoice.payment_intent) continue;
+    if (meta.kind) invoiceKind.set(invoice.payment_intent, meta.kind);
+    else if (meta.business_id) invoiceKind.set(invoice.payment_intent, "empresa_plano");
+    else if (meta.profile_id) invoiceKind.set(invoice.payment_intent, "plano");
+  }
+
+  const groups = new Map<string, { label: string; count: number; gross: number; fees: number; refunded: number }>();
+  for (const intent of intents) {
+    const kind = intent.metadata?.kind ?? invoiceKind.get(intent.id) ?? (intent.description?.startsWith("Lustrei") ? "outro" : null);
+    if (!kind) continue;
+    const label = KIND_LABEL[kind] ?? "Outros recebimentos do Lustrei";
+    const group = groups.get(label) ?? { label, count: 0, gross: 0, fees: 0, refunded: 0 };
+    group.count += 1;
+    group.gross += intent.amount_received / 100;
+    group.fees += (intent.latest_charge?.balance_transaction?.fee ?? 0) / 100;
+    group.refunded += (intent.latest_charge?.amount_refunded ?? 0) / 100;
+    groups.set(label, group);
+  }
+
+  const [transfers, balance, payouts, owed] = await Promise.all([
+    stripe<{ data: { amount: number; transfer_group: string | null; reversed: boolean }[] }>("/transfers", { "created[gte]": since, limit: 100 }, "GET"),
+    stripe<StripeBalance>("/balance", undefined, "GET"),
+    stripe<{ data: { amount: number; arrival_date: number; status: string }[] }>("/payouts", { limit: 8 }, "GET"),
+    supabaseRest<{ price: number; pro_amount: number; status: string }[]>(`faxina_payments?status=in.(paga,liberar)&select=price,pro_amount,status`),
+  ]);
+  const toPros = transfers.data.filter((item) => item.transfer_group?.startsWith("faxina_") && !item.reversed).reduce((sum, item) => sum + item.amount, 0) / 100;
+  const list = [...groups.values()];
+  const gross = list.reduce((sum, item) => sum + item.gross, 0);
+  const fees = list.reduce((sum, item) => sum + item.fees, 0);
+  const refunded = list.reduce((sum, item) => sum + item.refunded, 0);
+
+  return json({
+    since: new Date(since * 1000).toISOString(),
+    groups: list,
+    gross,
+    fees,
+    refunded,
+    toPros,
+    net: gross - fees - refunded - toPros,
+    owedToPros: owed.reduce((sum, row) => sum + Number(row.pro_amount), 0),
+    heldForFaxinas: owed.reduce((sum, row) => sum + Number(row.price), 0),
+    balance: { available: brl(balance.available), pending: brl(balance.pending) },
+    payouts: payouts.data.map((item) => ({ amount: item.amount / 100, arrival: new Date(item.arrival_date * 1000).toISOString(), status: item.status })),
+  });
 }

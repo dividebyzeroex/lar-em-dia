@@ -20,7 +20,7 @@ export function PayoutLine({ price, date, ownClient, premium = false }: { price:
     <p className="rounded-2xl bg-mint p-3 text-[16px] font-bold text-night">
       Você recebe <strong className="font-extrabold">{formatMoney(q.proReceives)}</strong>
       {bonus > 0.004 ? `, já com ${formatMoney(bonus)} a mais porque a procura para esse dia é maior` : ""}. A cliente paga pelo app e o Lustrei fica com {q.feePct}%
-      {ownClient ? ", a menor taxa, porque a cliente é sua" : ""}. O dinheiro cai na sua conta depois da faxina.
+      {ownClient ? ", a menor taxa, porque a cliente é sua" : ""}. Se ela pagar no Pix, você pode transferir 1 a 2 dias depois da faxina; no cartão, 30 dias depois que ela pagou.
     </p>
   );
 }

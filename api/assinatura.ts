@@ -1,8 +1,8 @@
 // Assinatura do plano mensal pelo Stripe: Checkout para assinar, portal para trocar cartão,
 // lista de faturas para o histórico.
 import { businessAction, checkFee, startFee } from "./_empresas.js";
-import { cancelPayment, checkPayment, payoutOnboarding, payoutRefresh, startPayment } from "./_repasse.js";
-import { env, fail, findProfile, getUser, json, siteUrl, stripe, StripeError, updateProfile, type AuthUser, type ProfileRow } from "./_lib.js";
+import { cancelPayment, checkPayment, financeOverview, payoutBalance, payoutDashboard, payoutOnboarding, payoutRefresh, payoutWithdraw, startPayment } from "./_repasse.js";
+import { env, fail, findProfile, getUser, isAdmin, json, siteUrl, stripe, StripeError, updateProfile, type AuthUser, type ProfileRow } from "./_lib.js";
 
 interface Subscription {
   id: string;
@@ -110,10 +110,17 @@ export async function POST(request: Request): Promise<Response> {
   if (!user) return fail("Entre na sua conta de novo.", 401);
 
   try {
+    if (action === "financeiro") {
+      if (!(await isAdmin(user.id))) return fail("Sem acesso.", 403);
+      return await financeOverview();
+    }
     if (action.startsWith("empresa_")) return await businessAction(user, action, siteUrl(request));
     const profile = await findProfile(`id=eq.${user.id}`);
     if (action === "receber" && profile?.name) return await payoutOnboarding(user, profile, siteUrl(request));
     if (action === "receber_conferir" && profile) return await payoutRefresh(profile);
+    if (action === "receber_saldo" && profile) return await payoutBalance(profile);
+    if (action === "receber_sacar" && profile) return await payoutWithdraw(profile);
+    if (action === "receber_painel" && profile) return await payoutDashboard(profile);
     if (!profile || !profile.name) return fail("Complete seu cadastro antes de assinar.");
     if (profile.launch_info && (action === "assinar" || action === "pix")) {
       return fail("Você ainda não precisa pagar. Seus dias grátis só começam quando você responder ao primeiro pedido ou fechar a primeira faxina.");

@@ -137,7 +137,8 @@ export async function deleteAuthUser(id: string): Promise<void> {
 }
 
 /** Chama a API do Stripe (corpo em form-urlencoded, como o Stripe pede). */
-export async function stripe<T>(path: string, params?: Record<string, unknown>, method?: "GET" | "POST" | "DELETE"): Promise<T> {
+/** account: faz o pedido em nome de uma conta conectada (a conta Stripe da diarista). */
+export async function stripe<T>(path: string, params?: Record<string, unknown>, method?: "GET" | "POST" | "DELETE", account?: string): Promise<T> {
   const body = params ? encodeForm(params) : "";
   const verb = method ?? (params ? "POST" : "GET");
   const url = verb === "GET" && body ? `${STRIPE_API}${path}?${body}` : `${STRIPE_API}${path}`;
@@ -147,6 +148,7 @@ export async function stripe<T>(path: string, params?: Record<string, unknown>, 
       Authorization: `Bearer ${env.stripeKey}`,
       "Content-Type": "application/x-www-form-urlencoded",
       "Stripe-Version": "2024-06-20",
+      ...(account ? { "Stripe-Account": account } : {}),
     },
     body: verb === "GET" ? undefined : body,
   });

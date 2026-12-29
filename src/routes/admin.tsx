@@ -8,6 +8,7 @@ import { DayAdmin } from "@/components/lar/AdminDay";
 import { FixedAdmin } from "@/components/lar/AdminFixed";
 import { IdentityAdmin } from "@/components/lar/AdminIdentity";
 import { PremiumAdmin } from "@/components/lar/AdminPremium";
+import { FinanceAdmin } from "@/components/lar/AdminFinance";
 import { JobMailAdmin } from "@/components/lar/AdminJobMail";
 import { ClientInvites, JobStats } from "@/components/lar/AdminJobs";
 import { LaunchPanel } from "@/components/lar/AdminLaunch";
@@ -208,6 +209,7 @@ function Panel({ onLogout, onDenied }: { onLogout: () => void; onDenied: (email:
             </>
           ),
         },
+        { id: "financeiro", label: "Financeiro", about: "Quanto entrou, o que foi para as diaristas e o que ficou, direto do Stripe", render: () => <FinanceAdmin /> },
       ],
     },
     {
