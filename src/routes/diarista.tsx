@@ -145,7 +145,7 @@ function DiaristaLayout() {
         <p className="vt-badge absolute inset-x-4 top-[76px] z-20 rounded-2xl bg-error px-4 py-2 text-[15px] font-extrabold text-primary-foreground shadow-float">{plan.label}</p>
       ) : registered && !plan.active && !isCadastro ? (
         <Link to="/diarista/plano" className="vt-badge absolute inset-x-4 top-[76px] z-20 rounded-2xl bg-sol px-4 py-2 text-[15px] font-extrabold text-night shadow-float">
-          {inStoreApp ? "Sua agenda continua grátis. Os pedidos novos estão pausados." : "Sua agenda continua grátis. Toque para voltar a receber pedidos."}
+          {inStoreApp ? "Agenda grátis. Pedidos pausados." : "Agenda grátis. Quer pedidos? Toque"}
         </Link>
       ) : registered && plan.status === "overdue" && !isCadastro ? (
         <Link to="/diarista/plano" className="vt-badge absolute inset-x-4 top-[76px] z-20 rounded-2xl bg-warning px-4 py-2 text-[15px] font-extrabold text-primary-foreground shadow-float">
