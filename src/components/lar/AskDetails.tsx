@@ -7,7 +7,7 @@ import { WhoFor } from "@/components/lar/Receiver";
 import { IncludedList } from "@/components/lar/RequestDetails";
 import { ServiceIcon } from "@/components/lar/ServiceIcon";
 import { Button, inputClass } from "@/components/lar/ui";
-import { formatBRLShort, type HouseDetails, type ServiceType } from "@/lib/model";
+import { formatBRLShort, isCleaning, type HouseDetails, type ServiceType } from "@/lib/model";
 import { QuestionField } from "@/components/lar/RequestDetails";
 import { answered, BASIC_EXTRAS, MESSAGE_MAX, toggleAnswer, type Answers, type ServiceGuide, type ServiceQuestion } from "@/lib/serviceDetails";
 import { cn } from "@/lib/utils";
@@ -108,7 +108,7 @@ export function AskDetails({
             </h1>
             {asking === "inicio" ? (
               <p className="text-[17px] font-bold text-stone">
-                Umas {type.hours} horas, <span className="whitespace-nowrap">a partir de {formatBRLShort(type.minPrice)}</span>
+                {type.hours === 1 ? "Uma hora" : `Umas ${type.hours} horas`}, <span className="whitespace-nowrap">a partir de {formatBRLShort(type.minPrice)}</span>
               </p>
             ) : problem ? (
               <p role="alert" className="mt-1 text-[17px] font-bold text-error-deep">{problem}</p>
@@ -161,14 +161,14 @@ export function AskDetails({
         {asking === "mais" ? (
           more ? (
             <>
-              {advanced.length > 0 || moreExtras.length > 0 ? <p className="-mt-2 text-[17px] font-bold text-stone">Nada aqui é obrigatório. Ajuda a diarista a dar o preço certo.</p> : null}
+              {advanced.length > 0 || moreExtras.length > 0 ? <p className="-mt-2 text-[17px] font-bold text-stone">Nada aqui é obrigatório. Ajuda {isCleaning(type.id) ? "a diarista" : "o profissional"} a dar o preço certo.</p> : null}
               {advanced.map((item) => (
                 <QuestionField key={item.id} question={item} answers={answers} onChange={onAnswers} />
               ))}
               {moreExtras.length > 0 ? <HousePicker part="extras" value={house} onChange={onHouse} extras={moreExtras} /> : null}
               <label className="flex flex-col gap-2 text-[18px] font-extrabold">
                 <span className="flex items-center gap-2">
-                  <MessageSquareText className="size-5 text-primary" aria-hidden="true" /> Recado para a diarista (se quiser)
+                  <MessageSquareText className="size-5 text-primary" aria-hidden="true" /> Recado para {isCleaning(type.id) ? "a diarista" : "o profissional"} (se quiser)
                 </span>
                 <textarea
                   className={cn(inputClass, "min-h-28 py-3 text-[17px]")}

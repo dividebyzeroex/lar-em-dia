@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { ServiceIcon } from "@/components/lar/ServiceIcon";
 import { adminCall, dateBR, dateTimeBR } from "@/lib/admin";
 import { clearServiceTypesCache } from "@/lib/market";
-import { SERVICE_ICONS, type ServiceIconName } from "@/lib/model";
+import { categoryOf, isNewTrade, SERVICE_ICONS, type ServiceIconName } from "@/lib/model";
 import { loadAppSettings } from "@/lib/settings";
 import { callApi, supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
@@ -53,8 +53,8 @@ export function ServiceTypesAdmin() {
   return (
     <Section
       id="adm-tipos"
-      title="Tipos de faxina e preço mínimo"
-      intro="O que a cliente pode pedir. O preço mínimo vale para todas as diaristas: ninguém responde abaixo dele. Cada diarista liga em Serviços e preços o que faz. Um tipo desligado some do pedido; os pedidos antigos continuam."
+      title="Serviços e preço mínimo"
+      intro="O que a cliente pode pedir. O preço mínimo vale para todos: ninguém responde abaixo dele. Cada profissional liga em Serviços e preços o que faz. Um serviço desligado some do pedido; os pedidos antigos continuam. Os serviços além da faxina nascem desligados: ligue um por vez quando quiser oferecer."
     >
       {rows === null ? <p className="text-stone">Carregando…</p> : null}
       {(rows ?? []).map((row) => (
@@ -183,12 +183,19 @@ function TypeEditor({ row, onSaved }: { row: TypeRow; onSaved: () => void }) {
         <ServiceIcon icon={draft.icon} muted={!draft.active} />
         <input className={cn(input, "font-extrabold")} value={draft.name} maxLength={40} onChange={(event) => set("name", event.target.value)} aria-label="Nome" />
       </div>
-      <p className={cn("text-[14px] font-bold", draft.active && !row.pros ? "text-warning" : "text-stone")}>
-        {!draft.active
-          ? "Desligado: ninguém vê."
-          : row.pros
-            ? `${row.pros} ${row.pros === 1 ? "diarista ativa oferece" : "diaristas ativas oferecem"}. A cliente vê.`
-            : "Nenhuma diarista ativa oferece ainda: a cliente ainda não vê."}
+      <p className={cn("text-[14px] font-bold", draft.active && !row.pros && !isNewTrade(row.id) ? "text-warning" : "text-stone")}>
+        {isNewTrade(row.id) ? `${categoryOf(row.id).name} · ` : ""}
+        {isNewTrade(row.id)
+          ? !draft.active
+            ? `Desligado: a cliente não vê. ${row.pros ? `${row.pros} ${row.pros === 1 ? "profissional ativo já faz" : "profissionais ativos já fazem"}.` : "Profissionais já podem se cadastrar."}`
+            : row.pros
+              ? `${row.pros} ${row.pros === 1 ? "profissional ativo faz" : "profissionais ativos fazem"}. A cliente vê.`
+              : "A cliente já vê, mesmo sem profissional. O pedido aparece aqui no painel para você indicar alguém."
+          : !draft.active
+            ? "Desligado: ninguém vê."
+            : row.pros
+              ? `${row.pros} ${row.pros === 1 ? "diarista ativa oferece" : "diaristas ativas oferecem"}. A cliente vê.`
+              : "Nenhuma diarista ativa oferece ainda: a cliente ainda não vê."}
       </p>
       <textarea
         className={cn(input, "min-h-20 py-2")}

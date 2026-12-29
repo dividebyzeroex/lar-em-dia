@@ -21,6 +21,8 @@ import {
   maskPhone,
   normalizeServices,
   PLAN_PRICE,
+  PROFESSIONS,
+  professionOf,
   serviceType,
   slugify,
   mobileProblem,
@@ -36,11 +38,16 @@ import { ACCOUNT_STEPS, endJourney, inJourney } from "@/lib/signupJourney";
 import { useTitle } from "@/lib/useTitle";
 import { cn } from "@/lib/utils";
 
-export const Route = createFileRoute("/diarista/cadastro")({ component: Cadastro });
+export const Route = createFileRoute("/diarista/cadastro")({
+  // Link de convite já com a profissão: /diarista/cadastro?profissao=montagem
+  validateSearch: (search: Record<string, unknown>): { profissao?: string } =>
+    typeof search.profissao === "string" && PROFESSIONS.some((item) => item.id === search.profissao) ? { profissao: search.profissao } : {},
+  component: Cadastro,
+});
 
 // Uma pergunta por tela. "inicio" e "pronto" não contam como passo.
-type Step = "inicio" | "nome" | "whatsapp" | "cidade" | "bairros" | "preco" | "extras" | "pix" | "conferir" | "pronto";
-const STEPS: Step[] = ["nome", "whatsapp", "cidade", "bairros", "preco", "extras", "pix", "conferir"];
+type Step = "inicio" | "nome" | "profissao" | "whatsapp" | "cidade" | "bairros" | "preco" | "extras" | "pix" | "conferir" | "pronto";
+const STEPS: Step[] = ["nome", "profissao", "whatsapp", "cidade", "bairros", "preco", "extras", "pix", "conferir"];
 const ORDER: Step[] = ["inicio", ...STEPS, "pronto"];
 const DRAFT_KEY = "lustrei-cadastro-rascunho";
 const QUICK_PRICES = [150, 180, 200, 250];
@@ -55,6 +62,7 @@ const PIX_TYPES: { value: PixKeyType; label: string; placeholder: string; numeri
 interface Draft {
   step?: Step;
   name?: string;
+  profession?: string;
   phone?: string;
   city?: string;
   neighborhoods?: string[];
@@ -87,6 +95,21 @@ function Cadastro() {
   const navigate = useNavigate();
   const draft = useRef<Draft>(typeof window === "undefined" ? {} : readDraft()).current;
   const baseServices = normalizeServices(profile?.services, profile?.dailyRate);
+  const { profissao } = Route.useSearch();
+  // Profissão de quem já tem cadastro: a do serviço principal ligado. Sem nada, diarista.
+  const savedProfession =
+    profile?.name && !baseServices.some((service) => service.enabled && service.id === "padrao")
+      ? PROFESSIONS.find((item) => baseServices.some((service) => service.enabled && service.id === item.main))?.id
+      : undefined;
+  const [profession, setProfession] = useState(draft.profession ?? profissao ?? savedProfession ?? "diarista");
+  const prof = professionOf(profession);
+  const isDiarista = prof.id === "diarista";
+  const mainType = serviceType(prof.main);
+  // Como o trabalho aparece nas frases: "faxina" para a diarista, o nome do serviço para os outros.
+  const job = isDiarista ? "faxina" : (mainType?.name ?? "serviço").toLowerCase();
+  // Na diarista, o passo dos outros tipos de faxina; nos outros, não tem.
+  const order = ORDER.filter((item) => isDiarista || item !== "extras");
+  const steps = STEPS.filter((item) => isDiarista || item !== "extras");
 
   const journey = useRef(typeof window !== "undefined" && inJourney()).current;
   const offset = journey ? ACCOUNT_STEPS : 0;
@@ -119,16 +142,17 @@ function Cadastro() {
   const [inviter, setInviter] = useState<string | null>(null);
 
   const price = Number(dailyRate.replace(",", "."));
-  const floor = serviceType("padrao")?.minPrice ?? 150;
-  const stepIndex = STEPS.indexOf(step);
+  const floor = mainType?.minPrice ?? 150;
+  const quickPrices = isDiarista ? QUICK_PRICES : [0, 30, 60, 100].map((add) => Math.ceil((floor + add) / 10) * 10);
+  const stepIndex = steps.indexOf(step);
   const pixInfo = PIX_TYPES.find((item) => item.value === pixType) ?? PIX_TYPES[0]!;
 
   // Guarda o que já foi preenchido: se fechar o app no meio, continua de onde parou.
   useEffect(() => {
     if (step === "pronto") return;
-    const value: Draft = { step, name, phone, city, neighborhoods, extraCities, dailyRate, extras, pixType, pixKey, slug: slugTouched ? slug : undefined };
+    const value: Draft = { step, name, profession, phone, city, neighborhoods, extraCities, dailyRate, extras, pixType, pixKey, slug: slugTouched ? slug : undefined };
     window.localStorage.setItem(DRAFT_KEY, JSON.stringify(value));
-  }, [step, name, phone, city, neighborhoods, extraCities, dailyRate, extras, pixType, pixKey, slug, slugTouched]);
+  }, [step, name, profession, phone, city, neighborhoods, extraCities, dailyRate, extras, pixType, pixKey, slug, slugTouched]);
 
   // O link da página nasce do nome; só muda sozinho enquanto ela não mexer nele.
   useEffect(() => {
@@ -141,14 +165,14 @@ function Cadastro() {
   }, [step, pixType, pixKey, phone]);
 
   const goTo = (next: Step) => {
-    const back = ORDER.indexOf(next) < ORDER.indexOf(step);
+    const back = order.indexOf(next) < order.indexOf(step);
     setError("");
     runTransition(() => setStep(next), back ? "back" : "forward");
     window.scrollTo({ top: 0 });
   };
   const goBack = () => {
-    const index = ORDER.indexOf(step);
-    if (index > 0) goTo(ORDER[index - 1]!);
+    const index = order.indexOf(step);
+    if (index > 0) goTo(order[index - 1]!);
   };
 
   const check = (): string => {
@@ -163,7 +187,7 @@ function Cadastro() {
         return neighborhoods.length === 0 ? "Escolha pelo menos um bairro, uma região ou a cidade toda." : "";
       case "preco":
         if (!(price >= floor)) return `Coloque um valor a partir de R$ ${floor}.`;
-        return price <= MAX_PRICE ? "" : `R$ ${price} é muito alto para uma faxina. Confira se não sobrou um zero.`;
+        return price <= MAX_PRICE ? "" : `R$ ${price} é muito alto para ${isDiarista ? "uma faxina" : "um serviço"}. Confira se não sobrou um zero.`;
       case "pix":
         return validPixKey(pixKey, pixType) ? "" : "Confira a chave Pix.";
       case "conferir":
@@ -176,8 +200,11 @@ function Cadastro() {
   const save = async () => {
     setSaving(true);
     const padraoPrice = Math.round(price * 100) / 100;
+    // O serviço principal leva o preço. A diarista marca os outros tipos de faxina; os outros profissionais fazem só os da profissão.
     const services = baseServices.map((service) =>
-      service.id === "padrao" ? { ...service, price: padraoPrice, enabled: true } : { ...service, enabled: extras.includes(service.id) },
+      service.id === prof.main
+        ? { ...service, price: padraoPrice, enabled: true }
+        : { ...service, enabled: isDiarista ? extras.includes(service.id) : prof.services.includes(service.id) },
     );
     const problem = await saveProfile({
       name: name.trim(),
@@ -225,7 +252,7 @@ function Cadastro() {
       await save();
       return;
     }
-    goTo(ORDER[ORDER.indexOf(step) + 1]!);
+    goTo(order[order.indexOf(step) + 1]!);
   };
 
   if (step === "inicio") {
@@ -236,7 +263,7 @@ function Cadastro() {
         <p className="mt-2 text-[19px] text-brand-soft">Uma pergunta por tela. Leva uns 3 minutos.</p>
         <ul className="mt-6 flex flex-col gap-3">
           {[
-            { icon: ClipboardList, text: "Pedidos de faxina da sua cidade" },
+            { icon: ClipboardList, text: isDiarista ? "Pedidos de faxina da sua cidade" : "Pedidos de clientes da sua cidade" },
             { icon: Users, text: "Suas clientes e sua agenda" },
             { icon: QrCode, text: "Pix direto na sua conta" },
           ].map(({ icon: Icon, text }) => (
@@ -249,7 +276,7 @@ function Cadastro() {
           ))}
         </ul>
         <p className="mt-5 text-[17px] font-bold text-sol">
-          {invited ? REFERRAL_TRIAL_DAYS : TRIAL_DAYS} dias grátis{invited ? " com o convite" : ""}. {inStoreApp ? "Depois deles, é preciso ter um plano para responder pedidos." : `Depois, ${formatBRL(PLAN_PRICE)} por mês, se você quiser continuar.`} O dinheiro das faxinas é todo seu.
+          {invited ? REFERRAL_TRIAL_DAYS : TRIAL_DAYS} dias grátis{invited ? " com o convite" : ""}. {inStoreApp ? "Depois deles, é preciso ter um plano para responder pedidos." : `Depois, ${formatBRL(PLAN_PRICE)} por mês, se você quiser continuar.`} {isDiarista ? "O dinheiro das faxinas é todo seu." : "O dinheiro do seu trabalho é todo seu."}
         </p>
         <Button variant="manga" className="mt-auto min-h-16 text-[21px]" icon={<ChevronRight className="size-6" aria-hidden="true" />} onClick={() => goTo("nome")}>
           Começar
@@ -269,13 +296,17 @@ function Cadastro() {
         <h1 className="mt-5 text-center font-display text-[36px] font-extrabold leading-tight">Tudo pronto, {firstName(name)}!</h1>
         <p className="mt-2 text-center text-[19px] text-brand-soft">
           {inviter ? `Com o convite ${inviter}, você tem ${trial} dias grátis.` : `Você tem ${trial} dias grátis para experimentar.`}
-          {founder || soon ? " Eles só começam quando você responder ao primeiro pedido." : ""}
+          {!isDiarista && mainType?.active === false
+            ? " Eles só começam quando o seu serviço abrir para as clientes."
+            : founder || soon
+              ? " Eles só começam quando você responder ao primeiro pedido."
+              : ""}
         </p>
         <ol className="mb-6 mt-6 flex flex-col gap-3">
           {[
-            { icon: ClipboardList, text: soon ? `Os pedidos em ${city} ainda não começaram. Avisamos você quando abrirem.` : "Quando chegar um pedido de faxina, ele aparece em Pedidos." },
+            { icon: ClipboardList, text: soon ? `Os pedidos em ${city} ainda não começaram. Avisamos você quando abrirem.` : `Quando chegar um pedido de ${job}, ele aparece em Pedidos.` },
             { icon: Check, text: soon ? "Quando chegar um pedido, toque em “Quero fazer” e mande seu preço." : "Toque em “Quero fazer” e mande seu preço." },
-            { icon: CalendarDays, text: "Se a cliente escolher você, a faxina entra na sua agenda." },
+            { icon: CalendarDays, text: `Se a cliente escolher você, ${isDiarista ? "a faxina" : "o serviço"} entra na sua agenda.` },
             { icon: Bell, text: soon ? "Ligue os avisos para o celular tocar no dia da abertura." : "Ligue os avisos para o celular tocar quando chegar pedido." },
           ].map(({ icon: Icon, text }, index) => (
             <li key={text} className="flex items-center gap-3 rounded-2xl bg-card/12 p-3">
@@ -292,7 +323,7 @@ function Cadastro() {
           className="mt-auto min-h-16 text-[21px]"
           icon={<ChevronRight className="size-6" aria-hidden="true" />}
           onClick={() => {
-            toast.success("Bem-vinda ao Lustrei!");
+            toast.success(isDiarista ? "Bem-vinda ao Lustrei!" : "Boas-vindas ao Lustrei!");
             navigate({ to: "/diarista" });
           }}
         >
@@ -308,6 +339,41 @@ function Cadastro() {
       help: "As clientes vão ver esse nome.",
       body: (
         <input className={inputClass} value={name} onChange={(event) => setName(event.target.value)} autoComplete="name" maxLength={80} placeholder="Ex.: Maria da Silva" aria-label="Seu nome" autoFocus />
+      ),
+    },
+    profissao: {
+      title: "O que você faz?",
+      help: "Escolha o seu trabalho principal. É dele que chegam os seus pedidos.",
+      body: (
+        <div className="flex flex-col gap-2" role="radiogroup" aria-label="Sua profissão">
+          {PROFESSIONS.map((item) => {
+            const on = item.id === profession;
+            const icon = serviceType(item.main)?.icon ?? "sparkles";
+            return (
+              <button
+                key={item.id}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                onClick={() => {
+                  setProfession(item.id);
+                  // O preço da outra profissão não vale para esta.
+                  if (item.id !== profession) setDailyRate("");
+                }}
+                className={cn(
+                  "flex min-h-16 items-center gap-3 rounded-[20px] border-2 bg-card px-3 text-left transition active:scale-[0.97]",
+                  on ? "border-primary bg-brand-pale" : "border-mist",
+                )}
+              >
+                <ServiceIcon icon={icon} muted={!on} className="size-10" />
+                <span className="flex-1 text-[18px] font-extrabold">{item.label}</span>
+                <span className={cn("flex size-9 items-center justify-center rounded-full border-2", on ? "border-primary bg-primary text-primary-foreground" : "border-mist")}>
+                  {on ? <Check className="size-5" aria-hidden="true" /> : null}
+                </span>
+              </button>
+            );
+          })}
+        </div>
       ),
     },
     whatsapp: {
@@ -328,7 +394,7 @@ function Cadastro() {
     },
     cidade: {
       title: "Em qual cidade você trabalha?",
-      help: "É dessa cidade que chegam os seus pedidos de faxina.",
+      help: `É dessa cidade que chegam os seus pedidos de ${job}.`,
       body: <CityField value={city} onChange={changeCity} />,
     },
     bairros: {
@@ -341,12 +407,14 @@ function Cadastro() {
       ),
     },
     preco: {
-      title: "Quanto você cobra por uma faxina?",
-      help: "Faxina da casa toda. A cliente vê “a partir de” com este valor. Você pode mudar o preço em cada pedido.",
+      title: isDiarista ? "Quanto você cobra por uma faxina?" : "Quanto você cobra, no mínimo?",
+      help: isDiarista
+        ? "Faxina da casa toda. A cliente vê “a partir de” com este valor. Você pode mudar o preço em cada pedido."
+        : `${mainType?.name ?? "Serviço"}: o valor de um serviço pequeno. A cliente vê “a partir de” com ele. Você manda o preço certo em cada pedido.`,
       body: (
         <div className="flex flex-col gap-3">
           <div className="grid grid-cols-2 gap-2">
-            {QUICK_PRICES.filter((value) => value >= floor).map((value) => (
+            {quickPrices.filter((value) => value >= floor).map((value) => (
               <ChipToggle key={value} selected={price === value} onClick={() => setDailyRate(String(value))}>
                 R$ {value}
               </ChipToggle>
@@ -366,7 +434,7 @@ function Cadastro() {
             </div>
           </label>
           {price > HIGH_PRICE && price <= MAX_PRICE ? (
-            <p className="rounded-xl bg-sol-tint px-3 py-2 text-[16px] font-bold text-warning">R$ {price} por faxina é um valor alto. Confira se não sobrou um zero.</p>
+            <p className="rounded-xl bg-sol-tint px-3 py-2 text-[16px] font-bold text-warning">R$ {price} por {isDiarista ? "faxina" : "serviço"} é um valor alto. Confira se não sobrou um zero.</p>
           ) : null}
           <p className="text-[16px] font-bold text-stone">O mínimo no Lustrei é R$ {floor}.</p>
         </div>
@@ -379,7 +447,7 @@ function Cadastro() {
       body: (
         <div className="flex flex-col gap-2">
           {baseServices
-            .filter((service) => service.id !== "padrao")
+            .filter((service) => service.id !== "padrao" && prof.services.includes(service.id))
             .map((service) => {
               const on = extras.includes(service.id);
               return (
@@ -407,7 +475,7 @@ function Cadastro() {
     },
     pix: {
       title: "Onde você quer receber o Pix?",
-      help: "O dinheiro das faxinas cai direto na sua conta. O Lustrei não fica com nada.",
+      help: `O dinheiro ${isDiarista ? "das faxinas" : "do seu trabalho"} cai direto na sua conta. O Lustrei não fica com nada.`,
       body: (
         <div className="flex flex-col gap-3">
           <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Tipo da chave Pix">
@@ -448,18 +516,23 @@ function Cadastro() {
             {(
               [
                 ["Nome", name.trim(), "nome"],
+                ["O que faz", prof.label, "profissao"],
                 ["WhatsApp", phone, "whatsapp"],
                 ["Cidade", city.trim(), "cidade"],
                 ["Onde atende", areaSummary(neighborhoods, city.trim(), extraCities), "bairros"],
-                ["Faxina", price ? formatBRL(price) : "", "preco"],
-                [
-                  "Também faz",
-                  baseServices
-                    .filter((service) => extras.includes(service.id))
-                    .map((service) => service.name)
-                    .join(", ") || "Só faxina",
-                  "extras",
-                ],
+                [isDiarista ? "Faxina" : `${mainType?.name ?? "Serviço"}, a partir de`, price ? formatBRL(price) : "", "preco"],
+                ...(isDiarista
+                  ? [
+                      [
+                        "Também faz",
+                        baseServices
+                          .filter((service) => extras.includes(service.id))
+                          .map((service) => service.name)
+                          .join(", ") || "Só faxina",
+                        "extras",
+                      ],
+                    ]
+                  : []),
                 ["Pix", pixKey, "pix"],
               ] as [string, string, Step][]
             ).map(([label, value, target]) => (
@@ -497,11 +570,11 @@ function Cadastro() {
             <ArrowLeft className="size-6" aria-hidden="true" /> Voltar
           </button>
           <p className="text-[17px] font-bold text-brand-soft">
-            Passo {stepIndex + 1 + offset} de {STEPS.length + offset}
+            Passo {stepIndex + 1 + offset} de {steps.length + offset}
           </p>
         </div>
         <div className={cn("mt-3 flex", offset ? "gap-1" : "gap-1.5")} aria-hidden="true">
-          {Array.from({ length: STEPS.length + offset }, (_, index) => (
+          {Array.from({ length: steps.length + offset }, (_, index) => (
             <span key={index} className={cn("h-2 flex-1 rounded-full transition-colors duration-300", index <= stepIndex + offset ? "bg-sol" : "bg-card/35")} />
           ))}
         </div>

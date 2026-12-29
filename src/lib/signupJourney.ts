@@ -1,6 +1,6 @@
 /**
  * A jornada "Começar grátis" junta duas partes: criar a conta (e-mail e PIN)
- * e o cadastro (8 perguntas). Esta marca diz ao cadastro que a diarista veio
+ * e o cadastro (9 perguntas). Esta marca diz ao cadastro que a diarista veio
  * da criação de conta, para pular a apresentação e seguir a contagem de passos.
  */
 const KEY = "lustrei-comecar";

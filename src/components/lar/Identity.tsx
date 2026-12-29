@@ -1,5 +1,5 @@
 // Selo "Identidade conferida": o que a cliente vê, e o cartão da diarista para pedir.
-import { BadgeCheck, MessageCircle } from "lucide-react";
+import { BadgeCheck, Gem, MessageCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/lar/ui";
@@ -93,5 +93,14 @@ export function IdentityCard() {
         </>
       )}
     </section>
+  );
+}
+
+/** Selo da faxina premium: a equipe conferiu antecedentes, referências e experiência. */
+export function PremiumSeal({ light = false, className }: { light?: boolean; className?: string }) {
+  return (
+    <span className={cn("inline-flex w-fit items-center gap-1 rounded-full px-2 py-0.5 text-[14px] font-extrabold", light ? "bg-sol text-night" : "bg-sol-tint text-night", className)}>
+      <Gem className="size-4 shrink-0" aria-hidden="true" /> Premium
+    </span>
   );
 }

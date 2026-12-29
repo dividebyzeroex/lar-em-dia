@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { BrandMark } from "@/components/lar/illustrations";
 import { Avatar, BrandName, SampleBadge } from "@/components/lar/ui";
 import { SUPPORT_WHATSAPP } from "@/lib/config";
-import { IdentitySeal } from "@/components/lar/Identity";
+import { IdentitySeal, PremiumSeal } from "@/components/lar/Identity";
 import { referencesText, whatsappLink, type ProCard } from "@/lib/model";
 import { cn } from "@/lib/utils";
 
@@ -135,7 +135,12 @@ export function ProSummary({ pro, light = false }: { pro: ProCard; light?: boole
           <span>· {pro.jobsDone} {pro.jobsDone === 1 ? "faxina" : "faxinas"}</span>
           {pro.founder ? <FounderSeal light={light} /> : null}
         </p>
-        {pro.identityAt ? <IdentitySeal light={light} className="my-0.5" /> : null}
+        {pro.identityAt || pro.premium ? (
+          <span className="my-0.5 flex flex-wrap gap-1">
+            {pro.premium ? <PremiumSeal light={light} /> : null}
+            {pro.identityAt ? <IdentitySeal light={light} /> : null}
+          </span>
+        ) : null}
         {pro.references ? (
           <p className={cn("text-[15px] font-bold", light ? "text-primary-foreground" : "text-foreground")}>{referencesText(pro.references)}</p>
         ) : null}
