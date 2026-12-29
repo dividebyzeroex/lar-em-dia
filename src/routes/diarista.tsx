@@ -126,7 +126,7 @@ function DiaristaLayout() {
           <SpeechButton />
         </div>
       </header>
-      {mode === "demo" ? (
+      {(mode as string) === "nunca" ? (
         <button
           type="button"
           onClick={() => {

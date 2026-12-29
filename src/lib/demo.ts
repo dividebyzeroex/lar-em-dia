@@ -35,7 +35,7 @@ export function createSeed(): AppData {
     services: DEFAULT_SERVICES.map((service) => ({ ...service })),
     city: "São Paulo",
     planStatus: "trial",
-    trialEndsAt: at(14, 23),
+    trialEndsAt: at(-3, 23),
     paidUntil: null,
     paymentIssue: null,
     cancelAt: null,
