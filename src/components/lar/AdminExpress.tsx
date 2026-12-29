@@ -116,7 +116,7 @@ export function ExpressList() {
                 <span className="block text-[16px] font-bold text-stone">Para {relativeDay(row.date).toLowerCase()}. Ela viu a busca pela última vez em {dateTimeBR(row.seen_at)}.</span>
               </p>
               <p className="text-[17px] font-bold">Esperando: {row.offers.filter((offer) => offer.fresh).map((offer) => `${offer.pro} (${formatBRLShort(Number(offer.price))})`).join(", ")}</p>
-              <ClientContact row={row} />
+              {row.client_phone ? <ClientContact row={row} /> : <p className="text-[16px] text-stone">{row.client_email ? `Só deixou o e-mail: ${row.client_email}` : "Ela não deixou contato. Se voltar pelo mesmo celular, verá a proposta."}</p>}
             </article>
           ))}
         </>
