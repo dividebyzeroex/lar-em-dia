@@ -12,7 +12,7 @@ import { useTitle } from "@/lib/useTitle";
 export const Route = createFileRoute("/diarista/perfil")({ component: Perfil });
 
 function Perfil() {
-  useTitle("Meus dias e bairros · Lustrei");
+  useTitle("Meus dados · Lustrei");
   const { data, saveProfile } = useStore();
   const navigate = useNavigate();
   const router = useRouter();
