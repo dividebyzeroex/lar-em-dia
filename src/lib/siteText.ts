@@ -38,7 +38,7 @@ export const PRO_GOOD = [
 ];
 
 /** Agenda grátis (/agenda-gratis): o que funciona sem plano. Só entra aqui o que o app faz hoje. */
-export const AGENDA_TITLE = "Suas clientes e seus recebimentos num lugar só.";
+export const AGENDA_TITLE = "Suas clientes e seus ganhos num lugar só.";
 export const AGENDA_TEXT = "Você já é profissional. Agora com agenda e cobrança no celular, de graça.";
 export const AGENDA_GOOD = [
   { title: "Agenda que se completa sozinha", text: "Anote a cliente fixa uma vez. Toda semana ou a cada 15 dias, a faxina já aparece no dia certo." },
