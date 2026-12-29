@@ -10,6 +10,7 @@ const MAX_BYTES = 400_000;
 const ERRORS: Record<string, [string, number]> = {
   limite: ["Você já trocou a foto muitas vezes hoje. Tente amanhã.", 429],
   sem_perfil: ["Termine o seu cadastro antes de colocar a foto.", 409],
+  suspensa: ["A sua conta de diarista está suspensa. Fale com o suporte do Lustrei.", 403],
   sem_acesso: ["Sem acesso.", 403],
 };
 
@@ -86,7 +87,12 @@ export async function profilePhoto({ action, viewer, side, target, job, image }:
     }
     return fail("Pedido inválido.");
   } catch (error) {
-    const known = Object.keys(ERRORS).find((key) => String(error).includes(key));
+    let known = Object.keys(ERRORS).find((key) => String(error).includes(key));
+    // O banco recusa do mesmo jeito quem não terminou o cadastro e quem está suspensa: aqui a pessoa fica sabendo qual é.
+    if (known === "sem_perfil" && side === "diarista") {
+      const [blocked] = await supabaseRest<{ id: string }[]>(`profiles?id=eq.${encodeURIComponent(viewer)}&blocked_at=not.is.null&select=id`).catch(() => []);
+      if (blocked) known = "suspensa";
+    }
     if (known) return fail(ERRORS[known]![0], ERRORS[known]![1]);
     console.error("[perfil]", error);
     return fail("Não deu certo agora. Tente de novo em instantes.", 502);
