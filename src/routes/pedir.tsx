@@ -639,7 +639,7 @@ function Pedir() {
               <WhoFor other={other} onChange={pickHome} team={team} />
               {/* A casinha acompanha a página: muda na hora, em qualquer pergunta. */}
               {guide.rooms !== "none" && !team ? (
-                <div className="sticky top-0 z-10 -mx-5 bg-linear-to-t from-brand-soft from-[10.7%] to-brand-pale to-[10.7%] shadow-card">
+                <div className="sticky top-0 z-10 -mx-5 bg-linear-to-t from-mist from-[10.7%] to-brand-pale to-[10.7%] shadow-card">
                   <Casinha className="h-[132px] [@media(max-height:700px)]:h-[104px]" house={house} answers={answers} bathroomsOnly={guide.rooms === "bathrooms"} />
                 </div>
               ) : null}

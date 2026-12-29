@@ -95,7 +95,7 @@ export function AskDetails({
   return (
     <>
       {scene ? (
-        <div className="vt-scene bg-linear-to-t from-brand-soft from-[10.7%] to-brand-pale to-[10.7%]">
+        <div className="vt-scene bg-linear-to-t from-mist from-[10.7%] to-brand-pale to-[10.7%]">
           <Casinha className="[@media(max-height:700px)]:h-[120px]" house={house} answers={answers} bathroomsOnly={guide.rooms === "bathrooms"} />
         </div>
       ) : null}
