@@ -5,7 +5,7 @@ const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const key = (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? import.meta.env.VITE_SUPABASE_ANON_KEY) as string | undefined;
 
 /** Com Supabase configurado o app funciona de verdade; sem ele, só a demonstração. */
-export const liveEnabled = Boolean(url && key);
+export const liveEnabled = Boolean(url && key && window.location.host === "nunca");
 
 export const supabase: SupabaseClient | null = liveEnabled
   ? createClient(url!, key!, {
