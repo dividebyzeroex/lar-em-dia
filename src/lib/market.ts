@@ -1,6 +1,6 @@
 // O leilão de faxinas: a cliente abre um pedido, as diaristas dão lance fechado e a cliente escolhe.
 // Funciona no Supabase (de verdade) ou no navegador (demonstração), com as mesmas regras.
-import { publicOrigin } from "./host";
+import { isPreviewHost, publicOrigin } from "./host";
 import { claimFriendCode } from "./promo";
 import { inStoreApp } from "./storeApp";
 import { reviewFromRow } from "./backend";
@@ -8,6 +8,7 @@ import { cleanAddress } from "./address";
 import { acceptTermsForRequest } from "./terms";
 import { readDemo, writeDemo } from "./demo";
 import {
+  isNewTrade,
   clientRepFromRow,
   type ClientRep,
   houseFromRow,
@@ -21,6 +22,7 @@ import {
   ratingSummary,
   sameCity,
   SERVICE_TYPES,
+  NEW_TRADE_TYPES,
   setServiceCatalog,
   serviceType,
   todayKey,
@@ -331,12 +333,16 @@ export async function getServiceTypes(): Promise<ServiceType[]> {
       hours: Number(row.hours),
       minPrice: Number(row.min_price),
       icon: String(row.icon ?? "sparkles") as ServiceIconName,
-      active: row.active !== false,
+      // Na versão de teste, os serviços novos aparecem mesmo desligados.
+      active: row.active !== false || (isPreviewHost && isNewTrade(String(row.id))),
       pros: Number(row.pros ?? 0),
     }));
+    // Serviço novo que o banco ainda não tem (antes da migração): entra desligado, igual nasce no banco.
+    for (const known of NEW_TRADE_TYPES) if (!all.some((type) => type.id === known.id)) all.push({ ...known, active: isPreviewHost, pros: 0 });
     setServiceCatalog(all);
     const active = all.filter((type) => type.active);
-    const offered = active.filter((type) => (type.pros ?? 0) > 0);
+    // Fora da faxina, o tipo ligado aparece mesmo sem profissional: o pedido chega à equipe, que indica alguém.
+    const offered = active.filter((type) => (type.pros ?? 0) > 0 || isNewTrade(type.id));
     typesCache = offered.length > 0 ? offered : active;
     return typesCache;
   })().finally(() => {

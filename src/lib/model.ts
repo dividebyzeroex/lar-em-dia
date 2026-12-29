@@ -1,9 +1,9 @@
 // Tipos e regras do Lustrei, iguais no modo demonstração e no modo real.
 
 import { publicOrigin } from "./host";
-import { CLEANING_EXTRAS } from "../../api/_guias";
+import { CLEANING_EXTRAS, isNewTrade } from "../../api/_guias";
 
-export { CLEANING_EXTRAS, FREQUENCIES, START_TIMES } from "../../api/_guias";
+export { CATEGORIES, CLEANING_EXTRAS, FREQUENCIES, PROFESSIONS, START_TIMES, categoryOf, isNewTrade, professionOf } from "../../api/_guias";
 
 export type JobStatus = "esperando" | "confirmada" | "falta" | "paga" | "cancelada";
 export type RequestStatus = "aberto" | "aceito" | "cancelado";
@@ -22,8 +22,10 @@ export interface Colleague {
   note?: string;
 }
 
-export type ServiceIconName = "sparkles" | "brush" | "hammer" | "shirt" | "chef" | "truck" | "pot" | "boxes" | "party" | "key";
-export const SERVICE_ICONS: ServiceIconName[] = ["sparkles", "brush", "hammer", "shirt", "chef", "truck", "pot", "boxes", "party"];
+export type ServiceIconName =
+  | "sparkles" | "brush" | "hammer" | "shirt" | "chef" | "truck" | "pot" | "boxes" | "party" | "key"
+  | "drill" | "sprout" | "roller" | "plug" | "droplets" | "wrench" | "sofa" | "dog";
+export const SERVICE_ICONS: ServiceIconName[] = ["sparkles", "brush", "hammer", "shirt", "chef", "truck", "pot", "boxes", "party", "drill", "sprout", "roller", "plug", "droplets", "wrench", "sofa", "dog"];
 
 /** Um tipo de faxina que a diarista oferece, com preço e duração. */
 export interface Service {
@@ -286,8 +288,20 @@ export const SERVICE_TYPES: ServiceType[] = [
   { id: "roupa", name: "Passar roupa", description: "Passa e dobra as roupas da semana.", hours: 4, minPrice: 120, icon: "shirt" },
 ];
 
+/** Serviços além da faxina, iguais à migração 20261230000000_novos_servicos: nascem desligados. */
+export const NEW_TRADE_TYPES: ServiceType[] = [
+  { id: "montagem", name: "Montagem de móveis", description: "Monta guarda-roupa, cama, rack e outros móveis.", hours: 3, minPrice: 120, icon: "drill", active: false },
+  { id: "jardinagem", name: "Jardinagem", description: "Corta a grama, poda e tira o mato do jardim.", hours: 4, minPrice: 200, icon: "sprout", active: false },
+  { id: "pintura", name: "Pintura", description: "Pinta paredes e teto. O preço é de um dia de trabalho.", hours: 8, minPrice: 320, icon: "roller", active: false },
+  { id: "eletrica", name: "Eletricista", description: "Tomada, chuveiro, luminária, ventilador e disjuntor.", hours: 2, minPrice: 150, icon: "plug", active: false },
+  { id: "encanador", name: "Encanador", description: "Vazamento, torneira, descarga e pia entupida.", hours: 2, minPrice: 150, icon: "droplets", active: false },
+  { id: "reparos", name: "Marido de aluguel", description: "Quadro, prateleira, cortina, suporte de TV e pequenos consertos.", hours: 3, minPrice: 150, icon: "wrench", active: false },
+  { id: "sofa-colchao", name: "Limpeza de sofá e colchão", description: "Lava sofá, colchão e cadeiras com máquina, na sua casa.", hours: 3, minPrice: 150, icon: "sofa", active: false },
+  { id: "passeio-caes", name: "Passeio com cachorro", description: "Busca, passeia uma hora perto de casa e traz de volta.", hours: 1, minPrice: 40, icon: "dog", active: false },
+];
+
 // Catálogo vindo do banco (o painel cria e muda tipos); começa com a lista fixa.
-let catalog: ServiceType[] = SERVICE_TYPES;
+let catalog: ServiceType[] = [...SERVICE_TYPES, ...NEW_TRADE_TYPES];
 
 export function setServiceCatalog(list: ServiceType[]): void {
   if (list.length > 0) catalog = list;
@@ -296,6 +310,11 @@ export function setServiceCatalog(list: ServiceType[]): void {
 /** Tipos ligados, na ordem do painel. */
 export function activeServiceTypes(): ServiceType[] {
   return catalog.filter((type) => type.active !== false);
+}
+
+/** Tipos que um profissional pode oferecer: os ligados e os serviços além da faxina, mesmo desligados (a base se forma antes de a cliente ver). */
+export function proServiceTypes(): ServiceType[] {
+  return catalog.filter((type) => type.active !== false || isNewTrade(type.id));
 }
 
 export function serviceType(id: string | null | undefined): ServiceType | undefined {
@@ -320,7 +339,7 @@ export function normalizeServices(list: unknown, dailyRate?: number): Service[] 
   if (Array.isArray(list)) for (const item of list as Partial<Service>[]) if (item && typeof item.id === "string") stored.set(item.id, item);
   // Quem ainda não escolheu se faz troca de hóspede recebe os pedidos, se já faz faxina rápida ou padrão (igual ao banco).
   const doesTurn = stored.size === 0 || ["rapida", "padrao"].some((id) => stored.has(id) && stored.get(id)!.enabled !== false);
-  const services = activeServiceTypes().map((type) => {
+  const services = proServiceTypes().map((type) => {
     const known = DEFAULT_SERVICES.find((item) => item.id === type.id);
     // O nome, a descrição, as horas e o ícone vêm do catálogo; o preço e o liga/desliga, da diarista.
     const base: Service = {

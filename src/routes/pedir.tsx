@@ -27,7 +27,7 @@ import { isServedCity, SERVED_CITY } from "@/lib/coverage";
 import { findHood, isWholeCity, neighborhoodsOf } from "@/lib/places";
 import { findPrelaunch, notOpenYet, prelaunchCities, type PrelaunchCity } from "@/lib/launch";
 import { createOpenRequest, createRequestForClient, getClientMemory, getPublicProfile, getServiceTypes, isDemoMarket, type PublicProfile } from "@/lib/market";
-import { addDays, dayInfo, extraLabels, FREQUENCIES, formatBRLShort, hour, houseRooms, houseSize, houseSummary, MAX_PER_CLIENT_WEEK, relativeDay, SERVICE_TYPES, START_TIMES, todayKey, TURN_ID, firstName, whatsappLink, mobileProblem, onlyDigits, maskPhone, type HouseDetails, type ServiceType } from "@/lib/model";
+import { addDays, CATEGORIES, categoryOf, dayInfo, extraLabels, isNewTrade, FREQUENCIES, formatBRLShort, hour, houseRooms, houseSize, houseSummary, MAX_PER_CLIENT_WEEK, relativeDay, SERVICE_TYPES, START_TIMES, todayKey, TURN_ID, firstName, whatsappLink, mobileProblem, onlyDigits, maskPhone, type HouseDetails, type ServiceType } from "@/lib/model";
 import { DAYS_AHEAD } from "../../api/_guias";
 import { advancedQuestions, answered, BASIC_EXTRAS, buildNotes, houseFor, MESSAGE_MAX, serviceGuide, standardGuide, type Answers } from "@/lib/serviceDetails";
 import { timesToday } from "@/lib/days";
@@ -250,8 +250,20 @@ function Pedir() {
   const shownTypes = offered.length > 0 ? offered : types;
   // A mais pedida abre a lista.
   const typeList = [...shownTypes].sort((a, b) => Number(b.id === "padrao") - Number(a.id === "padrao"));
+  // Um grupo por tipo de profissional, a faxina primeiro.
+  const typeGroups = CATEGORIES.map((category) => ({ ...category, types: typeList.filter((item) => categoryOf(item.id).id === category.id) })).filter((group) => group.types.length > 0);
   const chosenType = types.find((item) => item.id === tipo);
   const type = chosenType ?? types[0]!;
+  // Fora da faxina, o pedido fala de profissional e de serviço.
+  const trade = isNewTrade(type.id);
+  const words = trade
+    ? { pro: "o profissional", Pro: "O profissional", pros: "os profissionais", job: "o serviço" }
+    : { pro: "a diarista", Pro: "A diarista", pros: "as diaristas", job: "a faxina" };
+  // Repetir faz sentido na faxina, no jardim e no passeio do cachorro.
+  const repeats = !trade || type.id === "jardinagem" || type.id === "passeio-caes";
+  // Com serviços além da faxina ligados, o começo do pedido fala de serviço e separa por grupo.
+  const mixed = shownTypes.some((item) => isNewTrade(item.id));
+  const shownFrequency = repeats ? frequency : FREQUENCIES[0]!;
   const fullGuide = serviceGuide(type);
   // Pedido expresso: aqui só o básico. O avançado fica num botão, sem ser obrigatório; o resto vem depois da escolha.
   const guide = standardGuide(fullGuide);
@@ -414,7 +426,7 @@ function Pedir() {
       rooms: requestHouse ? houseRooms(requestHouse) : 1,
       house: requestHouse,
       homeHouse: guide.rooms === "all" ? house : undefined,
-      frequency,
+      frequency: shownFrequency,
       notes: requestNotes,
       ...(directPro ? { directSlug: directPro.slug } : {}),
       ...(other ? { receiver: { name: receiverName.trim(), phone: receiverPhone.trim() } } : {}),
@@ -442,14 +454,14 @@ function Pedir() {
   };
 
   if (clientLink) {
-    const text = `Oi, ${firstName(name)}! Aqui é do Lustrei. Seu pedido de faxina já está no ar: ${dayInfo(date).long.toLowerCase()}, às ${hour(start)}. Os preços aparecem neste link, e você escolhe quem vai: ${clientLink}${access ? `\n\nVocê também tem uma conta, para ver todos os seus pedidos. ${clientLoginText(access.email, access.pin)}` : ""}`;
+    const text = `Oi, ${firstName(name)}! Aqui é do Lustrei. Seu pedido de ${trade ? type.name.toLowerCase() : "faxina"} já está no ar: ${dayInfo(date).long.toLowerCase()}, às ${hour(start)}. Os preços aparecem neste link, e você escolhe quem vai: ${clientLink}${access ? `\n\nVocê também tem uma conta, para ver todos os seus pedidos. ${clientLoginText(access.email, access.pin)}` : ""}`;
     return (
       <Shell demo={demo}>
         <div className="flex flex-1 flex-col gap-4 bg-foam px-5 py-8">
           <h1 className="flex items-center gap-2 font-display text-[28px] font-extrabold leading-tight">
             <Check className="size-8 shrink-0 text-success" aria-hidden="true" /> Pedido no ar
           </h1>
-          <p className="text-[17px] font-bold">O pedido já aparece para as diaristas. Mande o link para {firstName(name)} acompanhar, ver os preços e escolher.</p>
+          <p className="text-[17px] font-bold">O pedido já aparece para {words.pros}. Mande o link para {firstName(name)} acompanhar, ver os preços e escolher.</p>
           <p className="whitespace-pre-wrap break-words rounded-2xl bg-card p-4 text-[16px]">{text}</p>
           {access ? <p className="text-[15px] font-bold text-stone">Mande agora: o PIN não aparece de novo.</p> : null}
           <a href={whatsappLink(phone, text)} target="_blank" rel="noreferrer" className="flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-success px-4 text-[18px] font-extrabold text-primary-foreground">
@@ -536,41 +548,46 @@ function Pedir() {
               <h1 className="px-5 pt-6 font-display text-[28px] font-extrabold leading-tight">{name.trim() ? `Pedido para ${firstName(name)}` : "Pedido para a cliente"}</h1>
             ) : (
               <div className="px-5 pt-5">
-                <h1 className="font-display text-[32px] font-extrabold leading-tight">Peça sua faxina</h1>
-                <p className="mt-1 text-[17px] font-bold">Toque no tipo. As diaristas mandam o preço, e você escolhe quem vai.</p>
+                <h1 className="font-display text-[32px] font-extrabold leading-tight">{mixed ? "Do que você precisa?" : "Peça sua faxina"}</h1>
+                <p className="mt-1 text-[17px] font-bold">
+                  {mixed ? "Toque no serviço. Os profissionais mandam o preço, e você escolhe quem vai." : "Toque no tipo. As diaristas mandam o preço, e você escolhe quem vai."}
+                </p>
                 <p className="mt-1 text-[16px] font-bold text-stone">Pedir é grátis. Só na cidade de São Paulo.</p>
               </div>
             )}
             {notices}
             {team ? <FilledNotice missing={0} team /> : null}
             <div className="flex flex-col gap-3 px-5 pb-8 pt-4">
-              <div className="flex flex-col gap-2" role="group" aria-label="Tipo de faxina">
-                {typeList.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => goTo("detalhes", item.id)}
-                    className="flex min-h-[76px] items-center gap-3 rounded-[22px] border-2 border-mist bg-card px-3 py-2.5 text-left shadow-[0_2px_0_var(--nevoa)] transition hover:border-primary active:scale-[0.97]"
-                  >
-                    <ServiceIcon icon={item.icon} className="size-11" />
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-[18px] font-extrabold">{item.name}</span>
-                      {item.id === "padrao" ? <span className="my-0.5 inline-block rounded-full bg-sol px-2.5 py-0.5 text-[14px] font-extrabold text-night">Na dúvida, é esta</span> : null}
-                      <span className="block text-[15px] font-bold leading-snug text-stone">{item.description}</span>
-                      <span className="mt-0.5 flex items-center gap-1 text-[14px] font-extrabold text-primary">
-                        <Clock3 className="size-4" aria-hidden="true" /> Umas {item.hours} horas
-                      </span>
-                    </span>
-                    <span className="shrink-0 text-right">
-                      <span className="block text-[12px] font-extrabold text-stone">a partir de</span>
-                      <span className="font-display text-[20px] font-extrabold text-primary">{formatBRLShort(item.minPrice)}</span>
-                    </span>
-                  </button>
-                ))}
-              </div>
+              {typeGroups.map((group) => (
+                <div key={group.id} className="flex flex-col gap-2" role="group" aria-label={mixed ? group.name : "Tipo de faxina"}>
+                  {mixed ? <h2 className="mt-2 px-1 font-display text-[20px] font-extrabold">{group.name}</h2> : null}
+                  {group.types.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => goTo("detalhes", item.id)}
+                        className="flex min-h-[76px] items-center gap-3 rounded-[22px] border-2 border-mist bg-card px-3 py-2.5 text-left shadow-[0_2px_0_var(--nevoa)] transition hover:border-primary active:scale-[0.97]"
+                      >
+                        <ServiceIcon icon={item.icon} className="size-11" />
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-[18px] font-extrabold">{item.name}</span>
+                          {item.id === "padrao" ? <span className="my-0.5 inline-block rounded-full bg-sol px-2.5 py-0.5 text-[14px] font-extrabold text-night">Na dúvida, é esta</span> : null}
+                          <span className="block text-[15px] font-bold leading-snug text-stone">{item.description}</span>
+                          <span className="mt-0.5 flex items-center gap-1 text-[14px] font-extrabold text-primary">
+                            <Clock3 className="size-4" aria-hidden="true" /> {item.hours === 1 ? "Uma hora" : `Umas ${item.hours} horas`}
+                          </span>
+                        </span>
+                        <span className="shrink-0 text-right">
+                          <span className="block text-[12px] font-extrabold text-stone">a partir de</span>
+                          <span className="font-display text-[20px] font-extrabold text-primary">{formatBRLShort(item.minPrice)}</span>
+                        </span>
+                      </button>
+                  ))}
+                </div>
+              ))}
               <p className="flex items-start gap-2 rounded-2xl bg-card p-3 text-[15px] font-bold text-stone">
                 <ShieldCheck className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
-                Existe um valor mínimo para cada faxina, para ninguém trabalhar por menos do que vale.
+                Existe um valor mínimo para cada {mixed ? "serviço" : "faxina"}, para ninguém trabalhar por menos do que vale.
               </p>
             </div>
             {team ? null : (
@@ -618,7 +635,7 @@ function Pedir() {
           </>
         ) : step === "detalhes" ? (
           <>
-            <StepTop title="Como é a faxina?" subtitle={`Passo 2 de 4 · ${type.name}`} onBack={() => goTo("tipo", undefined, true)} />
+            <StepTop title={trade ? "Do que você precisa?" : "Como é a faxina?"} subtitle={`Passo 2 de 4 · ${type.name}`} onBack={() => goTo("tipo", undefined, true)} />
             <Progress done={2} />
             {notices}
             {filled ? <FilledNotice missing={missing} team={team} /> : null}
@@ -656,7 +673,7 @@ function Pedir() {
                   <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-[17px] font-extrabold text-primary">
                     <ChevronRight className="size-5" aria-hidden="true" /> Configurações avançadas
                   </summary>
-                  <p className="mt-1 text-[15px] font-bold text-stone">Se quiser, conte mais. Ajuda a diarista a dar o preço certo.</p>
+                  <p className="mt-1 text-[15px] font-bold text-stone">Se quiser, conte mais. Ajuda {words.pro} a dar o preço certo.</p>
                   <div className="mt-3 flex flex-col gap-4">
                     {advanced.map((question) => (
                       <QuestionField key={question.id} question={question} answers={answers} onChange={setAnswers} />
@@ -669,7 +686,7 @@ function Pedir() {
                 <span className="flex items-center gap-2">
                   <MessageSquareText className="size-5 text-primary" aria-hidden="true" /> Quer explicar mais alguma coisa?
                 </span>
-                <span className="text-[15px] font-bold text-stone">Conte do seu jeito. Ajuda a diarista a dar o preço.</span>
+                <span className="text-[15px] font-bold text-stone">Conte do seu jeito. Ajuda {words.pro} a dar o preço.</span>
                 <textarea
                   className={cn(inputClass, "min-h-28 py-3 text-[17px]")}
                   value={message}
@@ -694,10 +711,12 @@ function Pedir() {
             <StepTop title="Dia e horário" subtitle={`Passo 3 de 4 · ${type.name}`} onBack={() => goTo("detalhes", tipo, true, true, guided.current ? "mais" : "")} />
             <Progress done={3} />
             <div className="px-5 pt-5">
-              <ChoiceRow label="Com que frequência?" options={FREQUENCIES} value={frequency} onChange={setFrequency} />
-              {frequency !== "Só uma vez" ? (
+              {repeats ? <ChoiceRow label="Com que frequência?" options={FREQUENCIES} value={frequency} onChange={setFrequency} /> : null}
+              {repeats && frequency !== "Só uma vez" ? (
                 <p className="mt-2 rounded-2xl bg-card p-3 text-[15px] font-bold text-stone">
-                  Este pedido marca só a primeira faxina. Depois dela, você pode deixar as próximas marcadas com a mesma diarista, até {MAX_PER_CLIENT_WEEK} por semana.
+                  {trade
+                    ? "Este pedido marca só a primeira vez. Depois dela, você combina as próximas com o mesmo profissional."
+                    : `Este pedido marca só a primeira faxina. Depois dela, você pode deixar as próximas marcadas com a mesma diarista, até ${MAX_PER_CLIENT_WEEK} por semana.`}
                 </p>
               ) : null}
             </div>
@@ -746,7 +765,7 @@ function Pedir() {
             {date ? (
               <section className="bubble-in flex flex-col gap-3 px-5 pb-8">
                 <h2 className="flex items-center gap-2 font-display text-[24px] font-extrabold">
-                  <Clock3 className="size-6 text-primary" aria-hidden="true" /> Que horas a diarista chega?
+                  <Clock3 className="size-6 text-primary" aria-hidden="true" /> Que horas {words.pro} chega?
                 </h2>
                 <div className="grid grid-cols-3 gap-2">
                   {times.map((time) => (
@@ -788,7 +807,7 @@ function Pedir() {
               <div className="card-lar flex flex-col gap-3 p-4">
                 {team || !isServedCity(city) ? (
                   <>
-                    <p className="text-[15px] font-extrabold text-stone">Onde é a faxina?</p>
+                    <p className="text-[15px] font-extrabold text-stone">Onde é {words.job}?</p>
                     <CepField
                       inputClassName="min-h-12 text-[17px]"
                       onFound={(info) => {
@@ -803,12 +822,12 @@ function Pedir() {
                   </>
                 ) : null}
                 <div id="campo-neighborhood">
-                  <NeighborhoodSelect city={city} value={neighborhood} onChange={setNeighborhood} label={team ? "Bairro" : other ? "Bairro da faxina, em São Paulo" : "Seu bairro, em São Paulo"} error={shownError("neighborhood")} inputClassName="min-h-12 text-[17px]" />
+                  <NeighborhoodSelect city={city} value={neighborhood} onChange={setNeighborhood} label={team ? "Bairro" : other ? `Bairro ${trade ? "do serviço" : "da faxina"}, em São Paulo` : "Seu bairro, em São Paulo"} error={shownError("neighborhood")} inputClassName="min-h-12 text-[17px]" />
                 </div>
                 {team ? (
                   <div id="campo-address">
                     <AddressParts value={address} onChange={setAddress} auto={false} />
-                    <p className="mt-2 text-[15px] font-bold text-stone">Se não souber agora, a cliente põe quando escolher a diarista.</p>
+                    <p className="mt-2 text-[15px] font-bold text-stone">Se não souber agora, a cliente põe quando escolher {words.pro}.</p>
                   </div>
                 ) : null}
                 {team ? <p className="mt-2 text-[15px] font-extrabold text-stone">Dados da cliente</p> : null}
@@ -836,7 +855,7 @@ function Pedir() {
                       {requestHouse && requestHouse.extras.length > 0 ? <span className="block">Também: {extraLabels(requestHouse).join(", ").toLowerCase()}</span> : null}
                     </SummaryRow>
                     <SummaryRow label={`${dayInfo(date).long}, às ${hour(start)}`} onEdit={() => goTo("quando", tipo, true)}>
-                      <span className="block">{frequency}</span>
+                      <span className="block">{shownFrequency}</span>
                     </SummaryRow>
                     <RequestNotes notes={requestNotes} title="O que você contou" />
                   </section>
@@ -848,7 +867,7 @@ function Pedir() {
               ) : (
                 <div className="-my-1 flex items-center justify-between gap-3">
                   <p className="text-[16px] font-bold">
-                    {type.name}, {relativeDay(date).toLowerCase()}, às {hour(start)}{frequency === FREQUENCIES[0] ? "" : `, ${frequency.toLowerCase()}`}. <span className="font-extrabold">A partir de {formatBRLShort(type.minPrice)}.</span>
+                    {type.name}, {relativeDay(date).toLowerCase()}, às {hour(start)}{shownFrequency === FREQUENCIES[0] ? "" : `, ${shownFrequency.toLowerCase()}`}. <span className="font-extrabold">A partir de {formatBRLShort(type.minPrice)}.</span>
                   </p>
                   <button type="button" onClick={() => goTo("quando", tipo, true)} className="min-h-11 shrink-0 px-2 text-[16px] font-extrabold text-primary underline underline-offset-4">
                     Mudar
@@ -859,10 +878,10 @@ function Pedir() {
                 <Sparkles className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
                 {directPro
                   ? `${directFirst} vê seu primeiro nome, o bairro e a casa. ${other ? "Telefones, endereço e o nome de quem recebe" : "Telefone e endereço"} vão para ela quando você confirmar.`
-                  : `As diaristas veem só seu primeiro nome, o bairro e a casa. ${other ? "Telefones, endereço e o nome de quem recebe" : "Telefone e endereço"} vão só para quem você escolher.`}
+                  : `${words.pros[0]!.toUpperCase()}${words.pros.slice(1)} veem só seu primeiro nome, o bairro e ${trade ? "o que você contou" : "a casa"}. ${other ? "Telefones, endereço e o nome de quem recebe" : "Telefone e endereço"} vão só para quem você escolher.`}
               </p>
               <Button variant="success" client className="min-h-14 text-[18px]" sending={sending} icon={<Check className="size-5" aria-hidden="true" />} onClick={review}>
-                {directPro ? `Pedir para ${directFirst}` : team ? "Enviar às diaristas" : "Enviar pedido"}
+                {directPro ? `Pedir para ${directFirst}` : team ? (trade ? "Enviar aos profissionais" : "Enviar às diaristas") : "Enviar pedido"}
               </Button>
               <p className="-mt-2 text-center text-[16px] font-bold">
                 {team ? "Na próxima tela você manda o link para a cliente." : directPro ? `Na próxima tela você espera a resposta de ${directFirst}.` : "Pedir é grátis. Na próxima tela você espera os preços e escolhe."}
@@ -876,7 +895,7 @@ function Pedir() {
       </div>
       <Sheet open={checking} title="Seu contato está certo?" onClose={() => setChecking(false)}>
         <div className="flex flex-col gap-4">
-          <ContactCheck label="WhatsApp" text="Confira número por número. A diarista fala com você por ele." onFix={() => fixContact("phone")}>
+          <ContactCheck label="WhatsApp" text={`Confira número por número. ${words.Pro} fala com você por ele.`} onFix={() => fixContact("phone")}>
             <span className="whitespace-nowrap text-[27px]">{maskPhone(phone)}</span>
           </ContactCheck>
           {email.trim() ? <ContactCheck label="E-mail" text={emailSuggestion(email) ? `Não seria ${emailSuggestion(email)}?` : "Os avisos do pedido chegam nele."} warn={Boolean(emailSuggestion(email))} onFix={() => fixContact("email")}>
