@@ -1,17 +1,14 @@
 // Painel ao vivo: as telas abertas buscam os dados de novo sozinhas, sem sair e entrar.
 // Cada tela registra a própria busca com useAdminLive; o painel chama todas juntas
-// a cada 10 minutos, quando volta para a frente, quando a internet volta,
-// quando chega um aviso no celular e, na hora, quando o banco avisa de
+// quando volta para a frente, quando a internet volta, quando chega um aviso no
+// celular e, na hora, quando o banco avisa de
 // cliente nova, diarista nova, pedido novo ou proposta nova (tempo real).
 // A busca troca os dados no lugar: o que está
 // aberto, o filtro, a busca e a rolagem continuam como estavam.
 import { useEffect, useRef } from "react";
 import { supabase } from "@/lib/supabase";
 
-/** De quanto em quanto tempo o painel aberto busca dados novos. */
-export const LIVE_MS = 10 * 60_000;
-
-/** Repete a busca no intervalo dado, só com o painel na frente. Para o que não pode esperar 10 minutos. */
+/** Repete a busca no intervalo dado, só com o painel na frente. Só para o pedido de ajuda de diarista. */
 export function useAdminEvery(load: Load, ms: number) {
   const ref = useRef(load);
   ref.current = load;
@@ -102,13 +99,11 @@ export function useAdminLiveDriver() {
         .on("broadcast", { event: "novidade" }, () => refreshSoon())
         .subscribe();
     })();
-    const timer = window.setInterval(tick, LIVE_MS);
     document.addEventListener("visibilitychange", visible);
     window.addEventListener("focus", tick);
     window.addEventListener("online", tick);
     navigator.serviceWorker?.addEventListener("message", news);
     return () => {
-      window.clearInterval(timer);
       document.removeEventListener("visibilitychange", visible);
       window.removeEventListener("focus", tick);
       window.removeEventListener("online", tick);
