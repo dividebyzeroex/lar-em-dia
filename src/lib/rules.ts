@@ -111,8 +111,8 @@ export const FREE_UNTIL_HOURS = 24;
 export const LATE_HOURS = 3;
 export const MID_PERCENT = 0.2;
 export const MID_CAP = 40;
-/** Menos de 3h antes. Proposta: 50%. A outra opção do João é 1 (integral). */
-export const LATE_PERCENT = 0.5;
+/** Menos de 3h antes: o valor inteiro (decisão do João em 29/12/2026). */
+export const LATE_PERCENT = 1;
 
 export interface CancelRule {
   when: string;

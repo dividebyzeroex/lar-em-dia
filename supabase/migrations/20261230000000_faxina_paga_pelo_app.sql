@@ -14,7 +14,7 @@
 insert into public.app_settings (key, value) values
   ('pay_in_app', 0), ('fee_min_pct', 10), ('fee_base_pct', 15), ('fee_own_pct', 10), ('fee_premium_pct', 20), ('fee_max_pct', 25),
   ('demand_today_pct', 20), ('demand_tomorrow_pct', 10), ('demand_weekend_pct', 10), ('demand_pro_share_pct', 50),
-  ('card_extra_pct', 3), ('pay_late_pct', 50)
+  ('card_extra_pct', 3), ('pay_late_pct', 100)
 on conflict (key) do nothing;
 
 create table if not exists public.pro_payout_accounts (
@@ -65,7 +65,7 @@ begin
   if p_paid is not null and now() - p_paid <= interval '10 minutes' then return 0; end if;
   if hours >= 24 then return 0; end if;
   if hours >= 3 then return round(least(p_price * 0.2, 40), 2); end if;
-  return round(p_price * public.setting_int('pay_late_pct', 50) / 100.0, 2);
+  return round(p_price * public.setting_int('pay_late_pct', 100) / 100.0, 2);
 end $$;
 
 /** Preço da cliente e parte da diarista. Mesma conta de quote() em src/lib/rules.ts. */
