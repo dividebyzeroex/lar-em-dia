@@ -87,7 +87,7 @@ export function ExpressOrbit(props: Props) {
       const cy = H * (small ? 0.5 : center);
       const R = small ? Math.min(W * 0.3, H * 0.4) : Math.min(W * 0.42, H * 0.25);
       const dim = winner ? 1 - pull * 0.8 : 1;
-      glow(cx, cy, R * 1.7, heavy ? "#7a3a10" : "#0f5a50", 0.55);
+      glow(cx, cy, small ? H / 2 : R * 1.7, heavy ? "#7a3a10" : "#0f5a50", 0.55);
       if (searching) {
         for (let k = 0; k < 3; k += 1) {
           const q = (wave * 0.38 + k / 3) % 1;
@@ -155,7 +155,7 @@ export function ExpressOrbit(props: Props) {
         const Y = chosen.p[1] + (cy - chosen.p[1]) * k;
         const r = 6 + R * (small ? 0.62 : 0.5) * k;
         const color = COLORS[chosen.o]!;
-        glow(X, Y, r * 1.75, color, 0.45);
+        glow(X, Y, small ? H / 2 : r * 1.75, color, 0.45);
         dot(X, Y, r, color, 1);
         x.textBaseline = "middle";
         label(chosen.pro.name, X, Y + 2, Math.max(8, r * 0.5), "#04211c", k, r * 1.75);

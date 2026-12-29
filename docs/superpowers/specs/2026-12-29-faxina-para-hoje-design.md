@@ -1,6 +1,16 @@
 # Faxina para hoje: desenho
 
-Estado: aguardando a aprovação do João. Nada foi construído.
+Estado: aprovado pelo João em 29/12, que pediu o botão na página inicial e a publicação, já ligada.
+
+Como ficou, onde difere do texto abaixo:
+- Endereço: /faxina-express. Diarista: /diarista/express/<id>. Banco: migrações 20261229155900 e 20261229160000.
+- A busca fica em tabelas próprias (`express_searches`, `express_offers`) até fechar; o fechamento cria o pedido e usa
+  `accept_bid`. Assim nenhum pedido sem telefone entra em `booking_requests`.
+- Tamanho da casa: o preço vale até 2 quartos e 1 banheiro. Maior que isso, a diarista confirma outro valor antes.
+- Terminar até as 20h faz a Básica fechar às 12h45 e a Pesada às 10h45.
+- Bairro: do último pedido ou escolhido na hora. Localização do celular ficou de fora.
+- O aceite vale 20 minutos. Sem e-mail da cliente antes de fechar, ela precisa manter a tela aberta.
+- Limites: 3 buscas por hora por conexão, 15 por hora no total, 6 chamadas por dia para cada diarista.
 
 ## Para quê
 Dar à cliente um jeito rápido e bonito de conseguir uma diarista para o mesmo dia, com a espera viva

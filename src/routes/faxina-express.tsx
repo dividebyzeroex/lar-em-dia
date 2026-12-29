@@ -202,7 +202,7 @@ function ExpressPage() {
       current.status === "rever" ? (
         <>
           <Title live>Esperando a {current.pro.name}</Title>
-          <Note>Ela está confirmando o valor para {homeText(view.bedrooms, view.bathrooms)}. Costuma ser rápido.</Note>
+          <Note>Ela está confirmando o valor para {homeText(view.bedrooms, view.bathrooms)}.</Note>
           <Others offers={others} onPick={setPicked} />
           <button type="button" className={quiet} onClick={keepLooking}>
             Esperar outra
@@ -238,7 +238,7 @@ function ExpressPage() {
     panel = (
       <>
         <Title live>{view.status === "acabou" ? "Ninguém pôde ir hoje" : "Ainda ninguém aceitou"}</Title>
-        <Note>{view.status === "acabou" ? "Sentimos muito. Para amanhã costuma ter mais diaristas livres." : "Já faz 10 minutos. Sua busca continua valendo."}</Note>
+        <Note>{view.status === "acabou" ? "Sentimos muito. Peça para amanhã." : "Já faz 10 minutos. Sua busca continua valendo."}</Note>
         <Link to="/pedir" search={later(view.service)} onClick={() => void cancel()} className={cn(mint, "flex items-center justify-center")}>
           Pedir para amanhã
         </Link>
@@ -303,7 +303,7 @@ function ExpressPage() {
               type="button"
               disabled={!info[item] || starting !== null}
               onClick={() => void start(item)}
-              className={cn("min-h-[84px] rounded-[28px] text-[23px] font-semibold leading-tight transition active:scale-[0.96] disabled:opacity-45", item === "padrao" ? "bg-[#5ff0d0] text-[#04211c]" : "bg-[#ff9446] text-[#2a1200]")}
+              className={cn("min-h-[84px] rounded-[28px] text-[23px] font-semibold leading-tight transition active:scale-[0.96]", !info[item] ? "bg-[#12302d] text-[#b4d3cd]" : item === "padrao" ? "bg-[#5ff0d0] text-[#04211c]" : "bg-[#ff9446] text-[#2a1200]", starting && starting !== item && "opacity-45")}
             >
               {LABEL[item]}
               {info[item] ? null : <span className="block text-[14px] font-medium">encerrou por hoje</span>}
@@ -422,7 +422,7 @@ function CloseForm({ reference, view, offer, onBack, onReview, onDone, onLost }:
       const problems: Record<string, string> = {
         name: draft.name.trim().length < 2 ? "Escreva seu nome." : "",
         phone: mobileProblem(draft.phone),
-        email: emailProblem(draft.email),
+        email: draft.email.trim() ? emailProblem(draft.email) : "Escreva seu e-mail.",
         address: addressFormProblem(draft.address),
       };
       setErrors(problems);
