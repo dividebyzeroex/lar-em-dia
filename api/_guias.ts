@@ -64,21 +64,16 @@ export interface ServiceGuide {
 
 const PLACE: ServiceQuestion = { id: "lugar", label: "Que lugar é?", short: "Lugar", options: ["Apartamento", "Casa térrea", "Casa com escada", "Outro lugar"], later: true };
 const STATE: ServiceQuestion = { id: "estado", label: "Como está a casa hoje?", short: "Como está", options: ["Em dia", "Sem faxina há um tempo", "Bem suja"] };
-const SUPPLIES: ServiceQuestion = {
-  id: "produtos",
-  label: "Você tem produtos, vassoura, rodo e balde?",
-  short: "Produtos",
-  options: ["Tenho tudo", "Falta alguma coisa", "Não tenho"],
-};
 const PETS: ServiceQuestion = { id: "bichos", label: "Tem bicho em casa?", short: "Bichos", options: ["Não tem", "Cachorro", "Gato", "Outro bicho"], multi: true, none: "Não tem", later: true };
 
+// Produtos de limpeza, vassoura, rodo e balde são da cliente: a diarista não leva, e o pedido avisa.
 export const GUIDES: Record<string, ServiceGuide> = {
   padrao: {
     includes: ["Varrer e passar pano na casa toda", "Tirar o pó dos móveis", "Lavar os banheiros", "Limpar a cozinha por fora: pia, fogão e armários"],
     excludes: ["Lavar ou passar roupa"],
     rooms: "all",
     extras: ["louca", "geladeira", "forno", "fogao", "janelas", "varanda", "area_externa"],
-    questions: [PLACE, STATE, SUPPLIES, PETS],
+    questions: [PLACE, STATE, PETS],
   },
   pesada: {
     includes: ["Varrer, passar pano e tirar o pó da casa toda", "Lavar os banheiros", "Limpar a cozinha", "Janelas e vidros", "Azulejos", "Dentro dos armários e da geladeira"],
@@ -89,7 +84,6 @@ export const GUIDES: Record<string, ServiceGuide> = {
       PLACE,
       STATE,
       { id: "azulejo", label: "Onde tem azulejo para lavar?", short: "Azulejo", options: ["Cozinha", "Banheiros", "Área de serviço", "Não tem"], multi: true, none: "Não tem" },
-      SUPPLIES,
       PETS,
     ],
   },
@@ -98,7 +92,7 @@ export const GUIDES: Record<string, ServiceGuide> = {
     excludes: ["Quartos e salas", "Janelas"],
     rooms: "bathrooms",
     extras: ["louca", "geladeira", "forno", "fogao"],
-    questions: [PLACE, SUPPLIES, PETS],
+    questions: [PLACE, PETS],
   },
   "pos-obra": {
     includes: ["Tirar o pó de obra do chão, das paredes e dos móveis", "Tirar respingos de tinta e cimento", "Limpar a cozinha e os banheiros"],
@@ -109,7 +103,6 @@ export const GUIDES: Record<string, ServiceGuide> = {
       PLACE,
       { id: "obra", label: "Como foi a obra?", short: "Obra", options: ["Só pintura", "Reforma de um cômodo", "Reforma da casa toda"] },
       { id: "entulho", label: "O entulho já saiu?", short: "Entulho", options: ["Já saiu tudo", "Sai antes da faxina", "Ainda tem"] },
-      SUPPLIES,
     ],
   },
   roupa: {
@@ -132,7 +125,6 @@ export const GUIDES: Record<string, ServiceGuide> = {
       PLACE,
       { id: "vazio", label: "O imóvel vai estar vazio?", short: "Imóvel", options: ["Vazio", "Com alguns móveis", "Todo mobiliado"] },
       { id: "luz", label: "Vai ter água e luz ligadas no dia?", short: "Água e luz", options: ["As duas ligadas", "Falta uma delas", "Não sei"], later: true },
-      SUPPLIES,
     ],
   },
   cozinhar: {
@@ -179,7 +171,6 @@ export const GUIDES: Record<string, ServiceGuide> = {
     questions: [
       { id: "festa", label: "Onde foi a festa?", short: "Festa", options: ["Em casa", "No apartamento", "No salão"], later: true },
       { id: "convidados", label: "Quantas pessoas foram?", short: "Pessoas", options: ["Até 20", "De 21 a 50", "Mais de 50"] },
-      SUPPLIES,
       PETS,
     ],
   },
@@ -193,7 +184,7 @@ export function serviceGuide(type: { id: string; description: string }): Service
       excludes: [],
       rooms: "all",
       extras: ["louca", "geladeira", "forno", "fogao", "janelas", "varanda", "area_externa"],
-      questions: [PLACE, SUPPLIES, PETS],
+      questions: [PLACE, PETS],
     }
   );
 }

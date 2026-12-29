@@ -17,7 +17,7 @@ interface Step {
 
 const ASK: Step[] = [
   { title: "Toque em “Pedir faxina” e escolha o tipo", text: "Na dúvida, escolha Faxina padrão. É a limpeza da casa toda.", image: "passo-1", height: 516, alt: "Lista de tipos de faxina, com a Faxina padrão marcada para tocar." },
-  { title: "Conte como é a casa", text: "Quantos quartos e banheiros, se tem bicho, se você tem os produtos. É só tocar nas respostas.", image: "passo-2", height: 516, alt: "Desenho da casa e botões de mais e menos para dizer quantos quartos e salas." },
+  { title: "Conte como é a casa", text: "Quantos quartos e banheiros e como está a casa. É só tocar nas respostas.", image: "passo-2", height: 516, alt: "Desenho da casa e botões de mais e menos para dizer quantos quartos e salas." },
   { title: "Escolha o dia e a hora", text: "Toque no dia. Depois, toque na hora em que a diarista deve chegar.", image: "passo-3", height: 516, alt: "Calendário com os dias para tocar." },
   { title: "Escreva o endereço e o seu contato", text: "Bairro, rua, seu nome, WhatsApp e e-mail. Confira o número antes de enviar.", image: "passo-4", height: 516, alt: "Campos para escrever nome e celular.", note: "Seu telefone e seu endereço só aparecem para a diarista que você escolher." },
 ];

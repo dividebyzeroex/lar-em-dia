@@ -64,7 +64,7 @@ interface Draft {
 const DRAFT_KEY = "lustrei-rascunho-pedido";
 const HABITS_KEY = "lustrei-casa-respostas";
 /** Respostas que não mudam de um pedido para o outro. */
-const HABITS = ["lugar", "produtos", "bichos", "ferro", "potes"];
+const HABITS = ["lugar", "bichos", "ferro", "potes"];
 
 const rooms = (house: HouseDetails) => house.bedrooms + house.livingRooms + house.bathrooms;
 const homeOnly = (house: HouseDetails | undefined): HouseDetails => (house ? { ...house, extras: [] } : EMPTY_HOUSE);
@@ -633,6 +633,7 @@ function Pedir() {
                   </div>
                 </div>
                 <IncludedList guide={guide} />
+                {guide.rooms !== "none" ? <SuppliesNote /> : null}
               </section>
               <WhoFor other={other} onChange={pickHome} team={team} />
               {/* A casinha acompanha a página: muda na hora, em qualquer pergunta. */}
@@ -823,6 +824,7 @@ function Pedir() {
                 </SummaryRow>
                 <RequestNotes notes={requestNotes} title="O que você contou" />
               </section>
+              {guide.rooms !== "none" ? <SuppliesNote /> : null}
               <p className="flex items-start gap-2 text-[15px] font-bold text-stone">
                 <Sparkles className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
                 {directPro
@@ -898,5 +900,14 @@ function SummaryRow({ label, onEdit, children }: { label: string; onEdit: () => 
         Mudar
       </button>
     </div>
+  );
+}
+
+/** A diarista não leva produtos: a cliente precisa ter em casa. */
+function SuppliesNote() {
+  return (
+    <p className="rounded-2xl bg-sol-tint px-4 py-3 text-[16px] font-extrabold text-warning">
+      Tenha em casa os produtos de limpeza, vassoura, rodo e balde. A diarista não leva.
+    </p>
   );
 }
