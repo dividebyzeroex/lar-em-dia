@@ -83,8 +83,8 @@ function Pedidos() {
         </Link>
       ) : null}
       {!plan.active ? (
-        <Link to="/diarista/plano" className="rounded-3xl bg-error-bg p-5 text-[17px] font-bold text-error-deep">
-          {inStoreApp ? "Seu plano está pausado. Você vê os pedidos, mas não consegue responder." : "Seu plano está pausado. Você vê os pedidos, mas para responder precisa pagar o plano. Toque aqui."}
+        <Link to="/diarista/plano" className="rounded-3xl bg-sol-tint p-5 text-[17px] font-bold text-warning">
+          {inStoreApp ? "Você vê os pedidos, mas não consegue responder agora. A sua agenda continua grátis." : "Você vê os pedidos. Para responder, precisa do plano: toque aqui. A sua agenda continua grátis."}
         </Link>
       ) : null}
 

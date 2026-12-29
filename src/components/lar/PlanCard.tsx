@@ -88,7 +88,7 @@ export function StorePlanCard({ profile, plan, onChanged }: { profile: Profile; 
           ? `Seus ${profile.launch?.founderDays ?? 30} dias grátis só começam quando você responder ao primeiro pedido ou fechar a primeira faxina pelo Lustrei.`
           : plan.active
             ? "Você pode ver e responder pedidos."
-            : "Você vê os pedidos e a sua agenda, mas não consegue responder."}
+            : "A agenda, as clientes e a cobrança por Pix continuam grátis. Só não dá para responder pedidos."}
       </p>
       <p className="text-[17px] font-semibold text-stone">Não dá para assinar o plano neste aplicativo.</p>
       {renews ? (

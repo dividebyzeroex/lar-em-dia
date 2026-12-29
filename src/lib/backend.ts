@@ -1,7 +1,7 @@
 // Onde os dados da diarista ficam guardados: no navegador (demonstração) ou no Supabase (de verdade).
 import { readDemo, writeDemo } from "./demo";
 import { getServiceTypes } from "./market";
-import { addDays, houseFromRow, DEFAULT_SLOTS, DEFAULT_WORK_DAYS, todayKey, type BookingRequest, type Client, type Job, type LaunchInfo, type PixKeyType, normalizeServices, type PlanStatus, type Profile, MAX_PER_CLIENT_WEEK, weekKey, type Review, type Slot } from "./model";
+import { addDays, houseFromRow, DEFAULT_SLOTS, DEFAULT_WORK_DAYS, todayKey, type BookingRequest, type Client, type Job, type LaunchInfo, type PixKeyType, normalizeServices, type PlanStatus, type Profile, MAX_PER_CLIENT_WEEK, newId, weekKey, type Review, type Slot } from "./model";
 import { supabase } from "./supabase";
 
 export interface AppData {
@@ -20,6 +20,10 @@ export interface Backend {
   saveProfile(profile: Profile): Promise<string | null>;
   /** Devolve a mensagem de erro, ou null quando salvou. */
   saveJob(job: Job): Promise<string | null>;
+  /** Anota a cliente fixa e devolve quantas faxinas entraram na agenda, ou o que deu errado. */
+  createRepeat(job: Job, every: number): Promise<number | string>;
+  /** Tira da agenda as próximas faxinas da cliente fixa. */
+  stopRepeat(repeatId: string): Promise<string | null>;
   saveClient(client: Client): Promise<boolean>;
   setBlocked(date: string, blocked: boolean): Promise<boolean>;
 }
@@ -58,6 +62,28 @@ export const demoBackend: Backend = {
     const data = readDemo();
     if (job.status !== "cancelada" && job.status !== "falta" && clientWeekCount(data.jobs, job) >= MAX_PER_CLIENT_WEEK) return Promise.resolve(LIMIT_MESSAGE);
     writeDemo({ ...data, jobs: upsert(data.jobs, job) });
+    return Promise.resolve(null);
+  },
+  createRepeat: (job, every) => {
+    const data = readDemo();
+    const today = todayKey();
+    const repeatId = newId();
+    const jobs = [...data.jobs];
+    let count = 0;
+    for (let date = job.date; date <= addDays(today, 56); date = addDays(date, every)) {
+      const next: Job = { ...job, id: newId(), repeatId, date, status: date > today ? "esperando" : "confirmada" };
+      if (data.blockedDays.includes(date) || clientWeekCount(jobs, next) >= MAX_PER_CLIENT_WEEK) continue;
+      jobs.push(next);
+      count += 1;
+    }
+    if (count === 0) return Promise.resolve(LIMIT_MESSAGE);
+    writeDemo({ ...data, jobs });
+    return Promise.resolve(count);
+  },
+  stopRepeat: (repeatId) => {
+    const data = readDemo();
+    const today = todayKey();
+    writeDemo({ ...data, jobs: data.jobs.filter((job) => job.repeatId !== repeatId || job.date <= today || (job.status !== "esperando" && job.status !== "confirmada")) });
     return Promise.resolve(null);
   },
   saveClient: (client) => patchDemo((data) => ({ ...data, clients: upsert(data.clients, client) })),
@@ -124,6 +150,7 @@ function jobFromRow(row: Row): Job {
     id: str(row.id),
     clientId: (row.client_id as string | null) ?? null,
     requestId: (row.request_id as string | null) ?? null,
+    repeatId: (row.repeat_id as string | null) ?? null,
     clientName: str(row.client_name),
     clientPhone: str(row.client_phone),
     date: str(row.date),
@@ -291,6 +318,25 @@ export const liveBackend: Backend = {
     console.error("[lustrei]", error.message);
     if (error.message.includes("faxina_passada")) return "Esta faxina já foi passada para outra diarista. Se foi engano, fale com o suporte.";
     return error.message.includes("limite_semana") ? LIMIT_MESSAGE : "Não conseguimos salvar. Confira a internet e tente de novo.";
+  },
+
+  async createRepeat(job, every) {
+    const { data, error } = await supabase!.rpc("repeat_create", {
+      p: { client_id: job.clientId, client_name: job.clientName, client_phone: job.clientPhone, address: job.address, neighborhood: job.neighborhood, value: job.value, size: job.size, rooms: job.rooms, start: job.start, end: job.end, date: job.date, every },
+    });
+    if (!error) return Number((data as Row).count) || 0;
+    console.error("[lustrei]", error.message);
+    if (error.message.includes("dia_invalido")) return "Escolha um dia de hoje até 8 semanas à frente.";
+    if (error.message.includes("sem_vaga")) return "Nenhum dia entrou na agenda: os dias estão fechados ou essa cliente já tem 2 faxinas na semana.";
+    if (error.message.includes("muitas_fixas")) return "Você já tem 60 clientes fixas anotadas. Pare uma antes de anotar outra.";
+    return "Não conseguimos salvar. Confira o nome, o valor e a internet.";
+  },
+
+  async stopRepeat(repeatId) {
+    const { error } = await supabase!.rpc("repeat_stop", { p_id: repeatId });
+    if (!error) return null;
+    console.error("[lustrei]", error.message);
+    return "Não conseguimos parar agora. Tente de novo.";
   },
 
   async saveClient(client) {

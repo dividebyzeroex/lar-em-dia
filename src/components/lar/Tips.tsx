@@ -1,6 +1,6 @@
 // Dicas da tela Hoje: uma de cada vez, para a tela não virar uma lista de avisos.
 import { Link } from "@tanstack/react-router";
-import { ChevronRight, Rocket } from "lucide-react";
+import { CalendarPlus, ChevronRight, Rocket } from "lucide-react";
 import type { ReactNode } from "react";
 import type { LaunchInfo } from "@/lib/model";
 import { isWholeCity } from "@/lib/places";
@@ -8,6 +8,20 @@ import { isWholeCity } from "@/lib/places";
 /** Mostra só o primeiro filho que tiver algo a dizer; os outros esperam a vez. */
 export function OneTip({ children }: { children: ReactNode }) {
   return <div className="empty:hidden [&>*:not(:first-child)]:hidden">{children}</div>;
+}
+
+/** Para quem ainda não anotou nenhuma cliente: a agenda serve também para as que ela já tem. */
+export function OwnClientsNudge() {
+  return (
+    <Link to="/diarista/nova" className="flex items-center gap-3 rounded-3xl border-2 border-primary bg-card p-4">
+      <CalendarPlus className="size-8 shrink-0 text-primary" aria-hidden="true" />
+      <span className="flex-1">
+        <span className="block text-[18px] font-extrabold">Anote suas clientes fixas</span>
+        <span className="block text-[16px] font-bold text-stone">Agenda e cobrança por Pix, sempre grátis</span>
+      </span>
+      <ChevronRight className="size-6 text-stone" aria-hidden="true" />
+    </Link>
+  );
 }
 
 export function LaunchNudge({ launch }: { launch: LaunchInfo }) {

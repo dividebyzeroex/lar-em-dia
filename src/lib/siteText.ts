@@ -37,6 +37,23 @@ export const PRO_GOOD = [
   { title: "Teve um imprevisto?", text: "Você pode passar a faxina para uma amiga de confiança." },
 ];
 
+/** Agenda grátis (/agenda-gratis): o que funciona sem plano. Só entra aqui o que o app faz hoje. */
+export const AGENDA_TITLE = "Suas clientes e seus recebimentos num lugar só.";
+export const AGENDA_TEXT = "Você já é profissional. Agora com agenda e cobrança no celular, de graça.";
+export const AGENDA_GOOD = [
+  { title: "Agenda que se completa sozinha", text: "Anote a cliente fixa uma vez. Toda semana ou a cada 15 dias, a faxina já aparece no dia certo." },
+  { title: "Ficha de cada cliente", text: "Endereço, telefone e recados, como onde fica a chave. Só você vê os recados." },
+  { title: "Cobrança pronta", text: "O app monta o Pix com o valor certo. Você manda no WhatsApp ou mostra o QR code." },
+  { title: "Quanto você ganhou", text: "Veja o que já recebeu, o que falta cobrar e o que vem pela frente." },
+  { title: "Comprovante de trabalho", text: "Um PDF com suas faxinas e seus ganhos, para mostrar quando pedirem." },
+];
+export const AGENDA_FAQS = [
+  { q: "É grátis mesmo?", a: "É. Agenda, clientes, cobrança por Pix, ganhos e comprovante não custam nada. O plano pago é só para quem quer receber pedidos de clientes novas." },
+  { q: "Vocês ficam com parte do meu dinheiro?", a: "Não. O Pix sai da cliente direto para a sua conta. O Lustrei não toca no dinheiro." },
+  { q: "Minha cliente precisa baixar alguma coisa?", a: "Não. Ela recebe a sua mensagem no WhatsApp, como sempre." },
+  { q: "Vocês vão falar com as minhas clientes?", a: "Não. As clientes que você anota são só suas. Não mandamos propaganda para elas nem mostramos para outras diaristas." },
+];
+
 const main = (parts: string[]) => `<main class="mx-auto max-w-3xl px-5 py-10">${parts.join("")}</main>`;
 const pairs = (items: { title: string; text: string }[]) => items.map((item) => `<h3>${escapeHtml(item.title)}</h3><p>${escapeHtml(item.text)}</p>`).join("");
 
@@ -79,6 +96,12 @@ export function pageBody(key: keyof typeof SITE_PAGES, prices: Prices): string {
     return (
       readyHeader(false, "Mais faxinas, com preço justo.", "Trabalhe como diarista em São Paulo. Os primeiros dias são grátis.", "/comecar", "Começar grátis") +
       main([`<h2>O que você ganha</h2>${pairs(PRO_GOOD)}`, `<p><a href="/">Página inicial</a></p>`])
+    );
+  }
+  if (key === "agenda") {
+    return (
+      readyHeader(false, AGENDA_TITLE, AGENDA_TEXT, "/comecar", "Começar grátis") +
+      main([`<h2>O que você faz de graça</h2>${pairs(AGENDA_GOOD)}`, `<h2>Dúvidas</h2>${pairs(AGENDA_FAQS.map(({ q, a }) => ({ title: q, text: a })))}`, `<p><a href="/sou-diarista">Quero receber pedidos de faxina</a></p>`])
     );
   }
   if (key === "temporada") {

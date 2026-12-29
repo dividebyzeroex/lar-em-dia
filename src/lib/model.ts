@@ -96,6 +96,8 @@ export interface Job {
   id: string;
   clientId: string | null;
   requestId: string | null;
+  /** Cliente fixa anotada pela diarista: a agenda se completa sozinha. */
+  repeatId?: string | null;
   clientName: string;
   clientPhone: string;
   date: string;
@@ -132,6 +134,14 @@ export interface Job {
   /** Desconto da cliente: ela paga menos e o Lustrei completa no Pix da diarista. */
   clientDiscount?: number;
 }
+
+/** Na agenda própria: de quantos em quantos dias a faxina volta. */
+export const REPEATS = [
+  { label: "Só uma vez", every: 0 },
+  { label: "Toda semana", every: 7 },
+  { label: "A cada 15 dias", every: 14 },
+  { label: "A cada 4 semanas", every: 28 },
+] as const;
 
 /** Quanto a cliente paga no Pix. */
 export const clientPays = (job: Pick<Job, "value" | "clientDiscount">): number => job.value - (job.clientDiscount ?? 0);
@@ -579,7 +589,7 @@ export function slugify(value: string): string {
 }
 
 export const RESERVED_SLUGS = new Set([
-  "api", "diarista", "entrar", "sair", "demo", "guia", "termos", "privacidade", "precos", "ajuda", "admin", "app", "assets", "static", "login", "cadastro", "conta", "lustrei", "suporte", "contato", "blog", "indicacao", "pedir", "pedido", "novo-pin", "pin", "minha-conta", "amigas", "sou-diarista", "diaristas", "comecar", "empresas", "negocios", "meu-negocio", "parceiro", "parceiros", "referencia", "acompanhar", "avisos", "comprovante", "temporada", "excluir-conta", "codigo-de-conduta", "denuncia", "denuncias",
+  "api", "diarista", "entrar", "sair", "demo", "guia", "termos", "privacidade", "precos", "ajuda", "admin", "app", "assets", "static", "login", "cadastro", "conta", "lustrei", "suporte", "contato", "blog", "indicacao", "pedir", "pedido", "novo-pin", "pin", "minha-conta", "amigas", "sou-diarista", "agenda-gratis", "diaristas", "comecar", "empresas", "negocios", "meu-negocio", "parceiro", "parceiros", "referencia", "acompanhar", "avisos", "comprovante", "temporada", "excluir-conta", "codigo-de-conduta", "denuncia", "denuncias",
 ]);
 
 export function validSlug(slug: string): boolean {
@@ -816,7 +826,7 @@ export function planInfo(profile: Pick<Profile, "planStatus" | "trialEndsAt" | "
     active: false,
     daysLeft: paidUntil ? daysBetween(today, paidUntil) : trialUntil ? daysBetween(today, trialUntil) : 0,
     until: paidUntil ?? trialUntil,
-    label: "Seu plano está pausado. Pague para voltar a responder pedidos.",
+    label: "Pedidos novos pausados. A agenda continua grátis. Pague o plano para voltar a responder.",
   };
 }
 

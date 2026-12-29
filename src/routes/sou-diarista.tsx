@@ -111,6 +111,17 @@ function SouDiarista() {
             <PhoneShot src="/telas/pedidos-diarista.webp" height={788} alt="Tela do Lustrei com pedidos de faxina: dia, tipo de faxina, bairro e tamanho da casa." />
           </section>
 
+          <section className="mx-auto max-w-3xl px-5 pt-10 sm:px-8" aria-label="Agenda grátis">
+            <Link to="/agenda-gratis" className="flex items-center gap-4 rounded-[22px] bg-sol p-5 text-night transition active:scale-[0.98]">
+              <CalendarCheck2 className="size-9 shrink-0" aria-hidden="true" />
+              <span className="flex-1">
+                <span className="block text-[21px] font-extrabold leading-tight">Já tem suas clientes?</span>
+                <span className="mt-1 block text-[18px] font-bold">Use a agenda e a cobrança por Pix de graça, sem plano.</span>
+              </span>
+              <ChevronRight className="size-6 shrink-0" aria-hidden="true" />
+            </Link>
+          </section>
+
           {inStoreApp ? null : (
           <section className="mx-auto max-w-3xl px-5 pt-10 sm:px-8" aria-labelledby="plano-title">
             <div className="card-lar flex flex-col gap-4 border-2 border-primary p-6 text-center">
@@ -119,7 +130,7 @@ function SouDiarista() {
                 {formatBRL(PLAN_PRICE)}
                 <span className="text-[22px] text-foreground/70"> por mês</span>
               </p>
-              <p className="text-[19px] font-bold">Uma faxina já paga o mês inteiro.</p>
+              <p className="text-[19px] font-bold">Para receber pedidos. Uma faxina já paga o mês inteiro.</p>
               <ul className="flex flex-col gap-2 text-left text-[19px] font-bold">
                 {[`${freeDays}, sem cartão`, "Não chegou pedido no 1º mês? Devolvemos o dinheiro", "Paga com Pix ou cartão", "Quantos pedidos quiser", "O dinheiro da faxina é todo seu", "Pare quando quiser, sem multa"].map((item) => (
                   <li key={item} className="flex items-center gap-3">

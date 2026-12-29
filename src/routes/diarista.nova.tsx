@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { ChipToggle } from "@/components/lar/ProfileFields";
 import { Button, Field, inputClass } from "@/components/lar/ui";
-import { FREQUENCIES, HOUSE_SIZES, maskPhone, todayKey } from "@/lib/model";
+import { HOUSE_SIZES, REPEATS, maskPhone, todayKey } from "@/lib/model";
 import { useStore } from "@/lib/store";
 import { useTitle } from "@/lib/useTitle";
 
@@ -19,7 +19,7 @@ export const Route = createFileRoute("/diarista/nova")({
 /** Anotar uma faxina combinada fora do link (por telefone, no portão…). */
 function NovaFaxina() {
   useTitle("Anotar faxina · Lustrei");
-  const { data, createJob, saveClient } = useStore();
+  const { data, createJob, createRepeat, saveClient } = useStore();
   const search = Route.useSearch();
   const navigate = useNavigate();
   const router = useRouter();
@@ -34,7 +34,7 @@ function NovaFaxina() {
   const [slot, setSlot] = useState(0);
   const [value, setValue] = useState(String(profile.dailyRate));
   const [size, setSize] = useState("Média");
-  const [frequency, setFrequency] = useState(FREQUENCIES[0]!);
+  const [every, setEvery] = useState<number>(0);
   const [saving, setSaving] = useState(false);
   const chosen = data.clients.find((client) => client.id === clientId);
   const times = profile.slots[slot] ?? profile.slots[0]!;
@@ -56,7 +56,7 @@ function NovaFaxina() {
     setSaving(true);
     const client = chosen ?? (await saveClient({ name, phone, address, neighborhood }));
     const sizeInfo = HOUSE_SIZES.find((item) => item.label === size) ?? HOUSE_SIZES[1]!;
-    const job = await createJob({
+    const input = {
       clientId: client?.id ?? null,
       clientName: client?.name ?? name.trim(),
       clientPhone: client?.phone ?? phone,
@@ -68,9 +68,17 @@ function NovaFaxina() {
       value: amount,
       size: sizeInfo.label,
       rooms: sizeInfo.rooms,
-      frequency,
+      frequency: REPEATS.find((item) => item.every === every)!.label,
       notes: "",
-    });
+    };
+    if (every > 0) {
+      const count = await createRepeat(input, every);
+      setSaving(false);
+      if (count === null) return;
+      toast.success(count === 1 ? "Cliente fixa anotada. 1 faxina já está na agenda." : `Cliente fixa anotada. ${count} faxinas já estão na agenda.`);
+      return void navigate({ to: "/diarista/agenda", search: { dia: date } });
+    }
+    const job = await createJob(input);
     setSaving(false);
     if (!job) return toast.error("Não conseguimos salvar. Tente de novo.");
     toast.success("Faxina anotada na agenda.");
@@ -140,14 +148,15 @@ function NovaFaxina() {
         </div>
       </fieldset>
       <fieldset>
-        <legend className="mb-2 text-[17px] font-bold">Frequência</legend>
+        <legend className="mb-2 text-[17px] font-bold">Essa faxina se repete?</legend>
         <div className="flex flex-wrap gap-2">
-          {FREQUENCIES.map((item) => (
-            <ChipToggle key={item} selected={frequency === item} onClick={() => setFrequency(item)}>
-              {item}
+          {REPEATS.map((item) => (
+            <ChipToggle key={item.every} selected={every === item.every} onClick={() => setEvery(item.every)}>
+              {item.label}
             </ChipToggle>
           ))}
         </div>
+        {every > 0 ? <p className="mt-2 text-[16px] font-bold text-stone">A agenda se completa sozinha, sempre no mesmo dia da semana. Você para quando quiser.</p> : null}
       </fieldset>
       <Button type="submit" variant="success" sending={saving} icon={<Check className="size-5" aria-hidden="true" />}>
         Salvar na agenda

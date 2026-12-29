@@ -31,7 +31,7 @@ self.addEventListener("fetch", (event) => {
       fetch(request)
         .then((response) => {
           // Página com texto próprio (vite.config.ts) não serve de tela para as outras: guarda o app no lugar dela.
-          const ready = /^\/((faxina|servico)\/.*|(sou-diarista|negocios|temporada|pedir|empresas|termos|privacidade|codigo-de-conduta|excluir-conta)\/?)?$/.test(url.pathname);
+          const ready = /^\/((faxina|servico)\/.*|(sou-diarista|agenda-gratis|negocios|temporada|pedir|empresas|termos|privacidade|codigo-de-conduta|excluir-conta)\/?)?$/.test(url.pathname);
           if (response.ok) {
             const copy = response.clone();
             caches.open(VERSION).then((cache) => (ready ? cache.add(shell) : cache.put(shell, copy))).catch(() => undefined);

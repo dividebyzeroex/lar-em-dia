@@ -118,7 +118,7 @@ function Jornada() {
           <ul className="mt-6 flex flex-col gap-3">
             {[
               { icon: ClipboardList, text: `Pedidos de faxina em São Paulo e, em breve, em ${SOON_CITIES}` },
-              { icon: Users, text: "Suas clientes e sua agenda" },
+              { icon: Users, text: "Agenda e clientes, sempre grátis" },
               { icon: QrCode, text: "Pix direto na sua conta" },
             ].map(({ icon: Icon, text }) => (
               <li key={text} className="flex items-center gap-3 rounded-2xl bg-card/12 p-3">
@@ -131,11 +131,11 @@ function Jornada() {
           </ul>
           {campaign ? (
             <p className="mt-5 rounded-2xl bg-sol p-3 text-[17px] font-extrabold text-night">
-              Lançamento em {campaign.city}: quem se cadastra agora é Fundadora. Seus {campaign.founderDays} dias grátis só começam quando você responder ao primeiro pedido. {inStoreApp ? "Depois deles, é preciso ter um plano para responder pedidos." : `Depois, ${formatBRL(PLAN_PRICE)} por mês.`}
+              Lançamento em {campaign.city}: quem se cadastra agora é Fundadora. Seus {campaign.founderDays} dias grátis só começam quando você responder ao primeiro pedido. {inStoreApp ? "Depois deles, é preciso ter um plano para responder pedidos." : `Depois, ${formatBRL(PLAN_PRICE)} por mês, só se quiser continuar recebendo pedidos.`}
             </p>
           ) : (
             <p className="mt-5 text-[17px] font-bold text-sol">
-              {invited ? REFERRAL_TRIAL_DAYS : TRIAL_DAYS} dias grátis{invited ? " com o convite" : ""}{inStoreApp ? ". Depois deles, é preciso ter um plano para responder pedidos." : `, sem cartão. Depois, ${formatBRL(PLAN_PRICE)} por mês, no Pix ou no cartão. Se no primeiro mês pago não chegar nenhum pedido, devolvemos o dinheiro.`}
+              {invited ? REFERRAL_TRIAL_DAYS : TRIAL_DAYS} dias grátis{invited ? " com o convite" : ""}{inStoreApp ? ". Depois deles, é preciso ter um plano para responder pedidos." : ` para receber pedidos, sem cartão. Depois, ${formatBRL(PLAN_PRICE)} por mês, só se quiser continuar recebendo. Se no primeiro mês pago não chegar nenhum pedido, devolvemos o dinheiro.`}
             </p>
           )}
           <div className="mt-auto flex flex-col gap-3 pt-6">

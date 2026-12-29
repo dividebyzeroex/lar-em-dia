@@ -27,7 +27,7 @@ export const Route = createFileRoute("/diarista/faxina/$id")({ component: Faxina
 
 function FaxinaDetalhe() {
   const { id } = Route.useParams();
-  const { data, markArrived, confirmJob, cancelJob, notifyAbsence, refresh } = useStore();
+  const { data, markArrived, confirmJob, cancelJob, notifyAbsence, stopRepeat, refresh } = useStore();
   const navigate = useNavigate();
   const router = useRouter();
   const job = data.jobs.find((item) => item.id === id);
@@ -75,6 +75,13 @@ function FaxinaDetalhe() {
   const confirm = async () => {
     await confirmJob(job.id);
     if (job.clientPhone) openExternal(whatsappLink(job.clientPhone, confirmMessage(job, proName)));
+  };
+
+  const stopFixed = async () => {
+    if (!window.confirm(`Parar de repetir a faxina de ${clientFirst}? As próximas, de amanhã em diante, saem da sua agenda.`)) return;
+    if (!(await stopRepeat(job.repeatId!))) return;
+    toast.success("Pronto. Essa faxina não se repete mais.");
+    void navigate({ to: "/diarista/agenda" });
   };
 
   const cancel = async () => {
@@ -246,8 +253,13 @@ function FaxinaDetalhe() {
                 </Button>
               ) : null}
               <Button variant="ghost" icon={<XCircle className="size-5" aria-hidden="true" />} onClick={() => void cancel()}>
-                {job.requestId ? "A cliente desmarcou" : "Cancelar esta faxina"}
+                {job.requestId ? "A cliente desmarcou" : job.repeatId ? "Cancelar só esta" : "Cancelar esta faxina"}
               </Button>
+              {job.repeatId ? (
+                <Button variant="ghost" icon={<Repeat2 className="size-5" aria-hidden="true" />} onClick={() => void stopFixed()}>
+                  Parar de repetir
+                </Button>
+              ) : null}
             </div>
           </details>
         ) : null}

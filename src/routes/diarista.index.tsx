@@ -1,7 +1,7 @@
 import { OnMyWay } from "@/components/lar/OnMyWay";
 import { InstallCard, NotifyCard } from "@/components/lar/Easy";
 import { SiteNotice } from "@/components/lar/SiteNotice";
-import { LaunchNudge, OneTip } from "@/components/lar/Tips";
+import { LaunchNudge, OneTip, OwnClientsNudge } from "@/components/lar/Tips";
 import { PriceCheckCard } from "@/components/lar/PriceCheck";
 import { BuildingsNudge } from "@/components/lar/BuildingsNudge";
 import { PhotoNudge, useMyPhoto } from "@/components/lar/ProfilePhoto";
@@ -268,6 +268,7 @@ function Hoje() {
           <NotifyCard who="diarista" />
           {iphone ? null : <InstallCard who="diarista" />}
           {profile.launch && !profile.launch.position ? <LaunchNudge launch={profile.launch} /> : null}
+          {data.clients.length === 0 && !data.jobs.some((job) => !job.requestId) ? <OwnClientsNudge /> : null}
           <PhotoNudge photo={photo} />
           {data.reviews.length < 3 ? <ReferencesNudge /> : null}
           <BuildingsNudge />

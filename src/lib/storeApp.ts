@@ -38,4 +38,4 @@ const OUTSIDE = ["/negocios", "/temporada", "/meu-negocio", "/empresas", "/parce
 export const outsideStoreApp = (path: string): boolean => inStoreApp && OUTSIDE.some((item) => path === item || path.startsWith(`${item}/`));
 
 /** A situação do plano sem mandar pagar. */
-export const planLabel = (label: string): string => (inStoreApp && label.includes("Pague") ? "Seu plano está pausado." : label);
+export const planLabel = (label: string): string => (inStoreApp && label.includes("Pague") ? "Pedidos novos pausados. A agenda continua grátis." : label);

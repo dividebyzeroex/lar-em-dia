@@ -44,6 +44,9 @@ interface StoreValue {
   notifyAbsence: (id: string, colleague: string | null) => Promise<void>;
   cancelJob: (id: string) => Promise<void>;
   createJob: (input: NewJob) => Promise<Job | null>;
+  /** Cliente fixa: devolve quantas faxinas entraram na agenda. */
+  createRepeat: (input: NewJob, every: number) => Promise<number | null>;
+  stopRepeat: (repeatId: string) => Promise<boolean>;
   saveClient: (client: Partial<Client> & { name: string }) => Promise<Client | null>;
   toggleBlockedDay: (date: string) => Promise<void>;
   signOut: () => Promise<void>;
@@ -217,6 +220,27 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [backend, refresh],
   );
 
+  const createRepeat = useCallback(
+    async (input: NewJob, every: number) => {
+      const result = await backend.createRepeat({ ...input, service: input.service ?? null, id: newId(), requestId: null, status: "esperando", arrivedAt: null, paidAt: null, colleague: null }, every);
+      await refresh();
+      if (typeof result === "number") return result;
+      toast.error(result);
+      return null;
+    },
+    [backend, refresh],
+  );
+
+  const stopRepeat = useCallback(
+    async (repeatId: string) => {
+      const error = await backend.stopRepeat(repeatId);
+      await refresh();
+      if (error) toast.error(error);
+      return !error;
+    },
+    [backend, refresh],
+  );
+
   const placeBid = useCallback(
     async (requestId: string, price: number, message: string) => {
       const result = await placeBidIn(mode === "demo", requestId, price, message);
@@ -319,12 +343,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       notifyAbsence: (id, colleague) => updateJob(id, { status: "falta", colleague }),
       cancelJob: (id) => updateJob(id, { status: "cancelada" }),
       createJob: (input) => createJob(input),
+      createRepeat,
+      stopRepeat,
       saveClient,
       toggleBlockedDay,
       signOut,
       resetDemo,
     }),
-    [mode, status, email, userId, data, feed, refresh, saveProfile, placeBid, withdrawBid, updateJob, createJob, saveClient, toggleBlockedDay, signOut, resetDemo],
+    [mode, status, email, userId, data, feed, refresh, saveProfile, placeBid, withdrawBid, updateJob, createJob, createRepeat, stopRepeat, saveClient, toggleBlockedDay, signOut, resetDemo],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

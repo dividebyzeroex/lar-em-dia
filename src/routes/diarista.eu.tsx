@@ -73,7 +73,8 @@ function Eu() {
   const profile = data.profile!;
   const rating = ratingSummary(data.reviews);
   const demo = mode === "demo";
-  const planAlert = !plan.active || plan.status === "overdue";
+  const paused = !plan.active;
+  const planAlert = plan.active && plan.status === "overdue";
 
   return (
     <div className="pb-8">
@@ -105,7 +106,7 @@ function Eu() {
           <Tile to="ganhos" icon={Wallet} label="Meus ganhos" tone="sol" />
           <Tile to="perfil" hash="pix" icon={Diamond} label="Minha chave Pix" tone="sol" />
           <Tile to="comprovante" icon={FileText} label="Comprovante de trabalho" tone="sol" />
-          <Tile to="plano" icon={CreditCard} label="Meu plano" note={planAlert ? (inStoreApp ? "Pausado" : "Precisa pagar") : undefined} alert={planAlert} tone="sol" />
+          <Tile to="plano" icon={CreditCard} label="Meu plano" note={planAlert ? (inStoreApp ? "Atrasado" : "Precisa pagar") : paused ? "Só a agenda, grátis" : undefined} alert={planAlert} tone="sol" />
         </Group>
         <Group title="Ter mais clientes">
           <Tile to="pagina" icon={Star} label="Minha página" tone="manga" />

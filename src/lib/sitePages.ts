@@ -18,6 +18,11 @@ export const SITE_PAGES = {
     title: "Trabalhe como diarista em São Paulo, sem comissão · Lustrei",
     description: "É diarista? Receba pedidos de faxina em São Paulo nos dias em que você está livre. Você dá o seu preço e a cliente paga direto para você, no Pix. Os primeiros dias são grátis.",
   },
+  agenda: {
+    path: "/agenda-gratis",
+    title: "Agenda grátis para diarista: clientes, cobrança e ganhos · Lustrei",
+    description: "Diarista, organize suas clientes no celular, de graça: agenda que se repete, cobrança por Pix pronta, quanto você ganhou e comprovante de trabalho em PDF.",
+  },
   negocios: {
     path: "/negocios",
     title: "Faxina para empresas em São Paulo · Lustrei",
