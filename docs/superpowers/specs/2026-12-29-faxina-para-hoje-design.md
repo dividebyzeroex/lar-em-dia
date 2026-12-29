@@ -6,8 +6,7 @@ Estado: aguardando a aprovação do João. Nada foi construído.
 Dar à cliente um jeito rápido e bonito de conseguir uma diarista para o mesmo dia, com a espera viva
 (nuvem de diaristas) e o preço à vista antes de fechar.
 
-O que o João decidiu: sempre para o mesmo dia; a cliente escolhe o tipo; nuvem com fotos ou iniciais
-flutuando e "Procurando diaristas"; a primeira que aceita aparece com o nome; o preço aparece junto do
+O que o João decidiu: sempre para o mesmo dia; a cliente escolhe o tipo; nomes das diaristas em órbita e "Procurando diaristas"; a primeira que aceita aparece com o nome; o preço aparece junto do
 aceite; a cliente confirma com um toque; só então abre o contato para combinar detalhes.
 
 ## Objetivos, limites e o que seria fracasso
@@ -27,24 +26,29 @@ aceite; a cliente confirma com um toque; só então abre o contato para combinar
 ### Cliente
 1. Botão "Faxina para hoje" na página inicial, logo abaixo de "Pedir faxina". Aparece das 7h às 14h
    (São Paulo). Fora disso, some; "Pedir faxina" continua.
-2. Tela única: tipo, quartos, salas, banheiros e bairro. Depois nome, WhatsApp e e-mail, já preenchidos
-   para quem voltou. Sem endereço nesta parte. Só aparecem tipos que terminam até as 20h, contando a
-   primeira chegada possível mais a duração do tipo (`service_types.hours`).
-3. Nuvem: círculos com foto ou inicial, primeiro nome, movimento lento. Texto "Procurando diaristas" e
-   quantas foram chamadas. A nuvem só tem diaristas ativas, que fazem o tipo, atendem o bairro, têm o dia
-   livre na agenda e não estão bloqueadas. Até 14 círculos; se houver mais, "+N". Com menos de 3, a tela
-   diz isso em palavras. Quem ativou "reduzir movimento" vê a nuvem parada.
-4. Primeiro aceite: o círculo vai ao centro e cresce. Cartão com nome, foto, preço, hora de chegada, nota e
+2. Tela cheia escura com dois botões: Básica (tipo `padrao`) e Pesada (`pesada`). Um toque já começa a busca
+   (decisão do João em 29/12: a menor seleção possível). O bairro vem do último pedido ou da localização,
+   se a cliente permitir; sem nenhum dos dois, é a única pergunta antes da busca. A pesada some quando não
+   terminaria até as 20h, contando a chegada mais `service_types.hours`.
+3. Procurando: os nomes das diaristas giram em três órbitas, como elétrons em volta de um núcleo
+   (decisão do João), com rastro de luz e profundidade. Só entram diaristas ativas, que fazem o tipo,
+   atendem o bairro, têm o dia livre e não estão bloqueadas. Até 9 nomes por vez, em rodízio se houver
+   mais. Com menos de 3, a tela diz isso em palavras. Com "reduzir movimento", as órbitas ficam paradas.
+4. Primeiro aceite: o nome sai da órbita, vai ao centro e cresce. Cartão com nome, foto, preço, hora de chegada, nota e
    selo, se houver. Botões "Fechar com a Maria" e "Esperar outra". Esperar não dispensa a Maria: ela fica
    na lista e outras entram abaixo.
-5. Fechar pede o endereço completo (exigência atual de `accept_bid`) e confirma. Então abre o WhatsApp das duas.
+5. Fechar pede nome, WhatsApp e endereço completo, já preenchidos para quem voltou. Então abre o WhatsApp das duas.
+   Consequência: a busca sai antes de haver telefone. O pedido fica num estado provisório, a diarista vê
+   "cliente ainda não confirmou", há uma busca por vez por aparelho e o aceite vale 5 minutos.
+   Telefone bloqueado e limite semanal são conferidos no fechamento.
+   ABERTO, para o João: como tratar o tamanho da casa, que muda o preço e não é mais perguntado antes.
 6. Sem aceite em 10 minutos: "Ainda ninguém aceitou", com "Continuar esperando" ou "Marcar para amanhã".
    A busca segue até uma hora antes do último horário possível. A cliente pode sair da tela: o e-mail de
    primeira resposta, que já existe, avisa.
 
 ### Diarista
 1. Aviso "Faxina para hoje: você pode ir?" (já existe). Quem não tem aviso recebe e-mail em cerca de 1 minuto.
-2. A tela mostra tipo, casa e bairro, o preço dela já preenchido (ajusta com + e -) e "Chego às", com três
+2. A tela mostra tipo e bairro, o preço dela já preenchido (ajusta com + e -) e "Chego às", com três
    horários possíveis. Botão "Aceitar por R$ 220". Nunca aceita sem ver o preço.
 3. Depois: "Esperando a cliente confirmar". Se a cliente fechar com outra, ela é avisada e o dia continua livre.
 4. O preço mínimo por tipo continua valendo.
@@ -71,4 +75,4 @@ Em 29/12, 39 diaristas ativas em São Paulo, 5 com avisos no celular, 14 com pre
 Meta sugerida para abrir ao público: 20 com avisos ligados. A decisão de ligar é do João.
 
 ## Escolhas minhas, para o João corrigir
-Horário das 7h às 14h; 10 minutos até o aviso; término até as 20h; até 14 círculos; meta de 20 com avisos.
+Horário das 7h às 14h; 10 minutos até o aviso; término até as 20h; até 9 nomes em órbita; aceite vale 5 minutos; meta de 20 com avisos.
