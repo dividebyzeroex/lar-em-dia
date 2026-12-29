@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { adminCall, dateBR } from "@/lib/admin";
 import { cn } from "@/lib/utils";
+import { useAdminLive } from "@/lib/adminLive";
 
 interface Steps {
   since: string | null;
@@ -50,6 +51,7 @@ export function StepsAdmin({ days }: { days: number }) {
     if (result.data) setData(result.data);
   }, [days]);
   useEffect(() => void load(), [load]);
+  useAdminLive(load);
 
   const count = (step: string) => data?.steps[step] ?? 0;
   // A maior perda entre dois passos do pedido (a página inicial também recebe diaristas e empresas).

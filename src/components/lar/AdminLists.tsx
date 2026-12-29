@@ -1,6 +1,6 @@
 import { AdminPhoto } from "@/components/lar/ProfilePhoto";
 import { ChevronDown, MapPin, MessageCircle, Search } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { LoginForce } from "@/components/lar/AdminLogin";
 import { NewClientPanel, useRequestFor } from "@/components/lar/AdminNewClient";
@@ -10,6 +10,7 @@ import { adminCall, adminError, dateTimeBR } from "@/lib/admin";
 import { formatBRL, onlyDigits, whatsappLink } from "@/lib/model";
 import { supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
+import { useAdminLive } from "@/lib/adminLive";
 
 type Situation = "suspensa" | "pagante" | "teste" | "teste_acabou" | "atrasada" | "cancelou" | "incompleto";
 
@@ -89,10 +90,12 @@ export function ProsList() {
 
   const load = () =>
     void supabase?.rpc("admin_pros").then(({ data, error }) => {
-      if (error) setFailed(true);
-      else setRows((data as ProRow[]) ?? []);
+      if (error) return setFailed(true);
+      setFailed(false);
+      setRows((data as ProRow[]) ?? []);
     });
   useEffect(load, []);
+  useAdminLive(load);
 
   const counts = useMemo(() => {
     const result: Record<string, number> = { todas: rows?.length ?? 0 };
@@ -303,13 +306,21 @@ export function PlacesList() {
   const [failed, setFailed] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
 
+  const fetchPlaces = useCallback(
+    () =>
+      void supabase?.rpc("admin_places", { p_days: allTime ? null : days }).then(({ data, error }) => {
+        if (error) return setFailed(true);
+        setFailed(false);
+        setRows((data as Place[]) ?? []);
+      }),
+    [allTime, days],
+  );
   useEffect(() => {
     setRows(null);
-    void supabase?.rpc("admin_places", { p_days: allTime ? null : days }).then(({ data, error }) => {
-      if (error) setFailed(true);
-      else setRows((data as Place[]) ?? []);
-    });
-  }, [allTime, days]);
+    fetchPlaces();
+  }, [fetchPlaces]);
+  // A atualização automática troca os números no lugar, sem voltar para "Carregando".
+  useAdminLive(fetchPlaces);
 
   const total = (rows ?? []).reduce((sum, row) => sum + row.total, 0);
   const max = Math.max(1, ...(rows ?? []).map((row) => row.total));
@@ -450,13 +461,21 @@ export function ClientsList() {
   const [open, setOpen] = useState<string | null>(null);
   const [limit, setLimit] = useState(30);
 
+  const fetchClients = useCallback(
+    () =>
+      void supabase?.rpc("admin_clients", { p_days: allTime ? null : 30 }).then(({ data, error }) => {
+        if (error) return setFailed(true);
+        setFailed(false);
+        setRows((data as ClientRow[]) ?? []);
+      }),
+    [allTime],
+  );
   useEffect(() => {
     setRows(null);
-    void supabase?.rpc("admin_clients", { p_days: allTime ? null : 30 }).then(({ data, error }) => {
-      if (error) setFailed(true);
-      else setRows((data as ClientRow[]) ?? []);
-    });
-  }, [allTime, round]);
+    fetchClients();
+  }, [fetchClients, round]);
+  // A atualização automática troca a lista no lugar: a busca e quem está aberto continuam.
+  useAdminLive(fetchClients);
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();

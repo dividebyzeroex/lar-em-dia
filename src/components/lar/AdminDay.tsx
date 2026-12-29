@@ -7,6 +7,7 @@ import { PendingAdmin } from "@/components/lar/AdminPending";
 import { adminCall } from "@/lib/admin";
 import { addDays, dayInfo, firstName, greeting, hour, whatsappLink } from "@/lib/model";
 import { cn } from "@/lib/utils";
+import { useAdminLive } from "@/lib/adminLive";
 
 interface DayJob {
   id: string;
@@ -201,19 +202,11 @@ export function DayAdmin({ action, onCount }: { action?: ReactNode; onCount?: (t
     if (result.data) setDay(result.data);
   }, []);
 
-  // Fica aberto o dia todo: atualiza junto com as pendências.
+  // Fica aberto o dia todo: atualiza sozinho junto com o resto do painel.
   useEffect(() => {
     void load();
-    const refresh = () => {
-      if (document.visibilityState === "visible") void load();
-    };
-    const timer = window.setInterval(refresh, 120_000);
-    document.addEventListener("visibilitychange", refresh);
-    return () => {
-      window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", refresh);
-    };
   }, [load]);
+  useAdminLive(load);
 
   const tomorrow = day ? addDays(day.today, 1) : "";
   const now = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" });

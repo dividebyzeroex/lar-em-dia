@@ -1,7 +1,8 @@
 // Painel: faltas e pagamentos das faxinas que já passaram (base para decidir sobre pagamento pelo app).
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
+import { useAdminLive } from "@/lib/adminLive";
 
 interface Stats {
   days: number;
@@ -26,13 +27,14 @@ export function JobStats() {
   const [stats, setStats] = useState<Stats | null>(null);
   const [failed, setFailed] = useState(false);
 
-  useEffect(() => {
-    void (async () => {
-      const { data, error } = (await supabase?.rpc("admin_job_stats", { p_days: days })) ?? { data: null, error: true };
-      if (error || !data) return setFailed(true);
-      setStats(data as Stats);
-    })();
+  const load = useCallback(async () => {
+    const { data, error } = (await supabase?.rpc("admin_job_stats", { p_days: days })) ?? { data: null, error: true };
+    if (error || !data) return setFailed(true);
+    setFailed(false);
+    setStats(data as Stats);
   }, [days]);
+  useEffect(() => void load(), [load]);
+  useAdminLive(load);
 
   if (!stats) return <p className="card-lar p-4 text-[17px] text-stone">{failed ? "Não conseguimos carregar as faltas e os pagamentos. Atualize a página." : "Carregando…"}</p>;
   const s = stats;
@@ -99,13 +101,13 @@ interface InviteStats {
 export function ClientInvites() {
   const [stats, setStats] = useState<InviteStats | null>(null);
   const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    void (async () => {
-      const { data, error } = (await supabase?.rpc("admin_client_invites")) ?? { data: null, error: true };
-      if (!error && data) setStats(data as InviteStats);
-      else setFailed(true);
-    })();
+  const load = useCallback(async () => {
+    const { data, error } = (await supabase?.rpc("admin_client_invites")) ?? { data: null, error: true };
+    if (!error && data) setStats(data as InviteStats);
+    else setFailed(true);
   }, []);
+  useEffect(() => void load(), [load]);
+  useAdminLive(load);
   if (!stats) return <p className="card-lar p-4 text-[17px] text-stone">{failed ? "Não conseguimos carregar os convites. Atualize a página." : "Carregando…"}</p>;
   return (
     <section className="flex flex-col gap-3" aria-labelledby="convites-clientes">

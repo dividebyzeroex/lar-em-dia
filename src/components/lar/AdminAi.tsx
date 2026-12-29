@@ -6,6 +6,7 @@ import { TEAM_SUBJECTS } from "../../../api/_guias";
 import { adminCall, dateTimeBR } from "@/lib/admin";
 import { firstName, whatsappLink } from "@/lib/model";
 import { cn } from "@/lib/utils";
+import { useAdminLive } from "@/lib/adminLive";
 
 const ADDRESS = "https://lustrei.com.br/mcp";
 const HEADER = "X-Lustrei-Whatsapp";
@@ -158,6 +159,7 @@ export function AiAdmin() {
     if (result.data) setData(result.data);
   }, []);
   useEffect(() => void load(), [load]);
+  useAdminLive(load);
 
   const create = async () => {
     setBusy(true);

@@ -12,6 +12,7 @@ import {
   type PartnerStage,
 } from "@/lib/partners";
 import { cn } from "@/lib/utils";
+import { useAdminLive } from "@/lib/adminLive";
 
 const input =
   "min-h-11 w-full rounded-2xl border-2 border-mist bg-card px-3 text-[16px] focus:border-primary focus:outline-none";
@@ -456,14 +457,15 @@ function BuildingGroup({
 export function PartnersAdmin() {
   const [rows, setRows] = useState<PartnerRow[] | null>(null);
 
-  const reload = useCallback(() => {
+  const reload = useCallback((silent = false) => {
     void adminCall<PartnerRow[]>("admin_partners").then((result) => {
-      if (result.error) toast.error(result.error);
-      else setRows(result.data ?? []);
+      if (result.error) return void (silent || toast.error(result.error));
+      setRows(result.data ?? []);
     });
   }, []);
 
   useEffect(() => reload(), [reload]);
+  useAdminLive(() => reload(true));
 
   const toPay = (rows ?? []).reduce((sum, row) => sum + Number(row.to_pay), 0);
   const pending = (rows ?? []).filter(

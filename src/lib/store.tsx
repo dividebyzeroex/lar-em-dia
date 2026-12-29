@@ -313,7 +313,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       window.dispatchEvent(new Event("lustrei-mode"));
       return;
     }
-    await supabase?.auth.signOut();
+    if (!supabase) return;
+    // Sem internet o servidor não responde e a sessão ficaria no celular: apaga ao menos aqui.
+    const { error } = await supabase.auth.signOut().catch((reason: unknown) => ({ error: reason }));
+    if (error) await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
   }, [mode]);
 
   const resetDemo = useCallback(() => {

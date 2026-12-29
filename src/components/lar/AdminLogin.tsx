@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { callLogin } from "@/components/lar/LoginChange";
 import { adminCall, dateTimeBR } from "@/lib/admin";
 import { loginLabel, loginToEmail } from "@/lib/loginId";
+import { useAdminLive } from "@/lib/adminLive";
 
 interface Row {
   id: string;
@@ -25,6 +26,7 @@ export function LoginChangesAdmin() {
     if (result.data) setRows(result.data);
   }, []);
   useEffect(() => void load(), [load]);
+  useAdminLive(load);
 
   const act = async (row: Row, acao: "confirmar" | "desistir") => {
     const phone = loginLabel(row.new_login);

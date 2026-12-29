@@ -5,6 +5,7 @@ import { NumbersBar } from "@/components/lar/AdminNumbers";
 import { CHART, ChartCard, ColumnChart, Donut, Funnel, Gauge, GoalBars, LineChart, RangeBars, useReveal } from "@/components/lar/Charts";
 import { adminCall } from "@/lib/admin";
 import { formatBRL } from "@/lib/model";
+import { useAdminLive } from "@/lib/adminLive";
 
 interface Day {
   d: string;
@@ -70,18 +71,20 @@ export function OverviewAdmin({ days, onDays }: { days: number; onDays: (value: 
   const [loading, setLoading] = useState(true);
   const round = useRef(0);
 
-  const load = useCallback(async () => {
+  // silent: a atualização automática não gira o botão nem mostra erro por uma falha de rede passageira.
+  const load = useCallback(async (silent = false) => {
     const mine = ++round.current;
-    setLoading(true);
+    if (!silent) setLoading(true);
     const result = await adminCall<Overview>("admin_overview", { p_days: days });
     if (mine !== round.current) return;
     setLoading(false);
-    setError(Boolean(result.error));
+    if (!silent || !result.error) setError(Boolean(result.error));
     if (result.data) setData(result.data);
   }, [days]);
   useEffect(() => {
     void load();
   }, [load]);
+  useAdminLive(() => load(true));
 
   return (
     <>

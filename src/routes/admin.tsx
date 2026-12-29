@@ -12,6 +12,7 @@ import { ClientInvites, JobStats } from "@/components/lar/AdminJobs";
 import { LaunchPanel } from "@/components/lar/AdminLaunch";
 import { LinkBuilder } from "@/components/lar/AdminLinks";
 import { LeadsAdmin } from "@/components/lar/AdminLeads";
+import { SuggestedMessagesAdmin } from "@/components/lar/AdminMensagens";
 import { NotesAdmin } from "@/components/lar/AdminRecados";
 import { LoginChangesAdmin } from "@/components/lar/AdminLogin";
 import { ClientsList, PinHelp, PlacesList, ProsList } from "@/components/lar/AdminLists";
@@ -33,6 +34,7 @@ import { StepsAdmin } from "@/components/lar/AdminSteps";
 import { PinAuth } from "@/components/lar/PinAuth";
 import { Button } from "@/components/lar/ui";
 import { adminCall } from "@/lib/admin";
+import { useAdminLive, useAdminLiveDriver } from "@/lib/adminLive";
 import { forgetAdminDevice, setPanelBadge, usePanelManifest } from "@/lib/adminPush";
 import { panelHere } from "@/lib/host";
 import { liveEnabled, supabase } from "@/lib/supabase";
@@ -131,10 +133,11 @@ function useNumbers(onDenied: (email: string) => void): NumbersProps {
   const [days, setDays] = useState(7);
   const round = useRef(0);
 
-  const load = useCallback(async () => {
+  // silent: a atualização automática não gira o botão nem mostra erro por uma falha de rede passageira.
+  const load = useCallback(async (silent = false) => {
     if (!supabase) return;
     const mine = ++round.current;
-    setLoading(true);
+    if (!silent) setLoading(true);
     const result = await supabase.rpc("admin_metrics", { p_days: days });
     if (mine !== round.current) return;
     setLoading(false);
@@ -142,12 +145,13 @@ function useNumbers(onDenied: (email: string) => void): NumbersProps {
       const { data: session } = await supabase.auth.getSession();
       return onDenied(session.session?.user.email ?? "");
     }
-    setError(Boolean(result.error));
+    if (!silent || !result.error) setError(Boolean(result.error));
     if (!result.error) setData(result.data as Metrics);
   }, [days, onDenied]);
   useEffect(() => {
     void load();
   }, [load]);
+  useAdminLive(() => load(true));
 
   return { data, error, loading, days, onDays: setDays, onRefresh: () => void load() };
 }
@@ -156,34 +160,21 @@ function useNumbers(onDenied: (email: string) => void): NumbersProps {
 function useCounts() {
   const [day, setDay] = useState<number | null>(null);
   const [requests, setRequests] = useState(0);
-  useEffect(() => {
-    const load = async () => {
-      const [pending, team, open] = await Promise.all([
-        adminCall<unknown[]>("admin_pending"),
-        adminCall<unknown[]>("admin_team_alerts"),
-        adminCall<unknown[]>("admin_requests", { p_filter: "abertos", p_query: "" }),
-      ]);
-      // Sem resposta, fica o último número certo.
-      if (pending.data && team.data) setDay(pending.data.length + team.data.length);
-      if (open.data) setRequests(open.data.length);
-    };
-    void load();
-    const refresh = () => {
-      if (document.visibilityState === "visible") void load();
-    };
-    // Chegou um aviso com o painel aberto: os números mudam na hora.
-    const news = (event: MessageEvent) => {
-      if ((event.data as { type?: string } | null)?.type === "painel-novidade") void load();
-    };
-    const timer = window.setInterval(refresh, 120_000);
-    document.addEventListener("visibilitychange", refresh);
-    navigator.serviceWorker?.addEventListener("message", news);
-    return () => {
-      window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", refresh);
-      navigator.serviceWorker?.removeEventListener("message", news);
-    };
+  const load = useCallback(async () => {
+    const [pending, team, open] = await Promise.all([
+      adminCall<unknown[]>("admin_pending"),
+      adminCall<unknown[]>("admin_team_alerts"),
+      adminCall<unknown[]>("admin_requests", { p_filter: "abertos", p_query: "" }),
+    ]);
+    // Sem resposta, fica o último número certo.
+    if (pending.data && team.data) setDay(pending.data.length + team.data.length);
+    if (open.data) setRequests(open.data.length);
   }, []);
+  useEffect(() => {
+    void load();
+  }, [load]);
+  // Atualiza junto com o resto do painel, inclusive quando chega um aviso no celular.
+  useAdminLive(load);
   useEffect(() => {
     if (day !== null) setPanelBadge(day);
   }, [day]);
@@ -191,6 +182,7 @@ function useCounts() {
 }
 
 function Panel({ onLogout, onDenied }: { onLogout: () => void; onDenied: (email: string) => void }) {
+  useAdminLiveDriver();
   const numbers = useNumbers(onDenied);
   const counts = useCounts();
 
@@ -247,6 +239,7 @@ function Panel({ onLogout, onDenied }: { onLogout: () => void; onDenied: (email:
       icon: Rocket,
       index: true,
       topics: [
+        { id: "mensagens", label: "Mensagens para as diaristas", about: "Textos prontos do Claude com o botão de WhatsApp de cada uma", render: () => <SuggestedMessagesAdmin /> },
         { id: "lancamento", label: "Lançamento por cidade", about: "Meta de diaristas e abertura de cada cidade", render: () => <LaunchPanel /> },
         { id: "leads", label: "Leads de prospecção", about: "Quem o Muse abordou nas redes e quem virou pedido", render: () => <LeadsAdmin /> },
         { id: "recados", label: "Recados com o Muse", about: "O que ele encontrou e o que você e o Claude responderam", render: () => <NotesAdmin /> },

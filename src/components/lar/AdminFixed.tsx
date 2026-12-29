@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { adminCall, dateBR } from "@/lib/admin";
 import { everyTextStart } from "@/lib/fixed";
 import { firstName, formatBRLShort, hour, whatsappLink } from "@/lib/model";
+import { useAdminLive } from "@/lib/adminLive";
 
 interface FixedRow {
   id: string;
@@ -35,6 +36,7 @@ export function FixedAdmin() {
   useEffect(() => {
     void load();
   }, [load]);
+  useAdminLive(load);
 
   if (!rows || rows.length === 0) {
     return <p className="card-lar p-4 text-[17px] text-stone">{error ? `Não conseguimos carregar. ${error}` : rows ? "Nenhuma diarista fixa ainda. Quando uma cliente convidar a diarista para vir sempre, aparece aqui." : "Carregando…"}</p>;
