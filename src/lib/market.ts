@@ -1201,6 +1201,12 @@ export async function payFaxina(id: string, bidId: string, method: "pix" | "card
   return result.ok ? { ok: true, url: result.data.url ?? null, off: result.data.off === true } : result;
 }
 
+/** A diarista deste lance já recebe pelo app? Se não, a escolha segue como hoje. */
+export async function payReady(bidId: string): Promise<boolean> {
+  const { data } = await anonRpc<boolean>("pay_ready", { p_bid: bidId });
+  return data === true;
+}
+
 /** Voltou do pagamento da faxina: confere sem esperar o aviso do Stripe. */
 export async function checkFaxinaPayment(id: string): Promise<string | null> {
   const token = tokenFor(id);

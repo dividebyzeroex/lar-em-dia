@@ -27,7 +27,7 @@ import { formatMoney, PAY_IN_APP, PREMIUM_SERVICE_ID, quote as priceQuote, type 
 import { Button, inputClass, Sheet, Stars } from "@/components/lar/ui";
 import { addressProblem, cleanAddress } from "@/lib/address";
 import { getClientAccount } from "@/lib/clientAccount";
-import { acceptBid, cancelRequest, checkRequestFee, checkFaxinaPayment, payFaxina, confirmAtHome, openToAll, getRequest, isDemoMarket, mergeSavedRequests, payRequestFee, reportJob, setRequestAddress, submitReview, tokenFor, type BidView, type RequestFee, type RequestView } from "@/lib/market";
+import { acceptBid, cancelRequest, checkRequestFee, checkFaxinaPayment, payFaxina, payReady, confirmAtHome, openToAll, getRequest, isDemoMarket, mergeSavedRequests, payRequestFee, reportJob, setRequestAddress, submitReview, tokenFor, type BidView, type RequestFee, type RequestView } from "@/lib/market";
 import { SUPPORT_WHATSAPP } from "@/lib/config";
 import { addDays, dayInfo, extraLabels, firstName, formatBRLShort, hour, houseSummary, openExternal, relativeDay, REVIEW_TAGS, todayKey, TURN_ID, whatsappLink } from "@/lib/model";
 import { useTitle } from "@/lib/useTitle";
@@ -55,6 +55,7 @@ function PedidoCliente() {
   const demo = isDemoMarket();
   const [request, setRequest] = useState<RequestView | null | undefined>(undefined);
   const [choosing, setChoosing] = useState<BidView | null>(null);
+  const [canPay, setCanPay] = useState(false);
   const [address, setAddress] = useState("");
   const [addressTried, setAddressTried] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -199,7 +200,9 @@ function PedidoCliente() {
   const choose = (bid: BidView) => {
     setAddress(request.address);
     setAddressTried(false);
+    setCanPay(false);
     setChoosing(bid);
+    if (PAY_IN_APP) void payReady(bid.id).then(setCanPay);
   };
 
   const confirmChoice = async (method?: PayMethod) => {
@@ -744,7 +747,7 @@ function PedidoCliente() {
             </p>
             <AddressField value={address} onChange={setAddress} neighborhood={request.neighborhood} error={addressTried ? addressProblem(address) || undefined : undefined} />
             <p className="text-[15px] font-bold text-stone">Seu telefone e endereço vão só para ela.</p>
-            <CancelRulesBox />
+            {PAY_IN_APP && canPay ? <CancelRulesBox /> : null}
             {feeDue > 0 && inStoreApp ? (
               <p className="rounded-2xl bg-sol-tint p-4 text-[16px] font-bold">Neste aplicativo não dá para escolher a diarista de um pedido de empresa.</p>
             ) : feeDue > 0 ? (
@@ -752,7 +755,7 @@ function PedidoCliente() {
                 <strong className="font-extrabold">Taxa do Lustrei: {formatBRLShort(feeDue)}, uma vez só.</strong> Pague agora por Pix ou cartão para fechar com {firstName(choosing.pro.fullName)}. Se a faxina não acontecer, devolvemos.
               </p>
             ) : null}
-            {PAY_IN_APP && feeDue === 0 && !request.business && !inStoreApp ? (
+            {PAY_IN_APP && canPay && feeDue === 0 && !request.business && !inStoreApp ? (
               <PayButtons
                 quotes={(["pix", "card"] as const).map((method) =>
                   priceQuote({ lance: choosing.price, date: request.date, method, premium: request.serviceId === PREMIUM_SERVICE_ID, ownClient: request.directPro?.slug === choosing.pro.slug }),
