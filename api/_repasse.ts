@@ -188,7 +188,7 @@ interface Due {
 }
 
 /** Devolve no Stripe. A chave evita devolver duas vezes; quem já foi devolvido não é devolvido de novo. */
-async function refund(intentId: string, amount: number | null, key: string, metadata: Record<string, string>): Promise<string> {
+export async function refund(intentId: string, amount: number | null, key: string, metadata: Record<string, string>): Promise<string> {
   const intent = await stripe<{ amount_received: number; latest_charge: { amount_refunded: number } | null }>(`/payment_intents/${intentId}`, { expand: ["latest_charge"] }, "GET");
   const cents = amount === null ? intent.amount_received : toCents(amount);
   if (cents <= 0 || (intent.latest_charge?.amount_refunded ?? 0) >= cents) return "";
@@ -266,6 +266,7 @@ const KIND_LABEL: Record<string, string> = {
   faxina: "Faxinas pagas pelo app",
   express: "Faxinas pagas pelo app",
   taxa_pedido: "Taxas de pedido",
+  teste_painel: "Testes do painel",
   empresa_pix: "Planos de empresas",
   pix_mes: "Planos das diaristas",
   plano: "Planos das diaristas",

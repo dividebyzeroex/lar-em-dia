@@ -54,7 +54,7 @@ export async function anonRpc<T>(name: string, params: Record<string, unknown>):
 /** Chama uma função do servidor (/api) com a sessão de quem está logada. */
 export async function callApi<T>(path: string, init: RequestInit = {}): Promise<{ ok: true; data: T } | { ok: false; error: string }> {
   // Dentro do app da loja nada leva a um pagamento, mesmo que uma tela escape.
-  if (inStoreApp && path === "/api/assinatura" && init.method === "POST" && !/"(taxa_conferir|empresa_sincronizar|faxina_pagar|faxina_conferir|faxina_desistir|express_pagar|express_conferir|financeiro|pagamento_app)"/.test(String(init.body))) {
+  if (inStoreApp && path === "/api/assinatura" && init.method === "POST" && !/"(taxa_conferir|empresa_sincronizar|faxina_pagar|faxina_conferir|faxina_desistir|express_pagar|express_conferir|financeiro|pagamento_app|teste_pagar|teste_lista|teste_devolver)"/.test(String(init.body))) {
     return { ok: false, error: "Isso não está disponível neste aplicativo." };
   }
   try {

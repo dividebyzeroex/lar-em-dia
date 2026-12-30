@@ -2,6 +2,7 @@
 // lista de faturas para o histórico.
 import { businessAction, checkFee, startFee } from "./_empresas.js";
 import { cancelPayment, checkExpressPayment, checkPayment, financeOverview, startExpressPayment, startPayment } from "./_repasse.js";
+import { testAction } from "./_teste.js";
 import { env, fail, findProfile, getUser, isAdmin, json, siteUrl, stripe, StripeError, supabaseRest, updateProfile, type AuthUser, type ProfileRow } from "./_lib.js";
 
 interface Subscription {
@@ -90,6 +91,7 @@ async function portalUrl(customer: string, base: string, flow?: "payment_method_
  * - "empresa_…": plano das empresas.
  * - "faxina_pagar", "faxina_desistir": faxina paga pelo app (só com pay_in_app ligado).
  * - "express_pagar", "express_conferir": o mesmo na faxina express.
+ * - "teste_pagar", "teste_lista", "teste_devolver": pagamento de R$ 1 do painel (só administradores).
  */
 export async function POST(request: Request): Promise<Response> {
   const missing = notConfigured();
@@ -122,6 +124,10 @@ export async function POST(request: Request): Promise<Response> {
     if (action === "financeiro") {
       if (!(await isAdmin(user.id))) return fail("Sem acesso.", 403);
       return await financeOverview();
+    }
+    if (action.startsWith("teste_")) {
+      if (!(await isAdmin(user.id))) return fail("Sem acesso.", 403);
+      return await testAction(request, action, body);
     }
     if (action.startsWith("empresa_")) return await businessAction(user, action, siteUrl(request));
     const profile = await findProfile(`id=eq.${user.id}`);

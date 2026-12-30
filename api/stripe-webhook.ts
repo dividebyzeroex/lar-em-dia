@@ -3,6 +3,7 @@
 // na regra nova das promoções), quem indicou ganha o prêmio.
 import { businessEvent } from "./_empresas.js";
 import { paymentEvent } from "./_repasse.js";
+import { testEvent } from "./_teste.js";
 import {
   addMonths,
   env,
@@ -164,6 +165,8 @@ export async function POST(request: Request): Promise<Response> {
   try {
     // Taxa do pedido e plano das empresas: não mexem no plano da diarista.
     if (await businessEvent(event.type, object)) return json({ received: true });
+    // Teste de R$ 1 do painel.
+    if (await testEvent(event.type, object)) return json({ received: true });
     // Faxina paga pelo app.
     if (await paymentEvent(event.type, object)) return json({ received: true });
     switch (event.type) {
