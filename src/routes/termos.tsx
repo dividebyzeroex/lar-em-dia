@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useAppSettings } from "@/lib/settings";
 import { LegalPage } from "@/components/lar/LegalPage";
+import { CARD_EXTRA_PCT, cancelRules, DEMAND, FEE } from "@/lib/rules";
 import { COMPANY_ADDRESS, COMPANY_DOC, COMPANY_NAME, SUPPORT_EMAIL } from "@/lib/config";
 import { MAX_PER_CLIENT_WEEK, PLAN_PRICE, formatBRL } from "@/lib/model";
 import { SITE_PAGES } from "@/lib/sitePages";
@@ -18,10 +19,11 @@ function Termos() {
         <p className="mt-0 font-extrabold">Resumo em palavras simples</p>
         <ul>
           <li>O Lustrei é um aplicativo que aproxima clientes e diaristas. Nós não fazemos faxina, não contratamos diaristas e não somos empregadores de ninguém.</li>
-          <li>A diarista é profissional autônoma: escolhe os pedidos, define o preço, recebe direto da cliente no Pix e não tem vínculo de emprego com o Lustrei, com a cliente ou com o condomínio.</li>
+          <li>A diarista é profissional autônoma: escolhe os pedidos, define o preço, escolhe se recebe direto da cliente ou pelo app e não tem vínculo de emprego com o Lustrei, com a cliente ou com o condomínio.</li>
           <li>Pedir faxina é grátis para a cliente, para qualquer dia, inclusive hoje e amanhã. Ela escolhe a diarista ou pede para o Lustrei escolher (seção 4). Empresas pagam um plano por mês ou uma taxa por limpeza (seção 12).</li>
-          <li>A diarista paga só o plano de {price} por mês, sem comissão sobre as faxinas, e pode cancelar quando quiser.</li>
-          <li>O Lustrei não responde por furto, dano ou acidente durante a faxina, nem pelo pagamento combinado entre cliente e diarista. Esses assuntos são resolvidos entre as duas partes, e nós ajudamos com as informações que tivermos.</li>
+          <li>A diarista paga o plano de {price} por mês e pode cancelar quando quiser. Na faxina paga direto pela cliente não há comissão. Se a diarista ligar “Receber pelo app”, a taxa é de {FEE.basePct}% por faxina paga no app (seção 5).</li>
+          <li>Na faxina paga no app, a diarista só recebe depois do serviço. Se ela faltar, devolvemos tudo à cliente. Quem desiste perto da hora pode ter um custo (seção 5).</li>
+          <li>O Lustrei não responde por furto, dano ou acidente durante a faxina, nem pelo pagamento feito direto entre cliente e diarista. Esses assuntos são resolvidos entre as duas partes, e nós ajudamos com as informações que tivermos.</li>
           <li>Indicações dão prêmios com regras e prazos descritos abaixo. Fraude cancela o prêmio e a conta.</li>
         </ul>
         <p>Este resumo não substitui o texto completo, que é o que vale.</p>
@@ -45,7 +47,7 @@ function Termos() {
       <h2 id="o-que-fazemos">2. O que o Lustrei faz e o que não faz</h2>
       <p>
         O Lustrei é uma plataforma de tecnologia. Ela mostra pedidos de faxina às diaristas, mostra as respostas às clientes e oferece ferramentas de agenda, cadastro de clientes e cobrança por Pix para
-        as diaristas. <strong>O Lustrei não presta serviço de limpeza, não é agência de empregos, não é empregador, não intermedeia o pagamento das faxinas e não é parte do acordo entre cliente e diarista.</strong>
+        as diaristas. <strong>O Lustrei não presta serviço de limpeza, não é agência de empregos, não é empregador e não é parte do acordo entre cliente e diarista.</strong>
       </p>
       <p>
         O Lustrei não garante que um pedido terá respostas, que uma diarista vai comparecer, nem a qualidade, o resultado ou o pagamento de nenhuma faxina. As avaliações, os selos e as estrelas refletem a
@@ -141,10 +143,44 @@ function Termos() {
 
       <h2 id="pagamento-faxina">5. Pagamento das faxinas</h2>
       <p>
-        O preço de cada faxina é o que a diarista respondeu e a cliente aceitou. A cliente paga diretamente à diarista, por Pix para a chave informada por ela ou pelo meio que as duas combinarem. O Lustrei
-        não recebe, não guarda e não repassa esse dinheiro, não cobra comissão sobre ele e não responde por atraso, falta de pagamento, valor diferente do combinado, Pix enviado para chave errada ou
-        devolução entre as partes. Materiais de limpeza, horário extra e qualquer valor adicional são combinados entre elas.
+        O preço de cada faxina é o que a diarista respondeu e a cliente aceitou. Há duas formas de pagar, e a tela mostra qual vale antes de a cliente fechar.
       </p>
+      <h3>5.1. Direto para a diarista</h3>
+      <p>
+        A cliente paga à diarista depois da faxina, por Pix para a chave informada por ela ou pelo meio que as duas combinarem. Nesse caso o Lustrei não recebe, não guarda e não repassa o dinheiro, não cobra
+        comissão sobre ele e não responde por atraso, falta de pagamento, valor diferente do combinado, Pix enviado para chave errada ou devolução entre as partes.
+      </p>
+      <h3>5.2. Pelo app</h3>
+      <p>Vale quando a diarista ligou “Receber pelo app” e aceitou a taxa. A opção pode ser ligada ou desligada por ela a qualquer momento, e pelo Lustrei. O que já foi pago segue estas regras até o fim.</p>
+      <ul>
+        <li><strong>Quando se paga:</strong> a cliente paga o valor inteiro ao fechar, no Pix ou no cartão, pelo Stripe. A faxina só fica marcada depois do pagamento.</li>
+        <li>
+          <strong>Preço:</strong> é o preço da diarista, com acréscimo de {DEMAND.todayPct}% para o mesmo dia e de {DEMAND.tomorrowPct}% para o dia seguinte, sábado ou domingo (vale o maior, sem somar). No cartão, mais{" "}
+          {CARD_EXTRA_PCT}%. O valor final aparece no botão antes de pagar.
+        </li>
+        <li>
+          <strong>Taxa do Lustrei:</strong> {FEE.basePct}% do preço da diarista; {FEE.ownClientPct}% se a cliente pediu pela página dela; {FEE.premiumPct}% na faxina premium. A taxa sai da parte da diarista. Do acréscimo
+          pelo dia, metade é dela.
+        </li>
+        <li>
+          <strong>Quando a diarista recebe:</strong> o Lustrei recebe o pagamento e faz o Pix da parte dela para a chave do perfil. Se a cliente pagou no Pix, em até 3 dias depois da faxina. Se pagou no cartão, cerca de 30 dias
+          depois do pagamento, quando a operadora libera o dinheiro.
+        </li>
+        <li><strong>Diarista faltou ou desistiu:</strong> devolvemos à cliente tudo o que ela pagou. Ela deve avisar no app em até 24 horas depois do fim da faxina, porque depois disso o valor é passado à diarista.</li>
+        <li>
+          <strong>Cliente desistiu:</strong>
+          <ul>
+            {cancelRules().map((rule) => (
+              <li key={rule.when}>
+                {rule.when}: {rule.pays.charAt(0).toLowerCase() + rule.pays.slice(1)}.
+              </li>
+            ))}
+          </ul>
+          O valor que fica é dividido entre a diarista, que reservou o dia, e a taxa do Lustrei, na mesma proporção da faxina.
+        </li>
+        <li><strong>Devolução:</strong> volta pelo mesmo meio do pagamento. No Pix, costuma cair no mesmo dia. No cartão, aparece em até duas faturas. Se o meio original não aceitar, combinamos um Pix com a cliente.</li>
+      </ul>
+      <p>Materiais de limpeza, horário extra e qualquer valor adicional são combinados entre as duas. Nada nesta seção tira direitos que a lei dá ao consumidor.</p>
 
       <h2 id="seguranca">6. Segurança, furto, danos e acidentes</h2>
       <ul>
@@ -184,7 +220,7 @@ function Termos() {
         </li>
         <li>
           <strong>Preço:</strong> depois do teste, o plano custa {price} por mês, pago pelo nosso parceiro de pagamentos (Stripe): no cartão, renovado todo mês automaticamente, ou com Pix, um mês por vez
-          (cada Pix vale um mês contado do fim do período já pago e não renova sozinho). O plano é a única cobrança do Lustrei para a diarista; o que clientes e empresas pagam ao Lustrei está na seção 12 e não sai do valor da faxina. Mudanças de preço
+          (cada Pix vale um mês contado do fim do período já pago e não renova sozinho). Além do plano, a diarista só paga a taxa das faxinas pagas no app, se tiver aceitado receber assim (seção 5); o que clientes e empresas pagam ao Lustrei está na seção 12 e não sai do valor da faxina. Mudanças no preço do plano
           são avisadas com pelo menos 30 dias de antecedência e valem a partir da cobrança seguinte.
         </li>
         <li>

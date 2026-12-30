@@ -9,7 +9,7 @@ import { HouseSummary } from "@/components/lar/HouseDetails";
 import { RequestNotes } from "@/components/lar/RequestDetails";
 import { arrivedMessage, confirmMessage, statusInfo } from "@/components/lar/jobs";
 import { Avatar, Button, IconChip } from "@/components/lar/ui";
-import { addDays, firstName, formatBRLShort, homeOf, hour, initialOf, isTurn, openExternal, relativeDay, todayKey, whatsappLink } from "@/lib/model";
+import { addDays, firstName, formatBRLShort, homeOf, hour, initialOf, isTurn, openExternal, payBy, proGets, relativeDay, todayKey, whatsappLink } from "@/lib/model";
 import { cancelOffer, offerJob } from "@/lib/friends";
 import { JobShortcuts } from "@/components/lar/JobShortcuts";
 import { NoContact } from "@/components/lar/NoContact";
@@ -105,7 +105,7 @@ function FaxinaDetalhe() {
         <span className="block font-display text-[64px] font-bold leading-[0.95] tracking-[-0.04em]">{hour(job.start)}</span>
         <h1 className="mt-1 font-display text-[28px] font-bold leading-tight tracking-[-0.02em]">Casa de {homeOf(job)}</h1>
         <p className="mt-1 text-[18px] leading-snug">
-          {isTurn(job.service) ? "Pronto até" : "Até"} {hour(job.end)}. {formatBRLShort(job.value)} por Pix
+          {isTurn(job.service) ? "Pronto até" : "Até"} {hour(job.end)}. {job.appPay ? `Já paga no app. Você recebe ${formatBRLShort(proGets(job))}` : `${formatBRLShort(job.value)} por Pix`}
           {job.clientDiscount ? ` (${formatBRLShort(job.value - job.clientDiscount)} da cliente e ${formatBRLShort(job.clientDiscount)} do Lustrei)` : ""}
         </p>
         {job.house ? <House house={job.house} shine={job.status === "paga"} className="mt-4 h-[min(50vw,250px)]" /> : null}
@@ -137,14 +137,14 @@ function FaxinaDetalhe() {
           <div className="rounded-3xl bg-error-bg p-5 text-[18px] font-bold text-error-deep">Faxina cancelada.</div>
         ) : job.status === "paga" ? (
           <>
-            <div className="rounded-3xl bg-success-bg p-5 text-[18px] font-bold text-success-deep">Pix recebido. Faxina encerrada.</div>
+            <div className="rounded-3xl bg-success-bg p-5 text-[18px] font-bold text-success-deep">{job.appPay ? (job.appPay.paidAt ? "O Lustrei já fez o seu Pix. Faxina encerrada." : `Faxina feita. O Lustrei faz o seu Pix de ${formatBRLShort(proGets(job))} até ${payBy(job)}.`) : "Pix recebido. Faxina encerrada."}</div>
             {job.requestId ? <RateClient requestId={job.requestId} clientName={firstName(job.clientName)} /> : null}
           </>
         ) : isToday || isPast ? (
           job.arrivedAt || isPast ? (
             <>
               <Button variant="manga" className="min-h-16 text-[20px]" onClick={() => navigate({ to: "/diarista/cobrar", search: { id: job.id } })}>
-                Terminei, cobrar
+                {job.appPay ? "Terminei" : "Terminei, cobrar"}
               </Button>
               {isPast ? (
                 <div className="flex flex-col gap-2 rounded-3xl border-2 border-mist p-4">
@@ -267,7 +267,7 @@ function FaxinaDetalhe() {
       <PickFriendSheet
         open={passing}
         title="Passar para uma amiga"
-        intro={`Ela recebe a faxina de ${firstName(job.clientName)} com o mesmo dia, horário e valor (${formatBRLShort(job.value)}). Só muda de mãos quando ela aceitar, e a cliente é avisada.`}
+        intro={`Ela recebe a faxina de ${firstName(job.clientName)} com o mesmo dia, horário e valor (${formatBRLShort(proGets(job))}).${job.appPay ? " A cliente já pagou no app, então sua amiga também precisa receber pelo app." : ""} Só muda de mãos quando ela aceitar, e a cliente é avisada.`}
         friends={friends}
         withNote
         confirmLabel="Oferecer para"

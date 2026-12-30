@@ -263,7 +263,7 @@ function Cadastro() {
           {[
             { icon: ClipboardList, text: isDiarista ? "Pedidos de faxina da sua cidade" : "Pedidos de clientes da sua cidade" },
             { icon: Users, text: "Suas clientes e sua agenda" },
-            { icon: QrCode, text: "Pix direto na sua conta" },
+            { icon: QrCode, text: "Pix na sua conta" },
           ].map(({ icon: Icon, text }) => (
             <li key={text} className="flex items-center gap-3 border-t-2 border-foreground/25 pt-3">
               <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sol text-night">
@@ -274,7 +274,7 @@ function Cadastro() {
           ))}
         </ul>
         <p className="mt-5 text-[17px] leading-snug">
-          {invited ? REFERRAL_TRIAL_DAYS : TRIAL_DAYS} dias grátis{invited ? " com o convite" : ""}. {inStoreApp ? "Depois deles, é preciso ter um plano para responder pedidos." : `Depois, ${formatBRL(PLAN_PRICE)} por mês, se você quiser continuar.`} {isDiarista ? "O dinheiro das faxinas é todo seu." : "O dinheiro do seu trabalho é todo seu."}
+          {invited ? REFERRAL_TRIAL_DAYS : TRIAL_DAYS} dias grátis{invited ? " com o convite" : ""}. {inStoreApp ? "Depois deles, é preciso ter um plano para responder pedidos." : `Depois, ${formatBRL(PLAN_PRICE)} por mês, se você quiser continuar.`} {isDiarista ? "Você escolhe como receber." : "O dinheiro do seu trabalho é todo seu."}
         </p>
         <Button className="mt-auto min-h-16 text-[21px]" icon={<ChevronRight className="size-6" aria-hidden="true" />} onClick={() => goTo("nome")}>
           Começar
@@ -472,7 +472,7 @@ function Cadastro() {
     },
     pix: {
       title: "Onde você quer receber o Pix?",
-      help: `O dinheiro ${isDiarista ? "das faxinas" : "do seu trabalho"} cai direto na sua conta. O Lustrei não fica com nada.`,
+      help: `O dinheiro ${isDiarista ? "das faxinas" : "do seu trabalho"} cai nesta chave. Pago direto pela cliente, não tem taxa.`,
       body: (
         <div className="flex flex-col gap-3">
           <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Tipo da chave Pix">

@@ -46,7 +46,8 @@ export function TermsGate({ kind }: { kind: TermsKind }) {
         </p>
         <ul className="mt-2 flex list-disc flex-col gap-1.5 pl-5 text-[16px] font-semibold">
           <li>O Lustrei aproxima clientes e diaristas. Ele não faz a faxina e não é empregador de ninguém.</li>
-          <li>A faxina é paga direto para a diarista. O Lustrei cobra só o plano da diarista e as taxas mostradas antes de pedir.</li>
+          <li>A faxina é paga no app ou direto para a diarista, como a tela mostra antes de fechar. No app, a diarista só recebe depois da faxina, e a taxa do Lustrei é de 15%, só para a diarista que aceitar receber assim.</li>
+          <li>Quem paga no app e desiste com menos de 24 horas pode ter um custo. A tabela aparece antes de pagar.</li>
           <li>Se a diarista faltar, procuramos outra. Se nenhuma puder no mesmo dia, a cliente escolhe outro dia ou cancela, sem custo.</li>
           <li>O Lustrei não responde por furto, dano ou acidente durante a faxina.</li>
           <li>Ofensa, assédio, preconceito, golpe e conteúdo proibido levam à suspensão. Você pode denunciar e bloquear quem fizer isso.</li>

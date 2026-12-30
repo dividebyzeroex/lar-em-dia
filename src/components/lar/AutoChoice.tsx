@@ -8,6 +8,7 @@ import { Button, inputClass, Sheet } from "@/components/lar/ui";
 import { addressProblem, cleanAddress } from "@/lib/address";
 import { setRequestAddress, setRequestAuto, type AutoChoice, type BidView, type RequestView } from "@/lib/market";
 import { firstName, formatBRLShort } from "@/lib/model";
+import { inStoreApp } from "@/lib/storeApp";
 import { cn } from "@/lib/utils";
 
 const TOP = 5000;
@@ -192,25 +193,26 @@ function TurnOff({ request, onDone, children }: { request: RequestView; onDone: 
 export function AutoPicked({ request, auto, bid, busy, onConfirm, onDone, profile }: { request: RequestView; auto: AutoChoice; bid: BidView; busy: boolean; onConfirm: () => void; onDone: () => void; profile: ReactNode }) {
   const name = firstName(bid.pro.fullName);
   const until = momentText(auto.confirmAt);
+  const app = inStoreApp ? null : (bid.app ?? null);
   return (
     <section className="flex flex-col gap-3" aria-labelledby="escolhida-titulo">
       <h1 id="escolhida-titulo" className="font-display text-[30px] font-extrabold leading-tight">Escolhemos {name} para você</h1>
-      <StatusLine tone="ok">Se estiver bom, não precisa fazer nada. A faxina fica marcada {until}.</StatusLine>
+      {app ? <StatusLine tone="wait">Falta pagar. A faxina só fica marcada depois do pagamento, no Pix ou no cartão.</StatusLine> : <StatusLine tone="ok">Se estiver bom, não precisa fazer nada. A faxina fica marcada {until}.</StatusLine>}
       <article className="card-lar flex flex-col gap-3 p-4">
         <div className="flex items-start justify-between gap-2">
           <ProSummary pro={bid.pro} />
-          <span className="shrink-0 whitespace-nowrap font-display text-[28px] font-extrabold text-primary">{formatBRLShort(bid.price)}</span>
+          <span className="shrink-0 whitespace-nowrap font-display text-[28px] font-extrabold text-primary">{formatBRLShort(app?.pix ?? bid.price)}</span>
         </div>
         {bid.message ? <p className="rounded-2xl bg-foam p-3 text-[16px]">“{bid.message}”</p> : null}
         {profile}
         <Button client variant="success" sending={busy} icon={<Check className="size-5" aria-hidden="true" />} onClick={onConfirm}>
-          Quero {name}, pode marcar
+          {app ? `Quero ${name}, pagar agora` : `Quero ${name}, pode marcar`}
         </Button>
         <TurnOff request={request} onDone={onDone}>
           Quero escolher outra
         </TurnOff>
       </article>
-      <p className="text-[15px] font-bold text-stone">Você paga direto para ela, no Pix, depois da faxina. Seu telefone e endereço só vão para ela quando a faxina ficar marcada.</p>
+      <p className="text-[15px] font-bold text-stone">{app ? `${name} só recebe depois da faxina. Se ela faltar, devolvemos tudo.` : "Você paga direto para ela, no Pix, depois da faxina."} Seu telefone e endereço só vão para ela quando a faxina ficar marcada.</p>
     </section>
   );
 }

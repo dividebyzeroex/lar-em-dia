@@ -153,7 +153,7 @@ export function DemandBoard({ tone = "light" }: { tone?: "light" | "plain" }) {
               Cliente em {chosen.neighborhood} quer {chosen.service.toLowerCase()}.
             </p>
             <p className="text-[17px]">
-              Para responder, crie sua conta de diarista. Leva uns 3 minutos. Você escolhe o seu preço e não paga comissão sobre as faxinas.
+              Para responder, crie sua conta de diarista. Leva uns 3 minutos. Você escolhe o seu preço e como receber.
             </p>
             {campaign ? (
               <p className="flex items-start gap-2 rounded-2xl bg-sol-tint p-3 text-[16px] font-extrabold text-night">

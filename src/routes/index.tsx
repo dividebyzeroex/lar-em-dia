@@ -176,7 +176,7 @@ function Landing() {
           <div className={cn(wide, two)}>
             <h2 id="pro-title" className={heading}>Diarista: o preço é seu, e o Pix também</h2>
             <div>
-              <p className="max-w-[40ch] text-[20px] font-medium leading-snug">Os pedidos chegam nos dias em que você está livre. A cliente paga direto para você, e o Lustrei não fica com nada da faxina.</p>
+              <p className="max-w-[40ch] text-[20px] font-medium leading-snug">Os pedidos chegam nos dias em que você está livre. Você dá o preço e escolhe como receber: direto da cliente, sem taxa, ou pelo app, com ela pagando antes.</p>
               <Link to="/sou-diarista" className="mt-6 flex min-h-16 items-center justify-center rounded-[18px] bg-night px-6 text-[21px] font-bold text-white transition active:scale-[0.98]">
                 Quero receber pedidos
               </Link>
@@ -240,7 +240,7 @@ function Landing() {
   );
 }
 
-const PROMISES = ["Se ninguém puder no mesmo dia, você escolhe outro.", "Você paga só depois da faxina, no Pix, direto para ela.", "Seu telefone e seu endereço vão apenas para quem você escolher.", "Pedir é grátis, sem senha e sem cartão."];
+const PROMISES = ["Se ninguém puder no mesmo dia, você escolhe outro.", "Pagou no app? A diarista só recebe depois da faxina. Se ela faltar, devolvemos tudo.", "Seu telefone e seu endereço vão apenas para quem você escolher.", "Pedir é grátis, sem senha e sem cartão."];
 const linkClass = "flex min-h-11 items-center text-[18px] font-medium underline-offset-4 hover:underline";
 
 function Links({ title, children }: { title: string; children: ReactNode }) {

@@ -16,7 +16,7 @@ export function PreLaunchCard({ launch, slug }: { launch: LaunchInfo; slug: stri
   const link = slug ? referralLink(slug) : `${publicOrigin()}/sou-diarista?origem=convite-fundadora`;
   const message =
     `Oi! O Lustrei ${whole ? `já recebe pedidos de faxina em ${launch.city}` : `vai abrir em ${launch.city}`} e está chamando diaristas. Quem se cadastra agora vira Fundadora: ` +
-    `${launch.founderDays} dias grátis, que só começam quando você responder ao primeiro pedido, e selo de Fundadora no perfil. Você escolhe o preço e não tem comissão. ${link}`;
+    `${launch.founderDays} dias grátis, que só começam quando você responder ao primeiro pedido, e selo de Fundadora no perfil. Você escolhe o preço e como receber. ${link}`;
 
   return (
     <section className="card-lar flex flex-col gap-4 border-2 border-primary p-5" aria-labelledby="abertura-titulo">

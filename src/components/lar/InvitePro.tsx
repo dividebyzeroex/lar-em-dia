@@ -29,7 +29,7 @@ export function InviteProCard({ name, neighborhood, city, prelaunch = false }: {
     const founder = campaign ? ` Agora, no lançamento em ${campaign.city}, quem entra é Diarista Fundadora: os dias grátis só começam quando ela responder ao primeiro pedido.` : "";
     const message =
       `Oi! Aqui é ${first || "sua cliente"}. Estou usando o Lustrei para pedir faxina e lembrei de você. ` +
-      `Lá a diarista recebe pedidos de clientes da região, escolhe o próprio preço e não paga comissão sobre as faxinas.${founder} ` +
+      `Lá a diarista recebe pedidos de clientes da região, escolhe o próprio preço e como receber.${founder} ` +
       `Cadastre-se pelo meu link: ${inviteLink(code)}`;
     openExternal(`https://wa.me/?text=${encodeURIComponent(message)}`);
   };
@@ -47,7 +47,7 @@ export function InviteProCard({ name, neighborhood, city, prelaunch = false }: {
       <p className="text-[17px] leading-6">
         {prelaunch
           ? "Convide ela para o Lustrei. Quanto mais diaristas da sua região entrarem, mais opções você tem para escolher."
-          : "Convide ela para o Lustrei. Ela recebe pedidos de clientes da região e escolhe o próprio preço, sem comissão."}
+          : "Convide ela para o Lustrei. Ela recebe pedidos de clientes da região e escolhe o próprio preço."}
       </p>
       {joined.length > 0 ? (
         <p className="flex items-center gap-2 rounded-2xl bg-success-bg p-3 text-[16px] font-extrabold text-success-deep">

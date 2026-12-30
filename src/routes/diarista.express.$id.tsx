@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { House, type HouseShape } from "@/components/lar/House";
 import { Round } from "@/components/lar/HouseStart";
+import { PayoutLine } from "@/components/lar/PayoutLine";
 import { MAX_PRICE } from "@/components/lar/PriceStepper";
 import { Pill } from "@/components/lar/Scene";
 import { Button } from "@/components/lar/ui";
@@ -127,7 +128,10 @@ function ExpressCallPage() {
                   </Round>
                 </span>
               </div>
-              <p className="mt-2 text-[16px] leading-snug">O mínimo desta faxina é {formatBRLShort(call.minPrice)}. O valor é todo seu.</p>
+              <p className="mt-2 text-[16px] leading-snug">O mínimo desta faxina é {formatBRLShort(call.minPrice)}.</p>
+              <div className="mt-3">
+                <PayoutLine price={price} date={call.date} ownClient={false} />
+              </div>
             </section>
             <section aria-label="Hora de chegada">
               <p className="mb-2 text-[18px] font-medium">Chego às</p>

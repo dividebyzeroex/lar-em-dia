@@ -60,7 +60,7 @@ export function FinanceAdmin() {
             <Tile label="Recebido das clientes e diaristas" value={data.gross} />
             <Tile label="Taxas do Stripe" value={data.fees} />
             <Tile label="Devolvido" value={data.refunded} />
-            <Tile label="Passado para as diaristas" value={data.toPros} />
+            <Tile label="Pix que você fez para as diaristas" value={data.toPros} />
             <Tile label="Fica com o Lustrei" value={data.net} tone="bg-success-bg" />
           </div>
           {data.groups.length ? (
@@ -87,7 +87,7 @@ export function FinanceAdmin() {
           ) : (
             <p className="text-stone">Nenhum recebimento do Lustrei nesses 30 dias.</p>
           )}
-          <h3 className="text-[18px] font-extrabold">Faxinas pagas que ainda não aconteceram</h3>
+          <h3 className="text-[18px] font-extrabold">Faxinas pagas no app, ainda sem o Pix da diarista</h3>
           <div className="grid grid-cols-2 gap-2">
             <Tile label="Pago pelas clientes" value={data.heldForFaxinas} />
             <Tile label="Parte das diaristas a passar" value={data.owedToPros} tone="bg-sol-tint" />

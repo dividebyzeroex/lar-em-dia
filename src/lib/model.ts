@@ -137,6 +137,17 @@ export interface Job {
   receiverPhone?: string;
   /** Desconto da cliente: ela paga menos e o Lustrei completa no Pix da diarista. */
   clientDiscount?: number;
+  /** A cliente já pagou no app: quanto a diarista recebe e até quando. */
+  appPay?: AppPay | null;
+}
+
+export interface AppPay {
+  amount: number;
+  method: "pix" | "card";
+  /** Data prevista para o Pix do Lustrei (AAAA-MM-DD). */
+  by: string;
+  /** Quando o Lustrei fez o Pix. */
+  paidAt: string | null;
 }
 
 /** Na agenda própria: de quantos em quantos dias a faxina volta. */
@@ -861,6 +872,12 @@ export function planInfo(profile: Pick<Profile, "planStatus" | "trialEndsAt" | "
 
 // ---------- Contas ----------
 
+/** O que entra para a diarista: paga pelo app, já sem a taxa; direto da cliente, o valor inteiro. */
+export const proGets = (job: Pick<Job, "value" | "appPay">): number => job.appPay?.amount ?? (job.value || 0);
+/** Quando o dinheiro chegou. Pelo app, só quando o Lustrei fez o Pix. */
+export const payBy = (job: Pick<Job, "appPay">): string => (job.appPay ? new Date(`${job.appPay.by}T12:00:00`).toLocaleDateString("pt-BR", { day: "numeric", month: "long" }) : "");
+const receivedAt = (job: Job): string | null => (job.appPay ? job.appPay.paidAt : job.status === "paga" ? job.paidAt : null);
+
 export interface Earnings {
   total: number;
   count: number;
@@ -870,19 +887,19 @@ export interface Earnings {
 export function getEarnings(jobs: Job[], days = 7): Earnings {
   const today = todayKey();
   const keys = Array.from({ length: days }, (_, index) => addDays(today, index - (days - 1)));
-  const paid = jobs.filter((job) => job.status === "paga" && job.paidAt);
+  const paid = jobs.filter((job) => receivedAt(job));
   const byDay = new Map<string, number>();
   for (const job of paid) {
-    const key = toKey(new Date(job.paidAt!));
-    byDay.set(key, (byDay.get(key) ?? 0) + job.value);
+    const key = toKey(new Date(receivedAt(job)!));
+    byDay.set(key, (byDay.get(key) ?? 0) + proGets(job));
   }
   const bars = keys.map((key, index) => ({
     key,
     label: index === days - 1 ? "Hoje" : dayInfo(key).weekdayShort,
     value: byDay.get(key) ?? 0,
   }));
-  const inRange = paid.filter((job) => keys.includes(toKey(new Date(job.paidAt!))));
-  return { total: inRange.reduce((sum, job) => sum + job.value, 0), count: inRange.length, bars };
+  const inRange = paid.filter((job) => keys.includes(toKey(new Date(receivedAt(job)!))));
+  return { total: inRange.reduce((sum, job) => sum + proGets(job), 0), count: inRange.length, bars };
 }
 
 export interface ToReceive {
@@ -892,19 +909,22 @@ export interface ToReceive {
   nextWeek: { total: number; count: number };
   /** Faxinas de dias que já passaram e ainda não foram pagas. */
   overdue: { total: number; count: number; first: Job | null };
+  /** Já feitas e pagas no app: o Lustrei ainda vai fazer o Pix. */
+  fromLustrei: { total: number; count: number };
 }
 
 export function getToReceive(jobs: Job[]): ToReceive {
   const today = todayKey();
   const weekEnd = addDays(today, 6);
   const open = jobs.filter((job) => job.status === "esperando" || job.status === "confirmada");
-  const sum = (list: Job[]) => ({ total: list.reduce((total, job) => total + (job.value || 0), 0), count: list.length });
+  const sum = (list: Job[]) => ({ total: list.reduce((total, job) => total + proGets(job), 0), count: list.length });
   const scheduled = open.filter((job) => job.date >= today);
-  const overdue = open.filter((job) => job.date < today).sort((a, b) => a.date.localeCompare(b.date));
+  const overdue = open.filter((job) => job.date < today && !job.appPay).sort((a, b) => a.date.localeCompare(b.date));
   return {
     scheduled: sum(scheduled),
     nextWeek: sum(scheduled.filter((job) => job.date <= weekEnd)),
     overdue: { ...sum(overdue), first: overdue[0] ?? null },
+    fromLustrei: sum(jobs.filter((job) => job.appPay && !job.appPay.paidAt && (job.status === "paga" || job.date < today) && job.status !== "falta" && job.status !== "cancelada")),
   };
 }
 

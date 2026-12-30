@@ -66,6 +66,11 @@ function Ganhos() {
           ) : (
             <p className="mt-2 text-[17px] font-bold text-stone">Nenhuma faxina marcada ainda. Responda aos pedidos para encher a agenda.</p>
           )}
+          {toReceive.fromLustrei.count > 0 ? (
+            <p className="mt-3 rounded-2xl bg-mint p-3 text-[17px] font-bold">
+              O Lustrei vai fazer o Pix de {formatBRLShort(toReceive.fromLustrei.total)} para você: {toReceive.fromLustrei.count === 1 ? "1 faxina já feita e paga no app" : `${toReceive.fromLustrei.count} faxinas já feitas e pagas no app`}.
+            </p>
+          ) : null}
           {toReceive.overdue.count > 0 && toReceive.overdue.first ? (
             <Link
               to="/diarista/cobrar"

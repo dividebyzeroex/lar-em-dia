@@ -11,12 +11,12 @@ export const SITE_PAGES = {
   home: {
     path: "/",
     title: "Diarista em São Paulo: veja o preço e escolha quem vai · Lustrei",
-    description: "Peça uma faxina na cidade de São Paulo, veja o preço de cada diarista e escolha quem vai. Você paga direto para ela, no Pix. É diarista? Receba pedidos, sem comissão.",
+    description: "Peça uma faxina na cidade de São Paulo, veja o preço de cada diarista e escolha quem vai. Pedir é grátis. É diarista? Receba pedidos de clientes perto de você.",
   },
   souDiarista: {
     path: "/sou-diarista",
-    title: "Trabalhe como diarista em São Paulo, sem comissão · Lustrei",
-    description: "É diarista? Receba pedidos de faxina em São Paulo nos dias em que você está livre. Você dá o seu preço e a cliente paga direto para você, no Pix. Os primeiros dias são grátis.",
+    title: "Trabalhe como diarista em São Paulo · Lustrei",
+    description: "É diarista? Receba pedidos de faxina em São Paulo nos dias em que você está livre. Você dá o seu preço e escolhe como receber. Os primeiros dias são grátis.",
   },
   agenda: {
     path: "/agenda-gratis",

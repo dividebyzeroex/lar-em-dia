@@ -83,7 +83,7 @@ function PublicPro() {
           <ProSummary pro={profile} />
           <div className="mt-3 flex flex-wrap gap-2">
             <Badge tone="verified" client>
-              <ShieldCheck className="mr-1 size-4" aria-hidden="true" /> Você paga direto para ela, no Pix
+              <ShieldCheck className="mr-1 size-4" aria-hidden="true" /> Você vê o preço e como pagar antes de fechar
             </Badge>
             {since ? (
               <Badge tone="waiting" client>

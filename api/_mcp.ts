@@ -11,6 +11,7 @@ import { startFee } from "./_empresas.js";
 import { CLEANING_EXTRAS, DAYS_AHEAD, FREQUENCIES, serviceGuide, START_TIMES, TEAM_SUBJECTS, TERMS_VERSION } from "./_guias.js";
 import { env, supabaseRest, todaySaoPaulo } from "./_lib.js";
 import { cleanText } from "./_redact.js";
+import { startPayment } from "./_repasse.js";
 
 export interface Caller {
   /** Resumo da chave da IA. */
@@ -133,7 +134,7 @@ interface Status {
   phone: string;
   expires_at: string;
   auto: { state: "ligado" | "escolhida" | "sem_valor"; max: number; bid: string | null; confirm_at: string | null } | null;
-  bids: { id: string; price: number; message: string | null; pro: PublicPro }[];
+  bids: { id: string; price: number; message: string | null; pro: PublicPro; app?: { pix: number; card: number } | null }[];
   pro_name: string;
   job_status: string | null;
   arrived_at: string | null;
@@ -299,13 +300,13 @@ export function buildServer(caller: Caller): McpServer {
                 }),
           };
         }),
-        preco: "São os mínimos. Quem dá o preço final é cada diarista, e a pessoa vê antes de escolher. A faxina é paga direto para a diarista, no Pix.",
+        preco: "São os mínimos. Quem dá o preço final é cada diarista, e a pessoa vê antes de escolher. A forma de pagar aparece no link antes de fechar: no app, por Pix ou cartão, ou direto para a diarista, no Pix, depois da faxina. Pelo app, o preço pode ser um pouco maior para hoje, amanhã e fim de semana.",
         taxas: {
           faxina_em_casa: "Pedir é grátis para qualquer dia, inclusive hoje e amanhã. Não há taxa de urgência.",
           empresa: `${brl(set.fee_empresa ?? 20)} por faxina (escritório, consultório, loja, temporada) e ${brl(set.fee_imobiliaria ?? 40)} por limpeza de imobiliária, fora o valor da diarista. A primeira é sem taxa. Pedido em lustrei.com.br/negocios.`,
         },
         o_lustrei_escolhe: "Grátis e opcional. A pessoa diz até quanto paga e o sistema escolhe a diarista pela nota, pelas faxinas já feitas e pelo preço. Ela recebe o nome e o preço e tem até 1 hora para trocar antes de a faxina ficar marcada.",
-        diarista: `${brl(set.plan_price ?? 59)} por mês, sem comissão.`,
+        diarista: `${brl(set.plan_price ?? 59)} por mês. Recebendo o Pix direto da cliente, não há comissão. Se ela ligar "Receber pelo app", a cliente paga antes e a taxa é de 15% por faxina.`,
         cidade: "Faxina: só a cidade de São Paulo (capital).",
         cadastro_de_diarista: `Aberto em: ${PRO_CITIES.join(", ")}. Fora de São Paulo, os pedidos ainda não começaram e os dias grátis só contam a partir do primeiro pedido respondido. Não prometa data.`,
         horarios: START_TIMES,
@@ -365,7 +366,7 @@ export function buildServer(caller: Caller): McpServer {
                 precos: item.bids.map((bid) => ({
                   resposta: bid.id.slice(0, 8),
                   diarista: bid.pro.name,
-                  preco: brl(bid.price),
+                  preco: item.fee?.status !== "pendente" && bid.app ? `${brl(bid.app.pix)} no Pix ou ${brl(bid.app.card)} no cartão, pago no app antes da faxina` : `${brl(bid.price)}, direto para ela, no Pix, depois da faxina`,
                   nota: bid.pro.rating ?? "nova no Lustrei",
                   avaliacoes: bid.pro.review_count,
                   faxinas_feitas: bid.pro.jobs_done,
@@ -379,7 +380,7 @@ export function buildServer(caller: Caller): McpServer {
                 diarista: firstName(item.pro_name),
                 valor: item.value === null ? null : brl(item.value),
                 andamento: item.job_status === "falta" ? "a diarista não vai mais" : item.client_report === "nao_veio" ? "a pessoa contou que a diarista não veio" : item.arrived_at ? "a diarista já chegou" : item.job_status === "paga" ? "feita e paga" : item.date < todaySaoPaulo() ? "o dia já passou" : "esperando o dia",
-                contato_da_diarista: "O telefone e a chave Pix dela aparecem no link do pedido.",
+                contato_da_diarista: "O telefone dela e o pagamento aparecem no link do pedido.",
               }
             : {}),
           link: item.link,
@@ -563,14 +564,16 @@ export function buildServer(caller: Caller): McpServer {
       const address = (args.endereco ?? "").replace(/\s+/g, " ").trim();
       if (!address && !(item.address ?? "").trim()) throw new Problem(KNOWN.endereco_incompleto!, "endereco_incompleto");
       const fee = item.fee?.status === "pendente" ? item.fee.amount : 0;
-      const code = confirmation("escolher", [item.id, bid.id, bid.price, address, fee]);
+      // Com pagamento no app, ela paga antes: o preço é o do app e a faxina só fica marcada depois.
+      const app = fee ? null : (bid.app ?? null);
+      const code = confirmation("escolher", [item.id, bid.id, app ? app.pix : bid.price, address, fee]);
       if (!checkCode(args.codigo_confirmacao, code)) {
         return {
           feito: false,
           proximo_passo: "Leia o resumo e pergunte se pode marcar. Só com o sim da pessoa, chame de novo com o codigo_confirmacao.",
           resumo: {
             diarista: bid.pro.name,
-            preco: `${brl(bid.price)}, pago direto para ela, no Pix, depois da faxina`,
+            preco: app ? `${brl(app.pix)} no Pix ou ${brl(app.card)} no cartão, pago agora por um link. A diarista só recebe depois da faxina, e se ela faltar devolvemos tudo. Desistir com menos de 24 horas tem custo.` : `${brl(bid.price)}, pago direto para ela, no Pix, depois da faxina`,
             servico: item.service,
             dia: dayText(item.date),
             chegada: item.start_time,
@@ -583,6 +586,19 @@ export function buildServer(caller: Caller): McpServer {
       }
       if (test) return { feito: false, simulado: "Em modo de teste, a diarista não foi escolhida." };
       if (address && address !== item.address) await rpc("set_request_address", { p_id: item.id, p_token: item.token, p_address: address });
+      if (app) {
+        const opened = await startPayment({ id: item.id, token: item.token, bid: bid.id, method: "pix" }, caller.base, true);
+        const payment = (await opened.json()) as { url?: string; off?: boolean; error?: string };
+        if (!opened.ok) throw new Problem(payment.error ?? KNOWN.lance_indisponivel!, "nao_escolheu");
+        if (!payment.url) throw new Problem("A forma de pagamento mudou agora. Consulte ver_meus_pedidos e leia o preço de novo.", "preco_mudou");
+        return {
+          feito: false,
+          falta_pagar: brl(app.pix),
+          link_de_pagamento: payment.url,
+          link_do_pedido: item.link,
+          diga: `Falta pagar ${brl(app.pix)} no Pix, nesse link. Ele vale por 30 minutos. Para pagar no cartão (${brl(app.card)}), use o link do pedido. A faxina só fica marcada depois do pagamento.`,
+        };
+      }
       const started = await startFee({ id: item.id, token: item.token, bid: bid.id }, caller.base, true);
       const result = (await started.json()) as { free?: boolean; paid?: boolean; url?: string; error?: string };
       if (!started.ok) throw new Problem(result.error ?? KNOWN.lance_indisponivel!, "nao_escolheu");

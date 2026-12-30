@@ -1,7 +1,7 @@
 import { inStoreApp } from "@/lib/storeApp";
 import { Link } from "@tanstack/react-router";
 import { CalendarPlus, Sparkles } from "lucide-react";
-import { formatBRLShort, PLAN_PRICE, todayKey, type Job } from "@/lib/model";
+import { formatBRLShort, PLAN_PRICE, proGets, todayKey, type Job } from "@/lib/model";
 
 const COUNTED = new Set(["esperando", "confirmada", "paga"]);
 
@@ -12,7 +12,7 @@ export function MonthSummary({ jobs }: { jobs: Job[] }) {
   const done = jobs.filter((job) => job.date.startsWith(month) && job.date <= today && COUNTED.has(job.status));
   const viaLustrei = done.filter((job) => job.requestId);
   const own = done.filter((job) => !job.requestId);
-  const sum = (list: Job[]) => list.reduce((total, job) => total + job.value, 0);
+  const sum = (list: Job[]) => list.reduce((total, job) => total + proGets(job), 0);
   const lustrei = sum(viaLustrei);
   const mine = sum(own);
   const monthName = new Intl.DateTimeFormat("pt-BR", { month: "long" }).format(new Date(`${month}-15T12:00:00`));

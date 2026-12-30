@@ -23,11 +23,11 @@ import { RequestNotes, SuppliesNote } from "@/components/lar/RequestDetails";
 import { House } from "@/components/lar/House";
 import { PixPaymentCard } from "@/components/lar/PixCode";
 import { CancelRulesBox } from "@/components/lar/CancelRules";
-import { formatMoney, PAY_IN_APP, PREMIUM_SERVICE_ID, quote as priceQuote, type PayMethod, type Quote as PriceQuote } from "@/lib/rules";
+import { cancelCharge, formatMoney, type PayMethod } from "@/lib/rules";
 import { Button, inputClass, Sheet, Stars } from "@/components/lar/ui";
 import { addressProblem, cleanAddress } from "@/lib/address";
 import { getClientAccount } from "@/lib/clientAccount";
-import { acceptBid, cancelRequest, checkRequestFee, checkFaxinaPayment, payFaxina, payReady, confirmAtHome, openToAll, getRequest, isDemoMarket, mergeSavedRequests, payRequestFee, reportJob, setRequestAddress, submitReview, tokenFor, type BidView, type RequestFee, type RequestView } from "@/lib/market";
+import { acceptBid, cancelRequest, checkRequestFee, cancelPaid, checkFaxinaPayment, payFaxina, confirmAtHome, openToAll, getRequest, isDemoMarket, mergeSavedRequests, payRequestFee, reportJob, setRequestAddress, submitReview, tokenFor, type AppPrice, type BidView, type RequestFee, type RequestView } from "@/lib/market";
 import { SUPPORT_WHATSAPP } from "@/lib/config";
 import { addDays, dayInfo, extraLabels, firstName, formatBRLShort, hour, houseSummary, openExternal, relativeDay, REVIEW_TAGS, todayKey, TURN_ID, whatsappLink } from "@/lib/model";
 import { useTitle } from "@/lib/useTitle";
@@ -55,7 +55,6 @@ function PedidoCliente() {
   const demo = isDemoMarket();
   const [request, setRequest] = useState<RequestView | null | undefined>(undefined);
   const [choosing, setChoosing] = useState<BidView | null>(null);
-  const [canPay, setCanPay] = useState(false);
   const [address, setAddress] = useState("");
   const [addressTried, setAddressTried] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -197,15 +196,17 @@ function PedidoCliente() {
   // Só esperando: a tela fica da cor das diaristas, que estão com o pedido.
   const working = request.status === "aberto" && request.bids.length === 0 && !request.directDeclined && !request.leftPro;
   const settled = request.status === "aceito" && request.jobStatus !== "falta" && request.jobStatus !== "cancelada" && !noShow;
-  const cheapest = request.bids.length ? Math.min(...request.bids.map((bid) => bid.price)) : 0;
+  // Com pagamento no app, o preço que ela vê é o que ela paga. No aplicativo da loja o pagamento é direto.
+  const appPrice = (bid: BidView) => (inStoreApp || request.business || feeDue > 0 ? null : (bid.app ?? null));
+  const priceOf = (bid: BidView) => appPrice(bid)?.pix ?? bid.price;
+  const payment = request.payment && ["paga", "liberar", "liberada"].includes(request.payment.status) ? request.payment : null;
+  const cheapest = request.bids.length ? Math.min(...request.bids.map(priceOf)) : 0;
   const best = request.bids.length ? [...request.bids].sort((a, b) => (b.pro.rating ?? 0) - (a.pro.rating ?? 0) || b.pro.jobsDone - a.pro.jobsDone)[0] : null;
 
   const choose = (bid: BidView) => {
     setAddress(request.address);
     setAddressTried(false);
-    setCanPay(false);
     setChoosing(bid);
-    if (PAY_IN_APP) void payReady(bid.id).then(setCanPay);
   };
 
   const confirmChoice = async (method?: PayMethod) => {
@@ -258,6 +259,21 @@ function PedidoCliente() {
     void load();
   };
 
+  // Desistir de uma faxina paga: mostra antes quanto volta. A conta que vale é a do servidor.
+  const giveUp = async () => {
+    if (!payment) return;
+    const charge = cancelCharge(payment.price, new Date(`${request.date}T${request.start}:00-03:00`), new Date(), payment.paidAt ? new Date(payment.paidAt) : null, Boolean(request.arrivedAt));
+    const back = payment.price - charge;
+    const question = charge === 0 ? `Desistir da faxina? Devolvemos os ${formatMoney(payment.price)}.` : back > 0 ? `Desistir agora custa ${formatMoney(charge)}, porque falta menos de 24 horas. Devolvemos ${formatMoney(back)}. Desistir mesmo assim?` : `Faltam menos de 3 horas para a faxina. Pelas regras, o valor não volta. Desistir mesmo assim?`;
+    if (!window.confirm(question)) return;
+    setBusy(true);
+    const result = await cancelPaid(id);
+    setBusy(false);
+    if (!result.ok) toast.error(result.error);
+    else toast.success(result.refund > 0 ? `Faxina cancelada. Voltam ${formatMoney(result.refund)}.` : "Faxina cancelada.");
+    void load();
+  };
+
   const sendReview = async () => {
     setBusy(true);
     const ok = await submitReview(id, rating, tags, quote.trim() || (tags.length ? `${tags.join(", ")}.` : ""));
@@ -286,6 +302,7 @@ function PedidoCliente() {
     return !soon && (now.getHours() >= 20 || now.getHours() < 8) ? "de manhã, a partir das 8:00" : "em poucos minutos";
   })();
   const confirmPicked = async (bid: BidView) => {
+    if (appPrice(bid)) return choose(bid);
     setBusy(true);
     const result = await acceptBid(id, bid.id);
     setBusy(false);
@@ -360,6 +377,15 @@ function PedidoCliente() {
         {paying ? (
           <p className="flex items-center gap-3 rounded-3xl bg-brand-pale p-4 text-[17px] font-extrabold text-brand-deep" role="status">
             <Loader2 className="size-6 shrink-0 animate-spin" aria-hidden="true" /> Confirmando o pagamento…
+          </p>
+        ) : request.payment && !payment ? (
+          <p className="rounded-3xl bg-success-bg p-4 text-[16px] font-bold text-success-deep" role="status">
+            {request.payment.refund > 0
+              ? request.payment.status === "devolvida"
+                ? `Devolvemos ${formatMoney(request.payment.refund)} para você. ${request.payment.method === "card" ? "No cartão, aparece em até duas faturas." : "No Pix, costuma cair no mesmo dia."}`
+                : `Estamos devolvendo ${formatMoney(request.payment.refund)} para você.`
+              : "Você desistiu perto da hora. Pelas regras, o valor fica pela diarista, que reservou o dia."}
+            {request.payment.refund > 0 && request.payment.penalty > 0 ? ` Ficaram ${formatMoney(request.payment.penalty)} pela desistência perto da hora.` : ""}
           </p>
         ) : request.fee && !inStoreApp ? (
           <FeeNote fee={request.fee} open={request.status === "aberto"} />
@@ -488,7 +514,7 @@ function PedidoCliente() {
                 <div className="border-t-2 border-foreground/25">
                   {request.bids.map((bid) => {
                     const notes = [
-                      bid.price === cheapest && request.bids.length > 1 ? "Menor preço" : "",
+                      priceOf(bid) === cheapest && request.bids.length > 1 ? "Menor preço" : "",
                       best && bid.id === best.id && (bid.pro.rating ?? 0) > 0 ? "Mais bem avaliada" : "",
                       bid.pro.neighborhoods.some((item) => item.toLowerCase() === request.neighborhood.toLowerCase()) ? "Atende seu bairro" : "",
                     ].filter(Boolean);
@@ -496,9 +522,10 @@ function PedidoCliente() {
                       <article key={bid.id} className="bubble-in flex flex-col gap-3 border-b-2 border-foreground/25 py-5">
                         <div className="flex items-start justify-between gap-2">
                           <ProSummary pro={bid.pro} />
-                          <span className="shrink-0 whitespace-nowrap font-display text-[32px] font-bold leading-none tracking-[-0.03em]">{formatBRLShort(bid.price)}</span>
+                          <span className="shrink-0 whitespace-nowrap font-display text-[32px] font-bold leading-none tracking-[-0.03em]">{formatBRLShort(priceOf(bid))}</span>
                         </div>
                         {notes.length > 0 ? <p className="text-[16px] font-bold">{notes.join(" · ")}</p> : null}
+                        <p className="text-[16px] leading-snug">{appPrice(bid) ? `Pague no app, no Pix ou no cartão. ${firstName(bid.pro.fullName)} só recebe depois da faxina.` : "Pague direto a ela, no Pix, depois da faxina."}</p>
                         {bid.message ? <p className="rounded-2xl bg-card p-3 text-[17px] leading-snug">“{bid.message}”</p> : null}
                         {bid.pro.lastReview ? <p className="text-[16px] leading-snug">Uma cliente disse: “{bid.pro.lastReview}”</p> : null}
                         <div className="flex gap-2">
@@ -548,7 +575,7 @@ function PedidoCliente() {
             </Button>
           </Celebration>
         ) : request.status === "cancelado" ? (
-          <Celebration title="Pedido cancelado" text="Quando precisar, é só pedir de novo.">
+          <Celebration title={request.payment ? "Faxina cancelada" : "Pedido cancelado"} text="Quando precisar, é só pedir de novo.">
             <Button client className="min-h-14 text-[18px]" onClick={newRequest}>
               Solicitar faxina
             </Button>
@@ -580,7 +607,7 @@ function PedidoCliente() {
               Pedir de novo
             </Button>
           </Celebration>
-        ) : paid ? (
+        ) : paid || (payment && request.clientReport === "feita") ? (
           <Celebration title="Faxina feita e paga!" text={`Obrigado por chamar ${pro}.`} />
         ) : due && noShow ? (
           <>
@@ -615,17 +642,19 @@ function PedidoCliente() {
             ) : null}
             <div>
               <h1 className="font-display text-[clamp(30px,8.6vw,42px)] font-bold leading-[1.02] tracking-[-0.03em]">
-                {!demo && !ended && !request.arrivedAt ? "Depois da faxina, pague" : "Pague"} {formatBRLShort(toPay)} para {pro} por Pix
+                {payment ? "Já está pago. Não pague nada a mais" : null}
+                {payment ? null : !demo && !ended && !request.arrivedAt ? "Depois da faxina, pague" : "Pague"}{payment ? null : ` ${formatBRLShort(toPay)} para ${pro} por Pix`}
               </h1>
               {discount > 0 ? <p className="mt-1 text-[16px] font-bold text-success-deep">A faxina é {formatBRLShort(request.value ?? 0)}. Você tem {formatBRLShort(discount)} de desconto, e o Lustrei completa para {pro}.</p> : null}
             </div>
-            {request.pixKey && promo !== undefined ? (
+            {payment ? <p className="text-[17px] leading-snug">Você pagou {formatMoney(payment.price)} no app. O Lustrei passa a parte de {pro} depois da faxina. Se ela não vier, avise aqui e devolvemos tudo.</p> : null}
+            {!payment && request.pixKey && promo !== undefined ? (
               <PixPaymentCard pixKey={request.pixKey} pixKeyType={request.pixKeyType} amount={toPay} name={request.proName} city={request.pixCity} client caption={`Pix direto para ${pro}. O Lustrei não desconta nada.`} demo={demo} />
             ) : null}
           </>
         ) : (
           <>
-            <Celebration title={request.serviceId === TURN_ID ? `${pro} vai fazer a limpeza!` : `${pro} vai fazer sua faxina!`} text={`${dayInfo(request.date).long}, ${request.serviceId === TURN_ID ? `chega às ${hour(request.start)}. Pronto até ${hour(request.end)}` : `das ${hour(request.start)} às ${hour(request.end)}`}. ${formatBRLShort(toPay)} no Pix, depois da faxina${discount > 0 ? `, já com ${formatBRLShort(discount)} de desconto` : ""}.`}>
+            <Celebration title={request.serviceId === TURN_ID ? `${pro} vai fazer a limpeza!` : `${pro} vai fazer sua faxina!`} text={`${dayInfo(request.date).long}, ${request.serviceId === TURN_ID ? `chega às ${hour(request.start)}. Pronto até ${hour(request.end)}` : `das ${hour(request.start)} às ${hour(request.end)}`}. ${payment ? `Já está pago: ${formatMoney(payment.price)}` : `${formatBRLShort(toPay)} no Pix, depois da faxina`}${discount > 0 ? `, já com ${formatBRLShort(discount)} de desconto` : ""}.`}>
               {soon ? (
                 <StatusLine tone="ok">{request.proConfirmed ? `${pro} confirmou que vai.` : `${pro} confirma na véspera.`}</StatusLine>
               ) : (
@@ -724,6 +753,11 @@ function PedidoCliente() {
             Solicitar outra faxina
           </Button>
         ) : null}
+        {payment && upcomingOrToday && !request.arrivedAt && !request.clientReport ? (
+          <Button client variant="ghost" icon={<X className="size-5" aria-hidden="true" />} onClick={() => void giveUp()}>
+            Desistir da faxina
+          </Button>
+        ) : null}
         {request.status === "aceito" && request.pro?.slug ? (
           <FlagButton
             target={{ from: "cliente", requestId: request.id, slug: request.pro.slug }}
@@ -740,12 +774,17 @@ function PedidoCliente() {
           <div className="flex flex-col gap-4">
             <ProSummary pro={choosing.pro} />
             <p className="text-[17px]">
-              {dayInfo(request.date).long}, às {hour(request.start)}, por <strong>{formatBRLShort(choosing.price)}</strong> no Pix, direto para ela, depois da faxina.
-              {credit > 0 && credit < choosing.price ? ` Com o seu desconto, você paga ${formatBRLShort(choosing.price - credit)}.` : ""}
+              {dayInfo(request.date).long}, às {hour(request.start)}
+              {appPrice(choosing) ? (
+                <>. Você paga agora, no app, e {firstName(choosing.pro.fullName)} só recebe depois da faxina.</>
+              ) : (
+                <>, por <strong>{formatBRLShort(choosing.price)}</strong> no Pix, direto para ela, depois da faxina.</>
+              )}
+              {!appPrice(choosing) && credit > 0 && credit < choosing.price ? ` Com o seu desconto, você paga ${formatBRLShort(choosing.price - credit)}.` : ""}
             </p>
             <AddressField value={address} onChange={setAddress} neighborhood={request.neighborhood} error={addressTried ? addressProblem(address) || undefined : undefined} />
             <p className="text-[15px] font-bold text-stone">Seu telefone e endereço vão só para ela.</p>
-            {PAY_IN_APP && canPay ? <CancelRulesBox /> : null}
+            {appPrice(choosing) ? <CancelRulesBox /> : null}
             {feeDue > 0 && inStoreApp ? (
               <p className="rounded-2xl bg-sol-tint p-4 text-[16px] font-bold">Neste aplicativo não dá para escolher a diarista de um pedido de empresa.</p>
             ) : feeDue > 0 ? (
@@ -753,14 +792,8 @@ function PedidoCliente() {
                 <strong className="font-extrabold">Taxa do Lustrei: {formatBRLShort(feeDue)}, uma vez só.</strong> Pague agora por Pix ou cartão para fechar com {firstName(choosing.pro.fullName)}. Se a faxina não acontecer, devolvemos.
               </p>
             ) : null}
-            {PAY_IN_APP && canPay && feeDue === 0 && !request.business && !inStoreApp ? (
-              <PayButtons
-                quotes={(["pix", "card"] as const).map((method) =>
-                  priceQuote({ lance: choosing.price, date: request.date, method, premium: request.serviceId === PREMIUM_SERVICE_ID, ownClient: request.directPro?.slug === choosing.pro.slug }),
-                )}
-                busy={busy}
-                onPay={(method) => void confirmChoice(method)}
-              />
+            {appPrice(choosing) ? (
+              <PayButtons price={appPrice(choosing)!} busy={busy} onPay={(method) => void confirmChoice(method)} />
             ) : feeDue > 0 && inStoreApp ? null : (
               <Button client variant="success" sending={busy} onClick={() => void confirmChoice()}>
                 {feeDue > 0 ? `Pagar ${formatBRLShort(feeDue)} e escolher` : `Sim, quero ${firstName(choosing.pro.fullName)}`}
@@ -825,18 +858,17 @@ function WaitSteps({ auto = false }: { auto?: boolean }) {
 }
 
 /** Faxina paga pelo app: Pix ou cartão, com o preço de cada um. */
-function PayButtons({ quotes, busy, onPay }: { quotes: PriceQuote[]; busy: boolean; onPay: (method: PayMethod) => void }) {
-  const [pix, card] = quotes as [PriceQuote, PriceQuote];
+function PayButtons({ price, busy, onPay }: { price: AppPrice; busy: boolean; onPay: (method: PayMethod) => void }) {
   return (
     <div className="flex flex-col gap-2">
-      {pix.demandPct > 0 ? <p className="text-[15px] font-bold text-stone">Preço com {pix.demandPct}% a mais pela procura neste dia. Metade fica com a diarista.</p> : null}
+      {price.demand > 0 ? <p className="text-[15px] font-bold text-stone">Preço com {price.demand}% a mais pela procura neste dia. Metade fica com a diarista.</p> : null}
       <Button client variant="success" sending={busy} onClick={() => onPay("pix")}>
-        Pagar {formatMoney(pix.clientPays)} no Pix
+        Pagar {formatMoney(price.pix)} no Pix
       </Button>
       <Button client variant="ghost" disabled={busy} onClick={() => onPay("card")}>
-        Pagar {formatMoney(card.clientPays)} no cartão
+        Pagar {formatMoney(price.card)} no cartão
       </Button>
-      <p className="text-center text-[14px] text-stone">O dinheiro só vai para a diarista depois da faxina. Se ela faltar, devolvemos.</p>
+      <p className="text-center text-[14px] text-stone">A diarista só recebe depois da faxina. Se ela faltar, devolvemos tudo.</p>
     </div>
   );
 }

@@ -2,7 +2,7 @@
 // lista de faturas para o histórico.
 import { businessAction, checkFee, startFee } from "./_empresas.js";
 import { cancelPayment, checkExpressPayment, checkPayment, financeOverview, startExpressPayment, startPayment } from "./_repasse.js";
-import { env, fail, findProfile, getUser, isAdmin, json, siteUrl, stripe, StripeError, updateProfile, type AuthUser, type ProfileRow } from "./_lib.js";
+import { env, fail, findProfile, getUser, isAdmin, json, siteUrl, stripe, StripeError, supabaseRest, updateProfile, type AuthUser, type ProfileRow } from "./_lib.js";
 
 interface Subscription {
   id: string;
@@ -112,6 +112,13 @@ export async function POST(request: Request): Promise<Response> {
   if (!user) return fail("Entre na sua conta de novo.", 401);
 
   try {
+    // Painel: liga e desliga o pagamento pelo app. O que já foi pago segue até o fim.
+    if (action === "pagamento_app") {
+      if (!(await isAdmin(user.id))) return fail("Sem acesso.", 403);
+      const on = body.on === true;
+      await supabaseRest("app_settings?key=eq.pay_in_app", { method: "PATCH", body: JSON.stringify({ value: on ? 1 : 0, updated_at: new Date().toISOString() }) });
+      return json({ on });
+    }
     if (action === "financeiro") {
       if (!(await isAdmin(user.id))) return fail("Sem acesso.", 403);
       return await financeOverview();

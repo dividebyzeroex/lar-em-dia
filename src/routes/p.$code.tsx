@@ -45,13 +45,13 @@ function ConviteParceiro() {
         {partner ? `${partner.name} te convida para o Lustrei` : "Você foi convidada para o Lustrei"}
       </h1>
       <p className="mt-3 text-[19px] font-medium">
-        {invited ? `Com este convite, a diarista ganha ${referralTrialDays} dias grátis.` : "Comece grátis."} {inStoreApp ? "O dinheiro das faxinas é todo seu." : `Depois, ${formatBRL(PLAN_PRICE)} por mês, sem comissão nas faxinas.`}
+        {invited ? `Com este convite, a diarista ganha ${referralTrialDays} dias grátis.` : "Comece grátis."} {inStoreApp ? "Você escolhe como receber." : `Depois, ${formatBRL(PLAN_PRICE)} por mês, sem comissão no Pix direto da cliente.`}
       </p>
       <ul className="mt-6 flex flex-col gap-3">
         {[
           { icon: ClipboardList, text: `Pedidos de faxina em São Paulo e, em breve, em ${SOON_CITIES}` },
           { icon: Users, text: "Clientes, agenda e avaliações num lugar só" },
-          { icon: QrCode, text: "A cliente paga no Pix, direto para você" },
+          { icon: QrCode, text: "Você escolhe como receber: direto da cliente ou pelo app" },
           { icon: BadgeCheck, text: "Cancele quando quiser, sem multa" },
         ].map(({ icon: Icon, text }) => (
           <li key={text} className="flex items-center gap-3 border-t-2 border-foreground/25 pt-3">

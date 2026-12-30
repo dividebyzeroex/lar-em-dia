@@ -89,6 +89,25 @@ export interface BidView {
   message: string;
   createdAt: string;
   pro: ProCard;
+  /** Quanto ela paga pelo app (já com o acréscimo do dia). Nulo: paga direto para a diarista, no Pix. */
+  app?: AppPrice | null;
+}
+
+export interface AppPrice {
+  pix: number;
+  card: number;
+  /** Acréscimo da procura no dia, em %. */
+  demand: number;
+}
+
+/** A faxina paga pelo app. */
+export interface AppPayment {
+  status: "paga" | "liberar" | "liberada" | "devolver" | "devolvida";
+  price: number;
+  refund: number;
+  penalty: number;
+  method: "pix" | "card";
+  paidAt: string;
 }
 
 export interface RequestView {
@@ -150,6 +169,8 @@ export interface RequestView {
   receiverPhone?: string;
   /** O Lustrei está escolhendo por ela. */
   auto?: AutoChoice | null;
+  /** Paga pelo app. Nulo: o pagamento é direto para a diarista. */
+  payment?: AppPayment | null;
   /** Taxa do pedido (empresa ou imobiliária). */
   fee?: RequestFee | null;
   /** Empresa: taxa que só vale se outra faxina for fechada antes desta. */
@@ -200,6 +221,8 @@ export type Result = { ok: true } | { ok: false; error: string };
 // ---------- Mensagens de erro ----------
 
 const ERRORS: Record<string, string> = {
+  amiga_sem_conta: "Esta faxina já foi paga no app. Só dá para passar para uma amiga que também recebe pelo app.",
+  sem_pix: "Cadastre a sua chave Pix antes de ligar.",
   premium_experiencia: "Marque a sua experiência e há quanto tempo trabalha em casas assim.",
   premium_falta_conferir: "Antes de aprovar, confira a identidade e o atestado.",
   express_desligada: "A faxina express está parada agora. Faça um pedido normal.",
@@ -1130,6 +1153,7 @@ export async function getRequest(id: string): Promise<RequestView | null> {
       message: text(bid.message),
       createdAt: text(bid.created_at),
       pro: proFromRow(bid.pro as Row)!,
+      app: appPriceFromRow(bid.app),
     })),
     pro: proFromRow(row.pro as Row | null),
     proName: text(row.pro_name),
@@ -1156,6 +1180,7 @@ export async function getRequest(id: string): Promise<RequestView | null> {
     todayAt: text(row.today_at).slice(0, 5),
     sameDay: row.same_day === true,
     fee: (row.fee as RequestFee | null | undefined) ?? null,
+    payment: paymentFromRow(row.payment as Row | null | undefined),
     auto: autoFromRow(row.auto as Row | null | undefined),
     business: row.business === true,
     waivedFee: Number(row.waived_fee ?? 0),
@@ -1201,10 +1226,24 @@ export async function payFaxina(id: string, bidId: string, method: "pix" | "card
   return result.ok ? { ok: true, url: result.data.url ?? null, off: result.data.off === true } : result;
 }
 
-/** A diarista deste lance já recebe pelo app? Se não, a escolha segue como hoje. */
-export async function payReady(bidId: string): Promise<boolean> {
-  const { data } = await anonRpc<boolean>("pay_ready", { p_bid: bidId });
-  return data === true;
+/** O preço no app que o banco calculou. */
+export function appPriceFromRow(value: unknown): AppPrice | null {
+  const row = value as Row | null | undefined;
+  return row && Number(row.pix) > 0 ? { pix: Number(row.pix), card: Number(row.card), demand: Number(row.demand ?? 0) } : null;
+}
+
+function paymentFromRow(row: Row | null | undefined): AppPayment | null {
+  if (!row) return null;
+  return { status: text(row.status) as AppPayment["status"], price: Number(row.price), refund: Number(row.refund), penalty: Number(row.penalty), method: row.method === "card" ? "card" : "pix", paidAt: text(row.paid_at) };
+}
+
+/** Desiste de uma faxina paga pelo app: o servidor calcula o que volta. */
+export async function cancelPaid(id: string): Promise<{ ok: true; charge: number; refund: number } | { ok: false; error: string }> {
+  const token = tokenFor(id);
+  if (!token) return { ok: false, error: ERRORS.nao_encontrado! };
+  const result = await callApi<{ paid: boolean; charge?: number; refund?: number }>("/api/assinatura", { method: "POST", body: JSON.stringify({ action: "faxina_desistir", id, token }) });
+  if (!result.ok) return result;
+  return result.data.paid ? { ok: true, charge: Number(result.data.charge ?? 0), refund: Number(result.data.refund ?? 0) } : { ok: false, error: ERRORS.pedido_fechado! };
 }
 
 /** Voltou do pagamento da faxina: confere sem esperar o aviso do Stripe. */

@@ -47,7 +47,7 @@ function Privacidade() {
           Preencher o pedido a partir do que a cliente escreveu ou da conversa de WhatsApp que ela teve com a equipe, com a ajuda de inteligência artificial (execução de contrato). Antes do envio, um
           programa retira telefone, e-mail, documentos, endereço e nomes que reconhece no texto. Usar é opcional: o pedido também pode ser preenchido à mão.
         </li>
-        <li>Cobrar os planos e as taxas, por meio do Stripe, nosso parceiro de pagamentos (execução de contrato e obrigação legal). Os dados do cartão e do Pix ficam com o Stripe; o Lustrei não vê nem guarda o número do cartão. Para a cobrança, o Stripe recebe também o e-mail e, no plano, o nome de quem paga.</li>
+        <li>Cobrar os planos, as taxas e as faxinas pagas no app, por meio do Stripe, nosso parceiro de pagamentos (execução de contrato e obrigação legal). Os dados do cartão e do Pix ficam com o Stripe; o Lustrei não vê nem guarda o número do cartão. Para a cobrança, o Stripe recebe também o e-mail e, no plano, o nome de quem paga.</li>
         <li>Calcular e pagar prêmios de indicação e valores de empresas parceiras (execução de contrato e obrigação legal).</li>
         <li>Enviar e-mails, avisos no celular e mensagens de WhatsApp sobre a conta, os pedidos, as cobranças e os prêmios (execução de contrato). A diarista pode desligar os avisos no celular a qualquer momento.</li>
         <li>Prevenir abuso e fraude, inclusive conferir telefone e meio de pagamento entre contas para detectar indicações falsas, e manter a segurança (legítimo interesse).</li>
@@ -57,7 +57,7 @@ function Privacidade() {
       <ul>
         <li>Supabase: hospedagem do banco de dados, do login, das fotos de perfil e das fotos da faxina.</li>
         <li>Vercel: hospedagem do site e contagem de visitas.</li>
-        <li>Stripe: cobrança, recebimento e devolução dos planos e das taxas.</li>
+        <li>Stripe: cobrança, recebimento e devolução dos planos, das taxas e das faxinas pagas no app.</li>
         <li>Anthropic (Estados Unidos): inteligência artificial que lê o texto do pedido, já sem os dados acima, quando a cliente ou a equipe usa esse recurso. O texto pode ficar guardado lá por até 30 dias, por segurança.</li>
         <li>Hostinger: envio dos e-mails do Lustrei.</li>
         <li>

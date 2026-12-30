@@ -6,7 +6,7 @@ import { JobDoneIllustration } from "@/components/lar/illustrations";
 import { chargeMessage, nextDateFor } from "@/components/lar/jobs";
 import { PixPaymentCard } from "@/components/lar/PixCode";
 import { Button } from "@/components/lar/ui";
-import { addDays, buildPixPayload, clientPays, dayInfo, firstName, formatBRL, normalizePixKey, openExternal, whatsappLink } from "@/lib/model";
+import { addDays, buildPixPayload, clientPays, dayInfo, firstName, formatBRL, normalizePixKey, openExternal, payBy, proGets, whatsappLink } from "@/lib/model";
 import { jobDone } from "@/lib/market";
 import { useStore } from "@/lib/store";
 import { useTitle } from "@/lib/useTitle";
@@ -20,7 +20,7 @@ export const Route = createFileRoute("/diarista/cobrar")({
 });
 
 function Cobrar() {
-  useTitle("Cobrar pelo Pix · Lustrei");
+  useTitle("Fim da faxina · Lustrei");
   const { data, mode, markPaid, createJob } = useStore();
   const navigate = useNavigate();
   const { id } = Route.useSearch();
@@ -65,9 +65,9 @@ function Cobrar() {
       <div className="flex min-h-[720px] flex-col items-center justify-center gap-5 px-5 pb-8 pt-28 text-center">
         <JobDoneIllustration className="w-full max-w-[320px]" />
         <span className="confetti-pop rounded-2xl bg-success-bg px-4 py-2 text-[18px] font-extrabold text-success-deep">Deu certo</span>
-        <h1 className="font-display text-[34px] font-extrabold leading-tight">Faxina feita e paga!</h1>
+        <h1 className="font-display text-[34px] font-extrabold leading-tight">{job.appPay ? "Faxina feita!" : "Faxina feita e paga!"}</h1>
         <p className="text-[20px] font-semibold text-stone">
-          {formatBRL(clientPays(job))} de {job.clientName}.{job.clientDiscount ? ` Mais ${formatBRL(job.clientDiscount)} que o Lustrei completa no seu Pix.` : ""}
+          {job.appPay ? (job.appPay.paidAt ? `O Lustrei já fez o seu Pix de ${formatBRL(proGets(job))}.` : `O Lustrei faz o seu Pix de ${formatBRL(proGets(job))} até ${payBy(job)}.`) : `${formatBRL(clientPays(job))} de ${job.clientName}.`}{!job.appPay && job.clientDiscount ? ` Mais ${formatBRL(job.clientDiscount)} que o Lustrei completa no seu Pix.` : ""}
         </p>
         {nextDate && !nextExists && !scheduled ? (
           <Button variant="secondary" icon={<CalendarPlus className="size-5" aria-hidden="true" />} onClick={() => void scheduleNext()}>
@@ -75,6 +75,22 @@ function Cobrar() {
           </Button>
         ) : null}
         <Button onClick={() => navigate({ to: "/diarista" })}>Voltar para Hoje</Button>
+      </div>
+    );
+  }
+
+  // Paga no app: não há nada para cobrar da cliente.
+  if (job.appPay) {
+    return (
+      <div className="flex flex-col gap-5 px-5 pb-8 pt-28 text-center">
+        <JobDoneIllustration className="mx-auto h-36 w-full max-w-[280px]" />
+        <h1 className="font-display text-[32px] font-extrabold leading-tight">Não precisa cobrar</h1>
+        <p className="text-[19px]">
+          {payer} já pagou no app. O Lustrei faz o seu Pix de <strong>{formatBRL(proGets(job))}</strong> até {payBy(job)}.
+        </p>
+        <Button variant="success" icon={<Check className="size-5" aria-hidden="true" />} onClick={() => void markPaid(job.id)}>
+          Terminei a faxina
+        </Button>
       </div>
     );
   }

@@ -146,8 +146,10 @@ export function profileFromRow(row: Row): Profile {
   };
 }
 
-function jobFromRow(row: Row): Job {
+function jobFromRow(row: Row, pays: Record<string, Row> = {}): Job {
+  const pay = pays[str(row.id)];
   return {
+    appPay: pay ? { amount: num(pay.amount), method: pay.method === "card" ? "card" : "pix", by: str(pay.by), paidAt: (pay.paid_at as string | null) ?? null } : null,
     id: str(row.id),
     clientId: (row.client_id as string | null) ?? null,
     requestId: (row.request_id as string | null) ?? null,
@@ -244,20 +246,23 @@ export const liveBackend: Backend = {
     const since = addDays(todayKey(), -120);
     // O catálogo de tipos precisa estar carregado para montar Meus serviços.
     await getServiceTypes();
-    const [profile, clients, jobs, requests, reviews, blocked] = await Promise.all([
+    const [profile, clients, jobs, requests, reviews, blocked, pays] = await Promise.all([
       db.from("profiles").select("*,launch_info").eq("id", uid).maybeSingle(),
       db.from("clients").select("*").order("name"),
       db.from("jobs").select("*").gte("date", since).order("date").order("start_time"),
       db.from("booking_requests").select("id,name,phone,date,start_time,end_time,address,neighborhood,size,rooms,frequency,value,notes,service,status,created_at").eq("status", "aceito").gte("created_at", addDays(todayKey(), -90)).order("created_at", { ascending: false }),
       db.from("reviews").select("*").order("created_at", { ascending: false }).limit(50),
       db.from("blocked_days").select("date").gte("date", todayKey()),
+      db.rpc("my_job_payments"),
     ]);
+    // Sem isto a tela diria para cobrar uma faxina já paga: melhor avisar do erro.
+    if (pays.error) throw new Error(pays.error.message);
     const firstError = [profile, clients, jobs, requests, reviews, blocked].find((result) => result.error)?.error;
     if (firstError) throw new Error(firstError.message);
     return {
       profile: profile.data ? profileFromRow(profile.data as Row) : null,
       clients: (clients.data ?? []).map((row) => clientFromRow(row as Row)),
-      jobs: (jobs.data ?? []).map((row) => jobFromRow(row as Row)),
+      jobs: (jobs.data ?? []).map((row) => jobFromRow(row as Row, (pays.data ?? {}) as Record<string, Row>)),
       requests: (requests.data ?? []).map((row) => requestFromRow(row as Row)),
       reviews: (reviews.data ?? []).map((row) => reviewFromRow(row as Row)),
       blockedDays: (blocked.data ?? []).map((row) => str((row as Row).date)),

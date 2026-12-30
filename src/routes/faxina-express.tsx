@@ -14,7 +14,7 @@ import { Avatar, Button, Field, inputClass } from "@/components/lar/ui";
 import { addressFormProblem } from "@/lib/address";
 import { SERVED_CITY } from "@/lib/coverage";
 import { cleanEmail, emailProblem } from "@/lib/email";
-import { cancelExpress, closeExpress, expressInfo, expressStatus, homeText, notifyExpress, savedExpress, savedReach, saveExpress, sizeExpress, startExpress, whenText, type ExpressInfo, type ExpressOffer, type ExpressReach, type ExpressRef, type ExpressService, type ExpressView } from "@/lib/express";
+import { cancelExpress, checkExpress, closeExpress, expressInfo, expressStatus, homeText, notifyExpress, payExpress, savedExpress, savedReach, saveExpress, sizeExpress, startExpress, whenText, type ExpressInfo, type ExpressOffer, type ExpressReach, type ExpressRef, type ExpressService, type ExpressView } from "@/lib/express";
 import { countStep } from "@/lib/funnel";
 import { getClientMemory, getRequest, getServiceTypes } from "@/lib/market";
 import { addDays, dayInfo, DEFAULT_HOUSE, formatBRLShort, hour, maskPhone, mobileProblem, todayKey, whatsappLink, type HouseDetails, type ServiceType } from "@/lib/model";
@@ -23,6 +23,9 @@ import { usePush } from "@/lib/push";
 import { draftHouse, saveDraftHouse } from "@/lib/requestDraft";
 import { useTitle } from "@/lib/useTitle";
 import { useTopColor } from "@/lib/useTopColor";
+import { CancelRulesBox } from "@/components/lar/CancelRules";
+import { formatMoney, type PayMethod } from "@/lib/rules";
+import { inStoreApp } from "@/lib/storeApp";
 import { cn } from "@/lib/utils";
 
 const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -30,6 +33,8 @@ const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 interface Search {
   busca?: string;
   t?: string;
+  /** Voltou do pagamento pelo app. */
+  pago?: "ok";
   tipo?: ExpressService;
   dia?: string;
   quartos?: number;
@@ -45,7 +50,7 @@ const count = (value: unknown, min: number, max: number): number | undefined => 
 export const Route = createFileRoute("/faxina-express")({
   // O e-mail "alguém aceitou" abre a busca em qualquer celular (busca e t). O resto vem de quem já montou a casa em /pedir.
   validateSearch: (search: Record<string, unknown>): Search => {
-    if (typeof search.busca === "string" && uuid.test(search.busca) && typeof search.t === "string" && uuid.test(search.t)) return { busca: search.busca, t: search.t };
+    if (typeof search.busca === "string" && uuid.test(search.busca) && typeof search.t === "string" && uuid.test(search.t)) return { busca: search.busca, t: search.t, ...(search.pago === "ok" ? { pago: "ok" as const } : {}) };
     const quartos = count(search.quartos, 0, 10);
     const banheiros = count(search.banheiros, 1, 8);
     return {
@@ -101,6 +106,30 @@ function ExpressPage() {
   const [patient, setPatient] = useState(false);
   const [done, setDone] = useState<Done | null>(null);
   const seen = useRef("");
+  // Voltou do pagamento: confere até o Stripe confirmar e abre a faxina marcada.
+  const [paying, setPaying] = useState(search.pago === "ok");
+  useEffect(() => {
+    if (!paying || !ref) return;
+    let alive = true;
+    void (async () => {
+      for (let round = 0; alive && round < 24; round += 1) {
+        const result = await checkExpress(ref);
+        if (!alive) return;
+        if (result.requestId) {
+          countStep("express_fechou");
+          return void navigate({ to: "/pedido/$id", params: { id: result.requestId }, replace: true });
+        }
+        if (result.status !== "pendente") break;
+        await new Promise((resolve) => window.setTimeout(resolve, 2500));
+      }
+      if (!alive) return;
+      toast.error("O pagamento ainda não foi confirmado. Se você já pagou, avisamos no seu e-mail assim que cair.");
+      setPaying(false);
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [paying, ref, navigate]);
 
   useEffect(() => {
     countStep("express_abriu");
@@ -141,7 +170,7 @@ function ExpressPage() {
   }, [ref, reset]);
 
   useEffect(() => {
-    if (!ref || done) return;
+    if (!ref || done || paying) return;
     void load();
     const visible = () => document.visibilityState === "visible" && void load();
     const timer = window.setInterval(visible, 3000);
@@ -150,7 +179,7 @@ function ExpressPage() {
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", visible);
     };
-  }, [ref, load, done]);
+  }, [ref, load, done, paying]);
 
   const offers = view?.offers ?? [];
   const current = offers.find((offer) => offer.id === picked) ?? null;
@@ -207,6 +236,8 @@ function ExpressPage() {
     </button>
   );
   const small = "h-[min(48vw,300px)]";
+
+  if (paying && ref) return <Scene live title="Confirmando o pagamento" text="Leva alguns segundos. Não feche esta tela." stage={<House house={house} className={small} />}>{null}</Scene>;
 
   if (done) {
     const name = done.offer.pro.name;
@@ -276,7 +307,7 @@ function ExpressPage() {
               <OfferRow key={offer.id} offer={offer} view={view} onPick={() => setPicked(offer.id)} />
             ))}
           </ul>
-          <p className="mt-4 text-[17px] leading-snug">Você paga direto a ela, no Pix, depois da faxina.</p>
+          <p className="mt-4 text-[17px] leading-snug">{offers.some(appOf) ? (offers.every(appOf) ? "Você paga no app, no Pix ou no cartão. A diarista só recebe depois da faxina." : "Algumas recebem pelo app e outras direto, no Pix. Mostramos antes de você fechar.") : "Você paga direto a ela, no Pix, depois da faxina."}</p>
         </>
       );
     } else if (over || lonely) {
@@ -377,6 +408,9 @@ function ExpressPage() {
   );
 }
 
+/** O preço no app, quando a diarista recebe por ele. No aplicativo da loja, o pagamento é direto. */
+const appOf = (offer: ExpressOffer) => (inStoreApp ? null : offer.app);
+
 /** Uma diarista que aceitou: quem é, quanto e a que horas. */
 function OfferRow({ offer, view, onPick }: { offer: ExpressOffer; view: ExpressView; onPick: () => void }) {
   const { pro } = offer;
@@ -392,7 +426,7 @@ function OfferRow({ offer, view, onPick }: { offer: ExpressOffer; view: ExpressV
             {pro.rating !== null ? `. Nota ${pro.rating.toFixed(1).replace(".", ",")}` : ""}
           </p>
         </div>
-        {waiting ? null : <strong className="whitespace-nowrap text-[32px] font-bold tracking-[-0.03em]">{formatBRLShort(offer.price)}</strong>}
+        {waiting ? null : <strong className="whitespace-nowrap text-[32px] font-bold tracking-[-0.03em]">{formatBRLShort(appOf(offer)?.pix ?? offer.price)}</strong>}
       </div>
       {waiting ? (
         <p className="text-[17px] leading-snug" role="status">Ela está confirmando o valor para {homeText(view.bedrooms, view.bathrooms)}.</p>
@@ -539,6 +573,8 @@ function CloseForm({ reference, view, offer, onBack, onReview, onDone, onLost }:
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const { name } = offer.pro;
+  const app = appOf(offer);
+  const method = useRef<PayMethod>("pix");
   const bigger = draft.bedrooms > offer.bedrooms || draft.bathrooms > offer.bathrooms;
   const change = (patch: Partial<typeof draft>) => setDraft((value) => ({ ...value, ...patch }));
 
@@ -569,7 +605,16 @@ function CloseForm({ reference, view, offer, onBack, onReview, onDone, onLost }:
         return onReview();
       }
     }
-    const result = await closeExpress(reference, offer.id, { name: draft.name.trim(), phone: draft.phone, email: cleanEmail(draft.email), address: draft.address.trim() }, view.neighborhood);
+    const contact = { name: draft.name.trim(), phone: draft.phone, email: cleanEmail(draft.email), address: draft.address.trim() };
+    if (app) {
+      const payment = await payExpress(reference, offer.id, contact, view.neighborhood, method.current);
+      if (payment.ok && payment.url) return void window.location.assign(payment.url);
+      setBusy(false);
+      // O pagamento pelo app foi desligado agora: volta com o preço certo na tela.
+      toast.error(payment.ok ? "A forma de pagamento mudou. Confira o preço e feche de novo." : payment.error);
+      return onLost();
+    }
+    const result = await closeExpress(reference, offer.id, contact, view.neighborhood);
     setBusy(false);
     if (!result.ok) {
       toast.error(result.error);
@@ -582,7 +627,7 @@ function CloseForm({ reference, view, offer, onBack, onReview, onDone, onLost }:
   return (
     <Scene
       title={`Fechar com ${name}`}
-      text={`${formatBRLShort(offer.price)}, ${whenText(view.date)}, às ${hour(offer.arrive)}, em ${view.neighborhood}.`}
+      text={`${formatBRLShort(app?.pix ?? offer.price)}, ${whenText(view.date)}, às ${hour(offer.arrive)}, em ${view.neighborhood}.`}
       links={
         <button type="button" onClick={onBack} className={sceneLink}>
           Voltar
@@ -597,7 +642,7 @@ function CloseForm({ reference, view, offer, onBack, onReview, onDone, onLost }:
         </div>
         {bigger ? (
           <p className="text-[17px] leading-snug">
-            O preço de {formatBRLShort(offer.price)} vale para até {homeText(offer.bedrooms, offer.bathrooms)}. {name} confirma o valor da sua casa, e você decide depois.
+            O preço de {formatBRLShort(app?.pix ?? offer.price)} vale para até {homeText(offer.bedrooms, offer.bathrooms)}. {name} confirma o valor da sua casa, e você decide depois.
           </p>
         ) : (
           <>
@@ -621,9 +666,23 @@ function CloseForm({ reference, view, offer, onBack, onReview, onDone, onLost }:
             </div>
           </>
         )}
-        <Button type="submit" sending={busy} className={bigButton}>
-          {bigger ? "Pedir o valor para a minha casa" : `Fechar por ${formatBRLShort(offer.price)}`}
+        {app && !bigger ? (
+          <>
+            <p className="text-[17px] leading-snug">
+              Você paga agora, e {name} só recebe depois da faxina. Se ela faltar, devolvemos tudo.
+              {app.demand > 0 ? ` O preço já inclui ${app.demand}% a mais pela procura neste dia.` : ""}
+            </p>
+            <CancelRulesBox />
+          </>
+        ) : null}
+        <Button type="submit" sending={busy} className={bigButton} onClick={() => (method.current = "pix")}>
+          {bigger ? "Pedir o valor para a minha casa" : app ? `Pagar ${formatMoney(app.pix)} no Pix` : `Fechar por ${formatBRLShort(offer.price)}`}
         </Button>
+        {app && !bigger ? (
+          <Button type="submit" variant="secondary" disabled={busy} className={bigButton} onClick={() => (method.current = "card")}>
+            Pagar {formatMoney(app.card)} no cartão
+          </Button>
+        ) : null}
         {bigger ? null : (
           <p className="text-[16px] leading-snug">
             Só {name} vê seu telefone e seu endereço. Ao fechar, você aceita os <Link to="/termos" target="_blank" className="underline">termos</Link> e a <Link to="/privacidade" target="_blank" className="underline">privacidade</Link>.

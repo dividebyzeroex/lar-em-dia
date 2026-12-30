@@ -26,6 +26,8 @@ interface Unpaid {
   pro_name: string;
   date: string;
   client_report: "feita" | "nao_veio" | null;
+  /** A cliente já pagou no app: a diarista não cobra ninguém. */
+  pago_app?: boolean;
 }
 
 const first = (name: string) => name.trim().split(/\s+/)[0] ?? "";
@@ -64,7 +66,7 @@ export async function GET(request: Request): Promise<Response> {
 
   for (const job of data.unpaid ?? []) {
     try {
-      if (await firstTime("pagar", job.id)) {
+      if (!job.pago_app && (await firstTime("pagar", job.id))) {
         result.pagamento_diarista += await send(await subsOfProfiles([job.owner]), {
           title: `Recebeu o Pix de ${first(job.client_name)}?`,
           body: "Toque e marque como paga. Se a faxina não aconteceu, avise no app.",

@@ -124,7 +124,7 @@ function Jornada() {
             {[
               { icon: ClipboardList, text: `Pedidos de faxina em São Paulo e, em breve, em ${SOON_CITIES}` },
               { icon: Users, text: "Agenda e clientes, sempre grátis" },
-              { icon: QrCode, text: "Pix direto na sua conta" },
+              { icon: QrCode, text: "Pix na sua conta" },
             ].map(({ icon: Icon, text }) => (
               <li key={text} className="flex items-center gap-3 border-t-2 border-foreground/25 pt-3">
                 <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sol text-night">

@@ -219,7 +219,7 @@ export function PlanCard({ profile, plan, demo, onChanged }: { profile: Profile;
       {plan.paused ? null : plan.prelaunch ? (
         <p className="text-[16px] font-semibold text-stone">
           Seus {profile.launch?.founderDays ?? 30} dias grátis só começam quando você responder ao primeiro pedido ou fechar a primeira faxina pelo Lustrei. Até lá, você não paga nada. Quando os dias grátis acabarem, o plano custa {formatBRL(PLAN_PRICE)} por mês, no
-          Pix ou no cartão, se você quiser continuar. O dinheiro das faxinas é todo seu.
+          Pix ou no cartão, se você quiser continuar.
         </p>
       ) : !hasSubscription ? (
         <>
@@ -234,7 +234,7 @@ export function PlanCard({ profile, plan, demo, onChanged }: { profile: Profile;
               : plan.status === "active" && plan.active
                 ? "O próximo mês começa quando o atual acabar. Você não perde nenhum dia."
                 : "Pague para voltar a responder pedidos."}{" "}
-            No Pix, você paga um mês de cada vez. No cartão, renova sozinho. O dinheiro das faxinas é todo seu.
+            No Pix, você paga um mês de cada vez. No cartão, renova sozinho.
           </p>
           <Button variant="success" sending={busy === "pix"} icon={<PixIcon />} onClick={() => void go("pix")}>
             Pagar 1 mês com Pix · {formatBRL(PLAN_PRICE)}

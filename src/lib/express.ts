@@ -1,12 +1,12 @@
 // Faxina express: tipo, dia e pronto. A busca sai na hora para as diaristas livres nesse dia, e a primeira que aceita aparece.
 // O contato entra antes da busca, para avisar quem saiu da tela. O endereço, só quando ela fecha com quem aceitou.
 import { claimFriendCode } from "./promo";
-import { errorMessage, getClientMemory, proFromRow, rememberExpress } from "./market";
+import { appPriceFromRow, errorMessage, getClientMemory, proFromRow, rememberExpress, type AppPrice } from "./market";
 import { relativeDay, shownName, type ProCard } from "./model";
 import { tagRequest } from "./origin";
 import { proPhotoUrl } from "./photo";
 import { watchIfSubscribed, watchRequestIfSubscribed } from "./push";
-import { liveEnabled, supabase } from "./supabase";
+import { callApi, liveEnabled, supabase } from "./supabase";
 import { acceptTermsForRequest } from "./terms";
 
 type Row = Record<string, unknown>;
@@ -41,6 +41,8 @@ export interface ExpressOffer {
   bedrooms: number;
   bathrooms: number;
   pro: ProCard;
+  /** O que ela paga pelo app. Nulo: paga direto à diarista, no Pix. */
+  app: AppPrice | null;
 }
 
 export interface ExpressView {
@@ -154,7 +156,7 @@ export async function expressStatus(ref: ExpressRef): Promise<ExpressView | null
     offers: rows(row.offers).flatMap((offer): ExpressOffer[] => {
       const pro = proFromRow(offer.pro as Row | null);
       if (!pro) return [];
-      return [{ id: text(offer.id), price: Number(offer.price), arrive: text(offer.arrive), status: offer.status === "rever" ? "rever" : "ativa", bedrooms: Number(offer.bedrooms), bathrooms: Number(offer.bathrooms), pro }];
+      return [{ id: text(offer.id), price: Number(offer.price), arrive: text(offer.arrive), status: offer.status === "rever" ? "rever" : "ativa", bedrooms: Number(offer.bedrooms), bathrooms: Number(offer.bathrooms), pro, app: appPriceFromRow(offer.app) }];
     }),
   };
 }
@@ -199,7 +201,10 @@ export async function closeExpress(ref: ExpressRef, offerId: string, contact: Ex
   });
   if (error || !data) return fail(error?.message);
   const row = data as Row;
-  const saved = { id: text(row.id), token: text(row.token) };
+  return { ok: true, requestId: keepRequest({ id: text(row.id), token: text(row.token) }, contact, neighborhood) };
+}
+
+function keepRequest(saved: ExpressRef, contact: ExpressContact, neighborhood: string): string {
   // A partir daqui é uma faxina como as outras: a tela do pedido abre neste celular.
   rememberExpress({ ...contact, neighborhood }, { ...saved, createdAt: new Date().toISOString() });
   saveExpress(null);
@@ -207,7 +212,46 @@ export async function closeExpress(ref: ExpressRef, offerId: string, contact: Ex
   void claimFriendCode(saved.id, saved.token).catch(() => undefined);
   void acceptTermsForRequest(saved.id, saved.token).catch(() => undefined);
   void watchRequestIfSubscribed(saved.id, saved.token).catch(() => undefined);
-  return { ok: true, requestId: saved.id };
+  return saved.id;
+}
+
+const PAYING_KEY = "lustrei-express-pagando";
+
+interface PayingExpress {
+  ref: ExpressRef;
+  contact: ExpressContact;
+  neighborhood: string;
+}
+
+/** Fecha pagando pelo app: abre o Pix ou o cartão. url nula: o pagamento pelo app foi desligado, fecha direto. */
+export async function payExpress(ref: ExpressRef, offerId: string, contact: ExpressContact, neighborhood: string, method: "pix" | "card"): Promise<{ ok: true; url: string | null } | Failure> {
+  const result = await callApi<{ url?: string }>("/api/assinatura", { method: "POST", body: JSON.stringify({ action: "express_pagar", id: ref.id, token: ref.token, offer: offerId, contact, method }) });
+  if (!result.ok) return result;
+  try {
+    window.localStorage.setItem(PAYING_KEY, JSON.stringify({ ref, contact, neighborhood } satisfies PayingExpress));
+  } catch {
+    // Sem armazenamento: a faxina abre pelo link do e-mail.
+  }
+  return { ok: true, url: result.data.url ?? null };
+}
+
+/** Voltou do pagamento. requestId: já está marcada. */
+export async function checkExpress(ref: ExpressRef): Promise<{ status: string | null; requestId?: string }> {
+  const result = await callApi<{ status: string | null; request?: ExpressRef | null }>("/api/assinatura", { method: "POST", body: JSON.stringify({ action: "express_conferir", id: ref.id, token: ref.token }) });
+  if (!result.ok) return { status: "pendente" };
+  const request = result.data.request;
+  if (result.data.status !== "paga" || !request) return { status: result.data.status };
+  let paying: PayingExpress | null = null;
+  try {
+    paying = JSON.parse(window.localStorage.getItem(PAYING_KEY) ?? "null") as PayingExpress | null;
+    window.localStorage.removeItem(PAYING_KEY);
+  } catch {
+    // Sem armazenamento: usa o que o celular já sabe.
+  }
+  const memory = getClientMemory();
+  const same = paying?.ref.id === ref.id ? paying : null;
+  keepRequest(request, same?.contact ?? { name: memory?.name ?? "", phone: memory?.phone ?? "", email: memory?.email ?? "", address: memory?.address ?? "" }, same?.neighborhood ?? memory?.neighborhood ?? "");
+  return { status: "paga", requestId: request.id };
 }
 
 // ---------- Diarista ----------

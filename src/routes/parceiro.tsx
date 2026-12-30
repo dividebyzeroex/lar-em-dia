@@ -335,7 +335,7 @@ function Painel({ me, onChanged }: { me: PartnerMe; onChanged: () => void }) {
     await navigator.clipboard.writeText(link);
     toast.success("Link copiado!");
   };
-  const shareText = `Diarista: conheça o Lustrei, app com pedidos de faxina perto de você e Pix direto na sua conta. Pelo link de ${me.company_name} você ganha 30 dias grátis: ${link}`;
+  const shareText = `Diarista: conheça o Lustrei, app com pedidos de faxina perto de você. Pelo link de ${me.company_name} você ganha 30 dias grátis: ${link}`;
 
   if (poster === "diaristas" && qr)
     return (

@@ -501,7 +501,7 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
     greeting: hello(s(d.primeiro)),
     paragraphs: [
       "Para pedir uma faxina é simples: diga o dia e o que precisa. As diaristas que podem ir mandam o preço, e você escolhe quem vai, vendo o preço e o perfil de cada uma.",
-      "O pagamento é direto para a diarista, no Pix, depois da faxina.",
+      "Antes de fechar, você vê o preço e como pagar: no app, por Pix ou cartão, ou direto para a diarista, no Pix, depois da faxina.",
     ],
     button: { label: "Pedir uma faxina", url: `${SITE}/pedir` },
   }),
@@ -565,6 +565,13 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
   }),
 
   admin_novo_pedido: (d) => adminRequest(d, `Novo pedido de faxina: ${s(d.cliente) || "sem nome"}${s(d.bairro) ? ` em ${s(d.bairro)}` : ""}`, "Chegou um pedido de faxina"),
+
+  admin_pagar_diarista: (d) => ({
+    subject: Number(d.quantas) === 1 ? "Uma diarista para pagar" : `${s(d.quantas)} diaristas para pagar`,
+    title: "Tem Pix para fazer",
+    paragraphs: ["A faxina foi feita e a cliente já pagou no app. No painel estão o valor, a chave Pix e o dia em que o dinheiro cai no seu banco."],
+    button: { label: "Ver quem pagar", url: `${ADMIN_SITE}/admin#dia/pagar` },
+  }),
 
   admin_garantia_erro: (d) => ({
     subject: "Uma devolução da garantia não passou",
@@ -785,6 +792,22 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
     };
   },
 
+  // Escolha automática com pagamento no app: a faxina só fica marcada depois que ela paga.
+  auto_pagar: (d) => ({
+    subject: `Falta pagar para marcar com ${s(d.diarista_primeiro) || "a diarista"}`,
+    title: `Escolhemos ${s(d.diarista_primeiro) || "sua diarista"}. Falta só pagar`,
+    greeting: hello(s(d.cliente_primeiro)),
+    paragraphs: ["A faxina fica marcada assim que você pagar, no Pix ou no cartão.", "A diarista só recebe depois da faxina. Se ela faltar, devolvemos tudo."],
+    details: [
+      ["Diarista", s(d.diarista_primeiro)],
+      ["Preço no Pix", money(d.preco)],
+      ["Dia", day(d.data)],
+      ["Horário", hours(d)],
+    ],
+    button: { label: "Pagar e marcar", url: requestLink(d) },
+    after: ["Se preferir outra diarista, é só escolher na mesma tela."],
+  }),
+
   auto_sem_valor: (d) => ({
     subject: `Nenhum preço coube no seu valor para ${day(d.data)}`,
     title: "Nenhum preço coube no seu valor",
@@ -909,7 +932,7 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
     paragraphs: ["Está tudo certo. Guarde os dados:"],
     details: jobDetails(d, "cliente"),
     button: { label: "Ver minha faxina", url: requestLink(d) },
-    after: [...(s(d.whatsapp) ? ["A diarista fala com você pelo WhatsApp acima. Se estiver errado, corrija na tela da faxina."] : []), `Na véspera, confirme na mesma tela que ${d.empresa === true ? "está tudo certo para a diarista entrar" : `${s(d.recebe) || "você"} vai estar em casa`}.${s(d.recebe) ? ` Você acompanha de longe: avisamos quando a diarista chegar e quando terminar.` : ""} O pagamento é direto para a diarista, no Pix.`],
+    after: [...(s(d.whatsapp) ? ["A diarista fala com você pelo WhatsApp acima. Se estiver errado, corrija na tela da faxina."] : []), `Na véspera, confirme na mesma tela que ${d.empresa === true ? "está tudo certo para a diarista entrar" : `${s(d.recebe) || "você"} vai estar em casa`}.${s(d.recebe) ? ` Você acompanha de longe: avisamos quando a diarista chegar e quando terminar.` : ""} ${d.pago_app === true ? "A faxina já está paga. A diarista só recebe depois, e se ela faltar devolvemos tudo." : "O pagamento é direto para a diarista, no Pix."}`],
   }),
 
   agendado_diarista: (d) => ({
@@ -918,7 +941,7 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
     paragraphs: ["A faxina já está na sua agenda."],
     details: jobDetails(d, "diarista"),
     button: { label: "Ver na agenda", url: `${SITE}/diarista/faxina/${s(d.job_id)}` },
-    after: [...(s(d.recebe) ? [`Quem abre a porta é ${s(d.recebe)}. Quem pediu e paga pelo Pix é ${s(d.cliente_primeiro)}, de longe.`] : []), "Na véspera, confirme pelo app que você vai."],
+    after: [...(s(d.recebe) ? [`Quem abre a porta é ${s(d.recebe)}. Quem pediu ${d.pago_app === true ? "" : "e paga pelo Pix "}é ${s(d.cliente_primeiro)}, de longe.`] : []), ...(d.pago_app === true ? ["A cliente já pagou no app. Você não precisa cobrar: o Lustrei faz o seu Pix depois da faxina."] : []), "Na véspera, confirme pelo app que você vai."],
   }),
 
   endereco_diarista: (d) => ({
@@ -1352,8 +1375,8 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
       subject: `Faxina pronta na casa de ${s(d.recebe)}`,
       title: "A faxina terminou",
       greeting: hello(s(d.cliente_primeiro)),
-      paragraphs: [`${pro} avisou que terminou a faxina na casa de ${s(d.recebe)}.${d.combinado === true ? " Na página do pedido você vê o que foi feito." : ""}`, `Agora é só pagar ${money(toPay(d))} direto para ${pro}, no Pix. A chave está na página do pedido.${Number(d.desconto) > 0 ? ` Já com o seu desconto de ${money(d.desconto)}.` : ""}`],
-      button: { label: "Ver e pagar", url: requestLink(d) },
+      paragraphs: [`${pro} avisou que terminou a faxina na casa de ${s(d.recebe)}.${d.combinado === true ? " Na página do pedido você vê o que foi feito." : ""}`, d.pago_app === true ? "A faxina já está paga. Você não precisa pagar mais nada." : `Agora é só pagar ${money(toPay(d))} direto para ${pro}, no Pix. A chave está na página do pedido.${Number(d.desconto) > 0 ? ` Já com o seu desconto de ${money(d.desconto)}.` : ""}`],
+      button: { label: d.pago_app === true ? "Ver a faxina" : "Ver e pagar", url: requestLink(d) },
       after: ["Depois, conte como foi. Sua avaliação ajuda outras famílias a escolher."],
     };
   },
@@ -1369,9 +1392,9 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
       paragraphs: [
         `${pro} avisou às ${s(d.pronto)} que terminou${s(d.lugar) ? ` a limpeza de ${s(d.lugar)}` : " a limpeza"}.${left > 0 ? ` ${left === 1 ? "Uma tarefa da lista ficou" : `${left} tarefas da lista ficaram`} sem marcar: confira antes do próximo hóspede.` : " Todas as tarefas da lista foram marcadas."}`,
         ...(s(d.recado) ? [`Recado de ${pro}: ${s(d.recado)}`] : []),
-        `Na página do pedido você vê a lista e as fotos, se ${pro} mandar. Lá também está a chave Pix para pagar ${money(toPay(d))} direto para ${pro}.`,
+        `Na página do pedido você vê a lista e as fotos, se ${pro} mandar.${d.pago_app === true ? " A limpeza já está paga." : ` Lá também está a chave Pix para pagar ${money(toPay(d))} direto para ${pro}.`}`,
       ],
-      button: { label: "Ver e pagar", url: requestLink(d) },
+      button: { label: d.pago_app === true ? "Ver a faxina" : "Ver e pagar", url: requestLink(d) },
     };
   },
 

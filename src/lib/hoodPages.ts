@@ -87,11 +87,11 @@ export const hoodPage = (slug: string): HoodPage | undefined => HOOD_PAGES.find(
 export const hoodPath = (page: HoodPage): string => `/faxina/${page.slug}`;
 export const hoodTitle = (page: HoodPage): string => `Diarista ${page.where}: veja quem está livre · Lustrei`;
 export const hoodDescription = (page: HoodPage): string =>
-  `Faxina com diarista ${page.where}, em São Paulo. Veja quem está livre, compare os preços e escolha quem vai. Pedir é grátis e você paga direto para ela, no Pix.`;
+  `Faxina com diarista ${page.where}, em São Paulo. Veja quem está livre, compare os preços e escolha quem vai. Pedir é grátis.`;
 
 export const hoodFaqs = (page: HoodPage): { q: string; a: string }[] => [
   { q: `Quanto custa uma diarista ${page.where}?`, a: "Cada diarista define o próprio preço, conforme o tipo de faxina e o tamanho da casa. Você vê o valor antes de marcar e só fecha se gostar." },
-  { q: "Preciso pagar para pedir?", a: "Não. Pedir é grátis. Você paga a faxina direto para a diarista, no Pix, depois que ela termina." },
+  { q: "Preciso pagar para pedir?", a: "Não. Pedir é grátis. Você só paga a faxina, e vê o preço e como pagar antes de fechar." },
   { q: "Como sei quem é a diarista?", a: "No perfil dela você vê as avaliações, as referências e, quando a nossa equipe já conferiu o documento, o selo “Identidade conferida”. O selo não é consulta de antecedentes criminais." },
 ];
 
