@@ -33,7 +33,7 @@ export function ChatRequestAdmin() {
 
   return (
     <section className="card-lar flex flex-col gap-3 p-4" aria-labelledby="conversa-titulo">
-      <h2 id="conversa-titulo" className="flex items-center gap-2 font-display text-[24px] font-extrabold">
+      <h2 id="conversa-titulo" className="flex items-center gap-2 font-display text-[26px] font-bold leading-tight tracking-[-0.02em]">
         <ClipboardPaste className="size-6 shrink-0 text-primary" aria-hidden="true" /> Pedir por uma cliente
       </h2>
       <NewClientPanel />

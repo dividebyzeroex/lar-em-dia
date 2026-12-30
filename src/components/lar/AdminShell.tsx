@@ -8,6 +8,8 @@ export interface Topic {
   label: string;
   /** O que dá para fazer ali, na lista de assuntos. */
   about?: string;
+  /** Título do grupo, na lista de assuntos. */
+  group?: string;
   render: () => ReactNode;
 }
 
@@ -80,8 +82,8 @@ export function AdminShell({ areas, area, topic, alerts, onLogout }: { areas: Ar
   const many = area.topics.length > 1;
   return (
     <div className="min-h-screen bg-background lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
-      <aside className="sticky top-0 hidden h-screen flex-col gap-6 overflow-y-auto bg-brand-deep px-4 py-6 text-primary-foreground lg:flex">
-        <p className="px-3 font-display text-[28px] font-extrabold leading-none">Lustrei</p>
+      <aside className="sticky top-0 hidden h-screen flex-col gap-6 overflow-y-auto bg-night px-4 py-6 text-white lg:flex">
+        <p className="px-3 font-display text-[30px] font-bold leading-none tracking-[-0.03em]">lustrei</p>
         <nav aria-label="Partes do painel">
           <ul className="flex flex-col gap-1">
             {areas.map((item) => {
@@ -91,7 +93,7 @@ export function AdminShell({ areas, area, topic, alerts, onLogout }: { areas: Ar
                   <a
                     href={`#${item.id}`}
                     aria-current={current(on && (!many || topic === null))}
-                    className={cn("flex min-h-12 items-center gap-3 rounded-2xl px-3 text-[17px] font-extrabold", on ? "bg-card text-brand-deep" : "hover:bg-card/10")}
+                    className={cn("flex min-h-12 items-center gap-3 rounded-2xl px-3 text-[17px] font-extrabold", on ? "bg-sol text-night" : "hover:bg-card/10")}
                   >
                     <item.icon className="size-5 shrink-0" aria-hidden="true" />
                     <span className="flex-1">{item.label}</span>
@@ -124,10 +126,12 @@ export function AdminShell({ areas, area, topic, alerts, onLogout }: { areas: Ar
 
       <main className="mx-auto flex w-full min-w-0 max-w-[1120px] flex-col gap-5 px-4 pb-28 pt-5 sm:px-6 lg:px-10 lg:pb-16 lg:pt-8">
         <header className="flex min-h-12 items-center justify-between gap-3">
-          <h1 className="font-display text-[30px] font-extrabold leading-tight">{area.label}</h1>
-          <button type="button" onClick={onLogout} className="flex min-h-12 items-center gap-2 rounded-full px-3 text-[16px] font-extrabold text-primary lg:hidden">
-            <LogOut className="size-5" aria-hidden="true" /> Sair
-          </button>
+          <h1 className="font-display text-[clamp(32px,9vw,42px)] font-bold leading-none tracking-[-0.03em]">{area.label}</h1>
+          {area.id === "ajustes" ? (
+            <button type="button" onClick={onLogout} className="flex min-h-12 items-center gap-2 rounded-full px-3 text-[16px] font-extrabold text-primary lg:hidden">
+              <LogOut className="size-5" aria-hidden="true" /> Sair
+            </button>
+          ) : null}
         </header>
 
         {alerts}
@@ -139,7 +143,7 @@ export function AdminShell({ areas, area, topic, alerts, onLogout }: { areas: Ar
                 key={entry.id}
                 href={`#${area.id}/${entry.id}`}
                 aria-current={current(entry.id === topic?.id)}
-                className={cn("flex min-h-11 shrink-0 items-center rounded-full px-4 text-[15px] font-extrabold", entry.id === topic?.id ? "bg-brand-deep text-primary-foreground" : "bg-mist text-foreground")}
+                className={cn("flex min-h-11 shrink-0 items-center rounded-full px-4 text-[15px] font-extrabold", entry.id === topic?.id ? "bg-night text-white" : "border-2 border-mist bg-card text-foreground")}
               >
                 {entry.label}
               </a>
@@ -157,19 +161,28 @@ export function AdminShell({ areas, area, topic, alerts, onLogout }: { areas: Ar
             <TopicGuard>{topic.render()}</TopicGuard>
           </div>
         ) : (
-          <ul className="card-lar max-w-[820px] px-2 py-2">
-            {area.topics.map((entry) => (
-              <li key={entry.id} className="border-t border-mist first:border-0">
-                <a href={`#${area.id}/${entry.id}`} className="flex min-h-16 items-center gap-3 rounded-2xl px-3 py-3 hover:bg-foam">
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[17px] font-extrabold leading-snug">{entry.label}</span>
-                    {entry.about ? <span className="block text-[15px] text-stone">{entry.about}</span> : null}
-                  </span>
-                  <ChevronRight className="size-5 shrink-0 text-primary" aria-hidden="true" />
-                </a>
-              </li>
+          <div className="flex max-w-[820px] flex-col gap-7">
+            {[...new Set(area.topics.map((entry) => entry.group ?? ""))].map((group) => (
+              <section key={group} aria-label={group || area.label}>
+                {group ? <h2 className="mb-1 text-[22px] font-bold tracking-[-0.02em]">{group}</h2> : null}
+                <ul>
+                  {area.topics
+                    .filter((entry) => (entry.group ?? "") === group)
+                    .map((entry) => (
+                      <li key={entry.id} className="border-t-2 border-mist last:border-b-2">
+                        <a href={`#${area.id}/${entry.id}`} className="flex min-h-16 items-center gap-3 py-3 hover:bg-card">
+                          <span className="min-w-0 flex-1">
+                            <span className="block text-[19px] font-bold leading-snug">{entry.label}</span>
+                            {entry.about ? <span className="block text-[16px] leading-snug text-stone">{entry.about}</span> : null}
+                          </span>
+                          <ChevronRight className="size-5 shrink-0" aria-hidden="true" />
+                        </a>
+                      </li>
+                    ))}
+                </ul>
+              </section>
             ))}
-          </ul>
+          </div>
         )}
       </main>
 
@@ -179,8 +192,8 @@ export function AdminShell({ areas, area, topic, alerts, onLogout }: { areas: Ar
             const on = item.id === area.id;
             return (
               <li key={item.id} className="min-w-0">
-                <a href={`#${item.id}`} aria-current={current(on)} className={cn("relative flex min-h-16 flex-col items-center justify-center gap-0.5 text-[12px] font-extrabold", on ? "text-brand-deep" : "text-stone")}>
-                  <span className={cn("flex h-8 w-12 items-center justify-center rounded-full", on && "bg-brand-pale")}>
+                <a href={`#${item.id}`} aria-current={current(on)} className={cn("relative flex min-h-16 flex-col items-center justify-center gap-0.5 text-[12px] font-extrabold", on ? "text-foreground" : "text-stone")}>
+                  <span className={cn("flex h-8 w-12 items-center justify-center rounded-full", on && "bg-sol")}>
                     <item.icon className="size-6" aria-hidden="true" />
                   </span>
                   {item.label}

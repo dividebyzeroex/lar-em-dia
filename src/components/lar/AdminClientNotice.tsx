@@ -73,7 +73,7 @@ export function ClientNotice({ row }: { row: { id: string; name: string; date: s
             href={whatsappLink(notice.client.phone, message(row, notice))}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-success px-4 text-center text-[16px] font-extrabold text-primary-foreground"
+            className="flex min-h-12 items-center justify-center gap-2 rounded-[16px] bg-sol px-4 text-center text-[17px] font-bold text-night"
           >
             <MessageCircle className="size-5 shrink-0" aria-hidden="true" /> Avisar {name} no WhatsApp
           </a>
@@ -82,7 +82,7 @@ export function ClientNotice({ row }: { row: { id: string; name: string; date: s
               type="button"
               disabled={busy}
               onClick={() => void mail()}
-              className="flex min-h-12 items-center justify-center gap-2 rounded-full border-2 border-mist bg-card px-4 text-[16px] font-extrabold text-brand-deep disabled:opacity-60"
+              className="flex min-h-12 items-center justify-center gap-2 rounded-[16px] border-2 border-mist bg-card px-4 text-[16px] font-extrabold text-brand-deep disabled:opacity-60"
             >
               <Mail className="size-5 shrink-0" aria-hidden="true" /> {busy ? "Mandando…" : "Avisar por e-mail"}
             </button>

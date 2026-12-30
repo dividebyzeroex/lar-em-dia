@@ -74,7 +74,7 @@ export function NewClientPanel({ onCreated }: { onCreated?: () => void }) {
           </span>
         </p>
         <p className="text-[15px] font-semibold text-stone">Confira se é a mesma pessoa. O pedido entra na conta dela, e o PIN dela não muda.</p>
-        <button type="button" onClick={() => requestFor(saved)} className={cn(button, "min-h-14 bg-success text-primary-foreground")}>
+        <button type="button" onClick={() => requestFor(saved)} className={cn(button, "min-h-14 bg-brand text-white")}>
           Pedir faxina para {firstName(saved.name)}
         </button>
         <button type="button" onClick={() => setSaved(null)} className={cn(button, "border-2 border-mist bg-card")}>
@@ -230,7 +230,7 @@ function SavedCard({ client, onClose, onRequest }: { client: Saved; onClose: () 
         <p className="mt-1 font-display text-[36px] font-extrabold tracking-[0.3em] text-brand-deep">{client.pin}</p>
         <p className="text-[15px] font-semibold text-stone">PIN provisório. Ele não aparece de novo depois que você fechar.</p>
       </div>
-      <a href={whatsappLink(client.phone, message)} target="_blank" rel="noopener noreferrer" className={cn(button, "bg-success text-primary-foreground")}>
+      <a href={whatsappLink(client.phone, message)} target="_blank" rel="noopener noreferrer" className={cn(button, "bg-brand text-white")}>
         <MessageCircle className="size-5" aria-hidden="true" /> Mandar o acesso no WhatsApp
       </a>
       <button

@@ -59,7 +59,7 @@ export function IdentityAdmin() {
 
   return (
     <section className="flex flex-col gap-3" aria-labelledby="adm-identidade">
-      <h2 id="adm-identidade" className="font-display text-[24px] font-extrabold">Selo de identidade</h2>
+      <h2 id="adm-identidade" className="font-display text-[26px] font-bold leading-tight tracking-[-0.02em]">Selo de identidade</h2>
       <p className="text-[16px] text-stone">Confira por chamada de vídeo ou pessoalmente. Não peça foto do documento, não grave a chamada e não anote o número.</p>
       {error ? <p role="alert" className="text-[16px] font-bold text-error-deep">{error}</p> : null}
       {rows === null && !error ? <p className="text-stone">Carregando…</p> : null}

@@ -62,7 +62,7 @@ export function StepsAdmin({ days }: { days: number }) {
 
   return (
     <section className="flex flex-col gap-3" aria-labelledby="passos-pedido">
-      <h2 id="passos-pedido" className="font-display text-[24px] font-extrabold">Onde as pessoas param no pedido</h2>
+      <h2 id="passos-pedido" className="font-display text-[26px] font-bold leading-tight tracking-[-0.02em]">Onde as pessoas param no pedido</h2>
       {error ? <p role="alert" className="text-[16px] font-bold text-error-deep">{error}</p> : null}
       {data && Object.keys(data.steps).length === 0 ? (
         <p className="card-lar p-4 text-[17px]">Ainda não há contagem neste período. Ela começa quando alguém abre o pedido.</p>

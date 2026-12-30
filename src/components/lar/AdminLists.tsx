@@ -116,7 +116,7 @@ export function ProsList() {
 
   return (
     <section className="flex flex-col gap-3" aria-labelledby="lista-diaristas">
-      <h2 id="lista-diaristas" className="font-display text-[24px] font-extrabold">Suas diaristas</h2>
+      <h2 id="lista-diaristas" className="font-display text-[26px] font-bold leading-tight tracking-[-0.02em]">Suas diaristas</h2>
       <NewProPanel onCreated={load} />
       {failed ? <p className="text-[17px]">Não conseguimos carregar a lista.</p> : null}
       {rows === null && !failed ? <p className="text-[17px] text-stone">Carregando…</p> : null}
@@ -125,7 +125,7 @@ export function ProsList() {
           <p className="text-[17px] text-stone">
             {rows.length} {rows.length === 1 ? "cadastro" : "cadastros"} · {totalDone} {totalDone === 1 ? "faxina feita" : "faxinas feitas"} no total
           </p>
-          <div className="flex flex-wrap gap-2">
+          <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
             {FILTERS.filter((key) => key === "todas" || counts[key]).map((key) => (
               <button
                 key={key}
@@ -133,7 +133,7 @@ export function ProsList() {
                 aria-pressed={filter === key}
                 onClick={() => setFilter(key)}
                 className={cn(
-                  "min-h-11 rounded-full border-2 px-4 text-[15px] font-extrabold",
+                  "min-h-11 shrink-0 rounded-full border-2 px-4 text-[16px] font-semibold",
                   filter === key ? "border-primary bg-primary text-primary-foreground" : "border-mist bg-card",
                 )}
               >
@@ -152,12 +152,12 @@ export function ProsList() {
             />
           </label>
           {shown.length === 0 ? <p className="text-[17px] text-stone">Nenhuma diarista nesse filtro.</p> : null}
-          <ul className="flex flex-col gap-2">
+          <ul className="card-lar overflow-hidden">
             {shown.map((row) => {
               const expanded = open === row.id;
               const info = SITUATION[row.situation];
               return (
-                <li key={row.id} className="card-lar p-4">
+                <li key={row.id} className={cn("border-t-2 border-mist p-4 first:border-0", expanded && "bg-brand-pale/40")}>
                   <button type="button" onClick={() => setOpen(expanded ? null : row.id)} aria-expanded={expanded} className="flex w-full items-start gap-3 text-left">
                     <span className="min-w-0 flex-1">
                       <span className="block text-[19px] font-extrabold">{row.name || "(sem nome ainda)"}</span>
@@ -193,7 +193,7 @@ export function ProsList() {
                           href={whatsappLink(row.phone, `Oi ${row.name.split(" ")[0] ?? ""}! Aqui é do Lustrei.`)}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="col-span-2 mt-1 flex min-h-12 items-center justify-center gap-2 rounded-2xl border-2 border-mist bg-card text-[16px] font-extrabold text-success sm:col-span-4"
+                          className="col-span-2 mt-1 flex min-h-12 items-center justify-center gap-2 rounded-[16px] bg-brand text-[17px] font-bold text-white sm:col-span-4"
                         >
                           <MessageCircle className="size-5" aria-hidden="true" /> Chamar no WhatsApp
                         </a>
@@ -252,7 +252,7 @@ function ProActions({ row, onDone }: { row: ProRow; onDone: () => void }) {
               },
             )
           }
-          className="min-h-11 rounded-full bg-primary px-4 text-[15px] font-extrabold text-primary-foreground disabled:opacity-50"
+          className="min-h-11 rounded-[16px] bg-primary px-4 text-[15px] font-extrabold text-primary-foreground disabled:opacity-50"
         >
           Dar dias
         </button>
@@ -267,7 +267,7 @@ function ProActions({ row, onDone }: { row: ProRow; onDone: () => void }) {
             type="button"
             disabled={busy}
             onClick={() => void run(async () => (await supabase!.rpc("admin_unblock_pro", { p_id: row.id })) as never, () => `${first} voltou a receber pedidos`)}
-            className="min-h-11 rounded-full border-2 border-success bg-card px-4 text-[15px] font-extrabold text-success"
+            className="min-h-11 rounded-[16px] border-2 border-success bg-card px-4 text-[15px] font-extrabold text-success"
           >
             Reativar {first}
           </button>
@@ -281,7 +281,7 @@ function ProActions({ row, onDone }: { row: ProRow; onDone: () => void }) {
             if (reason === null) return;
             void run(async () => (await supabase!.rpc("admin_block_pro", { p_id: row.id, p_reason: reason })) as never, () => `${first} foi suspensa`);
           }}
-          className="min-h-11 rounded-full border-2 border-error bg-card px-4 text-[15px] font-extrabold text-error"
+          className="min-h-11 rounded-[16px] border-2 border-error bg-card px-4 text-[15px] font-extrabold text-error"
         >
           Suspender {first}
         </button>
@@ -327,7 +327,7 @@ export function PlacesList() {
 
   return (
     <section className="flex flex-col gap-3" aria-labelledby="pedidos-local">
-      <h2 id="pedidos-local" className="font-display text-[24px] font-extrabold">Pedidos de faxina por local</h2>
+      <h2 id="pedidos-local" className="font-display text-[26px] font-bold leading-tight tracking-[-0.02em]">Pedidos de faxina por local</h2>
       <div className="flex flex-wrap gap-2">
         {[
           { label: "Desde o início", all: true, d: days },
@@ -489,7 +489,7 @@ export function ClientsList() {
 
   return (
     <section className="flex flex-col gap-3" aria-labelledby="pedidos-cliente">
-      <h2 id="pedidos-cliente" className="font-display text-[24px] font-extrabold">Suas clientes</h2>
+      <h2 id="pedidos-cliente" className="font-display text-[26px] font-bold leading-tight tracking-[-0.02em]">Suas clientes</h2>
       <NewClientPanel onCreated={() => setRound((value) => value + 1)} />
       <div className="flex flex-wrap gap-2">
         {[
@@ -593,7 +593,7 @@ export function ClientsList() {
                         href={whatsappLink(row.phone, `Oi ${row.name.split(" ")[0] ?? ""}! Aqui é do Lustrei.`)}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex min-h-12 items-center justify-center gap-2 rounded-2xl border-2 border-mist bg-card text-[16px] font-extrabold text-success"
+                        className="flex min-h-12 items-center justify-center gap-2 rounded-[16px] bg-sol text-[17px] font-bold text-night"
                       >
                         <MessageCircle className="size-5" aria-hidden="true" /> Chamar no WhatsApp
                       </a>
@@ -656,7 +656,7 @@ export function PinHelp() {
 
   return (
     <section className="flex flex-col gap-3" aria-labelledby="esqueci-pin">
-      <h2 id="esqueci-pin" className="font-display text-[24px] font-extrabold">Alguém esqueceu o PIN?</h2>
+      <h2 id="esqueci-pin" className="font-display text-[26px] font-bold leading-tight tracking-[-0.02em]">Alguém esqueceu o PIN?</h2>
       <p className="text-[17px] text-stone">Digite o e-mail ou o celular da pessoa. Criamos um PIN provisório para você mandar pelo WhatsApp. Ao entrar, ela escolhe um PIN novo.</p>
       <div className="card-lar flex flex-col gap-3 p-4">
         <input
@@ -673,7 +673,7 @@ export function PinHelp() {
           aria-label="E-mail ou celular de quem esqueceu o PIN"
         />
         {error ? <p className="text-[16px] font-bold text-error-deep">{error}</p> : null}
-        <button type="button" disabled={sending} onClick={() => void create()} className="min-h-12 rounded-full bg-primary px-4 text-[17px] font-extrabold text-primary-foreground disabled:opacity-60">
+        <button type="button" disabled={sending} onClick={() => void create()} className="min-h-12 rounded-[16px] bg-primary px-4 text-[17px] font-extrabold text-primary-foreground disabled:opacity-60">
           {sending ? "Criando…" : "Criar PIN provisório"}
         </button>
         {result ? (
@@ -688,7 +688,7 @@ export function PinHelp() {
                 href={whatsappLink(result.phone, message)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex min-h-12 items-center justify-center gap-2 rounded-2xl border-2 border-mist bg-card text-[16px] font-extrabold text-success"
+                className="flex min-h-12 items-center justify-center gap-2 rounded-[16px] bg-sol text-[17px] font-bold text-night"
               >
                 <MessageCircle className="size-5" aria-hidden="true" /> Mandar no WhatsApp
               </a>

@@ -86,7 +86,7 @@ export function PromosAdmin() {
 
   return (
     <section className="flex flex-col gap-4" aria-labelledby="adm-promos">
-      <h2 id="adm-promos" className="flex items-center gap-2 font-display text-[24px] font-extrabold">
+      <h2 id="adm-promos" className="flex items-center gap-2 font-display text-[26px] font-bold leading-tight tracking-[-0.02em]">
         <Gift className="size-6 text-primary" aria-hidden="true" /> Promoções
       </h2>
       {PROMOS.map((promo) => {
@@ -106,7 +106,7 @@ export function PromosAdmin() {
                 if (!window.confirm(on ? `Desligar "${promo.title}"? O que já foi prometido continua valendo.` : `Ligar "${promo.title}"? Começa a aparecer no app agora.`)) return;
                 void set(promo.key, on ? 0 : 1, on ? "Promoção desligada" : "Promoção ligada");
               }}
-              className={cn("min-h-12 shrink-0 rounded-full px-5 text-[15px] font-extrabold", on ? "bg-success text-primary-foreground" : "border-2 border-mist bg-card text-stone")}
+              className={cn("min-h-12 shrink-0 rounded-full px-5 text-[15px] font-extrabold", on ? "bg-brand text-white" : "border-2 border-mist bg-card text-stone")}
             >
               {on ? "Ligada" : "Desligada"}
             </button>
@@ -128,7 +128,7 @@ export function PromosAdmin() {
             onChange={(event) => setCap(event.target.value.replace(/\D/g, "").slice(0, 5))}
           />
           {cap !== "" && Number(cap) !== settings.promoCap ? (
-            <button type="button" onClick={() => void set("promo_teto", Number(cap), "Teto salvo")} className="min-h-12 rounded-full bg-primary px-5 text-[15px] font-extrabold text-primary-foreground">
+            <button type="button" onClick={() => void set("promo_teto", Number(cap), "Teto salvo")} className="min-h-12 rounded-[16px] bg-primary px-5 text-[15px] font-extrabold text-primary-foreground">
               Salvar
             </button>
           ) : null}
@@ -151,7 +151,7 @@ export function PromosAdmin() {
               </li>
             ))}
           </ul>
-          <button type="button" onClick={() => void pay(row)} className="min-h-12 rounded-full bg-primary px-5 text-[16px] font-extrabold text-primary-foreground">
+          <button type="button" onClick={() => void pay(row)} className="min-h-12 rounded-[16px] bg-primary px-5 text-[16px] font-extrabold text-primary-foreground">
             Fiz o Pix de {formatBRL(Number(row.total))}
           </button>
         </div>
@@ -177,10 +177,10 @@ export function PromosAdmin() {
           </ul>
           {prize.status === "conferir" ? (
             <div className="flex gap-2">
-              <button type="button" onClick={() => void decide(prize.id, true, prize.name)} className="min-h-12 flex-1 rounded-full bg-primary px-5 text-[16px] font-extrabold text-primary-foreground">
+              <button type="button" onClick={() => void decide(prize.id, true, prize.name)} className="min-h-12 flex-1 rounded-[16px] bg-primary px-5 text-[16px] font-extrabold text-primary-foreground">
                 Dar 1 mês grátis
               </button>
-              <button type="button" onClick={() => void decide(prize.id, false, prize.name)} className="min-h-12 rounded-full border-2 border-mist px-5 text-[16px] font-extrabold text-stone">
+              <button type="button" onClick={() => void decide(prize.id, false, prize.name)} className="min-h-12 rounded-[16px] border-2 border-mist px-5 text-[16px] font-extrabold text-stone">
                 Recusar
               </button>
             </div>

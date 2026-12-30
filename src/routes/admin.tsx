@@ -95,13 +95,13 @@ function Admin() {
   return (
     <Plain
       actions={
-        <button type="button" onClick={() => void logout()} className="flex min-h-12 items-center gap-2 rounded-full px-4 text-[16px] font-extrabold text-primary">
+        <button type="button" onClick={() => void logout()} className="flex min-h-12 items-center gap-2 rounded-[16px] px-4 text-[16px] font-extrabold text-primary">
           <LogOut className="size-5" aria-hidden="true" /> Sair
         </button>
       }
     >
       <div className="card-lar flex flex-col gap-3 p-5">
-        <h2 className="font-display text-[24px] font-extrabold">Esta conta não é de administrador</h2>
+        <h2 className="font-display text-[26px] font-bold leading-tight tracking-[-0.02em]">Esta conta não é de administrador</h2>
         <p className="text-[17px]">
           Você entrou como <strong>{access.email}</strong>. Para liberar o painel, rode isto no editor SQL do Supabase:
         </p>
@@ -248,19 +248,19 @@ function Panel({ onLogout, onDenied }: { onLogout: () => void; onDenied: (email:
       icon: Rocket,
       index: true,
       topics: [
-        { id: "mensagens", label: "Mensagens para as diaristas", about: "Textos prontos do Claude com o botão de WhatsApp de cada uma", render: () => <SuggestedMessagesAdmin /> },
-        { id: "lancamento", label: "Lançamento por cidade", about: "Meta de diaristas e abertura de cada cidade", render: () => <LaunchPanel /> },
-        { id: "leads", label: "Leads de prospecção", about: "Quem o Muse abordou nas redes e quem virou pedido", render: () => <LeadsAdmin /> },
-        { id: "recados", label: "Recados com o Muse", about: "O que ele encontrou e o que você e o Claude responderam", render: () => <NotesAdmin /> },
-        { id: "locais", label: "Pedidos por local", about: "Cidades e bairros que mais pedem faxina", render: () => <PlacesList /> },
-        { id: "permanencia", label: "Quanto tempo as diaristas ficam", about: "Meses pagos e custo por origem", render: () => <RetentionAdmin /> },
-        { id: "promocoes", label: "Promoções", about: "Ligar, teto do mês, Pix e meses grátis para dar", render: () => <PromosAdmin /> },
-        { id: "premios", label: "Prêmios de indicação", about: "Pix para quem trouxe uma colega", render: () => <ReferralCashAdmin /> },
-        { id: "convites", label: "Diaristas indicadas por clientes", about: "Quem as clientes trouxeram pelo convite", render: () => <ClientInvites /> },
-        { id: "empresas", label: "Empresas e taxas", about: "Temporada, escritórios e imobiliárias", render: () => <BusinessAdmin /> },
-        { id: "parceiros", label: "Empresas parceiras", about: "Condomínios e outras empresas que indicam", render: () => <PartnersAdmin /> },
-        { id: "links", label: "Link de divulgação", about: "Saiba de qual canal cada pessoa veio", render: () => <LinkBuilder /> },
-        { id: "email", label: "E-mail personalizado", about: "Escreva e mande um e-mail com a marca", render: () => <EmailAdmin /> },
+        { id: "mensagens", group: "Trazer diaristas", label: "Mensagens para as diaristas", about: "Textos prontos do Claude com o botão de WhatsApp de cada uma", render: () => <SuggestedMessagesAdmin /> },
+        { id: "lancamento", group: "Trazer diaristas", label: "Lançamento por cidade", about: "Meta de diaristas e abertura de cada cidade", render: () => <LaunchPanel /> },
+        { id: "leads", group: "Trazer clientes", label: "Leads de prospecção", about: "Quem o Muse abordou nas redes e quem virou pedido", render: () => <LeadsAdmin /> },
+        { id: "recados", group: "Trazer clientes", label: "Recados com o Muse", about: "O que ele encontrou e o que você e o Claude responderam", render: () => <NotesAdmin /> },
+        { id: "locais", group: "Trazer clientes", label: "Pedidos por local", about: "Cidades e bairros que mais pedem faxina", render: () => <PlacesList /> },
+        { id: "permanencia", group: "Trazer diaristas", label: "Quanto tempo as diaristas ficam", about: "Meses pagos e custo por origem", render: () => <RetentionAdmin /> },
+        { id: "promocoes", group: "Trazer clientes", label: "Promoções", about: "Ligar, teto do mês, Pix e meses grátis para dar", render: () => <PromosAdmin /> },
+        { id: "premios", group: "Trazer diaristas", label: "Prêmios de indicação", about: "Pix para quem trouxe uma colega", render: () => <ReferralCashAdmin /> },
+        { id: "convites", group: "Trazer diaristas", label: "Diaristas indicadas por clientes", about: "Quem as clientes trouxeram pelo convite", render: () => <ClientInvites /> },
+        { id: "empresas", group: "Empresas", label: "Empresas e taxas", about: "Temporada, escritórios e imobiliárias", render: () => <BusinessAdmin /> },
+        { id: "parceiros", group: "Empresas", label: "Empresas parceiras", about: "Condomínios e outras empresas que indicam", render: () => <PartnersAdmin /> },
+        { id: "links", group: "Trazer clientes", label: "Link de divulgação", about: "Saiba de qual canal cada pessoa veio", render: () => <LinkBuilder /> },
+        { id: "email", group: "Trazer clientes", label: "E-mail personalizado", about: "Escreva e mande um e-mail com a marca", render: () => <EmailAdmin /> },
       ],
     },
     {
@@ -300,16 +300,16 @@ function Panel({ onLogout, onDenied }: { onLogout: () => void; onDenied: (email:
       icon: Settings,
       index: true,
       topics: [
-        { id: "servicos", label: "Serviços e preço mínimo", about: "O que a cliente pode pedir, a partir de quanto, e ligar ou desligar cada serviço", render: () => <ServiceTypesAdmin /> },
-        { id: "bairros", label: "Cidades e bairros", about: "As cidades do Lustrei, os bairros de cada uma e as sugestões", render: () => <NeighborhoodsAdmin /> },
-        { id: "express", label: "Faxina express", about: "Liga ou desliga o pedido rápido", render: () => <ExpressAdmin /> },
-        { id: "teste", label: "Teste grátis das diaristas", about: "Quantos dias dura o teste", render: () => <TrialAdmin /> },
-        { id: "precos", label: "Preços e taxas", about: "Plano e taxas cobradas pelo Lustrei", render: () => <PricesAdmin /> },
-        { id: "aviso", label: "Aviso no site", about: "Faixa no alto das telas", render: () => <NoticeAdmin /> },
-        { id: "ia", label: "IA do WhatsApp", about: "Chaves, modo de teste e o que ela fez", render: () => <AiAdmin /> },
-        { id: "emails", label: "E-mails automáticos", about: "O que saiu e o que falhou", render: () => <EmailLogAdmin /> },
-        { id: "avisos", label: "App e avisos no celular", about: "Instalar o painel e escolher o que chega neste aparelho", render: () => <NotifyAdmin /> },
-        { id: "acesso", label: "Quem acessa o painel", about: "Administradores do Lustrei", render: () => <AdminsAdmin /> },
+        { id: "servicos", group: "O que a cliente vê", label: "Serviços e preço mínimo", about: "O que a cliente pode pedir, a partir de quanto, e ligar ou desligar cada serviço", render: () => <ServiceTypesAdmin /> },
+        { id: "bairros", group: "O que a cliente vê", label: "Cidades e bairros", about: "As cidades do Lustrei, os bairros de cada uma e as sugestões", render: () => <NeighborhoodsAdmin /> },
+        { id: "express", group: "O que a cliente vê", label: "Faxina express", about: "Liga ou desliga o pedido rápido", render: () => <ExpressAdmin /> },
+        { id: "teste", group: "Dinheiro", label: "Teste grátis das diaristas", about: "Quantos dias dura o teste", render: () => <TrialAdmin /> },
+        { id: "precos", group: "Dinheiro", label: "Preços e taxas", about: "Plano e taxas cobradas pelo Lustrei", render: () => <PricesAdmin /> },
+        { id: "aviso", group: "O que a cliente vê", label: "Aviso no site", about: "Faixa no alto das telas", render: () => <NoticeAdmin /> },
+        { id: "ia", group: "Avisos e equipe", label: "IA do WhatsApp", about: "Chaves, modo de teste e o que ela fez", render: () => <AiAdmin /> },
+        { id: "emails", group: "Avisos e equipe", label: "E-mails automáticos", about: "O que saiu e o que falhou", render: () => <EmailLogAdmin /> },
+        { id: "avisos", group: "Avisos e equipe", label: "App e avisos no celular", about: "Instalar o painel e escolher o que chega neste aparelho", render: () => <NotifyAdmin /> },
+        { id: "acesso", group: "Avisos e equipe", label: "Quem acessa o painel", about: "Administradores do Lustrei", render: () => <AdminsAdmin /> },
       ],
     },
   ];

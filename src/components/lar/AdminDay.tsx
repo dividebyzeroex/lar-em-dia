@@ -1,11 +1,12 @@
 // Painel, "Meu dia": o que depende de você em cima, as faxinas de hoje e amanhã embaixo.
 import { publicOrigin } from "@/lib/host";
-import { Check, CircleAlert, MessageCircle, Sun } from "lucide-react";
+import { Check, CircleAlert } from "lucide-react";
 import { Fragment, useCallback, useEffect, useState, type ReactNode } from "react";
 import { whenText } from "@/components/lar/AdminAssign";
+import { Talk } from "@/components/lar/AdminTalk";
 import { PendingAdmin } from "@/components/lar/AdminPending";
 import { adminCall } from "@/lib/admin";
-import { addDays, dayInfo, firstName, greeting, hour, whatsappLink } from "@/lib/model";
+import { addDays, dayInfo, firstName, greeting, hour } from "@/lib/model";
 import { cn } from "@/lib/utils";
 import { useAdminLive } from "@/lib/adminLive";
 
@@ -61,19 +62,6 @@ function Mark({ ok, children }: { ok: boolean; children: React.ReactNode }) {
   );
 }
 
-function Chat({ phone, text, children }: { phone: string; text: string; children: React.ReactNode }) {
-  return (
-    <a
-      href={whatsappLink(phone, text)}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="flex min-h-12 min-w-0 flex-auto items-center justify-center gap-2 rounded-full border-2 border-mist bg-card px-3 text-center text-[16px] font-extrabold text-success-deep"
-    >
-      <MessageCircle className="size-5 shrink-0" aria-hidden="true" /> <span className="min-w-0 break-words">{children}</span>
-    </a>
-  );
-}
-
 /** Ainda falta alguma coisa para esta faxina acontecer. */
 const needsYou = (job: DayJob) => job.missed || (!job.done && !job.arrived_at && !(job.pro_ok && job.client_ok && job.address_ok));
 
@@ -114,13 +102,13 @@ function JobRow({ job }: { job: DayJob }) {
         </div>
         <div className="flex flex-wrap gap-2">
           {job.pro_phone ? (
-            <Chat phone={job.pro_phone} text={`Oi, ${pro}! Aqui é do Lustrei, sobre a faxina na casa de ${client} ${whenText(job.date, job.start_time)}.`}>
+            <Talk who="diarista" phone={job.pro_phone} text={`Oi, ${pro}! Aqui é do Lustrei, sobre a faxina na casa de ${client} ${whenText(job.date, job.start_time)}.`}>
               {pro}
-            </Chat>
+            </Talk>
           ) : null}
-          <Chat phone={job.client_phone} text={`Oi, ${client}! Aqui é do Lustrei, sobre a sua faxina com ${pro} ${whenText(job.date, job.start_time)}.`}>
+          <Talk who="cliente" phone={job.client_phone} text={`Oi, ${client}! Aqui é do Lustrei, sobre a sua faxina com ${pro} ${whenText(job.date, job.start_time)}.`}>
             {client}
-          </Chat>
+          </Talk>
         </div>
       </div>
     </li>
@@ -146,7 +134,7 @@ function Jobs({ title, jobs, empty, now }: { title: string; jobs: DayJob[]; empt
   return (
     <section aria-label={title} className="flex flex-col gap-3">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-        <h2 className="font-display text-[24px] font-extrabold">{title}</h2>
+        <h2 className="font-display text-[26px] font-bold leading-tight tracking-[-0.02em]">{title}</h2>
         {sorted.length ? (
           <p className="text-[15px] font-bold text-stone">
             {sorted.length === 1 ? "1 faxina" : `${sorted.length} faxinas`}
@@ -185,9 +173,9 @@ function LostRow({ item }: { item: Lost }) {
           {item.neighborhood ? ` · ${item.neighborhood}` : ""}
         </p>
       </div>
-      <Chat phone={item.client_phone} text={text}>
+      <Talk who="cliente" phone={item.client_phone} text={text}>
         Falar com {client}
-      </Chat>
+      </Talk>
     </li>
   );
 }
@@ -195,6 +183,15 @@ function LostRow({ item }: { item: Lost }) {
 export function DayAdmin({ action, onCount }: { action?: ReactNode; onCount?: (total: number) => void }) {
   const [day, setDay] = useState<Day | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /** Nulo: ainda carregando. */
+  const [waiting, setWaiting] = useState<number | null>(null);
+  const count = useCallback(
+    (total: number) => {
+      setWaiting(total);
+      onCount?.(total);
+    },
+    [onCount],
+  );
 
   const load = useCallback(async () => {
     const result = await adminCall<Day>("admin_day");
@@ -212,21 +209,33 @@ export function DayAdmin({ action, onCount }: { action?: ReactNode; onCount?: (t
   const now = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" });
   return (
     <>
-      <p className="flex items-center gap-2 text-[17px] font-bold text-stone">
-        <Sun className="size-6 shrink-0 text-warning" aria-hidden="true" />
-        <span>
-          {greeting()}!{day ? ` ${dayInfo(day.today).long}.` : ""}
-        </span>
-      </p>
+      <section aria-label="Como está o dia" className={cn("rounded-[26px] p-5 sm:p-7", waiting === 0 ? "bg-brand text-white" : "bg-sol text-night")}>
+        <p className="text-[17px] font-medium">
+          {greeting()}
+          {day ? `. ${dayInfo(day.today).long}` : ""}
+        </p>
+        <p className="mt-1 font-display text-[clamp(38px,10.5vw,64px)] font-bold leading-[0.98] tracking-[-0.04em]" role="status">
+          {waiting === null ? "Vendo o que está parado" : waiting === 0 ? "Tudo andando sozinho" : waiting === 1 ? "1 coisa espera você" : `${waiting} coisas esperam você`}
+        </p>
+        {day ? (
+          <dl className="mt-5 grid grid-cols-3 gap-3 border-t-2 border-current/25 pt-3">
+            {[
+              ["faxinas hoje", day.jobs.filter((job) => job.date === day.today).length],
+              ["amanhã", day.jobs.filter((job) => job.date === tomorrow).length],
+              ["pedidos andando", day.waiting],
+            ].map(([label, value]) => (
+              <div key={label} className="flex flex-col-reverse justify-end">
+                <dt className="text-[16px] leading-tight">{label}</dt>
+                <dd className="font-display text-[34px] font-bold leading-none tracking-[-0.03em] tabular-nums">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : null}
+      </section>
       {action ? <div className="flex flex-col sm:[&>button]:self-start">{action}</div> : null}
       <div className="grid gap-8 xl:grid-cols-2 xl:items-start">
         <div className="flex min-w-0 flex-col gap-4">
-          <PendingAdmin onChanged={load} onCount={onCount} />
-          {day?.waiting ? (
-            <p className="rounded-2xl bg-brand-pale p-4 text-[16px] font-bold">
-              {day.waiting === 1 ? "1 pedido está andando sozinho." : `${day.waiting} pedidos estão andando sozinhos.`} Se parar, aparece aqui em cima.
-            </p>
-          ) : null}
+          <PendingAdmin onChanged={load} onCount={count} />
         </div>
         <div className="flex min-w-0 flex-col gap-6">
           {error ? (
@@ -245,7 +254,7 @@ export function DayAdmin({ action, onCount }: { action?: ReactNode; onCount?: (t
               ) : null}
               {day.lost.length ? (
                 <section aria-label="Fecharam sem diarista" className="flex flex-col gap-3">
-                  <h2 className="font-display text-[24px] font-extrabold">Fecharam sem diarista ({day.lost.length})</h2>
+                  <h2 className="font-display text-[26px] font-bold leading-tight tracking-[-0.02em]">Fecharam sem diarista ({day.lost.length})</h2>
                   <ul className="flex flex-col gap-3">
                     {day.lost.map((item) => (
                       <LostRow key={item.id} item={item} />

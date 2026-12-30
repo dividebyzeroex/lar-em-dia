@@ -85,7 +85,7 @@ export function JobMailAdmin() {
               type="button"
               disabled={busy}
               onClick={() => void send()}
-              className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-primary px-4 text-[17px] font-extrabold text-primary-foreground disabled:opacity-60"
+              className="flex min-h-12 items-center justify-center gap-2 rounded-[16px] bg-primary px-4 text-[17px] font-extrabold text-primary-foreground disabled:opacity-60"
             >
               <Send className="size-5 shrink-0" aria-hidden="true" /> Mandar para {count(state.pros, "diarista", "diaristas")}
             </button>

@@ -1,11 +1,11 @@
 // Painel: quem fechou na faxina express e com qual diarista. Embaixo, as buscas que não fecharam.
-import { MessageCircle } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { Talk } from "@/components/lar/AdminTalk";
 import { Badge } from "@/components/lar/ui";
 import { adminCall, dateTimeBR } from "@/lib/admin";
 import { useAdminLive } from "@/lib/adminLive";
 import { homeText } from "@/lib/express";
-import { formatBRLShort, hour, maskPhone, relativeDay, whatsappLink } from "@/lib/model";
+import { formatBRLShort, hour, maskPhone, relativeDay } from "@/lib/model";
 
 interface Row {
   id: string;
@@ -56,9 +56,9 @@ function Person({ role, name, phone }: { role: string; name: string; phone: stri
         <span className="block text-[19px] font-extrabold leading-tight">{name || "Conta excluída"}</span>
       </p>
       {phone ? (
-        <a href={whatsappLink(phone, `Oi, ${first(name)}! Aqui é do Lustrei.`)} target="_blank" rel="noreferrer" aria-label={`Chamar ${first(name)} no WhatsApp`} className="flex min-h-12 shrink-0 items-center gap-2 rounded-full bg-success-bg px-4 text-[16px] font-extrabold text-success-deep">
-          <MessageCircle className="size-5" aria-hidden="true" /> WhatsApp
-        </a>
+        <Talk who={role === "Diarista" ? "diarista" : "cliente"} phone={phone} text={`Oi, ${first(name)}! Aqui é do Lustrei.`} className="flex-none">
+          Conversar
+        </Talk>
       ) : null}
     </div>
   );
@@ -81,9 +81,9 @@ function ClientContact({ row }: { row: Row }) {
         {maskPhone(row.client_phone)}
         {row.client_email ? <span className="block truncate text-[15px] text-stone">{row.client_email}</span> : null}
       </p>
-      <a href={whatsappLink(row.client_phone, clientText(row))} target="_blank" rel="noreferrer" aria-label={`Chamar a cliente de ${row.neighborhood} no WhatsApp`} className="flex min-h-12 shrink-0 items-center gap-2 rounded-full bg-success-bg px-4 text-[16px] font-extrabold text-success-deep">
-        <MessageCircle className="size-5" aria-hidden="true" /> WhatsApp
-      </a>
+      <Talk who="cliente" phone={row.client_phone} text={clientText(row)} className="flex-none">
+        Conversar
+      </Talk>
     </div>
   );
 }
@@ -108,7 +108,7 @@ export function ExpressList() {
     <section className="flex flex-col gap-4" aria-labelledby="express-fechadas">
       {waiting.length > 0 ? (
         <>
-          <h2 className="font-display text-[24px] font-extrabold">Recebeu proposta e não respondeu</h2>
+          <h2 className="font-display text-[26px] font-bold leading-tight tracking-[-0.02em]">Recebeu proposta e não respondeu</h2>
           {waiting.map((row) => (
             <article key={row.id} className="card-lar flex flex-col gap-3 border-2 border-manga p-4" aria-label={`Busca em ${row.neighborhood} esperando a cliente`}>
               <p className="text-[18px] font-extrabold leading-tight">
@@ -121,7 +121,7 @@ export function ExpressList() {
           ))}
         </>
       ) : null}
-      <h2 id="express-fechadas" className="font-display text-[24px] font-extrabold">Quem fechou na express</h2>
+      <h2 id="express-fechadas" className="font-display text-[26px] font-bold leading-tight tracking-[-0.02em]">Quem fechou na express</h2>
       {error ? <p role="alert" className="text-[16px] font-bold text-error-deep">{error}</p> : null}
       {rows === null ? (
         error ? null : <p className="text-[17px] text-stone">Carregando…</p>
@@ -143,7 +143,7 @@ export function ExpressList() {
                     <span className="block text-[16px] font-bold text-stone">{row.service}, {row.neighborhood}</span>
                   </p>
                   <span className="flex shrink-0 flex-col items-end gap-1">
-                    <span className="font-display text-[24px] font-extrabold leading-none text-primary">{row.price ? formatBRLShort(Number(row.price)) : ""}</span>
+                    <span className="font-display text-[26px] font-bold leading-tight tracking-[-0.02em] leading-none text-primary">{row.price ? formatBRLShort(Number(row.price)) : ""}</span>
                     <Badge tone={label.tone}>{label.text}</Badge>
                   </span>
                 </div>

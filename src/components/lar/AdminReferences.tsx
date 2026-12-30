@@ -49,7 +49,7 @@ export function ReferencesAdmin() {
 
   return (
     <section className="flex flex-col gap-3" aria-labelledby="adm-referencias">
-      <h2 id="adm-referencias" className="font-display text-[24px] font-extrabold">
+      <h2 id="adm-referencias" className="font-display text-[26px] font-bold leading-tight tracking-[-0.02em]">
         Referências de clientes antigas
       </h2>
       <p className="text-[16px] text-stone">Quem recomenda aparece no perfil da diarista na hora. As suspeitas esperam você conferir pelo WhatsApp.</p>

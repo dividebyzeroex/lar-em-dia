@@ -76,7 +76,7 @@ function Editor({ initial, onSave, onCancel, busy }: { initial?: { titulo: strin
           type="button"
           disabled={busy || !title.trim() || !text.trim()}
           onClick={() => onSave(title, text)}
-          className="min-h-12 rounded-full bg-primary px-5 text-[16px] font-extrabold text-primary-foreground disabled:opacity-50"
+          className="min-h-12 rounded-[16px] bg-primary px-5 text-[16px] font-extrabold text-primary-foreground disabled:opacity-50"
         >
           Guardar
         </button>
@@ -115,8 +115,8 @@ function ProRow({ pro, message, opened, onOpened }: { pro: Pro; message: Suggest
           rel="noopener noreferrer"
           onClick={() => onOpened(true)}
           className={cn(
-            "flex min-h-12 items-center justify-center gap-2 rounded-full px-4 text-[16px] font-extrabold",
-            opened ? "border-2 border-mist bg-card text-success" : "bg-success text-card",
+            "flex min-h-12 items-center justify-center gap-2 rounded-[16px] px-4 text-[17px] font-bold",
+            opened ? "border-2 border-mist bg-card text-success" : "bg-brand text-white",
           )}
         >
           {opened ? <Check className="size-5" aria-hidden="true" /> : <MessageCircle className="size-5" aria-hidden="true" />} {opened ? "Abrir de novo" : "WhatsApp"}
@@ -185,7 +185,7 @@ function MessageCard({ message, pros, reload, patchOpened }: { message: Suggeste
       </div>
       <div className="flex flex-wrap gap-2">
         {!archived ? (
-          <button type="button" onClick={() => setShowPros(!showPros)} aria-expanded={showPros} className="flex min-h-12 items-center gap-2 rounded-full bg-success px-5 text-[16px] font-extrabold text-card">
+          <button type="button" onClick={() => setShowPros(!showPros)} aria-expanded={showPros} className="flex min-h-12 items-center gap-2 rounded-[16px] bg-success px-5 text-[16px] font-extrabold text-card">
             <MessageCircle className="size-5" aria-hidden="true" /> {showPros ? "Fechar lista" : "Mandar para as diaristas"}
           </button>
         ) : null}
@@ -272,7 +272,7 @@ export function SuggestedMessagesAdmin() {
   return (
     <section className="flex flex-col gap-4" aria-labelledby="adm-mensagens">
       <div>
-        <h2 id="adm-mensagens" className="font-display text-[24px] font-extrabold">
+        <h2 id="adm-mensagens" className="font-display text-[26px] font-bold leading-tight tracking-[-0.02em]">
           Mensagens para as diaristas
         </h2>
         <p className="text-[16px] text-stone">O Claude deixa aqui textos prontos. Você escolhe a diarista e o WhatsApp abre com a mensagem e o link dela. Nada sai sem você tocar em enviar.</p>

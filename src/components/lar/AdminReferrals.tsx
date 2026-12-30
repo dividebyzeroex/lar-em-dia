@@ -86,7 +86,7 @@ export function ReferralCashAdmin() {
 
   return (
     <section className="flex flex-col gap-3" aria-labelledby="adm-premios">
-      <h2 id="adm-premios" className="flex items-center gap-2 font-display text-[24px] font-extrabold">
+      <h2 id="adm-premios" className="flex items-center gap-2 font-display text-[26px] font-bold leading-tight tracking-[-0.02em]">
         <Gift className="size-6 text-primary" aria-hidden="true" /> Prêmios de indicação em Pix
       </h2>
       <p className="text-[15px] font-semibold text-stone">
@@ -102,7 +102,7 @@ export function ReferralCashAdmin() {
           <span className="text-[13px] font-semibold text-stone">sempre abaixo da mensalidade; 0 desliga a opção de Pix</span>
         </label>
         {value !== saved && value !== "" ? (
-          <button type="button" onClick={() => void saveValue()} className="mb-6 min-h-12 rounded-full bg-primary px-5 text-[15px] font-extrabold text-primary-foreground">
+          <button type="button" onClick={() => void saveValue()} className="mb-6 min-h-12 rounded-[16px] bg-primary px-5 text-[15px] font-extrabold text-primary-foreground">
             Salvar
           </button>
         ) : null}
@@ -142,7 +142,7 @@ export function ReferralCashAdmin() {
             ))}
           </ul>
           {Number(row.to_pay) > 0 ? (
-            <button type="button" onClick={() => void pay(row)} className="min-h-12 rounded-full bg-primary px-5 text-[16px] font-extrabold text-primary-foreground">
+            <button type="button" onClick={() => void pay(row)} className="min-h-12 rounded-[16px] bg-primary px-5 text-[16px] font-extrabold text-primary-foreground">
               Fiz o Pix de {formatBRL(Number(row.to_pay))}
             </button>
           ) : null}
@@ -188,7 +188,7 @@ export function RetentionAdmin() {
 
   return (
     <section className="flex flex-col gap-3" aria-labelledby="adm-permanencia">
-      <h2 id="adm-permanencia" className="flex items-center gap-2 font-display text-[24px] font-extrabold">
+      <h2 id="adm-permanencia" className="flex items-center gap-2 font-display text-[26px] font-bold leading-tight tracking-[-0.02em]">
         <TrendingUp className="size-6 text-primary" aria-hidden="true" /> Quanto tempo as diaristas ficam pagando
       </h2>
       <p className="text-[15px] font-semibold text-stone">

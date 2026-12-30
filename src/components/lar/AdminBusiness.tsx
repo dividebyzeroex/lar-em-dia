@@ -89,7 +89,7 @@ export function BusinessAdmin() {
   if (!data) return <p className="card-lar p-4 text-[17px] text-stone">{failed ? "Não conseguimos carregar as empresas. Atualize a página." : "Carregando…"}</p>;
   return (
     <section className="flex flex-col gap-3" aria-labelledby="adm-negocios">
-      <h2 id="adm-negocios" className="font-display text-[24px] font-extrabold">
+      <h2 id="adm-negocios" className="font-display text-[26px] font-bold leading-tight tracking-[-0.02em]">
         Empresas e taxas
       </h2>
       <dl className="grid grid-cols-2 gap-2 text-center">
@@ -101,7 +101,7 @@ export function BusinessAdmin() {
         ).map(([label, value]) => (
           <div key={label} className="card-lar flex flex-col-reverse p-3">
             <dt className="text-[14px] font-bold text-stone">{label}</dt>
-            <dd className="font-display text-[24px] font-extrabold">{formatBRLShort(Number(value))}</dd>
+            <dd className="font-display text-[26px] font-bold leading-tight tracking-[-0.02em]">{formatBRLShort(Number(value))}</dd>
           </div>
         ))}
       </dl>
@@ -237,7 +237,7 @@ export function PricesAdmin() {
   if (!values) return <p className="text-[17px] text-stone">Carregando…</p>;
   return (
     <section className="flex flex-col gap-3" aria-labelledby="adm-precos">
-      <h2 id="adm-precos" className="font-display text-[24px] font-extrabold">
+      <h2 id="adm-precos" className="font-display text-[26px] font-bold leading-tight tracking-[-0.02em]">
         Preços para clientes e empresas
       </h2>
       <div className="card-lar flex flex-col gap-4 p-4">
@@ -258,7 +258,7 @@ export function PricesAdmin() {
               <span className="text-[13px] font-semibold text-stone">{item.hint}</span>
             </label>
             {values[item.key] !== saved[item.key] ? (
-              <button type="button" onClick={() => void save(item.key)} disabled={values[item.key] === ""} className="mb-6 min-h-12 rounded-full bg-primary px-5 text-[15px] font-extrabold text-primary-foreground disabled:opacity-50">
+              <button type="button" onClick={() => void save(item.key)} disabled={values[item.key] === ""} className="mb-6 min-h-12 rounded-[16px] bg-primary px-5 text-[15px] font-extrabold text-primary-foreground disabled:opacity-50">
                 Salvar
               </button>
             ) : null}

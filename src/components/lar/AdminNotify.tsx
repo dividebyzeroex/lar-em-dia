@@ -122,7 +122,7 @@ export function NotifyAdmin() {
 
   return (
     <section className="flex flex-col gap-4" aria-labelledby="adm-avisos">
-      <h2 id="adm-avisos" className="font-display text-[24px] font-extrabold">
+      <h2 id="adm-avisos" className="font-display text-[26px] font-bold leading-tight tracking-[-0.02em]">
         App e avisos no celular
       </h2>
 

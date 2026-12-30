@@ -43,7 +43,7 @@ export function FixContact({ row, onSaved }: { row: { id: string; name: string; 
 
   return (
     <>
-      <button type="button" onClick={() => void start()} className="flex min-h-11 items-center gap-1 rounded-full border-2 border-mist bg-card px-3 text-[15px] font-extrabold text-primary">
+      <button type="button" onClick={() => void start()} className="flex min-h-11 items-center gap-1 rounded-[16px] border-2 border-mist bg-card px-3 text-[15px] font-extrabold text-primary">
         <Pencil className="size-4" aria-hidden="true" /> Corrigir contato
       </button>
       <Sheet open={open} title={`Contato de ${row.name}`} onClose={() => setOpen(false)}>

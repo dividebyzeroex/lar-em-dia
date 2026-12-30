@@ -49,7 +49,7 @@ export function FinanceAdmin() {
       <p className="text-[16px] font-bold text-stone">
         Números buscados agora no Stripe, dos últimos 30 dias. Só entra o que tem a marca do Lustrei, porque a mesma conta Stripe recebe de outro negócio.
       </p>
-      <button type="button" className="min-h-11 self-start rounded-full border-2 border-mist px-4 text-[15px] font-extrabold" disabled={busy} onClick={() => void load()}>
+      <button type="button" className="min-h-11 self-start rounded-[16px] border-2 border-mist px-4 text-[15px] font-extrabold" disabled={busy} onClick={() => void load()}>
         {busy ? "Buscando…" : "Atualizar"}
       </button>
       {error ? <p className="rounded-2xl bg-error-bg p-3 font-bold text-error-deep">{error}</p> : null}

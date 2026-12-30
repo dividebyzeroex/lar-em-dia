@@ -65,7 +65,7 @@ export function LaunchPanel() {
 
   return (
     <section className="flex flex-col gap-3" aria-labelledby="lancamento">
-      <h2 id="lancamento" className="font-display text-[24px] font-extrabold">
+      <h2 id="lancamento" className="font-display text-[26px] font-bold leading-tight tracking-[-0.02em]">
         Lançamento por cidade
       </h2>
       {rows.map((row) => (
@@ -158,7 +158,7 @@ function LaunchCard({ row, onChanged }: { row: Launch; onChanged: () => Promise<
                 onChange={(event) => setGoal(event.target.value.replace(/\D/g, ""))}
               />
             </label>
-            <button type="button" disabled={busy !== null || goal === String(row.goal)} onClick={() => void saveGoal()} className="min-h-12 rounded-full border-2 border-mist bg-card px-4 text-[16px] font-extrabold disabled:opacity-50">
+            <button type="button" disabled={busy !== null || goal === String(row.goal)} onClick={() => void saveGoal()} className="min-h-12 rounded-[16px] border-2 border-mist bg-card px-4 text-[16px] font-extrabold disabled:opacity-50">
               Salvar
             </button>
           </div>
@@ -177,7 +177,7 @@ function LaunchCard({ row, onChanged }: { row: Launch; onChanged: () => Promise<
             onClick={() => void openCity()}
             className={cn(
               "flex min-h-12 items-center justify-center gap-2 rounded-full px-4 text-[17px] font-extrabold disabled:opacity-60",
-              reached ? "bg-success text-primary-foreground" : "border-2 border-mist bg-card text-stone",
+              reached ? "bg-brand text-white" : "border-2 border-mist bg-card text-stone",
             )}
           >
             <Rocket className="size-5" aria-hidden="true" /> {busy === "abrir" ? "Abrindo…" : `Abertura oficial de ${row.city}`}
@@ -273,7 +273,7 @@ function PilotAreas({ row, onChanged }: { row: Launch; onChanged: () => Promise<
         <p className="text-[15px] font-semibold text-stone">
           {pros === 1 ? "1 diarista vê" : `${pros} diaristas veem`} os pedidos de todos os bairros. O mês grátis de cada uma começa quando ela responde ao primeiro pedido ou fecha a primeira faxina.
         </p>
-        <button type="button" disabled={busy} onClick={closeAll} className="min-h-12 rounded-full border-2 border-mist bg-card px-4 text-[16px] font-extrabold text-stone disabled:opacity-50">
+        <button type="button" disabled={busy} onClick={closeAll} className="min-h-12 rounded-[16px] border-2 border-mist bg-card px-4 text-[16px] font-extrabold text-stone disabled:opacity-50">
           Escolher só alguns bairros
         </button>
       </div>
@@ -309,10 +309,10 @@ function PilotAreas({ row, onChanged }: { row: Launch; onChanged: () => Promise<
         </ul>
       ) : null}
       <NeighborhoodSelect city={row.city} value={area} onChange={setArea} label="Adicionar bairro" inputClassName="min-h-12 text-[17px]" />
-      <button type="button" disabled={busy || !picked} onClick={add} className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-primary px-4 text-[16px] font-extrabold text-primary-foreground disabled:opacity-50">
+      <button type="button" disabled={busy || !picked} onClick={add} className="flex min-h-12 items-center justify-center gap-2 rounded-[16px] bg-primary px-4 text-[16px] font-extrabold text-primary-foreground disabled:opacity-50">
         <Plus className="size-5" aria-hidden="true" /> Adicionar ao piloto
       </button>
-      <button type="button" disabled={busy} onClick={openAll} className="min-h-12 rounded-full border-2 border-primary bg-card px-4 text-[16px] font-extrabold text-primary disabled:opacity-50">
+      <button type="button" disabled={busy} onClick={openAll} className="min-h-12 rounded-[16px] border-2 border-primary bg-card px-4 text-[16px] font-extrabold text-primary disabled:opacity-50">
         Aceitar na cidade toda
       </button>
     </div>

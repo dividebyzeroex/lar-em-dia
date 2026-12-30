@@ -259,7 +259,7 @@ function PartnerCard({
               onClick={() => void save("aprovado")}
               className={cn(
                 smallButton,
-                "border-success bg-success text-primary-foreground",
+                "border-success bg-brand text-white",
               )}
             >
               Aprovar
@@ -476,7 +476,7 @@ export function PartnersAdmin() {
     <section className="flex flex-col gap-3" aria-labelledby="adm-parceiros">
       <h2
         id="adm-parceiros"
-        className="flex items-center gap-2 font-display text-[24px] font-extrabold"
+        className="flex items-center gap-2 font-display text-[26px] font-bold leading-tight tracking-[-0.02em]"
       >
         <Building2 className="size-6 text-primary" aria-hidden="true" />{" "}
         Empresas parceiras

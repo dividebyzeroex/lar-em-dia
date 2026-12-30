@@ -37,7 +37,7 @@ export function TeamAlertItem({ item, onDone }: { item: TeamAlert; onDone: () =>
     onDone();
   };
   return (
-    <li className={cn("card-lar flex flex-col gap-3 border-l-8 p-4", item.urgent ? "border-l-error" : "border-l-primary")}>
+    <li className={cn("card-lar flex flex-col gap-3 p-4", item.urgent && "bg-error-bg")}>
       <div>
         <p className="flex flex-wrap items-center gap-2 text-[14px] font-extrabold">
           <span className="flex items-center gap-1 rounded-xl bg-brand-pale px-2 py-0.5">
@@ -68,12 +68,12 @@ export function TeamAlertItem({ item, onDone }: { item: TeamAlert; onDone: () =>
             href={whatsappLink(item.phone, `Oi${item.name ? `, ${firstName(item.name)}` : ""}! Aqui é da equipe do Lustrei. Recebi o seu recado e vou ajudar.`)}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-success px-4 text-center text-[16px] font-extrabold text-primary-foreground"
+            className="flex min-h-12 items-center justify-center gap-2 rounded-[16px] bg-night px-4 text-center text-[17px] font-bold text-white"
           >
             <MessageCircle className="size-5 shrink-0" aria-hidden="true" /> Responder
           </a>
         ) : null}
-        <button type="button" disabled={busy} onClick={() => void done()} className="flex min-h-12 items-center justify-center gap-2 rounded-full border-2 border-mist bg-card px-4 text-[16px] font-extrabold text-success-deep disabled:opacity-50">
+        <button type="button" disabled={busy} onClick={() => void done()} className="flex min-h-12 items-center justify-center gap-2 rounded-[16px] border-2 border-mist bg-card px-4 text-[16px] font-extrabold text-success-deep disabled:opacity-50">
           <Check className="size-5 shrink-0" aria-hidden="true" /> Já resolvi
         </button>
       </div>
@@ -138,7 +138,7 @@ function CopyRow({ label, value }: { label: string; value: string }) {
               () => toast.error("Não deu para copiar. Selecione e copie."),
             )
           }
-          className="flex min-h-11 shrink-0 items-center gap-1 rounded-full bg-primary px-4 text-[15px] font-extrabold text-primary-foreground"
+          className="flex min-h-11 shrink-0 items-center gap-1 rounded-[16px] bg-primary px-4 text-[15px] font-extrabold text-primary-foreground"
         >
           <Copy className="size-4" aria-hidden="true" /> Copiar
         </button>
@@ -187,7 +187,7 @@ export function AiAdmin() {
 
   return (
     <section className="flex flex-col gap-3" aria-labelledby="adm-ia">
-      <h2 id="adm-ia" className="font-display text-[24px] font-extrabold">
+      <h2 id="adm-ia" className="font-display text-[26px] font-bold leading-tight tracking-[-0.02em]">
         IA do WhatsApp
       </h2>
       <p className="text-[16px] text-stone">Deixa a IA que atende o WhatsApp ver preços, fazer pedidos e cadastros e mandar recados para você. Ela não mexe em dinheiro, PIN esquecido nem regras.</p>
@@ -198,7 +198,7 @@ export function AiAdmin() {
           <p className="text-[18px] font-extrabold">Copie a chave agora. Ela não aparece de novo.</p>
           <CopyRow label="Chave" value={fresh} />
           <p className="text-[16px]">Cole só no programa da IA, no campo de chave ou “Bearer token”. Não mande por mensagem para ninguém.</p>
-          <button type="button" onClick={() => setFresh(null)} className="min-h-12 rounded-full border-2 border-mist bg-card text-[16px] font-extrabold">
+          <button type="button" onClick={() => setFresh(null)} className="min-h-12 rounded-[16px] border-2 border-mist bg-card text-[16px] font-extrabold">
             Já guardei
           </button>
         </div>
@@ -224,7 +224,7 @@ export function AiAdmin() {
             >
               {key.test ? "Ligar de verdade" : "Voltar para teste"}
             </button>
-            <button type="button" onClick={() => void change(key, "desligar")} className="min-h-12 rounded-full px-4 text-[16px] font-extrabold text-error">
+            <button type="button" onClick={() => void change(key, "desligar")} className="min-h-12 rounded-[16px] px-4 text-[16px] font-extrabold text-error">
               Desligar a chave
             </button>
           </div>

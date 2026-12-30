@@ -22,7 +22,7 @@ export function LinkBuilder() {
 
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="flex items-center gap-2 font-display text-[24px] font-extrabold">
+      <h2 className="flex items-center gap-2 font-display text-[26px] font-bold leading-tight tracking-[-0.02em]">
         <Link2 className="size-6 text-primary" aria-hidden="true" /> Criar link de divulgação
       </h2>
       <p className="text-[16px] text-stone">
@@ -43,7 +43,7 @@ export function LinkBuilder() {
         </Field>
         <div className="flex flex-wrap gap-2">
           {SUGESTOES.map((item) => (
-            <button key={item} type="button" onClick={() => setName(item)} className="min-h-11 rounded-full border-2 border-mist bg-card px-3 text-[15px] font-bold">
+            <button key={item} type="button" onClick={() => setName(item)} className="min-h-11 rounded-[16px] border-2 border-mist bg-card px-3 text-[15px] font-bold">
               {item}
             </button>
           ))}

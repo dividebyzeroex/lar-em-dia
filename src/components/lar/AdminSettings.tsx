@@ -16,7 +16,7 @@ const input = "min-h-12 w-full rounded-2xl border-2 border-mist bg-card px-3 tex
 function Section({ id, title, intro, children }: { id: string; title: string; intro?: string; children: React.ReactNode }) {
   return (
     <section className="flex flex-col gap-3" aria-labelledby={id}>
-      <h2 id={id} className="font-display text-[24px] font-extrabold">
+      <h2 id={id} className="font-display text-[26px] font-bold leading-tight tracking-[-0.02em]">
         {title}
       </h2>
       {intro ? <p className="text-[16px] text-stone">{intro}</p> : null}
@@ -142,7 +142,7 @@ function NewType({ onCreated }: { onCreated: () => void }) {
       </fieldset>
       <p className="text-[14px] text-stone">Fica ligado na hora: as diaristas veem em Serviços e preços (desligado para cada uma) e a cliente só vê quando alguma diarista ligar.</p>
       <div className="flex gap-2">
-        <button type="button" disabled={busy || name.trim().length < 2} onClick={() => void create()} className="min-h-12 rounded-full bg-primary px-5 text-[16px] font-extrabold text-primary-foreground disabled:opacity-50">
+        <button type="button" disabled={busy || name.trim().length < 2} onClick={() => void create()} className="min-h-12 rounded-[16px] bg-primary px-5 text-[16px] font-extrabold text-primary-foreground disabled:opacity-50">
           Criar
         </button>
         <button type="button" onClick={() => setOpen(false)} className="min-h-12 px-3 text-[16px] font-extrabold text-stone">
@@ -233,7 +233,7 @@ function TypeEditor({ row, onSaved }: { row: TypeRow; onSaved: () => void }) {
         </button>
         {changed ? (
           <>
-            <button type="button" disabled={busy} onClick={() => void save()} className="min-h-11 rounded-full bg-primary px-5 text-[15px] font-extrabold text-primary-foreground">
+            <button type="button" disabled={busy} onClick={() => void save()} className="min-h-11 rounded-[16px] bg-primary px-5 text-[15px] font-extrabold text-primary-foreground">
               Salvar
             </button>
             <button type="button" onClick={() => setDraft(row)} className="min-h-11 px-3 text-[15px] font-extrabold text-stone">
@@ -332,7 +332,7 @@ export function TrialAdmin() {
                 <span className="text-[13px] font-semibold text-stone">{hint}</span>
               </label>
               {values[field] !== saved[field] ? (
-                <button type="button" onClick={() => void save(field)} disabled={!Number(values[field])} className="mb-6 min-h-12 rounded-full bg-primary px-5 text-[15px] font-extrabold text-primary-foreground disabled:opacity-50">
+                <button type="button" onClick={() => void save(field)} disabled={!Number(values[field])} className="mb-6 min-h-12 rounded-[16px] bg-primary px-5 text-[15px] font-extrabold text-primary-foreground disabled:opacity-50">
                   Salvar
                 </button>
               ) : null}
@@ -393,7 +393,7 @@ export function NoticeAdmin() {
                   type="button"
                   disabled={texts[audience].trim() === saved[audience]}
                   onClick={() => void save(audience, texts[audience])}
-                  className="min-h-11 rounded-full bg-primary px-5 text-[15px] font-extrabold text-primary-foreground disabled:opacity-50"
+                  className="min-h-11 rounded-[16px] bg-primary px-5 text-[15px] font-extrabold text-primary-foreground disabled:opacity-50"
                 >
                   {texts[audience].trim() ? "Publicar" : "Tirar do ar"}
                 </button>
@@ -516,14 +516,14 @@ export function EmailAdmin() {
           <textarea className={cn(input, "min-h-48 py-2")} maxLength={10000} value={body} onChange={(event) => setBody(event.target.value)} />
         </label>
         <div className="flex flex-wrap gap-2">
-          <button type="button" disabled={!subject.trim() || body.trim().length < 10 || busy} onClick={() => void send(true)} className="min-h-12 rounded-full border-2 border-primary px-5 text-[15px] font-extrabold text-primary disabled:opacity-50">
+          <button type="button" disabled={!subject.trim() || body.trim().length < 10 || busy} onClick={() => void send(true)} className="min-h-12 rounded-[16px] border-2 border-primary px-5 text-[15px] font-extrabold text-primary disabled:opacity-50">
             Mandar teste para mim
           </button>
           <button
             type="button"
             disabled={!ready || busy || (audience !== "um" && !total)}
             onClick={() => void send(false)}
-            className="flex min-h-12 items-center gap-2 rounded-full bg-primary px-5 text-[15px] font-extrabold text-primary-foreground disabled:opacity-50"
+            className="flex min-h-12 items-center gap-2 rounded-[16px] bg-primary px-5 text-[15px] font-extrabold text-primary-foreground disabled:opacity-50"
           >
             <Mail className="size-5" aria-hidden="true" />
             Enviar
@@ -630,7 +630,7 @@ export function EmailLogAdmin() {
       intro="Saem sozinhos de contato@lustrei.com.br: boas-vindas, faxina marcada, véspera, cancelada, pedido de avaliação, avisos do plano e avisos de cadastro novo para a equipe."
     >
       {!open ? (
-        <button type="button" onClick={() => setOpen(true)} className="min-h-12 self-start rounded-full border-2 border-primary px-5 text-[15px] font-extrabold text-primary">
+        <button type="button" onClick={() => setOpen(true)} className="min-h-12 self-start rounded-[16px] border-2 border-primary px-5 text-[15px] font-extrabold text-primary">
           Ver os últimos enviados
         </button>
       ) : rows === null ? (
@@ -714,7 +714,7 @@ export function AdminsAdmin() {
               </span>
             </span>
             {!row.me ? (
-              <button type="button" onClick={() => void remove(row)} className="flex min-h-11 items-center gap-1 rounded-full border-2 border-mist px-3 text-[14px] font-extrabold text-error">
+              <button type="button" onClick={() => void remove(row)} className="flex min-h-11 items-center gap-1 rounded-[16px] border-2 border-mist px-3 text-[14px] font-extrabold text-error">
                 <Trash2 className="size-4" aria-hidden="true" /> Tirar
               </button>
             ) : null}

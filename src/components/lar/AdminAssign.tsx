@@ -67,7 +67,8 @@ function proMessage(row: AssignRow, deal: Deal): string {
   ].join("\n\n");
 }
 
-const waButton = "flex min-h-12 items-center justify-center gap-2 rounded-full bg-success px-4 text-center text-[16px] font-extrabold text-primary-foreground";
+const waButton = "flex min-h-12 items-center justify-center gap-2 rounded-[16px] px-4 text-center text-[17px] font-bold bg-sol text-night";
+const waPro = "flex min-h-12 items-center justify-center gap-2 rounded-[16px] px-4 text-center text-[17px] font-bold bg-brand text-white";
 
 function Toggle({ open, onClick, icon: Icon, children }: { open: boolean; onClick: () => void; icon: typeof Handshake; children: React.ReactNode }) {
   return (
@@ -109,7 +110,7 @@ export function DealContacts({ row, startOpen }: { row: AssignRow; startOpen: bo
       ) : (
         <>
           <p className="text-[15px] font-semibold">Cada mensagem já vai com o contato da outra, o dia, o valor e o link para confirmar.</p>
-          <a href={whatsappLink(deal.pro.phone, proMessage(row, deal))} target="_blank" rel="noopener noreferrer" className={waButton}>
+          <a href={whatsappLink(deal.pro.phone, proMessage(row, deal))} target="_blank" rel="noopener noreferrer" className={waPro}>
             <MessageCircle className="size-5 shrink-0" aria-hidden="true" /> Mandar para {firstName(deal.pro.name)} (diarista)
           </a>
           <a href={whatsappLink(deal.client.phone, clientMessage(row, deal))} target="_blank" rel="noopener noreferrer" className={waButton}>
@@ -150,7 +151,7 @@ ${pro || "A diarista"} sai desta faxina e as outras diaristas voltam a poder res
       type="button"
       disabled={saving}
       onClick={() => void release()}
-      className="flex min-h-11 items-center gap-1 rounded-full border-2 border-primary bg-card px-3 text-[15px] font-extrabold text-brand-deep disabled:opacity-60"
+      className="flex min-h-11 items-center gap-1 rounded-[16px] border-2 border-primary bg-card px-3 text-[15px] font-extrabold text-brand-deep disabled:opacity-60"
     >
       <RotateCcw className="size-4" aria-hidden="true" /> {saving ? "Liberando…" : "Liberar de novo"}
     </button>
@@ -289,7 +290,7 @@ export function AssignPro({ row, onAssigned }: { row: AssignRow; onAssigned: () 
               {error}
             </p>
           ) : null}
-          <button type="submit" disabled={saving} className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-primary px-4 text-[17px] font-extrabold text-primary-foreground disabled:opacity-60">
+          <button type="submit" disabled={saving} className="flex min-h-12 items-center justify-center gap-2 rounded-[16px] bg-primary px-4 text-[17px] font-extrabold text-primary-foreground disabled:opacity-60">
             <UserCheck className="size-5 shrink-0" aria-hidden="true" /> {saving ? "Fechando…" : chosen ? `Fechar com ${firstName(chosen.name)}` : "Fechar a faxina"}
           </button>
         </form>

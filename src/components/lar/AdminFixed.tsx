@@ -52,7 +52,7 @@ export function FixedAdmin() {
 
   return (
     <section className="flex flex-col gap-3" aria-labelledby="fixas-admin">
-      <h2 id="fixas-admin" className="font-display text-[24px] font-extrabold">
+      <h2 id="fixas-admin" className="font-display text-[26px] font-bold leading-tight tracking-[-0.02em]">
         Diaristas fixas
       </h2>
       <p className="text-[16px] text-stone">Ativas: {rows.filter((row) => row.status === "ativa").length}. Esperando resposta: {rows.filter((row) => row.status === "convite").length}.</p>

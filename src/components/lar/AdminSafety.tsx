@@ -59,7 +59,7 @@ export function SafetyAdmin() {
       ) : null}
       {rows.map((row) => (
         <section key={row.job_id} className="flex flex-col gap-2 rounded-3xl border-4 border-error bg-card p-5" aria-label={`${row.pro_name} pediu ajuda`}>
-          <h2 className="flex items-center gap-2 font-display text-[24px] font-extrabold text-error-deep">
+          <h2 className="flex items-center gap-2 font-display text-[26px] font-bold leading-tight tracking-[-0.02em] text-error-deep">
             <Siren className="size-7 shrink-0" aria-hidden="true" /> {row.pro_name} pediu ajuda
           </h2>
           <p className="text-[17px]">

@@ -86,7 +86,7 @@ export function NumbersBar({ error, loading, days, onDays, onRefresh }: Omit<Num
             </button>
           ))}
         </div>
-        <button type="button" onClick={onRefresh} disabled={loading} className="ml-auto flex min-h-11 items-center gap-2 rounded-full px-3 text-[15px] font-extrabold text-primary disabled:text-stone">
+        <button type="button" onClick={onRefresh} disabled={loading} className="ml-auto flex min-h-11 items-center gap-2 rounded-[16px] px-3 text-[15px] font-extrabold text-primary disabled:text-stone">
           <RefreshCw className={cn("size-5", loading && "animate-spin")} aria-hidden="true" /> {loading ? "Atualizando…" : "Atualizar"}
         </button>
       </div>

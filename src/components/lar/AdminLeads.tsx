@@ -208,7 +208,7 @@ function LeadCard({ lead, onChange, onRemoved }: { lead: Lead; onChange: (lead: 
               <button type="button" disabled={busy || !order.trim() || order === lead.pedido_id} onClick={link} className={outline}>
                 Ligar ao pedido
               </button>
-              <button type="button" disabled={busy} onClick={() => void remove()} className="min-h-11 rounded-full px-4 text-[15px] font-extrabold text-error">
+              <button type="button" disabled={busy} onClick={() => void remove()} className="min-h-11 rounded-[16px] px-4 text-[15px] font-extrabold text-error">
                 Apagar lead
               </button>
             </div>
@@ -294,7 +294,7 @@ export function LeadsAdmin() {
   return (
     <section className="flex flex-col gap-4" aria-labelledby="adm-leads">
       <div>
-        <h2 id="adm-leads" className="font-display text-[24px] font-extrabold">
+        <h2 id="adm-leads" className="font-display text-[26px] font-bold leading-tight tracking-[-0.02em]">
           Leads de prospecção
         </h2>
         <p className="text-[16px] text-stone">Quem o Muse abordou nas redes e até onde cada pessoa chegou.</p>
@@ -471,7 +471,7 @@ function LeadKeys({ onTested, open }: { onTested: () => void; open: boolean }) {
           <p className="text-[18px] font-extrabold">Copie a chave agora. Ela não aparece de novo.</p>
           <div className="flex flex-col gap-2 rounded-2xl border-2 border-mist bg-background p-3 sm:flex-row sm:items-center">
             <code className="min-w-0 flex-1 break-all text-[15px] font-bold">{fresh}</code>
-            <button type="button" onClick={() => copy(fresh)} className="flex min-h-11 shrink-0 items-center justify-center gap-1 rounded-full bg-primary px-4 text-[15px] font-extrabold text-primary-foreground">
+            <button type="button" onClick={() => copy(fresh)} className="flex min-h-11 shrink-0 items-center justify-center gap-1 rounded-[16px] bg-primary px-4 text-[15px] font-extrabold text-primary-foreground">
               <Copy className="size-4" aria-hidden="true" /> Copiar
             </button>
           </div>
@@ -514,7 +514,7 @@ function LeadKeys({ onTested, open }: { onTested: () => void; open: boolean }) {
                 <span>
                   Chave que termina em <strong>{key.hint}</strong>. {key.last_used_at ? `Último uso: ${dateTimeBR(key.last_used_at)}.` : "Ainda não foi usada."}
                 </span>
-                <button type="button" onClick={() => void revoke(key)} className="min-h-11 rounded-full px-3 font-extrabold text-error">
+                <button type="button" onClick={() => void revoke(key)} className="min-h-11 rounded-[16px] px-3 font-extrabold text-error">
                   Desligar
                 </button>
               </li>

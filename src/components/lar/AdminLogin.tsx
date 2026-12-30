@@ -41,7 +41,7 @@ export function LoginChangesAdmin() {
 
   return (
     <section className="flex flex-col gap-3" aria-labelledby="troca-login">
-      <h2 id="troca-login" className="font-display text-[24px] font-extrabold">Trocas de celular para confirmar</h2>
+      <h2 id="troca-login" className="font-display text-[26px] font-bold leading-tight tracking-[-0.02em]">Trocas de celular para confirmar</h2>
       <p className="text-[17px] text-stone">Só confirme se a mensagem chegou do WhatsApp novo, com o mesmo código. Mensagem de outro número não vale. Troca por e-mail não passa por aqui: o app confere sozinho.</p>
       {error ? <p className="rounded-2xl bg-error-bg p-4 font-bold text-error-deep">{error}</p> : null}
       {rows?.length === 0 ? <p className="card-lar p-5 text-[17px] font-bold text-stone">Nenhuma troca esperando.</p> : null}
@@ -61,14 +61,14 @@ export function LoginChangesAdmin() {
               </p>
               <p>
                 <span className="block text-[14px] font-bold text-stone">Código</span>
-                <span className="font-display text-[24px] font-extrabold tracking-[0.15em] text-brand-deep">{row.code}</span>
+                <span className="font-display text-[26px] font-bold leading-tight tracking-[-0.02em] tracking-[0.15em] text-brand-deep">{row.code}</span>
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
-              <button type="button" disabled={busy === row.id} onClick={() => void act(row, "confirmar")} className="min-h-12 flex-1 rounded-full bg-primary px-4 text-[16px] font-extrabold text-primary-foreground disabled:opacity-60">
+              <button type="button" disabled={busy === row.id} onClick={() => void act(row, "confirmar")} className="min-h-12 flex-1 rounded-[16px] bg-primary px-4 text-[16px] font-extrabold text-primary-foreground disabled:opacity-60">
                 Confirmar
               </button>
-              <button type="button" disabled={busy === row.id} onClick={() => void act(row, "desistir")} className="min-h-12 rounded-full border-2 border-mist bg-card px-4 text-[16px] font-extrabold text-error disabled:opacity-60">
+              <button type="button" disabled={busy === row.id} onClick={() => void act(row, "desistir")} className="min-h-12 rounded-[16px] border-2 border-mist bg-card px-4 text-[16px] font-extrabold text-error disabled:opacity-60">
                 Recusar
               </button>
             </div>
@@ -118,10 +118,10 @@ export function LoginForce({ user, name, onDone }: { user: string; name: string;
         aria-label={`Novo e-mail ou celular de ${name}`}
       />
       <div className="flex flex-wrap gap-2">
-        <button type="button" disabled={busy} onClick={() => void save()} className="min-h-12 flex-1 rounded-full bg-primary px-4 text-[16px] font-extrabold text-primary-foreground disabled:opacity-60">
+        <button type="button" disabled={busy} onClick={() => void save()} className="min-h-12 flex-1 rounded-[16px] bg-primary px-4 text-[16px] font-extrabold text-primary-foreground disabled:opacity-60">
           {busy ? "Trocando…" : "Trocar"}
         </button>
-        <button type="button" disabled={busy} onClick={() => setOpen(false)} className="min-h-12 rounded-full border-2 border-mist bg-card px-4 text-[16px] font-extrabold text-stone">
+        <button type="button" disabled={busy} onClick={() => setOpen(false)} className="min-h-12 rounded-[16px] border-2 border-mist bg-card px-4 text-[16px] font-extrabold text-stone">
           Voltar
         </button>
       </div>

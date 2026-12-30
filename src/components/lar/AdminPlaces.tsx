@@ -285,7 +285,7 @@ export function NeighborhoodsAdmin() {
 
   return (
     <section className="flex flex-col gap-3" aria-labelledby="adm-bairros">
-      <h2 id="adm-bairros" className="font-display text-[24px] font-extrabold">
+      <h2 id="adm-bairros" className="font-display text-[26px] font-bold leading-tight tracking-[-0.02em]">
         Cidades e bairros
       </h2>
       <p className="text-[16px] text-stone">

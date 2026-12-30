@@ -111,7 +111,7 @@ export function NotesAdmin() {
   return (
     <section className="flex flex-col gap-4" aria-labelledby="adm-recados">
       <div>
-        <h2 id="adm-recados" className="font-display text-[24px] font-extrabold">
+        <h2 id="adm-recados" className="font-display text-[26px] font-bold leading-tight tracking-[-0.02em]">
           Recados com o Muse
         </h2>
         <p className="text-[16px] text-stone">Ele escreve o que encontrou. O Claude lê toda manhã. Nada muda no site sem o seu ok.</p>
@@ -132,7 +132,7 @@ export function NotesAdmin() {
             <textarea className={cn(field, "min-h-28 font-normal text-foreground")} maxLength={4000} value={text} onChange={(event) => setText(event.target.value)} />
           </label>
           <div className="flex flex-wrap gap-2">
-            <button type="button" disabled={busy || !subject.trim() || !text.trim()} onClick={() => void send()} className="min-h-12 rounded-full bg-primary px-5 text-[16px] font-extrabold text-primary-foreground disabled:opacity-50">
+            <button type="button" disabled={busy || !subject.trim() || !text.trim()} onClick={() => void send()} className="min-h-12 rounded-[16px] bg-primary px-5 text-[16px] font-extrabold text-primary-foreground disabled:opacity-50">
               Enviar recado
             </button>
             <button type="button" onClick={() => setWriting(false)} className={outline}>

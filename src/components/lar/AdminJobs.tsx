@@ -53,7 +53,7 @@ export function JobStats() {
   return (
     <section className="flex flex-col gap-3" aria-labelledby="faltas-pagamentos">
       <div className="flex items-end justify-between gap-2">
-        <h2 id="faltas-pagamentos" className="font-display text-[24px] font-extrabold">
+        <h2 id="faltas-pagamentos" className="font-display text-[26px] font-bold leading-tight tracking-[-0.02em]">
           Faltas e pagamentos
         </h2>
         <div className="flex gap-1">
@@ -111,7 +111,7 @@ export function ClientInvites() {
   if (!stats) return <p className="card-lar p-4 text-[17px] text-stone">{failed ? "Não conseguimos carregar os convites. Atualize a página." : "Carregando…"}</p>;
   return (
     <section className="flex flex-col gap-3" aria-labelledby="convites-clientes">
-      <h2 id="convites-clientes" className="font-display text-[24px] font-extrabold">
+      <h2 id="convites-clientes" className="font-display text-[26px] font-bold leading-tight tracking-[-0.02em]">
         Diaristas indicadas por clientes
       </h2>
       <div className="card-lar flex flex-col gap-1 p-4">

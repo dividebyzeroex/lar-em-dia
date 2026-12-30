@@ -392,7 +392,7 @@ function ExpressUse({ data, flow }: { data: Journey; flow: Flow }) {
   ];
   return (
     <section className="card-lar flex flex-col gap-4 p-5" aria-labelledby="express-uso">
-      <h2 id="express-uso" className="font-display text-[24px] font-extrabold leading-tight">A Faxina express está sendo usada?</h2>
+      <h2 id="express-uso" className="font-display text-[26px] font-bold leading-tight tracking-[-0.02em] leading-tight">A Faxina express está sendo usada?</h2>
       <p className="text-[18px] font-bold">{verdict}</p>
       <ol className="flex flex-col gap-3">
         {steps.map(([label, n]) => (
@@ -450,7 +450,7 @@ export function JourneyAdmin({ days }: { days: number }) {
       ) : (
         <>
           <section className="card-lar flex min-w-0 flex-col gap-4 p-5" aria-labelledby="jornada">
-            <h2 id="jornada" className="font-display text-[24px] font-extrabold leading-tight">Onde a jornada nasce e onde morre</h2>
+            <h2 id="jornada" className="font-display text-[26px] font-bold leading-tight tracking-[-0.02em] leading-tight">Onde a jornada nasce e onde morre</h2>
             <Summary flow={flow} />
             <ul className="flex flex-wrap gap-x-4 gap-y-1 text-[15px] font-bold">
               {([["Pedido normal", CHART.teal], ["Express", CHART.violet], ["Saiu aqui", CHART.rose], ["Faxina", COLOR.fim]] as const).map(([label, color]) => (

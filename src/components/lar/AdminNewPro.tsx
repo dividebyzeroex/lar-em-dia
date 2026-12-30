@@ -52,7 +52,7 @@ export function NewProPanel({ onCreated }: { onCreated: () => void }) {
   }
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-primary px-4 text-[17px] font-extrabold text-primary-foreground">
+      <button type="button" onClick={() => setOpen(true)} className="flex min-h-12 items-center justify-center gap-2 rounded-[16px] bg-primary px-4 text-[17px] font-extrabold text-primary-foreground">
         <UserPlus className="size-5" aria-hidden="true" /> Cadastrar diarista
       </button>
     );
@@ -254,7 +254,7 @@ function NewProForm({ onCancel, onCreated }: { onCancel: () => void; onCreated: 
           {error}
         </p>
       ) : null}
-      <button type="submit" disabled={saving} className="min-h-14 rounded-full bg-success px-4 text-[18px] font-extrabold text-primary-foreground disabled:opacity-60">
+      <button type="submit" disabled={saving} className="min-h-14 rounded-[16px] bg-success px-4 text-[18px] font-extrabold text-primary-foreground disabled:opacity-60">
         {saving ? "Cadastrando…" : "Cadastrar e criar o PIN"}
       </button>
     </form>
@@ -282,7 +282,7 @@ function CreatedCard({ created, onClose, onAnother }: { created: Created; onClos
         <p className="mt-1 font-display text-[36px] font-extrabold tracking-[0.3em] text-brand-deep">{created.pin}</p>
         <p className="text-[15px] font-semibold text-stone">PIN provisório. Ele não aparece de novo depois que você fechar.</p>
       </div>
-      <a href={whatsappLink(created.phone, message)} target="_blank" rel="noopener noreferrer" className={cn(button, "bg-success text-primary-foreground")}>
+      <a href={whatsappLink(created.phone, message)} target="_blank" rel="noopener noreferrer" className={cn(button, "bg-brand text-white")}>
         <MessageCircle className="size-5" aria-hidden="true" /> Mandar no WhatsApp
       </a>
       <button

@@ -8,7 +8,7 @@ import { FixContact, RequestAddress } from "@/components/lar/AdminContact";
 import { AssignPro, DealContacts, ReleaseButton, ReleasedNotice, whenText, type Released } from "@/components/lar/AdminAssign";
 import { adminCall, adminError, dateBR, dateTimeBR } from "@/lib/admin";
 import { addressProblem } from "@/lib/address";
-import { formatBRLShort, maskPhone, todayKey, whatsappLink } from "@/lib/model";
+import { formatBRLShort, hour, maskPhone, relativeDay, todayKey, whatsappLink } from "@/lib/model";
 import { callApi } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 import { useAdminLive } from "@/lib/adminLive";
@@ -20,7 +20,7 @@ const input = "min-h-12 w-full rounded-2xl border-2 border-mist bg-card px-3 tex
 function Section({ id, title, intro, children }: { id: string; title: string; intro?: string; children: React.ReactNode }) {
   return (
     <section className="flex flex-col gap-3" aria-labelledby={id}>
-      <h2 id={id} className="font-display text-[24px] font-extrabold">
+      <h2 id={id} className="font-display text-[26px] font-bold leading-tight tracking-[-0.02em]">
         {title}
       </h2>
       {intro ? <p className="text-[16px] text-stone">{intro}</p> : null}
@@ -126,7 +126,7 @@ function ProLine({ name, detail, answered, nudged, onSend }: { name: string; det
           onClick={onSend}
           className={cn(
             "flex min-h-11 items-center justify-center gap-2 rounded-full px-4 text-[15px] font-extrabold",
-            nudged ? "border-2 border-mist bg-card text-success-deep" : "bg-success text-primary-foreground",
+            nudged ? "border-2 border-mist bg-card text-success-deep" : "bg-brand text-white",
           )}
         >
           <MessageCircle className="size-4" aria-hidden="true" /> {nudged ? "Avisar de novo" : "Avisar no WhatsApp"}
@@ -319,7 +319,7 @@ export function RequestsAdmin({ onOpenCount }: { onOpenCount?: (total: number) =
   };
 
   return (
-    <Section id="adm-pedidos" title="Pedidos de faxina" intro="Toque em um pedido para avisar diaristas, fechar com quem confirmou, falar com a cliente ou cancelar.">
+    <Section id="adm-pedidos" title="Pedidos de faxina" intro="Toque em um pedido para resolver.">
       <div className="flex flex-wrap gap-2">
         <button type="button" aria-pressed={filter === "abertos"} onClick={() => setFilter("abertos")} className={chip(filter === "abertos")}>
           Abertos agora
@@ -365,7 +365,7 @@ export function RequestsAdmin({ onOpenCount }: { onOpenCount?: (total: number) =
                     {row.service ? <span className="block text-[15px] text-stone">{row.service}</span> : null}
                   </span>
                   <span className="col-start-1 min-w-0 text-[15px] font-bold lg:col-start-auto">
-                    {dateBR(row.date)} às {row.start_time.slice(0, 5)}
+                    {relativeDay(row.date)}, {hour(row.start_time)}
                     <span className="block font-normal text-stone">{row.neighborhood || row.city}</span>
                   </span>
                   <span className="col-start-1 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 lg:col-start-auto">
@@ -410,7 +410,7 @@ export function RequestsAdmin({ onOpenCount }: { onOpenCount?: (total: number) =
                         href={whatsappLink(row.phone, `Oi ${row.name.split(" ")[0]}! Aqui é do Lustrei, sobre seu pedido de faxina.`)}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex min-h-11 items-center gap-1 rounded-full border-2 border-mist bg-card px-3 text-[15px] font-extrabold text-success"
+                        className="flex min-h-12 items-center gap-2 rounded-[16px] bg-sol px-4 text-[17px] font-bold text-night"
                       >
                         <MessageCircle className="size-4" aria-hidden="true" /> {row.phone}
                       </a>
@@ -491,7 +491,7 @@ export function PhoneBlocks() {
                   {row.reason ? ` · ${row.reason}` : ""}
                 </span>
               </span>
-              <button type="button" onClick={() => void remove(row.phone_key)} className="min-h-11 rounded-full border-2 border-mist px-3 text-[14px] font-extrabold text-primary">
+              <button type="button" onClick={() => void remove(row.phone_key)} className="min-h-11 rounded-[16px] border-2 border-mist px-3 text-[14px] font-extrabold text-primary">
                 Liberar
               </button>
             </li>

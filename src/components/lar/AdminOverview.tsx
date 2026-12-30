@@ -115,7 +115,7 @@ function Charts({ data }: { data: Overview }) {
       <section aria-label="Diaristas no Lustrei" className="grid gap-x-10 gap-y-5 rounded-[28px] bg-night p-5 text-white sm:p-7 lg:grid-cols-[minmax(220px,0.8fr)_minmax(0,1.6fr)] lg:items-center">
         <div ref={hero}>
           <p className="font-display text-[76px] font-extrabold leading-[0.95] tabular-nums sm:text-[96px]">{Math.round(totals.pros * t)}</p>
-          <p className="font-display text-[24px] font-extrabold leading-tight">diaristas no Lustrei</p>
+          <p className="font-display text-[26px] font-bold leading-tight tracking-[-0.02em] leading-tight">diaristas no Lustrei</p>
           <p className="mt-1 text-[16px] font-bold text-sol">{totals.pros_new === 0 ? `Nenhuma nova em ${period}` : `${many(totals.pros_new, "nova", "novas")} em ${period}`}</p>
         </div>
         <LineChart dark name={`Diaristas cadastradas por dia, de ${short(data.daily[0]!.d)} a ${short(data.today)}: de ${data.daily[0]!.pros} para ${totals.pros}`} labels={data.daily.map((day) => short(day.d))} series={{ label: "diaristas", color: "#3cc8b4", values: data.daily.map((day) => day.pros) }} />
