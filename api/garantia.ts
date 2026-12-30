@@ -103,9 +103,11 @@ export async function GET(request: Request): Promise<Response> {
   return json({ ...result, taxas, repasses, faxinas });
 }
 
-/** O banco chama a cada 10 minutos quando há taxa para devolver. */
+/** O banco chama a cada 10 minutos quando há taxa ou faxina para devolver. */
 export async function POST(request: Request): Promise<Response> {
   if (!env.serviceKey || !env.stripeKey) return fail("não configurado", 503);
   if (!(await validHook(request))) return fail("sem acesso", 403);
+  const body = (await request.json().catch(() => ({}))) as { faxinas?: boolean };
+  if (body.faxinas) return json(await settlePayments());
   return json(await refundFees());
 }

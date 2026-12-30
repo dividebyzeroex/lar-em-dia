@@ -1,7 +1,7 @@
-// Faxina paga pelo app, com Stripe Connect na conta Stripe atual (contas das diaristas com painel Express).
-// A cliente paga ao Lustrei; depois da faxina o Lustrei transfere a parte da diarista.
-// Tudo desligado enquanto o banco disser pay_in_app = 0 (ver a migração 20261230000000).
-import { env, fail, json, stripe, StripeError, supabaseRest, type AuthUser, type ProfileRow } from "./_lib.js";
+// Faxina paga pelo app: o dinheiro cai na conta Stripe do Lustrei, e o João faz o Pix para a diarista depois da faxina.
+// (No Brasil o Stripe manda o saldo para o banco todo dia e não deixa segurar, então o repasse não sai pelo Stripe.)
+// Desligado enquanto o banco disser pay_in_app = 0, e para a diarista que não ligou "Receber pelo app".
+import { env, fail, json, stripe, supabaseRest } from "./_lib.js";
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const rpc = <T>(name: string, body: Record<string, unknown>) => supabaseRest<T>(`rpc/${name}`, { method: "POST", body: JSON.stringify(body) });
@@ -12,96 +12,40 @@ const START_ERRORS: Record<string, string> = {
   pedido_encerrado: "Este pedido já foi encerrado.",
   lance_indisponivel: "Esta diarista não pode mais ir. Escolha outra.",
   endereco_incompleto: "Falta o endereço. Escreva a rua e o número.",
-  diarista_sem_conta: "Esta diarista ainda não pode receber pelo app. Escolha outra ou fale com o Lustrei.",
+  devolvendo: "Estamos devolvendo o pagamento anterior. Tente de novo em alguns minutos.",
+  express_acabou: "Esta busca já acabou. Comece outra.",
+  express_rever: "Falta a diarista confirmar o valor para o tamanho da sua casa.",
+  nome_invalido: "Escreva seu nome.",
+  telefone_invalido: "Confira o seu WhatsApp.",
+  email_invalido: "Confira o seu e-mail.",
 };
-
-// ---------- Conta da diarista ----------
-
-interface ConnectAccount {
-  id: string;
-  payouts_enabled: boolean;
-  details_submitted: boolean;
-  metadata?: Record<string, string>;
-}
-
-/** A diarista toca em "Receber pelo app": cria a conta Express (uma vez) e abre o cadastro do Stripe. */
-export async function payoutOnboarding(user: AuthUser, profile: ProfileRow, base: string): Promise<Response> {
-  const rows = await supabaseRest<{ stripe_account: string }[]>(`pro_payout_accounts?pro=eq.${profile.id}&select=stripe_account`);
-  let account = rows[0]?.stripe_account;
-  if (!account) {
-    const created = await stripe<ConnectAccount>("/accounts", {
-      // Mesmo jeito das contas que a sua conta Stripe já tem conectadas, com o painel simples (Express).
-      // As perdas ficam com o Lustrei, porque a cobrança é feita na conta do Lustrei e depois transferida.
-      controller: {
-        fees: { payer: "application" },
-        losses: { payments: "application" },
-        requirement_collection: "stripe",
-        stripe_dashboard: { type: "express" },
-      },
-      country: "BR",
-      email: user.email?.endsWith("@lustrei.local") ? undefined : user.email,
-      business_type: "individual",
-      capabilities: { transfers: { requested: true } },
-      business_profile: { mcc: "7349", product_description: "Faxina residencial feita pela diarista, contratada pelo Lustrei." },
-      // Repasse manual: a diarista vê o saldo no painel e toca em "Transferir para o meu banco".
-      settings: { payouts: { schedule: { interval: "manual" } } },
-      metadata: { profile_id: profile.id },
-    });
-    account = created.id;
-    await rpc("pay_account_set", { p_pro: profile.id, p_account: account, p_payouts: false, p_details: false });
-  }
-  const link = await stripe<{ url: string }>("/account_links", {
-    account,
-    type: "account_onboarding",
-    refresh_url: `${base}/diarista/eu?receber=refazer`,
-    return_url: `${base}/diarista/eu?receber=voltou`,
-  });
-  return json({ url: link.url });
-}
-
-/** Confere no Stripe se a conta da diarista já pode receber (ao voltar do cadastro), sem depender de aviso. */
-export async function payoutRefresh(profile: ProfileRow): Promise<Response> {
-  const rows = await supabaseRest<{ stripe_account: string }[]>(`pro_payout_accounts?pro=eq.${profile.id}&select=stripe_account`);
-  const account = rows[0]?.stripe_account;
-  if (!account) return json({ ready: false });
-  const current = await stripe<ConnectAccount>(`/accounts/${account}`, undefined, "GET");
-  await rpc("pay_account_set", { p_pro: profile.id, p_account: current.id, p_payouts: current.payouts_enabled, p_details: current.details_submitted });
-  return json({ ready: current.payouts_enabled });
-}
-
-/** Aviso do Stripe sobre a conta da diarista. */
-export async function accountEvent(type: string, object: Record<string, unknown>): Promise<boolean> {
-  if (type !== "account.updated") return false;
-  const account = object as unknown as ConnectAccount;
-  const profileId = account.metadata?.profile_id;
-  if (!profileId || !uuid.test(profileId)) return true;
-  await rpc("pay_account_set", { p_pro: profileId, p_account: account.id, p_payouts: account.payouts_enabled, p_details: account.details_submitted });
-  return true;
-}
 
 // ---------- Pagamento da cliente ----------
 
-/** A cliente escolheu a diarista: abre o pagamento da faxina inteira. */
-export async function startPayment(body: Record<string, unknown>, base: string, withToken = false): Promise<Response> {
-  const { id, token, bid } = body;
-  const method = body.method === "card" ? "card" : "pix";
-  if (typeof id !== "string" || typeof token !== "string" || typeof bid !== "string" || ![id, token, bid].every((value) => uuid.test(value))) return fail("Pedido não encontrado.", 404);
-  let start: { off: boolean; amount: number; session: string | null; email: string };
+type Start = { off: boolean; amount: number; session: string | null; email: string };
+
+/** Pede ao banco para começar. Se a diarista de antes desistiu, devolve primeiro e tenta mais uma vez. */
+async function begin(name: string, params: Record<string, unknown>, retry = true): Promise<Start | Response> {
   try {
-    start = await rpc("pay_start", { p_id: id, p_token: token, p_bid: bid, p_method: method });
+    return await rpc<Start>(name, params);
   } catch (error) {
     const text = error instanceof Error ? error.message : "";
+    if (retry && text.includes("devolvendo")) {
+      await settlePayments().catch(() => undefined);
+      return begin(name, params, false);
+    }
     const known = Object.keys(START_ERRORS).find((code) => text.includes(code));
     if (!known) console.error("[faxina] começo", text);
     return fail(known ? START_ERRORS[known]! : "Não deu para abrir o pagamento agora. Tente de novo.", 409);
   }
-  if (start.off) return json({ off: true });
+}
+
+async function openCheckout(start: Start, method: "pix" | "card", metadata: Record<string, string>, success: string, cancel: string): Promise<{ id: string; url: string }> {
   if (start.session) {
-    const old = await stripe<{ id: string; status: string; payment_status: string }>(`/checkout/sessions/${start.session}`, undefined, "GET").catch(() => null);
+    const old = await stripe<{ id: string; status: string }>(`/checkout/sessions/${start.session}`, undefined, "GET").catch(() => null);
     if (old?.status === "open") await stripe(`/checkout/sessions/${old.id}/expire`, undefined, "POST");
   }
-  const metadata = { kind: "faxina", request_id: id, bid_id: bid };
-  const session = await stripe<{ id: string; url: string }>("/checkout/sessions", {
+  return stripe<{ id: string; url: string }>("/checkout/sessions", {
     mode: "payment",
     locale: "pt-BR",
     customer_email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(start.email) && !start.email.endsWith("@lustrei.local") ? start.email : undefined,
@@ -115,16 +59,46 @@ export async function startPayment(body: Record<string, unknown>, base: string, 
         price_data: {
           currency: "brl",
           unit_amount: toCents(start.amount),
-          product_data: { name: "Lustrei: faxina", description: "O dinheiro só vai para a diarista depois da faxina. Se ela faltar, devolvemos." },
+          product_data: { name: "Lustrei: faxina", description: "A diarista só recebe depois da faxina. Se ela faltar, devolvemos tudo." },
         },
       },
     ],
     metadata,
-    payment_intent_data: { metadata, transfer_group: `faxina_${id}`, description: "Lustrei: faxina" },
-    success_url: `${base}/pedido/${id}?pago=ok${withToken ? `&t=${token}` : ""}`,
-    cancel_url: `${base}/pedido/${id}${withToken ? `?t=${token}` : ""}`,
+    payment_intent_data: { metadata, description: "Lustrei: faxina", ...(method === "card" ? { statement_descriptor_suffix: "LUSTREI" } : {}) },
+    success_url: success,
+    cancel_url: cancel,
   });
+}
+
+const methodOf = (body: Record<string, unknown>) => (body.method === "card" ? "card" : "pix");
+
+/** A cliente escolheu a diarista: abre o pagamento da faxina inteira. */
+export async function startPayment(body: Record<string, unknown>, base: string, withToken = false): Promise<Response> {
+  const { id, token, bid } = body;
+  const method = methodOf(body);
+  if (typeof id !== "string" || typeof token !== "string" || typeof bid !== "string" || ![id, token, bid].every((value) => uuid.test(value))) return fail("Pedido não encontrado.", 404);
+  const start = await begin("pay_start", { p_id: id, p_token: token, p_bid: bid, p_method: method });
+  if (start instanceof Response) return start;
+  if (start.off) return json({ off: true });
+  const link = withToken ? `t=${token}` : "";
+  const session = await openCheckout(start, method, { kind: "faxina", request_id: id, bid_id: bid }, `${base}/pedido/${id}?pago=ok${link ? `&${link}` : ""}`, `${base}/pedido/${id}${link ? `?${link}` : ""}`);
   await rpc("pay_session", { p_request: id, p_session: session.id });
+  return json({ url: session.url });
+}
+
+/** Faxina express: ela confirma com quem aceitou e paga. A faxina só é marcada quando o pagamento cai. */
+export async function startExpressPayment(body: Record<string, unknown>, base: string): Promise<Response> {
+  const { id, token, offer } = body;
+  const method = methodOf(body);
+  const contact = (body.contact ?? {}) as Record<string, unknown>;
+  const field = (key: string) => (typeof contact[key] === "string" ? (contact[key] as string).slice(0, 200) : "");
+  if (typeof id !== "string" || typeof token !== "string" || typeof offer !== "string" || ![id, token, offer].every((value) => uuid.test(value))) return fail("Busca não encontrada.", 404);
+  const start = await begin("express_pay_start", { p_id: id, p_token: token, p_offer: offer, p_name: field("name"), p_phone: field("phone"), p_email: field("email"), p_address: field("address"), p_method: method });
+  if (start instanceof Response) return start;
+  if (start.off) return json({ off: true });
+  const back = `${base}/faxina-express?busca=${id}&t=${token}`;
+  const session = await openCheckout(start, method, { kind: "express", search_id: id }, `${back}&pago=ok`, back);
+  await rpc("express_pay_session", { p_search: id, p_session: session.id });
   return json({ url: session.url });
 }
 
@@ -139,12 +113,20 @@ interface PaidSession {
 export async function paymentEvent(type: string, object: Record<string, unknown>): Promise<boolean> {
   if (!type.startsWith("checkout.session.")) return false;
   const session = object as unknown as PaidSession;
+  if (session.metadata?.kind === "express") {
+    const search = session.metadata.search_id;
+    if (!search || session.payment_status !== "paid" || !session.payment_intent) return true;
+    const done = await rpc<{ result: string }>("express_pay_paid", { p_search: search, p_session: session.id, p_intent: session.payment_intent });
+    if (done.result === "duplicada") await refund(session.payment_intent, null, `express_${session.payment_intent}`, { search_id: search });
+    if (done.result === "devolver") await settlePayments();
+    return true;
+  }
   if (session.metadata?.kind !== "faxina") return false;
   const request = session.metadata.request_id;
   if (!request || session.payment_status !== "paid" || !session.payment_intent) return true;
   const done = await rpc<{ result: string }>("pay_paid", { p_request: request, p_session: session.id, p_intent: session.payment_intent, p_bid: session.metadata.bid_id ?? null });
   // Pagou duas vezes: devolve este pagamento inteiro.
-  if (done.result === "duplicada") await stripe("/refunds", { payment_intent: session.payment_intent, reason: "duplicate", metadata: { request_id: request } });
+  if (done.result === "duplicada") await refund(session.payment_intent, null, `duplicada_${session.payment_intent}`, { request_id: request });
   if (done.result === "devolver") await settlePayments();
   return true;
 }
@@ -165,6 +147,28 @@ export async function checkPayment(body: Record<string, unknown>): Promise<Respo
   return json({ status: "paga" });
 }
 
+/** Voltou do pagamento da express: confere e devolve a faxina marcada. */
+export async function checkExpressPayment(body: Record<string, unknown>): Promise<Response> {
+  const { id, token } = body;
+  if (typeof id !== "string" || typeof token !== "string" || !uuid.test(id) || !uuid.test(token)) return fail("Busca não encontrada.", 404);
+  const read = async () => {
+    const rows = await supabaseRest<{ status: string }[]>(`express_searches?id=eq.${id}&token=eq.${token}&select=status`);
+    if (!rows[0]) return null;
+    return (await supabaseRest<{ status: string; session_id: string | null; request_id: string | null }[]>(`express_payments?search_id=eq.${id}&select=status,session_id,request_id`))[0] ?? null;
+  };
+  let payment = await read();
+  if (payment?.status === "pendente" && payment.session_id) {
+    const session = await stripe<PaidSession>(`/checkout/sessions/${payment.session_id}`, undefined, "GET");
+    if (session.payment_status === "paid") {
+      await paymentEvent("checkout.session.completed", session as unknown as Record<string, unknown>);
+      payment = await read();
+    }
+  }
+  if (payment?.status !== "paga" || !payment.request_id) return json({ status: payment?.status ?? null });
+  const rows = await supabaseRest<{ id: string; client_token: string }[]>(`booking_requests?id=eq.${payment.request_id}&select=id,client_token`);
+  return json({ status: "paga", request: rows[0] ? { id: rows[0].id, token: rows[0].client_token } : null });
+}
+
 /** A cliente desiste de uma faxina paga. */
 export async function cancelPayment(body: Record<string, unknown>): Promise<Response> {
   const { id, token } = body;
@@ -174,69 +178,62 @@ export async function cancelPayment(body: Record<string, unknown>): Promise<Resp
   return json(result);
 }
 
-// ---------- Repasse e devolução ----------
+// ---------- Devolução ----------
 
 interface Due {
   id: string;
-  status: "liberar" | "devolver";
   price: number;
-  pro_amount: number;
   penalty: number;
   payment_intent: string | null;
-  transfer_id: string | null;
-  account: string | null;
-  request_id: string;
 }
 
-/** Na desistência, a diarista fica com a parte da multa na mesma proporção do que receberia. */
-const penaltyShare = (item: Due) => Math.round(((item.penalty * item.pro_amount) / item.price) * 100) / 100;
+/** Devolve no Stripe. A chave evita devolver duas vezes; quem já foi devolvido não é devolvido de novo. */
+async function refund(intentId: string, amount: number | null, key: string, metadata: Record<string, string>): Promise<string> {
+  const intent = await stripe<{ amount_received: number; latest_charge: { amount_refunded: number } | null }>(`/payment_intents/${intentId}`, { expand: ["latest_charge"] }, "GET");
+  const cents = amount === null ? intent.amount_received : toCents(amount);
+  if (cents <= 0 || (intent.latest_charge?.amount_refunded ?? 0) >= cents) return "";
+  const done = await stripe<{ id: string; status: string }>("/refunds", { payment_intent: intentId, amount: cents, reason: "requested_by_customer", metadata }, "POST", `${key}_${cents}_${new Date().toISOString().slice(0, 13)}`);
+  if (done.status === "failed" || done.status === "canceled") throw new Error("O Stripe não conseguiu devolver.");
+  return done.id;
+}
 
-/** Roda no cron e depois de cada desistência: transfere à diarista e devolve à cliente. */
-export async function settlePayments(): Promise<{ liberadas: number; devolvidas: number; erros: number }> {
-  const result = { liberadas: 0, devolvidas: 0, erros: 0 };
+const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error)).slice(0, 200) || "erro";
+
+/**
+ * Roda a cada 10 minutos e depois de cada desistência: devolve à cliente o que é dela.
+ * A parte da diarista não passa por aqui: o João faz o Pix e marca no painel (admin_app_paid).
+ * Sem saldo no Stripe, a devolução aparece no painel para ele fazer por fora.
+ */
+export async function settlePayments(): Promise<{ devolvidas: number; erros: number }> {
+  const result = { devolvidas: 0, erros: 0 };
   if (!env.stripeKey) return result;
   await rpc("pay_tick", {});
-  const due = await rpc<Due[]>("pay_due", {});
-  for (const item of due) {
+  for (const item of await rpc<Due[]>("pay_due", {})) {
     try {
       if (!item.payment_intent) throw new Error("sem pagamento");
-      const intent = await stripe<{ latest_charge: { id: string; amount_refunded: number } | null }>(`/payment_intents/${item.payment_intent}`, { expand: ["latest_charge"] }, "GET");
-      const toPro = item.status === "liberar" ? Number(item.pro_amount) : penaltyShare(item);
-      let transfer = item.transfer_id ?? "";
-      if (toPro > 0 && !transfer) {
-        if (!item.account) throw new Error("diarista sem conta");
-        const sent = await stripe<{ id: string }>("/transfers", {
-          amount: toCents(toPro),
-          currency: "brl",
-          destination: item.account,
-          source_transaction: intent.latest_charge?.id,
-          transfer_group: `faxina_${item.request_id}`,
-          metadata: { payment_id: item.id, request_id: item.request_id },
-        });
-        transfer = sent.id;
-        await rpc("pay_transfer_saved", { p_id: item.id, p_transfer: transfer });
-      }
-      let refund = "";
-      const back = item.status === "devolver" ? Math.round((item.price - item.penalty) * 100) / 100 : 0;
-      // Já devolvido numa tentativa anterior: não devolve de novo.
-      if (back > 0 && (intent.latest_charge?.amount_refunded ?? 0) < toCents(back)) {
-        const done = await stripe<{ id: string }>("/refunds", { payment_intent: item.payment_intent, amount: toCents(back), reason: "requested_by_customer", metadata: { payment_id: item.id } });
-        refund = done.id;
-      }
-      await rpc("pay_done", { p_id: item.id, p_transfer: transfer, p_refund: refund, p_error: "" });
-      if (item.status === "liberar") result.liberadas += 1;
-      else result.devolvidas += 1;
+      const back = Math.round((Number(item.price) - Number(item.penalty)) * 100) / 100;
+      const id = back > 0 ? await refund(item.payment_intent, back, `faxina_${item.id}`, { payment_id: item.id }) : "";
+      await rpc("pay_done", { p_id: item.id, p_transfer: "", p_refund: id, p_error: "" });
+      result.devolvidas += 1;
     } catch (error) {
-      const message = error instanceof StripeError || error instanceof Error ? error.message : String(error);
-      console.error("[faxina] repasse", item.id, message);
-      await rpc("pay_done", { p_id: item.id, p_transfer: "", p_refund: "", p_error: message.slice(0, 200) || "erro" }).catch(() => undefined);
+      console.error("[faxina] devolução", item.id, messageOf(error));
+      await rpc("pay_done", { p_id: item.id, p_transfer: "", p_refund: "", p_error: messageOf(error) }).catch(() => undefined);
+      result.erros += 1;
+    }
+  }
+  for (const item of await rpc<{ search_id: string; payment_intent: string }[]>("express_pay_due", {})) {
+    try {
+      await refund(item.payment_intent, null, `express_${item.payment_intent}`, { search_id: item.search_id });
+      await rpc("express_pay_refunded", { p_search: item.search_id, p_error: "" });
+      result.devolvidas += 1;
+    } catch (error) {
+      console.error("[express] devolução", item.search_id, messageOf(error));
+      await rpc("express_pay_refunded", { p_search: item.search_id, p_error: messageOf(error) }).catch(() => undefined);
       result.erros += 1;
     }
   }
   return result;
 }
-
-// ---------- Saldo da diarista e transferência para o banco dela ----------
 
 interface Money {
   amount: number;
@@ -247,60 +244,6 @@ interface StripeBalance {
   pending: Money[];
 }
 const brl = (list: Money[] | undefined) => (list ?? []).filter((item) => item.currency === "brl").reduce((sum, item) => sum + item.amount, 0) / 100;
-
-async function payoutAccountOf(profile: ProfileRow): Promise<{ stripe_account: string; payouts_enabled: boolean } | null> {
-  const rows = await supabaseRest<{ stripe_account: string; payouts_enabled: boolean }[]>(`pro_payout_accounts?pro=eq.${profile.id}&select=stripe_account,payouts_enabled`);
-  return rows[0] ?? null;
-}
-
-/** Painel da diarista: o que está na conta Stripe dela e o que ainda vai entrar. */
-export async function payoutBalance(profile: ProfileRow): Promise<Response> {
-  const account = await payoutAccountOf(profile);
-  if (!account) return json({ account: false });
-  const [balance, payouts, waiting] = await Promise.all([
-    stripe<StripeBalance>("/balance", undefined, "GET", account.stripe_account),
-    stripe<{ data: { id: string; amount: number; arrival_date: number; status: string }[] }>("/payouts", { limit: 5 }, "GET", account.stripe_account),
-    supabaseRest<{ pro_amount: number; method: string; status: string }[]>(`faxina_payments?pro=eq.${profile.id}&status=in.(paga,liberar)&select=pro_amount,method,status`),
-  ]);
-  return json({
-    account: true,
-    ready: account.payouts_enabled,
-    available: brl(balance.available),
-    pending: brl(balance.pending),
-    // Faxinas pagas pela cliente que ainda não foram passadas para a conta dela (são passadas 24h depois do fim da faxina).
-    upcoming: waiting.reduce((sum, row) => sum + Number(row.pro_amount), 0),
-    payouts: payouts.data.map((item) => ({ amount: item.amount / 100, arrival: new Date(item.arrival_date * 1000).toISOString(), status: item.status })),
-  });
-}
-
-/** "Transferir para o meu banco": manda todo o saldo disponível para a conta bancária que ela cadastrou no Stripe. */
-export async function payoutWithdraw(profile: ProfileRow): Promise<Response> {
-  const account = await payoutAccountOf(profile);
-  if (!account?.payouts_enabled) return fail("Termine o cadastro para receber antes de transferir.", 409);
-  const balance = await stripe<StripeBalance>("/balance", undefined, "GET", account.stripe_account);
-  const cents = Math.round(brl(balance.available) * 100);
-  if (cents < 100) return fail("Ainda não há saldo disponível para transferir.", 409);
-  try {
-    const payout = await stripe<{ id: string; amount: number; arrival_date: number }>(
-      "/payouts",
-      { amount: cents, currency: "brl", description: "Lustrei: faxinas", metadata: { profile_id: profile.id } },
-      "POST",
-      account.stripe_account,
-    );
-    return json({ amount: payout.amount / 100, arrival: new Date(payout.arrival_date * 1000).toISOString() });
-  } catch (error) {
-    if (error instanceof StripeError) return fail("O Stripe não aceitou a transferência agora. Tente de novo mais tarde ou fale com o Lustrei.", 502);
-    throw error;
-  }
-}
-
-/** Abre o painel do Stripe da diarista (dados do banco, extrato). */
-export async function payoutDashboard(profile: ProfileRow): Promise<Response> {
-  const account = await payoutAccountOf(profile);
-  if (!account?.payouts_enabled) return fail("Termine o cadastro para receber primeiro.", 409);
-  const link = await stripe<{ url: string }>(`/accounts/${account.stripe_account}/login_links`, {});
-  return json({ url: link.url });
-}
 
 // ---------- Visão financeira do Lustrei (painel admin) ----------
 
@@ -321,6 +264,7 @@ interface Invoice {
 
 const KIND_LABEL: Record<string, string> = {
   faxina: "Faxinas pagas pelo app",
+  express: "Faxinas pagas pelo app",
   taxa_pedido: "Taxas de pedido",
   empresa_pix: "Planos de empresas",
   pix_mes: "Planos das diaristas",
@@ -369,13 +313,13 @@ export async function financeOverview(): Promise<Response> {
     groups.set(label, group);
   }
 
-  const [transfers, balance, payouts, owed] = await Promise.all([
-    stripe<{ data: { amount: number; transfer_group: string | null; reversed: boolean }[] }>("/transfers", { "created[gte]": since, limit: 100 }, "GET"),
+  const [sent, balance, payouts, owed] = await Promise.all([
+    supabaseRest<{ pro_due: number }[]>(`faxina_payments?pro_paid_at=gte.${new Date(since * 1000).toISOString()}&select=pro_due`),
     stripe<StripeBalance>("/balance", undefined, "GET"),
     stripe<{ data: { amount: number; arrival_date: number; status: string }[] }>("/payouts", { limit: 8 }, "GET"),
     supabaseRest<{ price: number; pro_amount: number; status: string }[]>(`faxina_payments?status=in.(paga,liberar)&select=price,pro_amount,status`),
   ]);
-  const toPros = transfers.data.filter((item) => item.transfer_group?.startsWith("faxina_") && !item.reversed).reduce((sum, item) => sum + item.amount, 0) / 100;
+  const toPros = sent.reduce((sum, row) => sum + Number(row.pro_due), 0);
   const list = [...groups.values()];
   const gross = list.reduce((sum, item) => sum + item.gross, 0);
   const fees = list.reduce((sum, item) => sum + item.fees, 0);

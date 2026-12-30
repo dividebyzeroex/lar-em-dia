@@ -1,7 +1,7 @@
 // Assinatura do plano mensal pelo Stripe: Checkout para assinar, portal para trocar cartão,
 // lista de faturas para o histórico.
 import { businessAction, checkFee, startFee } from "./_empresas.js";
-import { cancelPayment, checkPayment, financeOverview, payoutBalance, payoutDashboard, payoutOnboarding, payoutRefresh, payoutWithdraw, startPayment } from "./_repasse.js";
+import { cancelPayment, checkExpressPayment, checkPayment, financeOverview, startExpressPayment, startPayment } from "./_repasse.js";
 import { env, fail, findProfile, getUser, isAdmin, json, siteUrl, stripe, StripeError, updateProfile, type AuthUser, type ProfileRow } from "./_lib.js";
 
 interface Subscription {
@@ -89,7 +89,7 @@ async function portalUrl(customer: string, base: string, flow?: "payment_method_
  * - "taxa" e "taxa_conferir": taxa do pedido, sem conta (vale o código do pedido).
  * - "empresa_…": plano das empresas.
  * - "faxina_pagar", "faxina_desistir": faxina paga pelo app (só com pay_in_app ligado).
- * - "receber": a diarista abre o cadastro para receber pelo app (Stripe Connect).
+ * - "express_pagar", "express_conferir": o mesmo na faxina express.
  */
 export async function POST(request: Request): Promise<Response> {
   const missing = notConfigured();
@@ -102,6 +102,8 @@ export async function POST(request: Request): Promise<Response> {
     if (action === "faxina_pagar") return await startPayment(body, siteUrl(request));
     if (action === "faxina_desistir") return await cancelPayment(body);
     if (action === "faxina_conferir") return await checkPayment(body);
+    if (action === "express_pagar") return await startExpressPayment(body, siteUrl(request));
+    if (action === "express_conferir") return await checkExpressPayment(body);
   } catch (error) {
     console.error("[assinatura:taxa]", error);
     return fail("Não conseguimos abrir o pagamento. Tente de novo em instantes.", 502);
@@ -116,11 +118,6 @@ export async function POST(request: Request): Promise<Response> {
     }
     if (action.startsWith("empresa_")) return await businessAction(user, action, siteUrl(request));
     const profile = await findProfile(`id=eq.${user.id}`);
-    if (action === "receber" && profile?.name) return await payoutOnboarding(user, profile, siteUrl(request));
-    if (action === "receber_conferir" && profile) return await payoutRefresh(profile);
-    if (action === "receber_saldo" && profile) return await payoutBalance(profile);
-    if (action === "receber_sacar" && profile) return await payoutWithdraw(profile);
-    if (action === "receber_painel" && profile) return await payoutDashboard(profile);
     if (!profile || !profile.name) return fail("Complete seu cadastro antes de assinar.");
     if (profile.launch_info && (action === "assinar" || action === "pix")) {
       return fail("Você ainda não precisa pagar. Seus dias grátis só começam quando você responder ao primeiro pedido ou fechar a primeira faxina.");
