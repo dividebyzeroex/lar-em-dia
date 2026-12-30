@@ -156,7 +156,7 @@ function Termos() {
           mandar o preço, ela vê quanto a cliente paga e quanto ela recebe.
         </li>
         <li>
-          <strong>Quando a diarista recebe:</strong> em até 3 dias depois da faxina, por Pix, na chave do perfil dela, tenha a cliente pagado no Pix ou no cartão.
+          <strong>Quando a diarista recebe:</strong> por Pix, na chave do perfil dela. Se a cliente pagou no Pix, em até 3 dias úteis depois da faxina. Se pagou no cartão, cerca de 30 dias depois do pagamento, quando a operadora libera o dinheiro, e nunca antes da faxina. A data prevista aparece na tela da faxina.
         </li>
         <li>
           <strong>Proibido cobrar por fora:</strong> a diarista não pode pedir à cliente nenhum valor além do que foi pago, nem combinar o pagamento fora do Lustrei. A cliente que for cobrada não deve pagar e pode avisar na tela da

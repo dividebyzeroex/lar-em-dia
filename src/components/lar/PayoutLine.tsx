@@ -27,7 +27,7 @@ export function PayoutLine({ price, date, asked, ownClient = false, premium = fa
       <TwoPrices client={q.clientPays} pro={q.proReceives} />
       <p className="text-[16px] leading-snug">
         A taxa do Lustrei é {q.feePct}%{ownClient ? ", a menor, porque a cliente é sua" : ""}.
-        {q.demandPct > 0 ? ` Neste dia a cliente paga ${q.demandPct}% a mais, e metade disso é sua.` : ""} Fazemos o seu Pix em até 3 dias depois da faxina. Você não cobra nada da cliente.
+        {q.demandPct > 0 ? ` Neste dia a cliente paga ${q.demandPct}% a mais, e metade disso é sua.` : ""} Se ela pagar no Pix, fazemos o seu em até 3 dias úteis depois da faxina. Se pagar no cartão, cerca de 30 dias depois do pagamento. Você não cobra nada da cliente.
       </p>
     </div>
   );

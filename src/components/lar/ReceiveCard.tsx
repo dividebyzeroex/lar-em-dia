@@ -30,7 +30,13 @@ export function ReceiveCard() {
           <strong className="font-extrabold">Taxa de {FEE.basePct}%.</strong> Se a cliente pediu pela sua página, {FEE.ownClientPct}%. Você sempre vê o que recebe antes de mandar o preço.
         </li>
         <li>
-          <strong className="font-extrabold">Pix em até 3 dias</strong> depois da faxina, na chave do seu perfil.
+          <strong className="font-extrabold">Cliente pagou no Pix:</strong> você recebe em até 3 dias úteis depois da faxina.
+        </li>
+        <li>
+          <strong className="font-extrabold">Cliente pagou no cartão:</strong> você recebe cerca de 30 dias depois que ela pagou, quando o cartão libera o dinheiro. A data aparece na faxina.
+        </li>
+        <li>
+          O dinheiro vai por Pix para a chave do seu perfil.
         </li>
         <li>
           Pedido para o mesmo dia, para o dia seguinte ou fim de semana: a cliente paga de {DEMAND.tomorrowPct}% a {DEMAND.todayPct}% a mais, e metade é sua.

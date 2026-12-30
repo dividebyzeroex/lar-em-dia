@@ -965,7 +965,7 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
     paragraphs: ["A faxina já está na sua agenda."],
     details: jobDetails(d, "diarista"),
     button: { label: "Ver na agenda", url: `${SITE}/diarista/faxina/${s(d.job_id)}` },
-    after: [...(s(d.recebe) ? [`Quem abre a porta é ${s(d.recebe)}. Quem pediu ${d.pago_app === true ? "" : "e paga pelo Pix "}é ${s(d.cliente_primeiro)}, de longe.`] : []), ...(d.pago_app === true ? ["A cliente já pagou no app. O Lustrei faz o seu Pix em até 3 dias depois da faxina. Não cobre nada por fora: isso segura o seu Pix e pode suspender a sua conta."] : []), "Na véspera, confirme pelo app que você vai."],
+    after: [...(s(d.recebe) ? [`Quem abre a porta é ${s(d.recebe)}. Quem pediu ${d.pago_app === true ? "" : "e paga pelo Pix "}é ${s(d.cliente_primeiro)}, de longe.`] : []), ...(d.pago_app === true ? ["A cliente já pagou no app. Se foi no Pix, fazemos o seu em até 3 dias úteis depois da faxina. Se foi no cartão, cerca de 30 dias depois que ela pagou. A data está na tela da faxina. Não cobre nada por fora: isso segura o seu Pix e pode suspender a sua conta."] : []), "Na véspera, confirme pelo app que você vai."],
   }),
 
   endereco_diarista: (d) => ({

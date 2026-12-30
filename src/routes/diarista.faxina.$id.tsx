@@ -110,8 +110,13 @@ function FaxinaDetalhe() {
           {job.clientDiscount ? ` (${formatBRLShort(job.value - job.clientDiscount)} da cliente e ${formatBRLShort(job.clientDiscount)} do Lustrei)` : ""}
         </p>
         {job.appPay && job.appPay.price > 0 ? (
-          <div className="mt-3 text-foreground lado-cliente-cores">
+          <div className="mt-3 text-foreground">
             <TwoPrices client={job.appPay.price} pro={job.appPay.amount} />
+            {job.appPay.paidAt ? null : (
+              <p className="mt-2 text-[16px] leading-snug text-white">
+                Ela pagou no {job.appPay.method === "card" ? "cartão" : "Pix"}. Seu Pix sai até {payBy(job)}.
+              </p>
+            )}
           </div>
         ) : null}
         {job.house ? <House house={job.house} shine={job.status === "paga"} className="mt-4 h-[min(50vw,250px)]" /> : null}

@@ -3,7 +3,7 @@ import { Copy, MessageCircle } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { adminCall, dateBR } from "@/lib/admin";
-import { addDays, firstName, whatsappLink } from "@/lib/model";
+import { firstName, whatsappLink } from "@/lib/model";
 import { DEMAND, FEE, formatMoney } from "@/lib/rules";
 import { callApi, supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
@@ -24,6 +24,8 @@ interface ToPay {
   held_note?: string | null;
   client_phone?: string;
   lands_on: string;
+  /** Prazo prometido à diarista: nunca antes de o dinheiro cair. */
+  due: string;
 }
 interface Refund {
   id: string;
@@ -43,8 +45,6 @@ interface Data {
   pros_on: number;
 }
 
-/** Prazo prometido à diarista: 3 dias depois da faxina. */
-const due = (date: string) => addDays(date, 3);
 const money = (value: number) => formatMoney(Number(value));
 const action = "min-h-12 rounded-[16px] px-5 text-[16px] font-extrabold";
 
@@ -90,7 +90,7 @@ export function AppPayAdmin() {
         <div className="min-w-0 flex-1">
           <p className="text-[19px] font-extrabold">Pagamento pelo app</p>
           <p className="text-[16px] text-stone">
-            Toda faxina é paga na aplicação, cai na sua conta Stripe e você faz o Pix para a diarista em até 3 dias. Desligue só em emergência: as clientes voltam a pagar direto a ela.
+            Toda faxina é paga na aplicação, cai na sua conta Stripe e você faz o Pix para a diarista quando o dinheiro cair. Desligue só em emergência: as clientes voltam a pagar direto a ela.
           </p>
         </div>
         <button
@@ -123,7 +123,7 @@ export function AppPayAdmin() {
                   {row.penalty ? "Desistência perto da hora" : "Faxina feita"} em {dateBR(row.date)}, casa de {row.client}. A cliente pagou {money(row.price)} no {row.method === "card" ? "cartão" : "Pix"}. Taxa de {row.fee_pct}%.
                 </p>
                 <p className={cn("rounded-2xl p-3 text-[15px] font-bold", landed ? "bg-success-bg text-success-deep" : "bg-sol-tint")}>
-                  {landed ? `Pague até ${dateBR(due(row.date))}. O dinheiro já deve estar no seu banco.` : `Pague até ${dateBR(due(row.date))}. ${row.method === "card" ? "Foi no cartão: você adianta, e o dinheiro" : "O dinheiro"} cai no seu banco por volta de ${dateBR(row.lands_on)}.`}
+                  {landed ? `Pode pagar, até ${dateBR(row.due)}. O dinheiro já deve estar no seu banco.` : `Ainda não pague. O dinheiro cai no seu banco por volta de ${dateBR(row.lands_on)}, e a diarista sabe que recebe até ${dateBR(row.due)}.`}
                 </p>
                 {row.held ? (
                   <div className="flex flex-col gap-2 rounded-2xl bg-error-bg p-3">

@@ -30,7 +30,7 @@ export const SHORT_STEPS = [
 
 export const PRO_GOOD = [
   { title: "Pedidos de faxina em São Paulo", text: "Chegam só nos dias em que você está livre." },
-  { title: "Você não corre atrás de pagamento", text: "A cliente paga antes, ao Lustrei. Depois da faxina, você recebe o Pix em até 3 dias, já sem a taxa de 15%. E vê o valor antes de aceitar." },
+  { title: "Você não corre atrás de pagamento", text: "A cliente paga antes, ao Lustrei. Depois da faxina, você recebe por Pix, já sem a taxa de 15%: em até 3 dias úteis se ela pagou no Pix, ou cerca de 30 dias se foi no cartão. E vê o valor antes de aceitar." },
   { title: "Ninguém cobra barato demais", text: "Cada faxina tem um preço mínimo. Ninguém derruba o seu preço." },
   { title: "Clientes fixas", text: "Quem gosta do seu trabalho pode querer você toda semana ou a cada 15 dias. Você decide se aceita." },
   { title: "Traga sua boa fama", text: "Clientes antigas recomendam você por um link. Assim o seu perfil já começa com boas palavras." },

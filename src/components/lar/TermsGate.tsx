@@ -47,7 +47,7 @@ export function TermsGate({ kind }: { kind: TermsKind }) {
         <ul className="mt-2 flex list-disc flex-col gap-1.5 pl-5 text-[16px] font-semibold">
           <li>O Lustrei aproxima clientes e diaristas. Ele não faz a faxina e não é empregador de ninguém.</li>
           <li><strong className="font-extrabold">Mudou:</strong> toda faxina é paga ao Lustrei, no Pix ou no cartão. O valor é final e não muda depois.</li>
-          <li><strong className="font-extrabold">Diarista:</strong> a taxa do Lustrei é de 15% por faxina, e você vê quanto recebe antes de mandar o preço. O Pix sai em até 3 dias depois da faxina.</li>
+          <li><strong className="font-extrabold">Diarista:</strong> a taxa do Lustrei é de 15% por faxina, e você vê quanto recebe antes de mandar o preço. Cliente pagou no Pix: você recebe em até 3 dias úteis depois da faxina. Pagou no cartão: cerca de 30 dias depois do pagamento.</li>
           <li><strong className="font-extrabold">Cobrar por fora é proibido.</strong> Segura o pagamento e pode suspender a conta.</li>
           <li>Cliente que desiste com menos de 24 horas pode ter um custo. A tabela aparece antes de pagar.</li>
           <li>Se a diarista faltar, procuramos outra. Se nenhuma puder no mesmo dia, a cliente escolhe outro dia ou cancela, sem custo.</li>

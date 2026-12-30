@@ -472,7 +472,7 @@ function Cadastro() {
     },
     pix: {
       title: "Onde você quer receber o Pix?",
-      help: `O dinheiro ${isDiarista ? "das faxinas" : "do seu trabalho"} cai nesta chave, em até 3 dias depois de cada faxina.`,
+      help: `O dinheiro ${isDiarista ? "das faxinas" : "do seu trabalho"} cai nesta chave, por Pix, depois da faxina.`,
       body: (
         <div className="flex flex-col gap-3">
           <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Tipo da chave Pix">

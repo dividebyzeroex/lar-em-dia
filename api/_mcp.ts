@@ -306,7 +306,7 @@ export function buildServer(caller: Caller): McpServer {
           empresa: `${brl(set.fee_empresa ?? 20)} por faxina (escritório, consultório, loja, temporada) e ${brl(set.fee_imobiliaria ?? 40)} por limpeza de imobiliária, fora o valor da diarista. A primeira é sem taxa. Pedido em lustrei.com.br/negocios.`,
         },
         o_lustrei_escolhe: "Grátis e opcional. A pessoa diz até quanto paga e o sistema escolhe a diarista pela nota, pelas faxinas já feitas e pelo preço. Ela recebe o nome e o preço e tem até 1 hora para trocar antes de a faxina ficar marcada.",
-        diarista: `${brl(set.plan_price ?? 59)} por mês, mais a taxa de 15% por faxina (10% se a cliente veio pela página dela). A cliente paga ao Lustrei e a diarista recebe o Pix em até 3 dias depois da faxina.`,
+        diarista: `${brl(set.plan_price ?? 59)} por mês, mais a taxa de 15% por faxina (10% se a cliente veio pela página dela). A cliente paga ao Lustrei e a diarista recebe por Pix: em até 3 dias úteis depois da faxina, se a cliente pagou no Pix, ou cerca de 30 dias depois do pagamento, se foi no cartão.`,
         cidade: "Faxina: só a cidade de São Paulo (capital).",
         cadastro_de_diarista: `Aberto em: ${PRO_CITIES.join(", ")}. Fora de São Paulo, os pedidos ainda não começaram e os dias grátis só contam a partir do primeiro pedido respondido. Não prometa data.`,
         horarios: START_TIMES,

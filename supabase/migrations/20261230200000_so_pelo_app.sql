@@ -58,10 +58,19 @@ create trigger bids_rules before insert or update of price, status on public.bid
 drop trigger if exists express_offers_rules on public.express_offers;
 create trigger express_offers_rules before insert or update of price, status on public.express_offers for each row when (new.status = 'ativa') execute function public.pro_rules_ok();
 
--- 5. Acabou a faxina: a parte dela entra na lista assim que a cliente confirma, ou 24 horas depois. Pix e cartão, em até 3 dias.
+-- 5. Acabou a faxina: a parte dela entra na lista assim que a cliente confirma, ou 24 horas depois. Recebe quando o dinheiro cai: Pix em até 3 dias úteis depois da faxina, cartão em cerca de 30 dias.
+create or replace function public.biz_add(p_day date, p_days integer) returns date
+language sql immutable set search_path to 'public' as $$
+  select max(d) from (select d::date as d from generate_series(p_day + 1, p_day + p_days + 6, interval '1 day') d where extract(isodow from d) < 6 order by d limit p_days) x;
+$$;
+create or replace function public.pay_lands_on(p_method text, p_paid timestamptz) returns date
+language sql stable set search_path to 'public' as $$
+  select case when p_method = 'card' then (p_paid at time zone 'America/Sao_Paulo')::date + 31 else public.biz_add((p_paid at time zone 'America/Sao_Paulo')::date, 2) end;
+$$;
+revoke all on function public.biz_add(date, integer) from public, anon, authenticated;
 select pg_temp.troca('public.pay_tick()', $a$    and (j.date + j.end_time::time) at time zone 'America/Sao_Paulo' < now() - interval '24 hours';$a$,
 $b$    and (j.client_report = 'feita' or (j.date + j.end_time::time) at time zone 'America/Sao_Paulo' < now() - interval '24 hours');$b$);
-select pg_temp.troca('public.my_job_payments()', $a$'by', greatest(j.date + 3, public.pay_lands_on(f.method, f.paid_at))$a$, $b$'by', j.date + 3, 'price', f.price$b$);
+select pg_temp.troca('public.my_job_payments()', $a$'by', greatest(j.date + 3, public.pay_lands_on(f.method, f.paid_at))$a$, $b$'by', greatest(public.biz_add(j.date, 3), public.pay_lands_on(f.method, f.paid_at) + 1), 'price', f.price$b$);
 
 -- 6. "Ela me cobrou por fora": segura o Pix da diarista até o João conferir.
 alter table public.faxina_payments add column if not exists hold_at timestamptz;
@@ -96,7 +105,7 @@ revoke all on function public.admin_app_unhold(uuid) from public, anon;
 grant execute on function public.admin_app_unhold(uuid) to authenticated, service_role;
 
 select pg_temp.troca('public.admin_app_paid(uuid)', 'where id = p_id and pro_due > 0 and pro_paid_at is null', 'where id = p_id and hold_at is null and pro_due > 0 and pro_paid_at is null');
-select pg_temp.troca('public.admin_app_payments()', $a$'date', r.date, 'amount', f.pro_due, 'price', f.price$a$, $b$'date', r.date, 'held', f.hold_at is not null, 'held_note', f.hold_note, 'client_phone', r.phone, 'amount', case when f.status = 'paga' then f.pro_amount else f.pro_due end, 'price', f.price$b$);
+select pg_temp.troca('public.admin_app_payments()', $a$'date', r.date, 'amount', f.pro_due, 'price', f.price$a$, $b$'date', r.date, 'held', f.hold_at is not null, 'held_note', f.hold_note, 'client_phone', r.phone, 'due', greatest(public.biz_add(r.date, 3), public.pay_lands_on(f.method, f.paid_at) + 1), 'amount', case when f.status = 'paga' then f.pro_amount else f.pro_due end, 'price', f.price$b$);
 select pg_temp.troca('public.admin_app_payments()', $a$      where f.pro_due > 0 and f.pro_paid_at is null and f.status in ('liberar', 'devolvida')), '[]'::jsonb),$a$,
 $b$      where f.pro_paid_at is null and ((f.pro_due > 0 and f.status in ('liberar', 'devolvida')) or (f.hold_at is not null and f.status = 'paga'))), '[]'::jsonb),$b$);
 select pg_temp.troca('public.admin_app_payments()', $a$'pros_on', (select count(*) from public.pro_app_pay a where public.pay_pro_ready(a.pro))$a$, $b$'pros_on', (select count(*) from public.profiles p where trim(coalesce(p.pix_key, '')) <> '')$b$);
