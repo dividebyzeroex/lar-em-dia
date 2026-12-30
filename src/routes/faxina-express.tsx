@@ -5,6 +5,7 @@ import { Minus, Plus } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import { EmailField } from "@/components/lar/ContactCard";
+import { ReserveForm, ReserveScreen } from "@/components/lar/ExpressReserve";
 import { ExpressOrbit } from "@/components/lar/ExpressOrbit";
 import { House } from "@/components/lar/House";
 import { HouseStart, Round, shownHouse } from "@/components/lar/HouseStart";
@@ -14,13 +15,14 @@ import { Avatar, Button, Field, inputClass } from "@/components/lar/ui";
 import { addressFormProblem } from "@/lib/address";
 import { SERVED_CITY } from "@/lib/coverage";
 import { cleanEmail, emailProblem } from "@/lib/email";
-import { cancelExpress, checkExpress, closeExpress, expressInfo, expressStatus, homeText, notifyExpress, payExpress, savedExpress, savedReach, saveExpress, sizeExpress, startExpress, whenText, type ExpressInfo, type ExpressOffer, type ExpressReach, type ExpressRef, type ExpressService, type ExpressView } from "@/lib/express";
+import { cancelExpress, checkExpress, closeExpress, expressInfo, expressStatus, homeText, notifyExpress, payExpress, renewExpress, savedExpress, savedReach, saveExpress, sizeExpress, startExpress, whenText, type ExpressInfo, type ExpressOffer, type ExpressReach, type ExpressRef, type ExpressService, type ExpressView } from "@/lib/express";
 import { countStep, liveStep } from "@/lib/funnel";
 import { getClientMemory, getRequest, getServiceTypes } from "@/lib/market";
 import { addDays, dayInfo, DEFAULT_HOUSE, formatBRLShort, hour, maskPhone, mobileProblem, todayKey, whatsappLink, type HouseDetails, type ServiceType } from "@/lib/model";
 import { findHood } from "@/lib/places";
 import { usePush } from "@/lib/push";
 import { draftHouse, saveDraftHouse } from "@/lib/requestDraft";
+import { reserveDay, reserveFits, reserveInfo, savedReserve, saveReserve, type ReserveInfo } from "@/lib/reserve";
 import { useTitle } from "@/lib/useTitle";
 import { useTopColor } from "@/lib/useTopColor";
 import { CancelRulesBox } from "@/components/lar/CancelRules";
@@ -31,6 +33,8 @@ const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 interface Search {
   busca?: string;
+  /** Reserva com preço fechado, já paga ou esperando o Pix. */
+  reserva?: string;
   t?: string;
   /** Voltou do pagamento pelo app. */
   pago?: "ok";
@@ -50,6 +54,7 @@ export const Route = createFileRoute("/faxina-express")({
   // O e-mail "alguém aceitou" abre a busca em qualquer celular (busca e t). O resto vem de quem já montou a casa em /pedir.
   validateSearch: (search: Record<string, unknown>): Search => {
     if (typeof search.busca === "string" && uuid.test(search.busca) && typeof search.t === "string" && uuid.test(search.t)) return { busca: search.busca, t: search.t, ...(search.pago === "ok" ? { pago: "ok" as const } : {}) };
+    if (typeof search.reserva === "string" && uuid.test(search.reserva) && typeof search.t === "string" && uuid.test(search.t)) return { reserva: search.reserva, t: search.t, ...(search.pago === "ok" ? { pago: "ok" as const } : {}) };
     const quartos = count(search.quartos, 0, 10);
     const banheiros = count(search.banheiros, 1, 8);
     return {
@@ -74,7 +79,7 @@ interface Done {
   date: string;
 }
 
-type Step = "casa" | "dia" | "contato";
+type Step = "casa" | "dia" | "contato" | "reserva";
 
 function ExpressPage() {
   useTitle("Faxina express · Lustrei");
@@ -91,6 +96,17 @@ function ExpressPage() {
     saveExpress(linked);
     return linked;
   });
+  // Reserva: o link do e-mail ou a deste celular. Quem abriu o link de uma busca vê a busca.
+  const [booked, setBooked] = useState<ExpressRef | null>(() => {
+    if (search.busca) return null;
+    if (!search.reserva || !search.t) return savedReserve()?.ref ?? null;
+    const linked = { id: search.reserva, token: search.t };
+    if (savedReserve()?.ref.id !== linked.id) saveReserve({ ref: linked, contact: null });
+    return linked;
+  });
+  const [cameBack] = useState(Boolean(search.reserva) && search.pago === "ok");
+  const [reserve, setReserve] = useState<ReserveInfo | null>(null);
+  useEffect(() => void reserveInfo().then(setReserve), []);
   const [types, setTypes] = useState<ServiceType[]>([]);
   const [service, setService] = useState<ExpressService>(search.tipo ?? "padrao");
   const [house, setHouse] = useState<HouseDetails>(() => {
@@ -106,7 +122,7 @@ function ExpressPage() {
   const [done, setDone] = useState<Done | null>(null);
   const seen = useRef("");
   // Voltou do pagamento: confere até o Stripe confirmar e abre a faxina marcada.
-  const [paying, setPaying] = useState(search.pago === "ok");
+  const [paying, setPaying] = useState(Boolean(search.busca) && search.pago === "ok");
   useEffect(() => {
     if (!paying || !ref) return;
     let alive = true;
@@ -137,8 +153,23 @@ function ExpressPage() {
 
   // O link do e-mail já foi lido: o endereço fica limpo.
   useEffect(() => {
-    if (search.busca) void navigate({ to: "/faxina-express", search: {}, replace: true });
-  }, [search.busca, navigate]);
+    if (search.busca || search.reserva) void navigate({ to: "/faxina-express", search: {}, replace: true });
+  }, [search.busca, search.reserva, navigate]);
+
+  // Preço fechado: só no tamanho e nos dias em que ele vale.
+  const fixed = reserveFits(reserve, service, house.bedrooms, house.bathrooms) ? reserve : null;
+  // Veio do pedido normal com a casa e o dia prontos: se couber no preço fechado, começa por ele.
+  const direct = useRef(Boolean(search.tipo && search.dia));
+  useEffect(() => {
+    if (!direct.current || !reserve) return;
+    direct.current = false;
+    if (fixed && reserveDay(fixed, date)) setStep((value) => (value === "contato" ? "reserva" : value));
+  }, [reserve, fixed, date]);
+  const forget = useCallback(() => {
+    saveReserve(null);
+    setBooked(null);
+    setStep("casa");
+  }, []);
 
   const loadInfo = useCallback(async () => setInfo(await expressInfo(known)), [known]);
   useEffect(() => {
@@ -226,6 +257,17 @@ function ExpressPage() {
     if (open) await cancelExpress(open);
   };
 
+  const [renewing, setRenewing] = useState(false);
+  const renew = async () => {
+    if (!ref) return;
+    setRenewing(true);
+    const result = await renewExpress(ref);
+    if (!result.ok) toast.error(result.error);
+    setPatient(false);
+    await load();
+    setRenewing(false);
+  };
+
   const later = (kind: ExpressService) => ({ tipo: kind, dia: view && view.date > todayKey() ? view.date : date > todayKey() ? date : addDays(todayKey(), 1), ...(view?.neighborhood || known ? { bairro: view?.neighborhood || known } : {}) });
   const normal = (kind: ExpressService, onClick?: () => void) => (
     <Link to="/pedir" search={later(kind)} onClick={onClick} className="flex min-h-16 w-full items-center justify-center rounded-[18px] bg-primary px-5 text-center text-[20px] font-bold text-primary-foreground">
@@ -285,10 +327,12 @@ function ExpressPage() {
     );
   }
 
+  if (booked) return <ReserveScreen reference={booked} returned={cameBack} onReset={forget} />;
+
   if (ref || starting) {
     const shape = view ? { bedrooms: view.bedrooms, bathrooms: view.bathrooms } : house;
     const over = view?.status === "acabou" && offers.length === 0;
-    const searching = !over && offers.length === 0;
+    const searching = !over && offers.length === 0 && !view?.lapsed.length;
     const stage = (
       <div className={cn("relative", searching ? "h-[min(96vw,430px)]" : small)}>
         <House house={shape} className={searching ? "absolute inset-x-[15%] bottom-0 top-[26%] lg:inset-x-[20%]" : "h-full"} />
@@ -311,6 +355,25 @@ function ExpressPage() {
           </ul>
           <p className="mt-4 text-[17px] leading-snug">{offers.some(appOf) ? (offers.every(appOf) ? "Este é o valor final, no Pix. Você paga aqui, e a diarista só recebe depois da faxina." : "Algumas recebem pelo app e outras direto, no Pix. Mostramos antes de você fechar.") : "Você paga direto a ela, no Pix, depois da faxina."}</p>
         </>
+      );
+    } else if (view.lapsed.length > 0) {
+      const { lapsed } = view;
+      const low = Math.min(...lapsed.map((item) => item.price));
+      title = lapsed.length === 1 ? `${lapsed[0]!.name} aceitou, mas o tempo acabou` : `${lapsed.length} diaristas aceitaram, mas o tempo acabou`;
+      text = `${lapsed.length === 1 ? "O preço era" : "Os preços começavam em"} ${formatBRLShort(low)}, para ${whenText(view.date)}. ${view.renew ? "Quer que a gente pergunte de novo?" : "Você ainda pode escolher outro dia."}`;
+      body = (
+        <div className="grid gap-3">
+          {view.renew ? (
+            <Button className={bigButton} sending={renewing} onClick={() => void renew()}>
+              Pedir de novo {lapsed.length === 1 ? `para ${lapsed[0]!.name}` : "para elas"}
+            </Button>
+          ) : (
+            normal(view.service, () => void cancel())
+          )}
+          <button type="button" className={quiet} onClick={() => void cancel()}>
+            Escolher outro dia
+          </button>
+        </div>
       );
     } else if (over || lonely) {
       title = over ? "Ninguém aceitou desta vez" : "Ainda ninguém aceitou";
@@ -370,20 +433,25 @@ function ExpressPage() {
 
   if (step === "contato" && date) {
     return (
-      <Scene title="Onde avisamos você?" text={`Faxina ${service === "pesada" ? "pesada" : "padrão"}, ${whenText(date)}. Você pode sair da tela: avisamos quando alguém aceitar.`} links={back("dia")} stage={<House house={house} className="h-[min(42vw,260px)]" />}>
+      <Scene title="Onde avisamos você?" text={`Faxina ${service === "pesada" ? "pesada" : "padrão"}, ${whenText(date)}. Fique na tela depois de chamar: a primeira costuma responder em uns 4 minutos.`} links={back("dia")} stage={<House house={house} className="h-[min(42vw,260px)]" />}>
         <ContactForm hood={hood} onHood={setHood} known={Boolean(known)} onSend={(reach) => void start(reach)} />
       </Scene>
     );
   }
 
-  if (step === "dia") {
+  if (step === "reserva" && date && fixed) {
+    return <ReserveForm info={fixed} date={date} house={house} hood={hood} onHood={setHood} known={Boolean(known)} back={back("dia")} onCompare={() => setStep("contato")} />;
+  }
+
+  if (step === "dia" || step === "reserva") {
     return (
       <Scene title="Para quando?" links={back("casa")} stage={<House house={house} className={small} />}>
         <DayPicker
           today={info?.[service] ?? false}
+          fixed={fixed}
           onPick={(day) => {
             setDate(day);
-            setStep("contato");
+            setStep(fixed && reserveDay(fixed, day) ? "reserva" : "contato");
           }}
         />
       </Scene>
@@ -391,7 +459,7 @@ function ExpressPage() {
   }
 
   return (
-    <Scene title="Faxina express" text="A primeira diarista que aceitar aparece com o preço. Você só confirma." stage={<House house={house} className="h-[min(56vw,360px)]" />}>
+    <Scene title="Faxina express" text={fixed ? `Daqui a alguns dias, preço fechado: ${formatBRLShort(fixed.price)}. Para antes, a primeira que aceitar aparece com o preço.` : "A primeira diarista que aceitar aparece com o preço. Você só confirma."} stage={<House house={house} className="h-[min(56vw,360px)]" />}>
       {types.length > 0 ? (
         <HouseStart
           types={types}
@@ -442,7 +510,7 @@ function OfferRow({ offer, view, onPick }: { offer: ExpressOffer; view: ExpressV
 }
 
 /** Hoje, amanhã ou outro dia, tudo à vista. */
-function DayPicker({ today, onPick }: { today: boolean; onPick: (date: string) => void }) {
+function DayPicker({ today, fixed, onPick }: { today: boolean; fixed: ReserveInfo | null; onPick: (date: string) => void }) {
   const base = todayKey();
   const option = "flex min-h-[70px] flex-col items-center justify-center rounded-[18px] bg-card transition active:scale-[0.95]";
   return (
@@ -455,12 +523,14 @@ function DayPicker({ today, onPick }: { today: boolean; onPick: (date: string) =
       {Array.from({ length: 12 }, (_, index) => addDays(base, index + 2)).map((key) => {
         const info = dayInfo(key);
         return (
-          <button key={key} type="button" onClick={() => onPick(key)} aria-label={info.long} className={option}>
+          <button key={key} type="button" onClick={() => onPick(key)} aria-label={fixed && reserveDay(fixed, key) ? `${info.long}, preço fechado de ${formatBRLShort(fixed.price)}` : info.long} className={option}>
             <span className="text-[15px] font-medium leading-tight">{info.weekdayShort.toLowerCase()}</span>
             <span className="text-[26px] font-bold leading-none">{info.day}</span>
+            {fixed && reserveDay(fixed, key) ? <span className="mt-1 text-[13px] font-bold leading-none text-brand">{formatBRLShort(fixed.price)}</span> : null}
           </button>
         );
       })}
+      {fixed ? <p className="col-span-4 mt-1 text-[16px] leading-snug">Nos dias com preço, o valor é fechado e você reserva no Pix. Nos outros, a diarista que aceitar diz o preço.</p> : null}
       {today ? null : <p className="col-span-4 mt-1 text-[16px]">Para hoje já não dá tempo.</p>}
     </div>
   );
@@ -506,15 +576,15 @@ function ContactForm({ hood, onHood, known, onSend }: { hood: string; onHood: (v
   );
 }
 
-/** "Pode sair": onde o aviso chega e, se o celular aceitar, o botão para ligar o aviso na tela. */
+/** Pede para esperar e diz onde o aviso chega se ela precisar sair e, se o celular aceitar, o botão para ligar o aviso na tela. */
 function Leave({ reference, email }: { reference: ExpressRef; email: string }) {
   const push = usePush({ searchId: reference.id, token: reference.token });
   if (!email) return <EmailMe reference={reference} />;
   return (
     <div className="grid gap-3">
       <p role="status" className="text-[18px] leading-snug [overflow-wrap:anywhere]">
-        <strong className="font-bold">Pode sair desta tela.</strong> Avisamos em {email}
-        {push.state === "ligado" ? " e neste celular" : ""} quando alguém aceitar.
+        <strong className="font-bold">Fique aqui: a primeira costuma responder em uns 4 minutos.</strong> Se precisar sair, avisamos em {email}
+        {push.state === "ligado" ? " e neste celular" : ""}.
       </p>
       {push.state === "desligado" ? (
         <Button

@@ -1,5 +1,6 @@
 // Painel: quem fechou na faxina express e com qual diarista. Embaixo, as buscas que não fecharam.
 import { useCallback, useEffect, useState } from "react";
+import { ReservesAdmin } from "@/components/lar/AdminReserve";
 import { Talk } from "@/components/lar/AdminTalk";
 import { Badge } from "@/components/lar/ui";
 import { adminCall, dateTimeBR } from "@/lib/admin";
@@ -106,6 +107,7 @@ export function ExpressList() {
 
   return (
     <section className="flex flex-col gap-4" aria-labelledby="express-fechadas">
+      <ReservesAdmin />
       {waiting.length > 0 ? (
         <>
           <h2 className="font-display text-[26px] font-bold leading-tight tracking-[-0.02em]">Recebeu proposta e não respondeu</h2>

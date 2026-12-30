@@ -44,6 +44,8 @@ const STEP: Record<string, string> = {
   livres_todas: "Pediu para todas as livres",
   express_abriu: "Abriu a express",
   express_dia: "Dia da express",
+  express_reserva: "Preço fechado da express",
+  express_reservou: "Pagou a reserva",
   express_contato: "Contato da express",
   express_fechar: "Tela de fechar a express",
   express_chamou: "Chamou diaristas",
@@ -53,7 +55,7 @@ const STEP: Record<string, string> = {
 };
 const labelOf = (id: string) => STEP[id] ?? (id.startsWith("campo_") ? fieldLabel(id) : id);
 const PLACES = new Set(["inicial", "express_abriu", "area_conta", "pagina"]);
-const GOOD = new Set(["enviado", "express_fechou", "express_aceitou"]);
+const GOOD = new Set(["express_reservou", "enviado", "express_fechou", "express_aceitou"]);
 
 /** Perguntas seguidas viram um item só, e voltar para uma tela aparece como volta. */
 function pathOf(steps: Visit["steps"]): { text: string; good: boolean }[] {

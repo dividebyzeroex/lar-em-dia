@@ -1,7 +1,7 @@
 // Assinatura do plano mensal pelo Stripe: Checkout para assinar, portal para trocar cartão,
 // lista de faturas para o histórico.
 import { businessAction, checkFee, startFee } from "./_empresas.js";
-import { cancelPayment, checkExpressPayment, checkPayment, financeOverview, startExpressPayment, startPayment } from "./_repasse.js";
+import { cancelPayment, checkExpressPayment, checkPayment, checkReserve, financeOverview, startExpressPayment, startPayment, startReserve } from "./_repasse.js";
 import { testAction } from "./_teste.js";
 import { env, fail, findProfile, getUser, isAdmin, json, siteUrl, stripe, StripeError, supabaseRest, updateProfile, type AuthUser, type ProfileRow } from "./_lib.js";
 
@@ -91,6 +91,7 @@ async function portalUrl(customer: string, base: string, flow?: "payment_method_
  * - "empresa_…": plano das empresas.
  * - "faxina_pagar", "faxina_desistir": faxina paga pelo app (só com pay_in_app ligado).
  * - "express_pagar", "express_conferir": o mesmo na faxina express.
+ * - "reserva_pagar", "reserva_conferir": preço fechado na express, pago antes de ter diarista.
  * - "teste_pagar", "teste_lista", "teste_devolver": pagamento de R$ 1 do painel (só administradores).
  */
 export async function POST(request: Request): Promise<Response> {
@@ -106,6 +107,8 @@ export async function POST(request: Request): Promise<Response> {
     if (action === "faxina_conferir") return await checkPayment(body);
     if (action === "express_pagar") return await startExpressPayment(body, siteUrl(request));
     if (action === "express_conferir") return await checkExpressPayment(body);
+    if (action === "reserva_pagar") return await startReserve(body, siteUrl(request));
+    if (action === "reserva_conferir") return await checkReserve(body);
   } catch (error) {
     console.error("[assinatura:taxa]", error);
     return fail("Não conseguimos abrir o pagamento. Tente de novo em instantes.", 502);

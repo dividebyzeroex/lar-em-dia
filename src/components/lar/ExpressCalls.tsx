@@ -4,8 +4,11 @@ import { ChevronRight, Zap } from "lucide-react";
 import { useEffect, useState } from "react";
 import { expressCalls, homeText, whenText, type ExpressCall } from "@/lib/express";
 import { formatBRLShort } from "@/lib/model";
+import { formatMoney } from "@/lib/rules";
 
 const stateText = (call: ExpressCall): string => {
+  if (call.fixed) return `Já paga: você recebe ${formatMoney(call.fixed.gets)}. A primeira que aceitar fica`;
+  if (call.mine?.status === "venceu") return "Ainda pode ir? Toque para confirmar o seu preço";
   if (call.mine?.status === "rever") return "A casa é maior: confirme o valor";
   if (call.mine?.status === "ativa") return `Você aceitou por ${formatBRLShort(call.mine.price)}. Esperando a cliente`;
   return `${homeText(call.bedrooms, call.bathrooms)}. Toque para aceitar`;

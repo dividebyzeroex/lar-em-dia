@@ -56,7 +56,8 @@ let timer = 0;
 export function sendMicro(code: string): void {
   if (!supabase || !last) return;
   if (batch.length < 40) batch.push({ s: code, t: Date.now() });
-  if (code === "m:saiu_aba") return flush(true);
+  // Ao sair e ao voltar vai direto: a fila pode ter parado enquanto a página estava escondida.
+  if (code === "m:saiu_aba" || code === "m:voltou_aba") return flush(true);
   if (!timer) timer = window.setTimeout(() => flush(), 1_500);
 }
 

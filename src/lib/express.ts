@@ -60,6 +60,10 @@ export interface ExpressView {
   called: number;
   pros: ExpressName[];
   offers: ExpressOffer[];
+  /** Aceitaram, mas a proposta venceu antes de ela responder. */
+  lapsed: { name: string; price: number }[];
+  /** Dá para perguntar de novo a quem aceitou. */
+  renew: boolean;
 }
 
 export interface ExpressRef {
@@ -153,6 +157,8 @@ export async function expressStatus(ref: ExpressRef): Promise<ExpressView | null
     createdAt: text(row.created_at),
     called: Number(row.called ?? 0),
     pros: names(row.pros),
+    lapsed: rows(row.lapsed).map((item) => ({ name: shownName(text(item.name)), price: Number(item.price) })),
+    renew: row.renew === true,
     offers: rows(row.offers).flatMap((offer): ExpressOffer[] => {
       const pro = proFromRow(offer.pro as Row | null);
       if (!pro) return [];
@@ -164,6 +170,13 @@ export async function expressStatus(ref: ExpressRef): Promise<ExpressView | null
 export async function cancelExpress(ref: ExpressRef): Promise<void> {
   saveExpress(null);
   await supabase?.rpc("express_cancel", { p_id: ref.id, p_token: ref.token });
+}
+
+/** As propostas venceram: pergunta de novo a quem já tinha aceitado. */
+export async function renewExpress(ref: ExpressRef): Promise<{ ok: true } | Failure> {
+  if (!supabase) return fail();
+  const { error } = await supabase.rpc("express_renew", { p_id: ref.id, p_token: ref.token });
+  return error ? fail(error.message) : { ok: true };
 }
 
 /** "Me avise no e-mail": quem não quer esperar pode fechar a página. */
@@ -204,7 +217,7 @@ export async function closeExpress(ref: ExpressRef, offerId: string, contact: Ex
   return { ok: true, requestId: keepRequest({ id: text(row.id), token: text(row.token) }, contact, neighborhood) };
 }
 
-function keepRequest(saved: ExpressRef, contact: ExpressContact, neighborhood: string): string {
+export function keepRequest(saved: ExpressRef, contact: ExpressContact, neighborhood: string): string {
   // A partir daqui é uma faxina como as outras: a tela do pedido abre neste celular.
   rememberExpress({ ...contact, neighborhood }, { ...saved, createdAt: new Date().toISOString() });
   saveExpress(null);
@@ -264,6 +277,8 @@ export interface ExpressCall {
   bedrooms: number;
   bathrooms: number;
   minPrice: number;
+  /** Reserva já paga: valor e hora fixos, e a primeira que aceita fica. */
+  fixed: { price: number; gets: number; arrive: string } | null;
   /** O preço que ela já deixou no perfil. */
   usual: number | null;
   slots: string[];
@@ -274,6 +289,7 @@ export interface ExpressCall {
 
 function callFromRow(row: Row): ExpressCall {
   const mine = row.mine as Row | null;
+  const fixed = row.fixed as Row | null | undefined;
   return {
     id: text(row.id),
     service: text(row.service),
@@ -282,6 +298,7 @@ function callFromRow(row: Row): ExpressCall {
     bedrooms: Number(row.bedrooms),
     bathrooms: Number(row.bathrooms),
     minPrice: Number(row.min_price),
+    fixed: fixed ? { price: Number(fixed.price), gets: Number(fixed.gets), arrive: text(fixed.arrive) } : null,
     usual: row.usual === null || row.usual === undefined ? null : Number(row.usual),
     slots: Array.isArray(row.slots) ? (row.slots as string[]) : [],
     open: row.open === true,

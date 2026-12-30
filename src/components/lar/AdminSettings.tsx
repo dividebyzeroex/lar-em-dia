@@ -1,4 +1,5 @@
 // Painel: personalizar (tipos de faxina, aviso no site, administradores).
+import { ReserveSettings } from "@/components/lar/AdminReserve";
 import { Mail, Megaphone, Plus, ShieldCheck, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -273,6 +274,7 @@ export function ExpressAdmin() {
           </button>
         </div>
       )}
+      <ReserveSettings />
     </Section>
   );
 }

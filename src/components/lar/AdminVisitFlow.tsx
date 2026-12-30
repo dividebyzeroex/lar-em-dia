@@ -21,7 +21,7 @@ interface Stop {
 }
 
 const ORDER = new Set(["tipo", "detalhes", "quando", "dados", "enviado", "livres_escolheu", "livres_todas", "pedido_aberto"]);
-const DONE = new Set(["enviado", "express_fechou", "pedido_aberto"]);
+const DONE = new Set(["express_reservou", "enviado", "express_fechou", "pedido_aberto"]);
 const MOST = 25;
 const LINES = 12;
 

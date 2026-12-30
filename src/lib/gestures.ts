@@ -39,6 +39,8 @@ const TAP: Record<string, string> = {
   chamar: button("Chamar as diaristas"),
   pedir_precos: button("Pedir os preços"),
   pedir_todas: button("Pedir para todas"),
+  pedir_de_novo: button("Pedir de novo"),
+  comparar_precos: button("Prefiro comparar"),
   pagar_pix: button("Pagar no Pix"),
   pagar_cartao: button("Pagar no cartão"),
   avisar: button("Avisar"),

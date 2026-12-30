@@ -671,6 +671,68 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
     };
   },
 
+  // Reserva: a cliente já pagou, e o valor e a hora são fixos.
+  express_paga: (d) => ({
+    subject: `Faxina já paga${s(d.bairro) ? ` em ${s(d.bairro)}` : ""}: você recebe ${money(d.recebe)}`,
+    title: "Uma faxina já paga. Você pode ir?",
+    greeting: hello(s(d.primeiro)),
+    paragraphs: ["A cliente já pagou ao Lustrei. A primeira diarista que aceitar fica com a faxina."],
+    details: [
+      ["Você recebe", money(d.recebe)],
+      ["A cliente pagou", money(d.valor)],
+      ["Dia", s(d.quando)],
+      ["Chegada", s(d.chegada)],
+      ["Bairro", s(d.bairro)],
+      ["Casa", `até ${s(d.quartos)} quartos e ${s(d.banheiros)} banheiro`],
+    ],
+    button: { label: "Ver e aceitar", url: `${SITE}/diarista/express/${s(d.busca)}` },
+    after: ["Só aceite se puder ir nesse dia e nessa hora."],
+  }),
+
+  // A cliente voltou depois que a proposta venceu.
+  express_volta: (d) => ({
+    subject: "A cliente voltou: você ainda pode ir?",
+    title: "A cliente voltou. Você ainda pode ir?",
+    greeting: hello(s(d.primeiro)),
+    paragraphs: ["Você tinha aceitado esta faxina, e a cliente quer saber se ainda dá. Abra e confirme o seu preço."],
+    details: [
+      ["Dia", s(d.quando)],
+      ["Bairro", s(d.bairro)],
+    ],
+    button: { label: "Ver e confirmar", url: `${SITE}/diarista/express/${s(d.busca)}` },
+  }),
+
+  reserva_paga: (d) => ({
+    subject: "Recebemos seu Pix. Faxina reservada",
+    title: "Sua faxina está reservada",
+    greeting: hello(s(d.primeiro)),
+    paragraphs: [`Já estamos chamando as diaristas. Confirmamos o nome de quem vai até as ${s(d.ate)}. Se não conseguirmos, devolvemos tudo no mesmo Pix, sem você precisar pedir.`],
+    details: [
+      ["Você pagou", money(d.valor)],
+      ["Dia", s(d.quando)],
+      ["Chegada", s(d.chegada)],
+      ["Bairro", s(d.bairro)],
+    ],
+    button: { label: "Acompanhar a reserva", url: `${SITE}/faxina-express?reserva=${s(d.reserva)}&t=${s(d.token)}` },
+  }),
+
+  reserva_devolvida: (d) => ({
+    subject: "Devolvemos o seu Pix",
+    title: "Devolvemos o seu Pix",
+    greeting: hello(s(d.primeiro)),
+    paragraphs: [
+      s(d.motivo) === "cliente" ? "Você cancelou a reserva, e o valor inteiro já foi devolvido." : "Sentimos muito: nenhuma diarista pôde ir nesse dia. O valor inteiro já foi devolvido.",
+      "Costuma cair no mesmo dia, na conta de onde o Pix saiu.",
+    ],
+    details: [
+      ["Valor devolvido", money(d.valor)],
+      ["Dia pedido", s(d.quando)],
+      ["Bairro", s(d.bairro)],
+    ],
+    button: { label: "Pedir preços para outro dia", url: `${SITE}/pedir?tipo=padrao&bairro=${encodeURIComponent(s(d.bairro))}` },
+    after: ["Pedir é grátis."],
+  }),
+
   express_aceite: (d) => ({
     subject: `${s(d.diarista)} ${d.confirmou === true ? "confirmou o valor da" : "aceitou a"} sua faxina`,
     title: `${s(d.diarista)} ${d.confirmou === true ? "confirmou o valor da" : "aceitou a"} sua faxina`,
@@ -708,14 +770,16 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
     title: d.houve === true ? "O tempo da proposta acabou" : "Ninguém aceitou desta vez",
     paragraphs: [
       d.houve === true
-        ? "A diarista esperou a sua resposta, e a agenda dela já ficou livre de novo. Se você ainda precisa da faxina, faça um pedido normal: as diaristas mandam o preço e você escolhe com calma."
+        ? d.volta === true
+          ? "Teve diarista que aceitou, mas o tempo da proposta acabou. Se você ainda precisa da faxina, dá para perguntar de novo a quem aceitou, com um toque."
+          : "A diarista esperou a sua resposta, e a agenda dela já ficou livre de novo. Se você ainda precisa da faxina, faça um pedido normal: as diaristas mandam o preço e você escolhe com calma."
         : "Sentimos muito. Chamamos as diaristas livres, e nenhuma pôde ir. Você pode fazer um pedido normal: as diaristas têm mais tempo para mandar o preço, e você escolhe.",
     ],
     details: [
       ["Dia pedido", s(d.quando)],
       ["Bairro", s(d.bairro)],
     ],
-    button: { label: "Fazer um pedido normal", url: `${SITE}/pedir?tipo=${encodeURIComponent(s(d.tipo))}&dia=${encodeURIComponent(s(d.dia))}&bairro=${encodeURIComponent(s(d.bairro))}` },
+    button: d.volta === true && s(d.fim_token) ? { label: "Pedir de novo a elas", url: `${SITE}/faxina-express?busca=${s(d.busca)}&t=${s(d.fim_token)}` } : { label: "Fazer um pedido normal", url: `${SITE}/pedir?tipo=${encodeURIComponent(s(d.tipo))}&dia=${encodeURIComponent(s(d.dia))}&bairro=${encodeURIComponent(s(d.bairro))}` },
     after: ["Pedir é grátis."],
   }),
 

@@ -13,6 +13,8 @@ const TAPS: [RegExp, string][] = [
   [/^você quis dizer/i, "corrigiu_email"],
   [/^pedir preço para todas/i, "pedir_todas"],
   [/^pedir para |^pedir$/i, "pedir_para"],
+  [/^pedir de novo/i, "pedir_de_novo"],
+  [/^prefiro comparar/i, "comparar_precos"],
   [/^pedir (os preços|o valor)/i, "pedir_precos"],
   [/^chamar as diaristas/i, "chamar"],
   [/^fechar (com|por)/i, "fechar_com"],

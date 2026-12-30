@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { House, type HouseShape } from "@/components/lar/House";
 import { Round } from "@/components/lar/HouseStart";
-import { PayoutLine, useProGets } from "@/components/lar/PayoutLine";
+import { PayoutLine, TwoPrices, useProGets } from "@/components/lar/PayoutLine";
 import { MAX_PRICE } from "@/components/lar/PriceStepper";
 import { Pill } from "@/components/lar/Scene";
 import { Button } from "@/components/lar/ui";
@@ -37,6 +37,11 @@ function ExpressCallPage() {
     setCall(next);
     if (next && !filled.current) {
       filled.current = true;
+      if (next.fixed) {
+        setPrice(next.fixed.price);
+        setArrive(next.fixed.arrive);
+        return;
+      }
       setPrice(next.mine && next.mine.status !== "recusada" ? next.mine.price : Math.max(next.usual ?? 0, next.minPrice));
       setArrive(next.mine && next.mine.status !== "recusada" ? next.mine.arrive : (next.slots[0] ?? ""));
     }
@@ -63,11 +68,49 @@ function ExpressCallPage() {
   const mine = call?.mine ?? null;
   if (won) {
     return (
-      <Message title="Você foi escolhida!" text={`Faxina ${whenText(call!.date)}, às ${hour(mine!.arrive)}, em ${call!.neighborhood}. Você recebe ${formatMoney(proGets({ lance: mine!.price, date: call!.date }))}. O endereço e o WhatsApp da cliente já estão na sua agenda.`} action="Ver minha faxina" house={call!} />
+      <Message title="Você foi escolhida!" text={`Faxina ${whenText(call!.date)}, às ${hour(mine!.arrive)}, em ${call!.neighborhood}. Você recebe ${formatMoney(call!.fixed ? call!.fixed.gets : proGets({ lance: mine!.price, date: call!.date }))}. O endereço e o WhatsApp da cliente já estão na sua agenda.`} action="Ver minha faxina" house={call!} />
     );
   }
   if (mine?.status === "perdeu") return <Message title="Não foi desta vez" text="A cliente fechou com outra diarista ou cancelou. Seu dia continua livre." action="Voltar" />;
   if (!call || !call.open) return <Message title="Esta busca já acabou" text="Outra faxina pode aparecer. Deixe os avisos do celular ligados." action="Voltar" />;
+
+  if (call.fixed) {
+    const take = async () => {
+      setBusy(true);
+      setError("");
+      const result = await acceptExpress(id, call.fixed!.price, call.fixed!.arrive);
+      setBusy(false);
+      if (result.ok) return setCall(result.call);
+      setError(result.error);
+      void load();
+    };
+    return (
+      <div className="overflow-x-clip px-5 pb-8 pt-24">
+        <h1 className="font-display text-[clamp(30px,8.6vw,40px)] font-bold leading-[1.02] tracking-[-0.03em]">Faxina já paga em {call.neighborhood}</h1>
+        <p className="mt-2.5 text-[19px] font-medium leading-snug">
+          {call.service}, {homeText(call.bedrooms, call.bathrooms)}, {whenText(call.date)}, às {hour(call.fixed.arrive)}. A primeira que aceitar fica.
+        </p>
+        <House house={call} className="mb-[5px] mt-4 h-[min(56vw,280px)]" />
+        <div className="flex flex-col gap-4 pt-6">
+          <TwoPrices client={call.fixed.price} pro={call.fixed.gets} />
+          <p className="text-[17px] leading-snug">O valor e a hora são fixos. Fazemos o seu Pix em até 3 dias úteis depois da faxina. Você não cobra nada da cliente.</p>
+          {!call.plan ? (
+            <Link to="/diarista/plano" className="rounded-[22px] bg-sol p-5 text-[18px] font-bold">
+              Seu plano está pausado. Por isso não dá para aceitar agora. Toque para ver.
+            </Link>
+          ) : (
+            <Button className="min-h-16 text-[22px]" sending={busy} onClick={() => void take()}>
+              Aceitar e receber {formatMoney(call.fixed.gets)}
+            </Button>
+          )}
+          {error ? <p role="alert" className="text-[17px] font-bold text-error-deep">{error}</p> : null}
+          <button type="button" onClick={() => void refuseExpress(id).then(() => navigate({ to: "/diarista" }))} className="mx-auto min-h-12 text-[18px] font-semibold underline decoration-2 underline-offset-[5px]">
+            Não posso ir
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   const isToday = call.date === todayKey();
   const waiting = mine?.status === "ativa";

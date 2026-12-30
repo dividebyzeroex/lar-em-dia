@@ -18,6 +18,14 @@ const START_ERRORS: Record<string, string> = {
   nome_invalido: "Escreva seu nome.",
   telefone_invalido: "Confira o seu WhatsApp.",
   email_invalido: "Confira o seu e-mail.",
+  reserva_fechada: "O preço fechado está sem vaga agora. Você ainda pode chamar as diaristas e comparar os preços.",
+  reserva_dia: "Esse dia já não dá para reservar. Escolha outro.",
+  reserva_tamanho: "O preço fechado vale para até 2 quartos e 1 banheiro.",
+  reserva_sem_diarista: "Poucas diaristas livres nesse dia, nesse bairro. Escolha outro dia ou compare os preços.",
+  express_hora: "Escolha o horário de novo.",
+  express_bairro: "Escolha o bairro na lista.",
+  express_muitas: "Já houve muitas tentativas agora há pouco. Tente mais tarde.",
+  pedido_encerrado_reserva: "Esta reserva já foi paga ou encerrada.",
 };
 
 // ---------- Pagamento da cliente ----------
@@ -40,7 +48,9 @@ async function begin(name: string, params: Record<string, unknown>, retry = true
   }
 }
 
-async function openCheckout(start: Start, method: "pix" | "card", metadata: Record<string, string>, success: string, cancel: string): Promise<{ id: string; url: string }> {
+const FAXINA = { name: "Lustrei: faxina", description: "A diarista só recebe depois da faxina. Se ela faltar, devolvemos tudo." };
+
+async function openCheckout(start: Start, method: "pix" | "card", metadata: Record<string, string>, success: string, cancel: string, product = FAXINA): Promise<{ id: string; url: string }> {
   if (start.session) {
     const old = await stripe<{ id: string; status: string }>(`/checkout/sessions/${start.session}`, undefined, "GET").catch(() => null);
     if (old?.status === "open") await stripe(`/checkout/sessions/${old.id}/expire`, undefined, "POST");
@@ -59,7 +69,7 @@ async function openCheckout(start: Start, method: "pix" | "card", metadata: Reco
         price_data: {
           currency: "brl",
           unit_amount: toCents(start.amount),
-          product_data: { name: "Lustrei: faxina", description: "A diarista só recebe depois da faxina. Se ela faltar, devolvemos tudo." },
+          product_data: product,
         },
       },
     ],
@@ -102,6 +112,58 @@ export async function startExpressPayment(body: Record<string, unknown>, base: s
   return json({ url: session.url });
 }
 
+const RESERVA = { name: "Lustrei: reserva de faxina", description: "Confirmamos o nome da diarista em até 2 horas. Se não der, devolvemos tudo." };
+
+/** Reserva da express: a cliente paga um preço fechado, só no Pix, e depois disso as diaristas são chamadas. */
+export async function startReserve(body: Record<string, unknown>, base: string): Promise<Response> {
+  const field = (key: string) => (typeof body[key] === "string" ? (body[key] as string).slice(0, 200) : "");
+  const { id, token } = body;
+  const again = typeof id === "string" && typeof token === "string";
+  if (again && (!uuid.test(id) || !uuid.test(token))) return fail("Reserva não encontrada.", 404);
+  if (!again && !/^\d{4}-\d{2}-\d{2}$/.test(field("date"))) return fail(START_ERRORS.reserva_dia!, 409);
+  const count = (key: string) => (Number.isInteger(body[key]) ? body[key] : null);
+  let made: { id: string; token: string; price: number; email: string; session?: string | null };
+  try {
+    made = again
+      ? await rpc("reserve_again", { p_id: id, p_token: token })
+      : await rpc("reserve_start", {
+          p_neighborhood: field("neighborhood"),
+          p_date: field("date"),
+          p_arrive: field("arrive"),
+          p_bedrooms: count("bedrooms"),
+          p_bathrooms: count("bathrooms"),
+          p_name: field("name"),
+          p_phone: field("phone"),
+          p_email: field("email"),
+          p_address: field("address"),
+        });
+  } catch (error) {
+    const text = error instanceof Error ? error.message : "";
+    if (again && text.includes("pedido_encerrado")) return fail(START_ERRORS.pedido_encerrado_reserva!, 409);
+    const known = Object.keys(START_ERRORS).find((code) => text.includes(code));
+    if (!known) console.error("[reserva] começo", text);
+    return fail(known ? START_ERRORS[known]! : "Não deu para abrir o pagamento agora. Tente de novo.", 409);
+  }
+  const back = `${base}/faxina-express?reserva=${made.id}&t=${made.token}`;
+  const start: Start = { off: false, amount: Number(made.price), session: made.session ?? null, email: made.email };
+  const session = await openCheckout(start, "pix", { kind: "reserva", reservation_id: made.id }, `${back}&pago=ok`, back, RESERVA);
+  await rpc("reserve_session", { p_id: made.id, p_session: session.id });
+  return json({ url: session.url, id: made.id, token: made.token });
+}
+
+/** Voltou do Pix: confere sem esperar o aviso do Stripe. */
+export async function checkReserve(body: Record<string, unknown>): Promise<Response> {
+  const { id, token } = body;
+  if (typeof id !== "string" || typeof token !== "string" || !uuid.test(id) || !uuid.test(token)) return fail("Reserva não encontrada.", 404);
+  const row = (await supabaseRest<{ status: string; session_id: string | null }[]>(`express_reservations?id=eq.${id}&token=eq.${token}&select=status,session_id`))[0];
+  if (!row) return json({ status: null });
+  if (row.status !== "pendente" || !row.session_id) return json({ status: row.status });
+  const session = await stripe<PaidSession>(`/checkout/sessions/${row.session_id}`, undefined, "GET");
+  if (session.payment_status !== "paid") return json({ status: "pendente" });
+  await paymentEvent("checkout.session.completed", session as unknown as Record<string, unknown>);
+  return json({ status: "paga" });
+}
+
 interface PaidSession {
   id: string;
   payment_status: string;
@@ -118,6 +180,15 @@ export async function paymentEvent(type: string, object: Record<string, unknown>
     if (!search || session.payment_status !== "paid" || !session.payment_intent) return true;
     const done = await rpc<{ result: string }>("express_pay_paid", { p_search: search, p_session: session.id, p_intent: session.payment_intent });
     if (done.result === "duplicada") await refund(session.payment_intent, null, `express_${session.payment_intent}`, { search_id: search });
+    if (done.result === "devolver") await settlePayments();
+    return true;
+  }
+  if (session.metadata?.kind === "reserva") {
+    const id = session.metadata.reservation_id;
+    if (!id || session.payment_status !== "paid" || !session.payment_intent) return true;
+    const done = await rpc<{ result: string }>("reserve_paid", { p_id: id, p_session: session.id, p_intent: session.payment_intent });
+    // Pagou um Pix antigo depois de abrir outro: devolve este inteiro.
+    if (done.result === "duplicada") await refund(session.payment_intent, null, `reserva_${session.payment_intent}`, { reservation_id: id });
     if (done.result === "devolver") await settlePayments();
     return true;
   }
@@ -232,6 +303,17 @@ export async function settlePayments(): Promise<{ devolvidas: number; erros: num
       result.erros += 1;
     }
   }
+  for (const item of await rpc<{ id: string; payment_intent: string }[]>("reserve_due", {})) {
+    try {
+      await refund(item.payment_intent, null, `reserva_${item.payment_intent}`, { reservation_id: item.id });
+      await rpc("reserve_refunded", { p_id: item.id, p_error: "" });
+      result.devolvidas += 1;
+    } catch (error) {
+      console.error("[reserva] devolução", item.id, messageOf(error));
+      await rpc("reserve_refunded", { p_id: item.id, p_error: messageOf(error) }).catch(() => undefined);
+      result.erros += 1;
+    }
+  }
   return result;
 }
 
@@ -265,6 +347,7 @@ interface Invoice {
 const KIND_LABEL: Record<string, string> = {
   faxina: "Faxinas pagas pelo app",
   express: "Faxinas pagas pelo app",
+  reserva: "Faxinas pagas pelo app",
   taxa_pedido: "Taxas de pedido",
   teste_painel: "Testes do painel",
   empresa_pix: "Planos de empresas",
