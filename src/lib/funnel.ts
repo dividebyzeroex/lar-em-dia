@@ -23,8 +23,11 @@ export function markTeamDevice(): void {
 
 const isTeam = (): boolean => document.cookie.split("; ").includes(`${TEAM_COOKIE}=1`);
 
+// Robôs que se identificam não contam. O "u" fica de fora por causa dos celulares da marca Cubot.
+const isRobot = (): boolean => navigator.webdriver === true || /(^|[^u])bot|crawl|spider|headless|lighthouse|inspectiontool/i.test(navigator.userAgent);
+
 // Versão de teste não conta: quem abre é a equipe conferindo.
-const counts = (): boolean => Boolean(supabase) && !isDemoMarket() && !isTeam() && !isPreviewHost;
+const counts = (): boolean => Boolean(supabase) && !isDemoMarket() && !isTeam() && !isPreviewHost && !isRobot();
 
 /** Cada passo conta uma vez por visita. Se a conta falhar, o pedido segue normal. */
 export function countStep(step: string): void {

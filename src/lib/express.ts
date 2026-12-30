@@ -1,5 +1,5 @@
 // Faxina express: tipo, dia e pronto. A busca sai na hora para as diaristas livres nesse dia, e a primeira que aceita aparece.
-// O contato entra antes da busca, para avisar quem saiu da tela. O endereço, só quando ela fecha com quem aceitou.
+// O WhatsApp é pedido enquanto ela espera, para chamar quem saiu da tela. E-mail e endereço, só quando ela fecha com quem aceitou.
 import { claimFriendCode } from "./promo";
 import { appPriceFromRow, errorMessage, getClientMemory, proFromRow, rememberExpress, type AppPrice } from "./market";
 import { relativeDay, shownName, type ProCard } from "./model";
@@ -122,18 +122,13 @@ export function savedReach(): ExpressReach {
   }
 }
 
-export async function startExpress(service: ExpressService, neighborhood: string, date: string, reach: ExpressReach, house: { bedrooms: number; bathrooms: number }): Promise<{ ok: true; ref: ExpressRef } | Failure> {
+export async function startExpress(service: ExpressService, neighborhood: string, date: string, house: { bedrooms: number; bathrooms: number }): Promise<{ ok: true; ref: ExpressRef } | Failure> {
   if (!supabase) return fail();
-  const { data, error } = await supabase.rpc("express_begin", { p_service: service, p_neighborhood: neighborhood, p_date: date, p_phone: reach.phone, p_email: reach.email, p_bedrooms: house.bedrooms, p_bathrooms: house.bathrooms });
+  const { data, error } = await supabase.rpc("express_begin", { p_service: service, p_neighborhood: neighborhood, p_date: date, p_bedrooms: house.bedrooms, p_bathrooms: house.bathrooms });
   if (error || !data) return fail(error?.message);
   const row = data as Row;
   const ref = { id: text(row.id), token: text(row.token) };
   saveExpress(ref);
-  try {
-    window.localStorage.setItem(CONTACT_KEY, JSON.stringify(reach));
-  } catch {
-    // Sem armazenamento: da próxima vez ela escreve de novo.
-  }
   void watchIfSubscribed({ searchId: ref.id, token: ref.token }).catch(() => undefined);
   return { ok: true, ref };
 }
@@ -179,11 +174,17 @@ export async function renewExpress(ref: ExpressRef): Promise<{ ok: true } | Fail
   return error ? fail(error.message) : { ok: true };
 }
 
-/** "Me avise no e-mail": quem não quer esperar pode fechar a página. */
-export async function notifyExpress(ref: ExpressRef, email: string): Promise<{ ok: true } | Failure> {
+/** Enquanto espera, ela deixa o WhatsApp: a equipe chama se alguém aceitar e ela não voltar. */
+export async function reachExpress(ref: ExpressRef, phone: string): Promise<{ ok: true } | Failure> {
   if (!supabase) return fail();
-  const { error } = await supabase.rpc("express_notify", { p_id: ref.id, p_token: ref.token, p_email: email });
-  return error ? fail(error.message) : { ok: true };
+  const { error } = await supabase.rpc("express_reach", { p_id: ref.id, p_token: ref.token, p_phone: phone });
+  if (error) return fail(error.message);
+  try {
+    window.localStorage.setItem(CONTACT_KEY, JSON.stringify({ ...savedReach(), phone }));
+  } catch {
+    // Sem armazenamento: da próxima vez ela escreve de novo.
+  }
+  return { ok: true };
 }
 
 /** Conta o tamanho da casa. "rever": a diarista precisa confirmar o valor. */

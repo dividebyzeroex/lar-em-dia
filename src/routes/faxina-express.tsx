@@ -1,5 +1,5 @@
-// Faxina express: a casa, o dia, o contato, e pronto. As diaristas livres giram em volta da casa enquanto procura e,
-// quando uma aceita, aparecem nome, preço e hora. O contato entra antes da busca, para avisar quem sai da tela; o endereço, só ao fechar.
+// Faxina express: o dia, o bairro, e pronto. A casa já vem montada, e quem quiser muda. As diaristas livres giram em volta da casa
+// enquanto procura e, quando uma aceita, aparecem nome, preço e hora. O WhatsApp entra enquanto ela espera; e-mail e endereço, só ao fechar.
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Minus, Plus } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
@@ -15,7 +15,7 @@ import { Avatar, Button, Field, inputClass } from "@/components/lar/ui";
 import { addressFormProblem } from "@/lib/address";
 import { SERVED_CITY } from "@/lib/coverage";
 import { cleanEmail, emailProblem } from "@/lib/email";
-import { cancelExpress, checkExpress, closeExpress, expressInfo, expressStatus, homeText, notifyExpress, payExpress, renewExpress, savedExpress, savedReach, saveExpress, sizeExpress, startExpress, whenText, type ExpressInfo, type ExpressOffer, type ExpressReach, type ExpressRef, type ExpressService, type ExpressView } from "@/lib/express";
+import { cancelExpress, checkExpress, closeExpress, expressInfo, expressStatus, homeText, payExpress, reachExpress, renewExpress, savedExpress, savedReach, saveExpress, sizeExpress, startExpress, whenText, type ExpressInfo, type ExpressOffer, type ExpressRef, type ExpressService, type ExpressView } from "@/lib/express";
 import { countStep, liveStep } from "@/lib/funnel";
 import { getClientMemory, getRequest, getServiceTypes } from "@/lib/market";
 import { addDays, dayInfo, DEFAULT_HOUSE, formatBRLShort, hour, maskPhone, mobileProblem, todayKey, whatsappLink, type HouseDetails, type ServiceType } from "@/lib/model";
@@ -79,7 +79,8 @@ interface Done {
   date: string;
 }
 
-type Step = "casa" | "dia" | "contato" | "reserva";
+/** Começa pelo dia. "casa" só abre por "Mudar"; "bairro" chama as diaristas. */
+type Step = "dia" | "casa" | "bairro" | "reserva";
 
 function ExpressPage() {
   useTitle("Faxina express · Lustrei");
@@ -114,7 +115,7 @@ function ExpressPage() {
     return { ...base, ...(search.quartos !== undefined ? { bedrooms: search.quartos } : {}), ...(search.banheiros !== undefined ? { bathrooms: search.banheiros } : {}) };
   });
   const [date, setDate] = useState(search.dia ?? "");
-  const [step, setStep] = useState<Step>(search.tipo && search.dia ? "contato" : "casa");
+  const [step, setStep] = useState<Step>(search.tipo && search.dia ? "bairro" : "dia");
   const [view, setView] = useState<ExpressView | null>(null);
   const [starting, setStarting] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
@@ -163,12 +164,12 @@ function ExpressPage() {
   useEffect(() => {
     if (!direct.current || !reserve) return;
     direct.current = false;
-    if (fixed && reserveDay(fixed, date)) setStep((value) => (value === "contato" ? "reserva" : value));
+    if (fixed && reserveDay(fixed, date)) setStep((value) => (value === "bairro" ? "reserva" : value));
   }, [reserve, fixed, date]);
   const forget = useCallback(() => {
     saveReserve(null);
     setBooked(null);
-    setStep("casa");
+    setStep("dia");
   }, []);
 
   const loadInfo = useCallback(async () => setInfo(await expressInfo(known)), [known]);
@@ -178,9 +179,9 @@ function ExpressPage() {
 
   useEffect(() => {
     window.scrollTo(0, 0);
-    if (step === "contato" && !ref) countStep("express_contato");
-    if (!ref && step === "dia") liveStep("express_dia");
-    if (!ref && step === "casa") liveStep("express_abriu");
+    // O nome do passo ficou de quando esta tela pedia o contato: a contagem do painel continua a mesma.
+    if (step === "bairro" && !ref) countStep("express_contato");
+    if (!ref && step === "dia") liveStep("express_abriu");
     if (ref && picked) liveStep("express_fechar");
   }, [step, ref, picked, done]);
 
@@ -190,7 +191,7 @@ function ExpressPage() {
     setView(null);
     setPicked(null);
     setPatient(false);
-    setStep("casa");
+    setStep("dia");
     seen.current = "";
   }, []);
 
@@ -238,9 +239,9 @@ function ExpressPage() {
   const working = Boolean(ref) && !done && !current;
   useTopColor(working || starting ? "diarista" : "cliente");
 
-  const start = async (reach: ExpressReach) => {
+  const start = async () => {
     setStarting(true);
-    const result = await startExpress(service, known, date, reach, house);
+    const result = await startExpress(service, known, date, house);
     setStarting(false);
     if (!result.ok) {
       toast.error(result.error);
@@ -380,7 +381,7 @@ function ExpressPage() {
       text = over ? "Sentimos muito. Tente outro dia ou faça um pedido normal." : "Já faz 10 minutos. Sua busca continua valendo.";
       body = (
         <div className="grid gap-3">
-          {over ? null : <Leave reference={ref!} email={view.email} />}
+          {over ? null : <Leave reference={ref!} view={view} onSaved={() => void load()} />}
           {normal(view.service, () => void cancel())}
           <button type="button" className={quiet} onClick={() => (over ? reset() : setPatient(true))}>
             {over ? "Escolher outro dia" : "Continuar esperando"}
@@ -390,7 +391,7 @@ function ExpressPage() {
     } else {
       title = "Procurando sua diarista";
       text = `Chamamos ${view.called} ${view.called === 1 ? "diarista" : "diaristas"} em ${view.neighborhood}, para ${whenText(view.date)}.`;
-      body = <Leave reference={ref!} email={view.email} />;
+      body = <Leave reference={ref!} view={view} onSaved={() => void load()} />;
     }
     return (
       <Scene
@@ -431,49 +432,62 @@ function ExpressPage() {
     );
   }
 
-  if (step === "contato" && date) {
+  if (step === "bairro" && date) {
     return (
-      <Scene title="Onde avisamos você?" text={`Faxina ${service === "pesada" ? "pesada" : "padrão"}, ${whenText(date)}. Fique na tela depois de chamar: a primeira costuma responder em uns 4 minutos.`} links={back("dia")} stage={<House house={house} className="h-[min(42vw,260px)]" />}>
-        <ContactForm hood={hood} onHood={setHood} known={Boolean(known)} onSend={(reach) => void start(reach)} />
+      <Scene title="Em que bairro?" text={`Faxina ${service === "pesada" ? "pesada" : "padrão"}, ${whenText(date)}, para ${homeText(house.bedrooms, house.bathrooms)}.`} links={back("dia")} stage={<House house={house} className="h-[min(42vw,260px)]" />}>
+        <HoodForm hood={hood} onHood={setHood} known={Boolean(known)} onSend={() => void start()} />
       </Scene>
     );
   }
 
   if (step === "reserva" && date && fixed) {
-    return <ReserveForm info={fixed} date={date} house={house} hood={hood} onHood={setHood} known={Boolean(known)} back={back("dia")} onCompare={() => setStep("contato")} />;
+    return <ReserveForm info={fixed} date={date} house={house} hood={hood} onHood={setHood} known={Boolean(known)} back={back("dia")} onCompare={() => setStep("bairro")} />;
   }
 
-  if (step === "dia" || step === "reserva") {
+  if (step === "casa" && types.length > 0) {
     return (
-      <Scene title="Para quando?" links={back("casa")} stage={<House house={house} className={small} />}>
-        <DayPicker
-          today={info?.[service] ?? false}
-          fixed={fixed}
-          onPick={(day) => {
-            setDate(day);
-            setStep(fixed && reserveDay(fixed, day) ? "reserva" : "contato");
-          }}
-        />
-      </Scene>
-    );
-  }
-
-  return (
-    <Scene title="Faxina express" text={fixed ? `Daqui a alguns dias, preço fechado: ${formatBRLShort(fixed.price)}. Para antes, a primeira que aceitar aparece com o preço.` : "A primeira diarista que aceitar aparece com o preço. Você só confirma."} stage={<House house={house} className="h-[min(56vw,360px)]" />}>
-      {types.length > 0 ? (
+      <Scene title="Como é a sua casa?" links={back("dia")} stage={<House house={house} className={small} />}>
         <HouseStart
           types={types}
           tipo={service}
           onTipo={(id) => setService(id === "pesada" ? "pesada" : "padrao")}
           house={house}
           onHouse={setHouse}
-          cta="Escolher o dia"
+          cta="Pronto"
           onGo={() => {
             saveDraftHouse(house);
             setStep("dia");
           }}
         />
-      ) : null}
+      </Scene>
+    );
+  }
+
+  const today = info?.[service] ?? true;
+  return (
+    <Scene
+      title="Faxina express"
+      text={`Diarista para ${today ? "hoje ou amanhã" : "amanhã"}. A primeira costuma responder em uns 4 minutos.`}
+      stage={<House house={house} className="h-[min(34vw,300px)] lg:h-[min(40vw,420px)]" />}
+    >
+      <div className="mb-5 flex items-center justify-between gap-4 border-b-2 border-foreground/20 pb-3">
+        <p className="text-[18px] font-semibold leading-snug">
+          Faxina {service === "pesada" ? "pesada" : "padrão"}
+          <span className="block font-medium">{homeText(house.bedrooms, house.bathrooms)}</span>
+        </p>
+        <button type="button" onClick={() => setStep("casa")} className={sceneLink}>
+          Mudar
+        </button>
+      </div>
+      <h2 className="mb-3 text-[24px] font-bold leading-tight tracking-[-0.02em]">Para quando?</h2>
+      <DayPicker
+        today={today}
+        fixed={fixed}
+        onPick={(day) => {
+          setDate(day);
+          setStep(fixed && reserveDay(fixed, day) ? "reserva" : "bairro");
+        }}
+      />
     </Scene>
   );
 }
@@ -536,54 +550,39 @@ function DayPicker({ today, fixed, onPick }: { today: boolean; fixed: ReserveInf
   );
 }
 
-/** Bairro, WhatsApp e e-mail antes de chamar: nenhuma busca fica sem dono, e ela pode sair da tela. */
-function ContactForm({ hood, onHood, known, onSend }: { hood: string; onHood: (value: string) => void; known: boolean; onSend: (reach: ExpressReach) => void }) {
-  const [draft, setDraft] = useState(savedReach);
+/** Só o bairro: é o que basta para chamar quem atende ali. */
+function HoodForm({ hood, onHood, known, onSend }: { hood: string; onHood: (value: string) => void; known: boolean; onSend: () => void }) {
   const [tried, setTried] = useState(false);
-  const problems = {
-    bairro: known ? "" : hood.trim() ? "Escolha um bairro da lista. Atendemos só a cidade de São Paulo." : "Escolha seu bairro.",
-    fone: mobileProblem(draft.phone),
-    email: draft.email.trim() ? emailProblem(draft.email) : "Escreva seu e-mail.",
-  };
-  const shown = (key: keyof typeof problems) => (tried && problems[key] ? problems[key] : undefined);
+  const problem = known ? "" : hood.trim() ? "Escolha um bairro da lista. Atendemos só a cidade de São Paulo." : "Escolha seu bairro.";
   const send = (event: FormEvent) => {
     event.preventDefault();
     setTried(true);
-    const first = (["bairro", "fone", "email"] as const).find((key) => problems[key]);
-    if (first) return document.getElementById(`express-${first}`)?.querySelector("input")?.focus();
-    onSend({ phone: draft.phone, email: cleanEmail(draft.email) });
+    if (problem) return document.getElementById("express-bairro")?.querySelector("input")?.focus();
+    onSend();
   };
   return (
     <form onSubmit={send} noValidate className="grid gap-4">
       <div id="express-bairro">
-        <NeighborhoodSelect city={SERVED_CITY} value={hood} onChange={onHood} label="Seu bairro" error={shown("bairro")} />
-      </div>
-      <div id="express-fone">
-        <Field label="Seu WhatsApp" error={shown("fone")}>
-          <input className={inputClass} value={draft.phone} onChange={(event) => setDraft({ ...draft, phone: maskPhone(event.target.value) })} inputMode="tel" autoComplete="tel" placeholder="(11) 91234-5678" />
-        </Field>
-      </div>
-      <div id="express-email">
-        <EmailField value={draft.email} onChange={(email) => setDraft({ ...draft, email })} error={shown("email")} />
+        <NeighborhoodSelect city={SERVED_CITY} value={hood} onChange={onHood} label="Seu bairro" error={tried && problem ? problem : undefined} />
       </div>
       <Button type="submit" className={cn(bigButton, "mt-1")}>
         Chamar as diaristas
       </Button>
-      <p className="text-[16px] leading-snug">
-        Pedir é grátis. As diaristas não veem seu contato agora, só a equipe do Lustrei, para ajudar nesta faxina. <Link to="/privacidade" target="_blank" className="underline">Privacidade</Link>
-      </p>
+      <p className="text-[16px] leading-snug">Pedir é grátis. Você vê quem aceitou e o preço antes de deixar seus dados.</p>
     </form>
   );
 }
 
-/** Pede para esperar e diz onde o aviso chega se ela precisar sair e, se o celular aceitar, o botão para ligar o aviso na tela. */
-function Leave({ reference, email }: { reference: ExpressRef; email: string }) {
+/** Pede para esperar e diz por onde a chamamos se ela sair. Sem contato ainda, pede só o WhatsApp. */
+function Leave({ reference, view, onSaved }: { reference: ExpressRef; view: ExpressView; onSaved: () => void }) {
   const push = usePush({ searchId: reference.id, token: reference.token });
-  if (!email) return <EmailMe reference={reference} />;
+  const { email, phone } = view;
+  if (!email && !phone) return <PhoneMe reference={reference} onSaved={onSaved} />;
   return (
     <div className="grid gap-3">
       <p role="status" className="text-[18px] leading-snug [overflow-wrap:anywhere]">
-        <strong className="font-bold">Fique aqui: a primeira costuma responder em uns 4 minutos.</strong> Se precisar sair, avisamos em {email}
+        <strong className="font-bold">Fique aqui: a primeira costuma responder em uns 4 minutos.</strong>{" "}
+        {email ? `Se precisar sair, avisamos em ${email}` : `Se precisar sair, nossa equipe chama você no WhatsApp ${phone}`}
         {push.state === "ligado" ? " e neste celular" : ""}.
       </p>
       {push.state === "desligado" ? (
@@ -601,30 +600,36 @@ function Leave({ reference, email }: { reference: ExpressRef; email: string }) {
   );
 }
 
-/** Busca começada sem contato (link antigo): ainda dá para deixar o e-mail. */
-function EmailMe({ reference }: { reference: ExpressRef }) {
-  const [email, setEmail] = useState(() => getClientMemory()?.email ?? "");
-  const [sent, setSent] = useState("");
+/** As diaristas já foram chamadas: enquanto espera, ela pode deixar o WhatsApp. */
+function PhoneMe({ reference, onSaved }: { reference: ExpressRef; onSaved: () => void }) {
+  const [phone, setPhone] = useState(() => savedReach().phone);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  if (sent) return <p className="text-[18px] leading-snug" role="status">Pode fechar esta tela. Avisamos em {sent} quando alguém aceitar.</p>;
   const send = async (event: FormEvent) => {
     event.preventDefault();
-    const problem = email.trim() ? emailProblem(email) : "Escreva seu e-mail.";
+    const problem = mobileProblem(phone);
     setError(problem);
     if (problem || busy) return;
     setBusy(true);
-    const result = await notifyExpress(reference, cleanEmail(email));
+    const result = await reachExpress(reference, phone);
     setBusy(false);
-    if (result.ok) setSent(cleanEmail(email));
+    if (result.ok) onSaved();
     else setError(result.error);
   };
   return (
     <form onSubmit={(event) => void send(event)} noValidate className="grid gap-3">
-      <EmailField label="Não quer esperar? Avisamos por e-mail" value={email} onChange={setEmail} error={error || undefined} />
-      <Button type="submit" sending={busy}>
-        Avisar
+      <p className="text-[18px] leading-snug">
+        <strong className="font-bold">A primeira costuma responder em uns 4 minutos.</strong> Deixe seu WhatsApp: se você sair daqui, nossa equipe chama você.
+      </p>
+      <Field label="Seu WhatsApp" error={error || undefined}>
+        <input className={inputClass} value={phone} onChange={(event) => setPhone(maskPhone(event.target.value))} inputMode="tel" autoComplete="tel" placeholder="(11) 91234-5678" />
+      </Field>
+      <Button type="submit" sending={busy} className="min-h-[58px] text-[20px]">
+        Avisar no WhatsApp
       </Button>
+      <p className="text-[16px] leading-snug">
+        As diaristas não veem seu número agora. <Link to="/privacidade" target="_blank" className="underline">Privacidade</Link>
+      </p>
     </form>
   );
 }

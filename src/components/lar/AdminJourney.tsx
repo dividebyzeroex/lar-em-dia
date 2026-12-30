@@ -41,7 +41,7 @@ const NODES: Record<string, NodeDef> = {
   diarista: { label: "Diaristas", row: 2, lane: 0.72, kind: "area" },
   areas: { label: "Outras", row: 2, lane: 0.88, kind: "area" },
   tipo: { label: "Começou o pedido", row: 3, lane: 0, kind: "pedido" },
-  express_contato: { label: "Chegou ao contato", row: 3, lane: 0.52, kind: "express" },
+  express_contato: { label: "Escolheu o dia", row: 3, lane: 0.52, kind: "express" },
   detalhes: { label: "Montou a casa", row: 4, lane: 0, kind: "pedido" },
   express_chamou: { label: "Chamou diaristas", row: 4, lane: 0.55, kind: "express" },
   quando: { label: "Chegou ao dia", row: 5, lane: 0, kind: "pedido" },

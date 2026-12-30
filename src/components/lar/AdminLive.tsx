@@ -24,6 +24,8 @@ interface Live {
   online: number;
   contact: number;
   sent: number;
+  /** Abriram uma tela e saíram sem nenhum gesto: fora das contas. */
+  silent?: number;
   visits: Visit[];
 }
 
@@ -46,7 +48,7 @@ const STEP: Record<string, string> = {
   express_dia: "Dia da express",
   express_reserva: "Preço fechado da express",
   express_reservou: "Pagou a reserva",
-  express_contato: "Contato da express",
+  express_contato: "Bairro da express",
   express_fechar: "Tela de fechar a express",
   express_chamou: "Chamou diaristas",
   express_aceitou: "Uma diarista aceitou",
@@ -195,6 +197,11 @@ export function LiveAdmin() {
             <Tile label="Chegaram aos dados" value={data.contact} />
             <Tile label="Enviaram o pedido" value={data.sent} />
           </div>
+          {data.silent ? (
+            <p className="text-[15px] font-semibold text-stone">
+              Fora da conta: {data.silent} {data.silent === 1 ? "visita que abriu a página e não fez" : "visitas que abriram a página e não fizeram"} nenhum gesto. Costumam ser robôs.
+            </p>
+          ) : null}
           {data.visits.length === 0 ? <p className="rounded-2xl bg-card p-4 font-semibold text-stone">Nenhuma visita hoje ainda. Este aparelho não conta, porque abre o painel.</p> : null}
           {data.visits.map((visit) => {
             const idle = now - Date.parse(visit.last);
