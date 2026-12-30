@@ -10,28 +10,28 @@ const colorGroups = [
   {
     name: "Marca",
     colors: [
-      { name: "Verde Lustrei", hex: "#1D9682", on: "#F3FFFC", contrast: "3,6:1 com branco", use: "Botão principal e links. Letra branca só grande e em negrito." },
-      { name: "Menta", hex: "#5FF0D0", on: "#0B211E", contrast: "11,9:1 com Noite", use: "Destaque no fundo escuro, pedido expresso, ícones." },
-      { name: "Fundo", hex: "#050D0D", on: "#F3FFFC", contrast: "19,2:1 com branco", use: "Fundo das telas. No alto das telas, verde #0F5A50 que some nos cantos." },
-      { name: "Cartão", hex: "#0E2422", on: "#F3FFFC", contrast: "15,9:1 com branco", use: "Cartões, campos e listas sobre o fundo." },
+      { name: "Turquesa Lustrei", hex: "#0B7F78", on: "#FFFFFF", contrast: "4,9:1 com branco", use: "Marca, botão principal, cabeçalhos, links." },
+      { name: "Turquesa Clara", hex: "#3CC8B4", on: "#10302D", contrast: "6,8:1 com Noite", use: "Ilustração, folhas, anel de verificada. Não para texto." },
+      { name: "Noite", hex: "#10302D", on: "#FFFFFF", contrast: "13,3:1 com Espuma", use: "Todo o texto, fundos de seção escuros." },
+      { name: "Espuma", hex: "#EFFAF7", on: "#10302D", contrast: "fundo", use: "Fundo das telas. Branco só dentro dos cartões." },
     ],
   },
   {
     name: "Calor",
     colors: [
-      { name: "Manga", hex: "#FF9446", on: "#0B211E", contrast: "7,7:1 com Noite", use: "Destaque: pedido novo, botão Pedir faxina, faxina pesada." },
-      { name: "Sol", hex: "#FFCB45", on: "#0B211E", contrast: "11,1:1 com Noite", use: "Estrelas, botão Ouvir, foco do teclado." },
-      { name: "Goiaba", hex: "#FF6F7D", on: "#0B211E", contrast: "fundo escuro", use: "Só ilustração e carinho. Nunca para erro." },
+      { name: "Manga", hex: "#FF9446", on: "#10302D", contrast: "6,5:1 com Noite", use: "Destaque: pedido novo, selo Novo, ilustração." },
+      { name: "Sol", hex: "#FFCB45", on: "#10302D", contrast: "9,4:1 com Noite", use: "Estrelas, botão Ouvir, foco do teclado." },
+      { name: "Goiaba", hex: "#FF6F7D", on: "#10302D", contrast: "5,3:1 com Noite", use: "Só ilustração e carinho. Nunca para erro." },
     ],
   },
   {
     name: "Estados e neutros",
     colors: [
-      { name: "Confirmado", hex: "#24914F", on: "#F3FFFC", contrast: "3,9:1 com branco", use: "Confirmo, Aceitar, Recebi. Texto verde claro #9BE7BD." },
-      { name: "Atenção", hex: "#E0A23A", on: "#050D0D", contrast: "8,8:1 no fundo", use: "Texto de aviso sobre fundo âmbar escuro." },
-      { name: "Erro", hex: "#D9503F", on: "#F3FFFC", contrast: "4,0:1 com branco", use: "Falha de envio, Não vou conseguir. Texto de erro #FFB0A5." },
-      { name: "Pedra", hex: "#A9C9C3", on: "#050D0D", contrast: "11,1:1 no fundo", use: "Texto secundário, legendas, ícone inativo." },
-      { name: "Névoa", hex: "#1F3D39", on: "#F3FFFC", contrast: "borda", use: "Bordas, divisórias, botão desativado." },
+      { name: "Confirmado", hex: "#187A43", on: "#FFFFFF", contrast: "5,4:1 com branco", use: "Confirmo, Aceitar, Recebi, selo Confirmada." },
+      { name: "Atenção", hex: "#8A4500", on: "#FFFFFF", contrast: "6,4:1 sobre #FFF0DB", use: "Texto de aviso sobre fundo âmbar claro." },
+      { name: "Erro", hex: "#C0392B", on: "#FFFFFF", contrast: "5,4:1 com branco", use: "Campo com erro, falha de envio, Não vou conseguir." },
+      { name: "Pedra", hex: "#4E6461", on: "#FFFFFF", contrast: "5,9:1 com Espuma", use: "Texto secundário, legendas, ícone inativo." },
+      { name: "Névoa", hex: "#D5E6E2", on: "#10302D", contrast: "borda", use: "Bordas, divisórias, botão desativado." },
     ],
   },
 ];
@@ -107,16 +107,16 @@ function Guia() {
         <section className="card-lar p-6">
           <h2 className="font-display text-3xl font-extrabold">Tipografia</h2>
           <p className="mt-2 text-[18px] text-stone">
-            Outfit em tudo, títulos e texto: letra redonda, branca sobre o fundo escuro, séria sem ser fria. No app da diarista, nada abaixo de 17 px.
+            Baloo 2 nos títulos e números grandes: redonda e amigável. Nunito Sans no texto: aberta e fácil de ler em tela pequena. No app da diarista, nada abaixo de 17 px.
           </p>
           <div className="mt-5 divide-y-2 divide-mist border-t-2 border-mist">
             {[
-              ["Número grande · Outfit 650 · 40/44", "font-display text-[40px] font-extrabold leading-[1.1]", "R$ 720 esta semana"],
-              ["Título 1 · Outfit 650 · 32/36", "font-display text-[32px] font-extrabold leading-[1.12]", "Bom dia, Maria"],
-              ["Título 2 · Outfit 600 · 24/28", "font-display text-[24px] font-bold", "Pedido novo"],
-              ["Corpo · Outfit 400 · 18/27", "text-[18px]", "Sexta-feira, 9h, casa média no Jardim."],
-              ["Botão · Outfit 650 · 18", "text-[18px] font-extrabold", "Aceitar"],
-              ["Legenda · Outfit 600 · 15/20", "text-[15px] font-bold text-stone", "Vence dia 10 · Pix"],
+              ["Número grande · Baloo 2 800 · 40/44", "font-display text-[40px] font-extrabold leading-[1.1]", "R$ 720 esta semana"],
+              ["Título 1 · Baloo 2 800 · 32/36", "font-display text-[32px] font-extrabold leading-[1.12]", "Bom dia, Maria"],
+              ["Título 2 · Baloo 2 700 · 24/28", "font-display text-[24px] font-bold", "Pedido novo"],
+              ["Corpo · Nunito Sans 400 · 18/27", "text-[18px]", "Sexta-feira, 9h, casa média no Jardim."],
+              ["Botão · Nunito Sans 800 · 18", "text-[18px] font-extrabold", "Aceitar"],
+              ["Legenda · Nunito Sans 700 · 15/20", "text-[15px] font-bold text-stone", "Vence dia 10 · Pix"],
             ].map(([label, cls, sample]) => (
               <div key={label} className="grid gap-2 py-4 sm:grid-cols-[260px_1fr] sm:items-baseline">
                 <span className="text-[15px] font-bold text-stone">{label}</span>
