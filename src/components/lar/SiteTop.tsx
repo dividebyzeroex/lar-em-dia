@@ -5,7 +5,7 @@ import { BrandName, SpeechButton } from "@/components/lar/ui";
 import { ONLY_HERE, SERVED_CITY, SOON_CITIES } from "@/lib/coverage";
 import { cn } from "@/lib/utils";
 
-const enterClass = "flex min-h-12 items-center rounded-full bg-primary px-5 text-[17px] font-extrabold text-primary-foreground";
+const enterClass = "flex min-h-12 items-center rounded-full bg-card px-5 text-[17px] font-extrabold text-primary shadow-[0_3px_0_rgba(0,0,0,0.15)]";
 
 /** Onde o Lustrei atende, em letra branca: amarelo sobre o verde não dava leitura. */
 export function OnlyHere({ className }: { className?: string }) {

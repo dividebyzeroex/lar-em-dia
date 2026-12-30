@@ -112,7 +112,7 @@ function Landing() {
 
         <main className={sober}>
           <BackupPanel className="mx-5 mt-5 max-w-[704px] sm:mx-auto" />
-          <SiteNotice audience="clientes" className="mx-5 mt-5 max-w-[704px] bg-sol-tint font-bold text-sol sm:mx-auto" />
+          <SiteNotice audience="clientes" className="mx-5 mt-5 max-w-[704px] bg-sol-tint font-bold sm:mx-auto" />
           <FreePros types={shown} />
           <ClientSteps />
 

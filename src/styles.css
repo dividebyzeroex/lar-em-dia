@@ -167,11 +167,7 @@
   :focus-visible { outline: 4px solid var(--sol); outline-offset: 3px; }
   ::selection { background: var(--sol); color: var(--noite); }
   /* Desenhos (casinha, ilustrações): continuam claros sobre o fundo escuro. */
-  svg {
-    --card: #eaf7f3; --noite: #0b211e; --nevoa: #cfe3de; --pedra: #6a8580; --turquesa: #1d9682;
-    --turquesa-palida: #ddf4f1; --turquesa-profunda: #0a5f5a; --manga-clara: #ffe8d6; --sol-claro: #fff3cc;
-    --goiaba-clara: #f9dde0; --confirmado-fundo: #e2f4e8; --calor-fundo: #f8efe6; --espuma: #effaf7;
-  }
+  svg { --card: #eaf7f3; --noite: #0b211e; --nevoa: #cfe3de; --pedra: #6a8580; --turquesa: #1d9682; }
 }
 
 /* Fundo de abertura das telas: verde sóbrio no alto, cantos escuros. */
