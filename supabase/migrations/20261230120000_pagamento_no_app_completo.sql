@@ -73,8 +73,11 @@ end $$;
 
 -- Troca um trecho de uma função que já existe. Se o trecho mudou, a migração para aqui.
 create or replace function pg_temp.troca(p_fn regprocedure, p_de text, p_por text) returns void language plpgsql as $$
-declare d text := pg_get_functiondef(p_fn);
+declare d text := replace(pg_get_functiondef(p_fn), chr(13), '');
 begin
+  -- Colar pelo navegador pode trocar a quebra de linha.
+  p_de := replace(p_de, chr(13), '');
+  p_por := replace(p_por, chr(13), '');
   if (length(d) - length(replace(d, p_de, ''))) / length(p_de) <> 1 then raise exception 'trecho não achado em %: %', p_fn, left(p_de, 60); end if;
   execute replace(d, p_de, p_por);
 end $$;
