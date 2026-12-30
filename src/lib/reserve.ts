@@ -2,6 +2,7 @@
 import type { ExpressName, ExpressRef } from "./express";
 import { shownName } from "./model";
 import { proPhotoUrl } from "./photo";
+import { demoExpress, DEMO_STOP } from "./expressDemo";
 import { callApi, liveEnabled, supabase } from "./supabase";
 
 type Row = Record<string, unknown>;
@@ -115,6 +116,7 @@ const pay = (body: Record<string, unknown>) => callApi<{ url: string; id: string
 
 /** Cria a reserva e devolve o endereço do Pix. */
 export async function startReserve(input: ReserveInput): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
+  if (demoExpress) return { ok: false, error: DEMO_STOP };
   const result = await pay({ ...input });
   if (!result.ok) return result;
   const { name, phone, email, address } = input;
@@ -123,6 +125,7 @@ export async function startReserve(input: ReserveInput): Promise<{ ok: true; url
 }
 
 export async function payReserveAgain(ref: ExpressRef): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
+  if (demoExpress) return { ok: false, error: DEMO_STOP };
   const result = await pay({ id: ref.id, token: ref.token });
   return result.ok ? { ok: true, url: result.data.url } : result;
 }
