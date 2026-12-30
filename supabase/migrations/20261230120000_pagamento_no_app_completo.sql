@@ -344,9 +344,8 @@ create trigger jobs_pay_owner before update of owner on public.jobs for each row
 
 -- 5. As telas e os avisos sabem que já está pago.
 select pg_temp.troca('public.request_status(uuid,uuid)', $a$'created_at', b.created_at, 'pro', public.pro_card(bp))$a$, $b$'created_at', b.created_at, 'pro', public.pro_card(bp), 'app', public.pay_app_price(r, b.price, b.owner))$b$);
-select pg_temp.troca('public.request_status(uuid,uuid)', $a$    'business', r.business_id is not null,$a$, $b$    'payment', (select jsonb_build_object('status', f.status, 'price', f.price, 'refund', f.price - f.penalty, 'penalty', f.penalty, 'method', f.method, 'paid_at', f.paid_at)
-      from public.faxina_payments f where f.request_id = r.id and f.status <> 'pendente'),
-    'business', r.business_id is not null,$b$);
+select pg_temp.troca('public.request_status(uuid,uuid)', $a$  ) || jsonb_build_object('auto', case when$a$, $b$  ) || jsonb_build_object('payment', (select jsonb_build_object('status', f.status, 'price', f.price, 'refund', f.price - f.penalty, 'penalty', f.penalty, 'method', f.method, 'paid_at', f.paid_at)
+      from public.faxina_payments f where f.request_id = r.id and f.status <> 'pendente'), 'auto', case when$b$);
 select pg_temp.troca('public.email_request_data(uuid)', $a$    'automatico', public.auto_on(r.id),$a$, $b$    'automatico', public.auto_on(r.id),
     'pago_app', coalesce(current_setting('lustrei.pago', true), '') = '1' or exists (select 1 from public.faxina_payments f where f.request_id = r.id and f.status in ('paga', 'liberar', 'liberada')),$b$);
 select pg_temp.troca('public.job_done(uuid)', $a$pro || ' terminou. Toque para ver e pagar pelo Pix.'$a$, $b$pro || case when exists (select 1 from public.faxina_payments f where f.request_id = j.request_id and f.status in ('paga', 'liberar', 'liberada')) then ' terminou. Toque para ver e avaliar.' else ' terminou. Toque para ver e pagar pelo Pix.' end$b$);
