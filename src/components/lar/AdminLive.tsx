@@ -1,6 +1,7 @@
 // Painel: o que cada visita está fazendo no site agora. Só números de visita, sem nome nem contato.
-import { ArrowRight, Monitor, Smartphone } from "lucide-react";
+import { ArrowRight, ChevronLeft, Monitor, Smartphone, Waypoints } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { VisitFlow } from "@/components/lar/AdminVisitFlow";
 import { adminCall } from "@/lib/admin";
 import { useAdminLive, useVisitNews } from "@/lib/adminLive";
 import { cn } from "@/lib/utils";
@@ -52,6 +53,7 @@ const STEP: Record<string, string> = {
   campo_endereco: "Preencheu a rua",
   campo_cep: "Preencheu o CEP",
 };
+const labelOf = (id: string) => STEP[id] ?? id;
 const PLACES = new Set(["inicial", "express_abriu", "area_conta", "pagina"]);
 const GOOD = new Set(["enviado", "express_fechou", "express_aceitou"]);
 
@@ -93,7 +95,50 @@ function Tile({ label, value }: { label: string; value: number }) {
   );
 }
 
+function Head({ visit, idle }: { visit: Visit; idle: number }) {
+  const live = idle < LIVE_MS;
+  const Device = visit.device === "celular" ? Smartphone : Monitor;
+  return (
+    <div className="flex items-start justify-between gap-3">
+      <div className="min-w-0">
+        <h3 className="text-[18px] font-extrabold">Visita {visit.n}</h3>
+        <p className="flex items-center gap-1.5 text-[15px] font-semibold text-stone">
+          <Device className="size-4 shrink-0" aria-hidden="true" />
+          {visit.device === "celular" ? "Celular" : "Computador"}, veio {ORIGIN[visit.origin] ?? "de outro site"}
+        </p>
+      </div>
+      <span className={cn("shrink-0 rounded-full px-3 py-1 text-[14px] font-extrabold", live ? "bg-success-bg text-success-deep" : "bg-mist text-stone")}>{live ? "Agora" : ago(idle)}</span>
+    </div>
+  );
+}
+
+/** Uma visita só, acompanhada ao vivo. */
+function OneVisit({ visit, skew, onBack }: { visit: Visit; skew: number; onBack: () => void }) {
+  const [, tick] = useState(0);
+  useEffect(() => {
+    const timer = window.setInterval(() => tick((value) => value + 1), 1_000);
+    window.scrollTo({ top: 0, behavior: "instant" });
+    return () => window.clearInterval(timer);
+  }, []);
+  const now = Date.now() + skew;
+  const idle = now - Date.parse(visit.last);
+  return (
+    <section className="flex flex-col gap-4" aria-label={`Caminho da visita ${visit.n}`}>
+      <button type="button" onClick={onBack} className="flex min-h-12 items-center gap-1 self-start pr-4 text-[17px] font-extrabold text-primary">
+        <ChevronLeft className="size-6" aria-hidden="true" /> Todas as visitas
+      </button>
+      <div className="card-lar flex flex-col gap-4 p-4">
+        <Head visit={visit} idle={idle} />
+        <p className="text-[15px] font-semibold text-stone">Quanto mais larga a faixa, mais tempo a pessoa ficou na tela. Pedido à esquerda, express à direita.</p>
+        <VisitFlow steps={visit.steps} label={labelOf} now={now} live={idle < LIVE_MS} />
+      </div>
+    </section>
+  );
+}
+
 export function LiveAdmin() {
+  // Guarda a visita inteira: se ela sair da lista das 40 mais recentes, o desenho continua aberto.
+  const [picked, setPicked] = useState<Visit | null>(null);
   const [data, setData] = useState<Live | null>(null);
   const [error, setError] = useState("");
   const [all, setAll] = useState(false);
@@ -106,6 +151,8 @@ export function LiveAdmin() {
     if (!result.data) return;
     setData(result.data);
     setSkew(Date.parse(result.data.now) - Date.now());
+    const fresh = result.data.visits;
+    setPicked((old) => (old ? (fresh.find((visit) => visit.id === old.id) ?? old) : old));
   }, [all]);
   useEffect(() => void load(), [load]);
   useAdminLive(load);
@@ -116,6 +163,7 @@ export function LiveAdmin() {
     return () => window.clearInterval(timer);
   }, []);
 
+  if (picked) return <OneVisit visit={picked} skew={skew} onBack={() => setPicked(null)} />;
   const now = Date.now() + skew;
   const online = data?.visits.filter((visit) => now - Date.parse(visit.last) < LIVE_MS).length ?? 0;
   return (
@@ -140,21 +188,10 @@ export function LiveAdmin() {
           {data.visits.length === 0 ? <p className="rounded-2xl bg-card p-4 font-semibold text-stone">Nenhuma visita hoje ainda. Este aparelho não conta, porque abre o painel.</p> : null}
           {data.visits.map((visit) => {
             const idle = now - Date.parse(visit.last);
-            const live = idle < LIVE_MS;
             const path = pathOf(visit.steps);
-            const Device = visit.device === "celular" ? Smartphone : Monitor;
             return (
               <article key={visit.id} className="card-lar flex flex-col gap-3 p-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <h3 className="text-[18px] font-extrabold">Visita {visit.n}</h3>
-                    <p className="flex items-center gap-1.5 text-[15px] font-semibold text-stone">
-                      <Device className="size-4 shrink-0" aria-hidden="true" />
-                      {visit.device === "celular" ? "Celular" : "Computador"}, veio {ORIGIN[visit.origin] ?? "de outro site"}
-                    </p>
-                  </div>
-                  <span className={cn("shrink-0 rounded-full px-3 py-1 text-[14px] font-extrabold", live ? "bg-success-bg text-success-deep" : "bg-mist text-stone")}>{live ? "Agora" : ago(idle)}</span>
-                </div>
+                <Head visit={visit} idle={idle} />
                 <ol className="flex flex-wrap items-center gap-x-1.5 gap-y-1.5 text-[15px] font-bold">
                   {path.map((item, index) => (
                     <li key={index} className="flex items-center gap-1.5">
@@ -164,6 +201,9 @@ export function LiveAdmin() {
                   ))}
                 </ol>
                 {visit.contact && !visit.sent && idle > 5 * 60_000 ? <p className="rounded-2xl bg-error-bg p-3 text-[15px] font-bold text-error-deep">Chegou aos dados e não enviou o pedido.</p> : null}
+                <button type="button" onClick={() => setPicked(visit)} aria-label={`Ver o caminho da visita ${visit.n}`} className="flex min-h-12 items-center justify-center gap-2 rounded-[16px] border-2 border-mist px-5 text-[16px] font-extrabold text-primary">
+                  <Waypoints className="size-5" aria-hidden="true" /> Ver o caminho
+                </button>
               </article>
             );
           })}
