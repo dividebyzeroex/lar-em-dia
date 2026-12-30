@@ -300,13 +300,13 @@ export function buildServer(caller: Caller): McpServer {
                 }),
           };
         }),
-        preco: "São os mínimos. Quem dá o preço final é cada diarista, e a pessoa vê antes de escolher. A forma de pagar aparece no link antes de fechar: no app, por Pix ou cartão, ou direto para a diarista, no Pix, depois da faxina. Pelo app, o preço pode ser um pouco maior para hoje, amanhã e fim de semana.",
+        preco: "São os mínimos. Quem dá o preço final é cada diarista, e a pessoa vê antes de escolher. A faxina é paga ao Lustrei, no Pix ou no cartão, na hora de fechar, e a diarista só recebe depois. O valor mostrado antes de pagar é o final. Para hoje, amanhã e fim de semana, o preço é um pouco maior.",
         taxas: {
           faxina_em_casa: "Pedir é grátis para qualquer dia, inclusive hoje e amanhã. Não há taxa de urgência.",
           empresa: `${brl(set.fee_empresa ?? 20)} por faxina (escritório, consultório, loja, temporada) e ${brl(set.fee_imobiliaria ?? 40)} por limpeza de imobiliária, fora o valor da diarista. A primeira é sem taxa. Pedido em lustrei.com.br/negocios.`,
         },
         o_lustrei_escolhe: "Grátis e opcional. A pessoa diz até quanto paga e o sistema escolhe a diarista pela nota, pelas faxinas já feitas e pelo preço. Ela recebe o nome e o preço e tem até 1 hora para trocar antes de a faxina ficar marcada.",
-        diarista: `${brl(set.plan_price ?? 59)} por mês. Recebendo o Pix direto da cliente, não há comissão. Se ela ligar "Receber pelo app", a cliente paga antes e a taxa é de 15% por faxina.`,
+        diarista: `${brl(set.plan_price ?? 59)} por mês, mais a taxa de 15% por faxina (10% se a cliente veio pela página dela). A cliente paga ao Lustrei e a diarista recebe o Pix em até 3 dias depois da faxina.`,
         cidade: "Faxina: só a cidade de São Paulo (capital).",
         cadastro_de_diarista: `Aberto em: ${PRO_CITIES.join(", ")}. Fora de São Paulo, os pedidos ainda não começaram e os dias grátis só contam a partir do primeiro pedido respondido. Não prometa data.`,
         horarios: START_TIMES,
@@ -366,7 +366,7 @@ export function buildServer(caller: Caller): McpServer {
                 precos: item.bids.map((bid) => ({
                   resposta: bid.id.slice(0, 8),
                   diarista: bid.pro.name,
-                  preco: item.fee?.status !== "pendente" && bid.app ? `${brl(bid.app.pix)} no Pix ou ${brl(bid.app.card)} no cartão, pago no app antes da faxina` : `${brl(bid.price)}, direto para ela, no Pix, depois da faxina`,
+                  preco: item.fee?.status !== "pendente" && bid.app ? `${brl(bid.app.pix)} no Pix ou ${brl(bid.app.card)} no cartão. É o valor final, pago ao Lustrei antes da faxina` : `${brl(bid.price)}, direto para ela, no Pix, depois da faxina`,
                   nota: bid.pro.rating ?? "nova no Lustrei",
                   avaliacoes: bid.pro.review_count,
                   faxinas_feitas: bid.pro.jobs_done,
@@ -573,7 +573,7 @@ export function buildServer(caller: Caller): McpServer {
           proximo_passo: "Leia o resumo e pergunte se pode marcar. Só com o sim da pessoa, chame de novo com o codigo_confirmacao.",
           resumo: {
             diarista: bid.pro.name,
-            preco: app ? `${brl(app.pix)} no Pix ou ${brl(app.card)} no cartão, pago agora por um link. A diarista só recebe depois da faxina, e se ela faltar devolvemos tudo. Desistir com menos de 24 horas tem custo.` : `${brl(bid.price)}, pago direto para ela, no Pix, depois da faxina`,
+            preco: app ? `${brl(app.pix)} no Pix ou ${brl(app.card)} no cartão. É o valor final, pago agora por um link, e não muda depois. A diarista só recebe depois da faxina, e se ela faltar devolvemos tudo. Desistir com menos de 24 horas tem custo.` : `${brl(bid.price)}, pago direto para ela, no Pix, depois da faxina`,
             servico: item.service,
             dia: dayText(item.date),
             chegada: item.start_time,

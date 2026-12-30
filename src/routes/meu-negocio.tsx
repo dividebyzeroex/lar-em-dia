@@ -412,7 +412,7 @@ function CostSection({ business }: { business: Business }) {
       ) : (
         <p className="text-[17px] font-bold">Por enquanto, o Lustrei não cobra taxa por {word}.</p>
       )}
-      <p className="text-[16px] font-bold text-stone">O valor da diarista é à parte, pago direto para ela.</p>
+      <p className="text-[16px] font-bold text-stone">O valor da faxina é à parte, pago aqui na hora de escolher a diarista.</p>
     </section>
   );
 }
@@ -452,7 +452,7 @@ function PlanSection({ business, onChanged }: { business: Business; onChanged: (
         Com o plano, você não paga taxa por faxina.{" "}
         {paid && !business.subscribed ? `Pago até ${dateText(paid)}. ` : ""}
         {business.subscribed ? (business.cancelAt ? `Cancelado. Vale até ${dateText(business.cancelAt)}. ` : "Renova todo mês no cartão. ") : ""}
-        O valor da diarista é à parte, pago direto para ela.
+        O valor da faxina é à parte, pago aqui na hora de escolher a diarista.
       </p>
       {needsPlace ? (
         <p className="rounded-2xl bg-brand-pale p-3 text-[16px] font-bold text-brand-deep">Cadastre o primeiro imóvel. Depois, o pagamento aparece aqui.</p>
@@ -690,7 +690,7 @@ function Ask({ business, placeId, onBack }: { business: Business; placeId: strin
             </p>
           ) : business.rate > 0 ? (
             <p className="rounded-2xl bg-success-bg p-4 text-[16px] font-bold text-success-deep">
-              <strong className="font-extrabold">Esta {word} é sem taxa do Lustrei.</strong> Você paga só o valor da diarista, direto para ela.
+              <strong className="font-extrabold">Esta {word} é sem taxa do Lustrei.</strong> Você paga só o valor da faxina.
             </p>
           ) : null}
           <Button client variant="success" className="min-h-14 text-[18px]" disabled={!ready} sending={sending} onClick={() => void send()}>

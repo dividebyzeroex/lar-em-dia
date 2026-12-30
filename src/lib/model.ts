@@ -143,6 +143,8 @@ export interface Job {
 
 export interface AppPay {
   amount: number;
+  /** Quanto a cliente pagou. */
+  price: number;
   method: "pix" | "card";
   /** Data prevista para o Pix do Lustrei (AAAA-MM-DD). */
   by: string;

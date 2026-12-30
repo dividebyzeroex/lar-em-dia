@@ -21,7 +21,7 @@ export const Route = createFileRoute("/faxina/$bairro")({
   component: Bairro,
 });
 
-const steps = ["Escolha o dia e a diarista, ou peça para todas.", "Veja o preço e o perfil antes de marcar.", "Pague no app ou direto a ela, no Pix. A tela mostra antes de fechar."];
+const steps = ["Escolha o dia e a diarista, ou peça para todas.", "Veja o preço e o perfil antes de marcar.", "Pague aqui, no Pix ou no cartão. Ela só recebe depois da faxina."];
 
 /** A visita começou nesta página? (veio do Google ou de um link, e não de dentro do site) */
 function landedHere(path: string): boolean {

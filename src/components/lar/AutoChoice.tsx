@@ -8,7 +8,6 @@ import { Button, inputClass, Sheet } from "@/components/lar/ui";
 import { addressProblem, cleanAddress } from "@/lib/address";
 import { setRequestAddress, setRequestAuto, type AutoChoice, type BidView, type RequestView } from "@/lib/market";
 import { firstName, formatBRLShort } from "@/lib/model";
-import { inStoreApp } from "@/lib/storeApp";
 import { cn } from "@/lib/utils";
 
 const TOP = 5000;
@@ -193,7 +192,7 @@ function TurnOff({ request, onDone, children }: { request: RequestView; onDone: 
 export function AutoPicked({ request, auto, bid, busy, onConfirm, onDone, profile }: { request: RequestView; auto: AutoChoice; bid: BidView; busy: boolean; onConfirm: () => void; onDone: () => void; profile: ReactNode }) {
   const name = firstName(bid.pro.fullName);
   const until = momentText(auto.confirmAt);
-  const app = inStoreApp ? null : (bid.app ?? null);
+  const app = bid.app ?? null;
   return (
     <section className="flex flex-col gap-3" aria-labelledby="escolhida-titulo">
       <h1 id="escolhida-titulo" className="font-display text-[30px] font-extrabold leading-tight">Escolhemos {name} para você</h1>

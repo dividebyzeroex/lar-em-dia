@@ -86,8 +86,9 @@ function Cobrar() {
         <JobDoneIllustration className="mx-auto h-36 w-full max-w-[280px]" />
         <h1 className="font-display text-[32px] font-extrabold leading-tight">Não precisa cobrar</h1>
         <p className="text-[19px]">
-          {payer} já pagou no app. O Lustrei faz o seu Pix de <strong>{formatBRL(proGets(job))}</strong> até {payBy(job)}.
+          {payer} já pagou tudo ao Lustrei. Fazemos o seu Pix de <strong>{formatBRL(proGets(job))}</strong> até {payBy(job)}.
         </p>
+        <p className="text-[17px]">Não peça nada por fora: cobrar de novo segura o seu Pix e pode suspender a sua conta.</p>
         <Button variant="success" icon={<Check className="size-5" aria-hidden="true" />} onClick={() => void markPaid(job.id)}>
           Terminei a faxina
         </Button>

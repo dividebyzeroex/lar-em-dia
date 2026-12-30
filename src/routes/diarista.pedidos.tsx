@@ -8,6 +8,8 @@ import { HouseSummary } from "@/components/lar/HouseDetails";
 import { awaitingAnswer, bidLabel, closesIn } from "@/lib/feedLabels";
 import { MAX_PER_CLIENT_WEEK, formatBRLShort, hour, relativeDay, serviceType, type FeedItem } from "@/lib/model";
 import { isWholeCity } from "@/lib/places";
+import { useProGets } from "@/components/lar/PayoutLine";
+import { PREMIUM_SERVICE_ID } from "@/lib/rules";
 import { useStore } from "@/lib/store";
 import { useDeclined } from "@/lib/useDeclined";
 import { useTitle } from "@/lib/useTitle";
@@ -17,6 +19,7 @@ export const Route = createFileRoute("/diarista/pedidos")({ component: Pedidos }
 
 function FeedCard({ item }: { item: FeedItem }) {
   const { plan } = useStore();
+  const proGets = useProGets();
   const label = bidLabel(item);
   const open = item.status === "aberto";
   return (
@@ -52,7 +55,7 @@ function FeedCard({ item }: { item: FeedItem }) {
         </span>
         <span className="mt-2 flex flex-wrap gap-2">
           {open && !item.mine && plan.active ? <span className="rounded-full bg-primary px-4 py-2 text-[16px] font-extrabold text-primary-foreground">Dar meu preço</span> : <Badge tone={label.tone}>{label.text}</Badge>}
-          {open && !item.mine ? <span className="self-center text-[15px] font-bold text-stone">a partir de {formatBRLShort(item.minPrice)}</span> : null}
+          {open && !item.mine ? <span className="self-center text-[15px] font-bold text-stone">você recebe a partir de {formatBRLShort(Math.floor(proGets({ lance: item.minPrice, date: item.date, asked: item.createdAt, ownClient: Boolean(item.direct), premium: item.serviceId === PREMIUM_SERVICE_ID })))}</span> : null}
         </span>
       </span>
       <ChevronRight className="size-6 shrink-0 text-stone" aria-hidden="true" />

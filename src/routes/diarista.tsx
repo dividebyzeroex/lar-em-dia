@@ -6,7 +6,7 @@ import { CalendarDays, ClipboardList, Home, Loader2, UserRound, Users } from "lu
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { BrandName, Button, SpeechButton } from "@/components/lar/ui";
-import { formatBRLShort, hour, relativeDay } from "@/lib/model";
+import { hour, relativeDay } from "@/lib/model";
 import { awaitingAnswer } from "@/lib/feedLabels";
 import { leaveDemo, useStore } from "@/lib/store";
 import { liveEnabled } from "@/lib/supabase";
@@ -65,7 +65,7 @@ function DiaristaLayout() {
         });
       } else if (item.mine?.status === "aceito") {
         toast.success(`${item.clientName} escolheu você!`, {
-          description: `${relativeDay(item.date)}, ${hour(item.start)} por ${formatBRLShort(item.mine.price)}. Já está na sua agenda.`,
+          description: `${relativeDay(item.date)}, ${hour(item.start)}. Já está na sua agenda, com o valor que você recebe.`,
           action: { label: "Ver", onClick: open },
           duration: 12000,
         });

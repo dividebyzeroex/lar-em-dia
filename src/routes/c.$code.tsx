@@ -142,7 +142,7 @@ function Moradores() {
           <p className="text-center text-[16px] font-semibold">
             {soon
               ? `O Lustrei está reunindo diaristas em ${page.city}. Deixe seu WhatsApp e seja das primeiras pessoas a pedir.`
-              : "Você escolhe o dia e a diarista. Você vê o preço e como pagar antes de fechar."}
+              : "Você escolhe o dia e a diarista. Você vê o valor final e paga aqui, e ela só recebe depois da faxina."}
           </p>
         </div>
       </header>
@@ -363,7 +363,7 @@ function Moradores() {
             "Você diz o dia, o horário e o tamanho da casa.",
             "As diaristas da região respondem com o preço delas.",
             "Você compara o preço e o perfil de cada uma e escolhe.",
-            "Você vê como pagar antes de fechar e, depois da faxina, avalia.",
+            "Você paga aqui, no Pix ou no cartão, e avalia depois da faxina.",
           ].map((text, index) => (
             <p
               key={text}

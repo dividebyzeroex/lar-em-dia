@@ -1,5 +1,5 @@
-import { PayoutLine } from "@/components/lar/PayoutLine";
-import { PREMIUM_SERVICE_ID } from "@/lib/rules";
+import { PayoutLine, useProGets } from "@/components/lar/PayoutLine";
+import { formatMoney, PREMIUM_SERVICE_ID } from "@/lib/rules";
 import { inStoreApp } from "@/lib/storeApp";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { CalendarDays, Heart, ClipboardList, Clock3, HeartHandshake, Home, Lock, MapPin, Repeat2, Sparkles, ThumbsDown, Undo2 } from "lucide-react";
@@ -32,6 +32,8 @@ function PedidoLance() {
   const item = feed.find((entry) => entry.id === id);
   const profile = data.profile!;
   const usual = normalizeServices(profile.services, profile.dailyRate).find((service) => service.id === item?.serviceId)?.price;
+  const proGets = useProGets();
+  const offerOf = (lance: number) => ({ lance, date: item?.date ?? "", asked: item?.createdAt, ownClient: Boolean(item?.direct), premium: item?.serviceId === PREMIUM_SERVICE_ID });
   const [price, setPrice] = useState(() => item?.mine?.price ?? Math.max(usual ?? 0, item?.minPrice ?? 0));
   const [message, setMessage] = useState(item?.mine?.message ?? "");
   const [editing, setEditing] = useState(false);
@@ -172,7 +174,7 @@ function PedidoLance() {
         {won ? (
           <>
             <div className="screen-enter rounded-3xl bg-success-bg p-5 text-[18px] font-bold text-success-deep">
-              {item.clientName} escolheu você por {formatBRLShort(item.mine!.price)}. Já está na sua agenda.
+              {item.clientName} escolheu você. Você recebe {formatMoney(proGets(offerOf(item.mine!.price)))}. Já está na sua agenda.
             </div>
             {job ? (
               <Button icon={<CalendarDays className="size-5" aria-hidden="true" />} onClick={() => navigate({ to: "/diarista/faxina/$id", params: { id: job.id } })}>
@@ -194,10 +196,8 @@ function PedidoLance() {
 
         {active && !editing ? (
           <section className="card-lar flex flex-col gap-3 p-5">
-            <div className="flex items-center justify-between">
-              <span className="text-[18px] font-extrabold">Seu preço</span>
-              <span className="font-display text-[32px] font-extrabold text-success">{formatBRLShort(item.mine!.price)}</span>
-            </div>
+            <h2 className="text-[20px] font-extrabold">Seu preço: {formatBRLShort(item.mine!.price)}</h2>
+            <PayoutLine price={item.mine!.price} date={item.date} asked={item.createdAt} ownClient={Boolean(item.direct)} premium={item.serviceId === PREMIUM_SERVICE_ID} />
             {item.mine!.message ? <p className="text-[16px] text-stone">“{item.mine!.message}”</p> : null}
             <p className="text-[16px] text-stone">Agora é com {item.clientName}. Avisamos quando ela escolher.</p>
             <Button variant="secondary" icon={<ClipboardList className="size-5" aria-hidden="true" />} onClick={() => setEditing(true)}>
@@ -220,8 +220,8 @@ function PedidoLance() {
                 Entra outro hóspede no mesmo dia ou logo depois. Só mande o preço se você consegue deixar tudo pronto até <strong className="font-extrabold">{hour(item.end)}</strong>.
               </p>
             ) : null}
-            <PriceStepper value={price} min={item.minPrice} label="Seu preço" onChange={setPrice} />
-            <PayoutLine price={price} date={item.date} ownClient={Boolean(item.direct)} premium={item.serviceId === PREMIUM_SERVICE_ID} />
+            <PriceStepper value={price} min={item.minPrice} label="Quanto você cobra" onChange={setPrice} />
+            <PayoutLine price={price} date={item.date} asked={item.createdAt} ownClient={Boolean(item.direct)} premium={item.serviceId === PREMIUM_SERVICE_ID} />
             <label className="flex flex-col gap-2 text-[17px] font-bold">
               Recado para {item.clientName} (opcional)
               <input

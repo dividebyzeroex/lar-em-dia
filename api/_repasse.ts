@@ -1,6 +1,6 @@
 // Faxina paga pelo app: o dinheiro cai na conta Stripe do Lustrei, e o João faz o Pix para a diarista depois da faxina.
 // (No Brasil o Stripe manda o saldo para o banco todo dia e não deixa segurar, então o repasse não sai pelo Stripe.)
-// Desligado enquanto o banco disser pay_in_app = 0, e para a diarista que não ligou "Receber pelo app".
+// Desligado enquanto o banco disser pay_in_app = 0.
 import { env, fail, json, stripe, supabaseRest } from "./_lib.js";
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

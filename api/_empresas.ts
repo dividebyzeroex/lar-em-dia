@@ -130,7 +130,7 @@ export async function startFee(body: Record<string, unknown>, base: string, with
         price_data: {
           currency: "brl",
           unit_amount: start.amount * 100,
-          product_data: { name: FEE_NAME[start.kind] ?? "Lustrei", description: "Pago uma vez ao Lustrei. A faxina é paga à parte, direto para a diarista." },
+          product_data: { name: FEE_NAME[start.kind] ?? "Lustrei", description: "Pago uma vez ao Lustrei. A faxina é paga à parte." },
         },
       },
     ],
@@ -282,7 +282,7 @@ export async function businessAction(user: AuthUser, action: string, base: strin
   const key = business.kind === "temporada" ? "biz_temporada" : "biz_negocio";
   const price = await setting(key);
   if (!(price > 0)) return fail("Não conseguimos carregar o preço. Tente de novo em instantes.", 502);
-  const product_data = { name: LABEL[business.kind], description: business.kind === "temporada" ? "Por imóvel, por mês. A faxina é paga à parte, direto para a diarista." : "Por mês. A faxina é paga à parte, direto para a diarista." };
+  const product_data = { name: LABEL[business.kind], description: business.kind === "temporada" ? "Por imóvel, por mês. A faxina é paga à parte." : "Por mês. A faxina é paga à parte." };
 
   if (live && !(action === "empresa_pix" && live.cancel_at_period_end)) {
     if (action === "empresa_pix") return fail("Você já paga no cartão todo mês. Para trocar para Pix, cancele o plano no cartão primeiro.");

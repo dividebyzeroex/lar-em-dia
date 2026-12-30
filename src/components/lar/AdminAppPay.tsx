@@ -3,7 +3,7 @@ import { Copy, MessageCircle } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { adminCall, dateBR } from "@/lib/admin";
-import { firstName, whatsappLink } from "@/lib/model";
+import { addDays, firstName, whatsappLink } from "@/lib/model";
 import { DEMAND, FEE, formatMoney } from "@/lib/rules";
 import { callApi, supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
@@ -20,6 +20,9 @@ interface ToPay {
   fee_pct: number;
   method: "pix" | "card";
   penalty: boolean;
+  held?: boolean;
+  held_note?: string | null;
+  client_phone?: string;
   lands_on: string;
 }
 interface Refund {
@@ -40,6 +43,8 @@ interface Data {
   pros_on: number;
 }
 
+/** Prazo prometido à diarista: 3 dias depois da faxina. */
+const due = (date: string) => addDays(date, 3);
 const money = (value: number) => formatMoney(Number(value));
 const action = "min-h-12 rounded-[16px] px-5 text-[16px] font-extrabold";
 
@@ -59,7 +64,7 @@ export function AppPayAdmin() {
 
   const toggle = async () => {
     if (on === null) return;
-    if (!window.confirm(on ? "Desligar o pagamento pelo app? As clientes voltam a pagar direto para a diarista, no Pix. O que já foi pago continua nesta lista." : "Ligar o pagamento pelo app? Vale para as diaristas que aceitaram a taxa.")) return;
+    if (!window.confirm(on ? "Desligar o pagamento pelo app? As clientes voltam a pagar direto para a diarista, no Pix. O que já foi pago continua nesta lista." : "Ligar o pagamento pelo app? Toda faxina nova passa a ser paga por ele.")) return;
     setBusy(true);
     const result = await callApi<{ on: boolean }>("/api/assinatura", { method: "POST", body: JSON.stringify({ action: "pagamento_app", on: !on }) });
     setBusy(false);
@@ -85,8 +90,7 @@ export function AppPayAdmin() {
         <div className="min-w-0 flex-1">
           <p className="text-[19px] font-extrabold">Pagamento pelo app</p>
           <p className="text-[16px] text-stone">
-            A cliente paga no Pix ou no cartão, cai na sua conta Stripe e você faz o Pix para a diarista. Vale só para quem aceitou a taxa
-            {data ? `: ${data.pros_on} ${Number(data.pros_on) === 1 ? "diarista" : "diaristas"} até agora` : ""}.
+            Toda faxina é paga na aplicação, cai na sua conta Stripe e você faz o Pix para a diarista em até 3 dias. Desligue só em emergência: as clientes voltam a pagar direto a ela.
           </p>
         </div>
         <button
@@ -106,7 +110,7 @@ export function AppPayAdmin() {
       {data ? (
         <>
           <h3 className="font-display text-[20px] font-extrabold">Pix para fazer{total > 0 ? `: ${money(total)}` : ""}</h3>
-          {data.to_pay.length === 0 ? <p className="rounded-2xl bg-card p-4 font-semibold text-stone">Ninguém para pagar agora. A diarista entra aqui 24 horas depois da faxina.</p> : null}
+          {data.to_pay.length === 0 ? <p className="rounded-2xl bg-card p-4 font-semibold text-stone">Ninguém para pagar agora. A diarista entra aqui quando a cliente confirma a faxina, ou 24 horas depois.</p> : null}
           {data.to_pay.map((row) => {
             const landed = row.lands_on <= today;
             return (
@@ -119,8 +123,27 @@ export function AppPayAdmin() {
                   {row.penalty ? "Desistência perto da hora" : "Faxina feita"} em {dateBR(row.date)}, casa de {row.client}. A cliente pagou {money(row.price)} no {row.method === "card" ? "cartão" : "Pix"}. Taxa de {row.fee_pct}%.
                 </p>
                 <p className={cn("rounded-2xl p-3 text-[15px] font-bold", landed ? "bg-success-bg text-success-deep" : "bg-sol-tint")}>
-                  {landed ? "O dinheiro já deve estar no seu banco. Pode pagar." : `O dinheiro cai no seu banco por volta de ${dateBR(row.lands_on)}.`}
+                  {landed ? `Pague até ${dateBR(due(row.date))}. O dinheiro já deve estar no seu banco.` : `Pague até ${dateBR(due(row.date))}. ${row.method === "card" ? "Foi no cartão: você adianta, e o dinheiro" : "O dinheiro"} cai no seu banco por volta de ${dateBR(row.lands_on)}.`}
                 </p>
+                {row.held ? (
+                  <div className="flex flex-col gap-2 rounded-2xl bg-error-bg p-3">
+                    <p className="text-[16px] font-extrabold text-error-deep">A cliente disse que ela cobrou por fora. Não pague antes de conferir.</p>
+                    {row.held_note ? <p className="text-[15px]">“{row.held_note}”</p> : null}
+                    <div className="flex flex-wrap gap-x-5">
+                      {row.client_phone ? (
+                        <a className="flex min-h-11 items-center font-extrabold text-primary underline" target="_blank" rel="noreferrer" href={whatsappLink(row.client_phone, `Oi, ${row.client}! Aqui é do Lustrei. Vi que você avisou sobre uma cobrança por fora na sua faxina. Pode me contar o que aconteceu?`)}>
+                          Falar com {row.client}
+                        </a>
+                      ) : null}
+                      <a className="flex min-h-11 items-center font-extrabold text-primary underline" target="_blank" rel="noreferrer" href={whatsappLink(row.phone, `Oi, ${firstName(row.pro)}! Aqui é do Lustrei. A cliente contou que foi cobrada por fora na faxina de ${dateBR(row.date)}. O que aconteceu?`)}>
+                        Falar com {firstName(row.pro)}
+                      </a>
+                      <button type="button" className="min-h-11 font-extrabold text-primary underline" onClick={() => void done("admin_app_unhold", { p_id: row.id }, "Já conferiu e está tudo certo? O pagamento volta a ficar liberado.", "Pagamento liberado")}>
+                        Conferi, pode liberar
+                      </button>
+                    </div>
+                  </div>
+                ) : null}
                 {row.pix_key ? (
                   <button
                     type="button"
@@ -134,13 +157,13 @@ export function AppPayAdmin() {
                     <MessageCircle className="size-5" aria-hidden="true" /> Sem chave Pix: pedir no WhatsApp
                   </a>
                 )}
-                <button
+                {row.held ? null : <button
                   type="button"
                   className={cn(action, "bg-primary text-primary-foreground")}
                   onClick={() => void done("admin_app_paid", { p_id: row.id }, `Você já fez o Pix de ${money(row.amount)} para ${row.pro}?`, `${firstName(row.pro)} vai ser avisada`)}
                 >
                   Já fiz o Pix
-                </button>
+                </button>}
               </div>
             );
           })}

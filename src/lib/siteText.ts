@@ -9,13 +9,13 @@ export const HOME_TEXT = "Monte a casa e veja quanto custa.";
 export const HOME_FAQS: { q: string; a: string }[] = [
   { q: "O preço da lista é o final?", a: "É a partir de quanto cada diarista cobra. Ela confirma o preço depois de ver o tamanho da sua casa, e você só fecha se gostar. Quando aparece “Preço a combinar”, ela diz o preço ao responder o seu pedido." },
   { q: "Como sei se a diarista é boa?", a: "No perfil dela você vê as estrelas, os comentários e as recomendações que ela já tem. Quem está começando aparece como “Nova no Lustrei”. O selo “Identidade conferida” mostra quem já teve o documento conferido pela nossa equipe. Ele não é consulta de antecedentes criminais." },
-  { q: "E se a diarista não vier?", a: "Avise na página do seu pedido. A gente acha outra, sem você preencher tudo de novo. Se ninguém puder no mesmo dia, você escolhe outro. Se você já pagou no app, devolvemos tudo." },
+  { q: "E se a diarista não vier?", a: "Avise na página do seu pedido. A gente acha outra, sem você preencher tudo de novo. Se ninguém puder no mesmo dia, você escolhe outro. Se ninguém for, devolvemos tudo." },
   { q: "Já pedi. Onde vejo os preços?", a: "Abra esta página no mesmo celular em que você pediu: aparece um aviso no alto com o seu pedido. Se preferir, toque no botão do e-mail que mandamos para você." },
   { q: "Preciso criar conta ou baixar aplicativo?", a: "Não. Você pede aqui mesmo, pelo celular, sem senha e sem cartão." },
   { q: "Quanto custa pedir?", a: "Nada. Você só paga a faxina, e vê o preço antes de fechar." },
-  { q: "Como eu pago a faxina?", a: "Depende da diarista, e a tela mostra antes de você fechar. Com algumas, você paga no app, no Pix ou no cartão, na hora de fechar, e ela só recebe depois da faxina. Com as outras, você paga direto a ela, no Pix, depois da faxina." },
-  { q: "Pagando no app, o preço muda?", a: "Em dia comum, no Pix, é o preço da diarista. Para hoje fica 20% mais caro. Para amanhã e fim de semana, 10%. No cartão, mais 3%. O valor que aparece no botão já é o final." },
-  { q: "Paguei no app e desisti. E agora?", a: "Até 10 minutos depois de pagar, ou até 24 horas antes da faxina, devolvemos tudo. Entre 24 e 3 horas antes, ficam 20% da faxina, no máximo R$ 40. Com menos de 3 horas, o valor não volta, porque a diarista reservou o dia. Se ela faltar, devolvemos tudo." },
+  { q: "Como eu pago a faxina?", a: "Aqui no Lustrei, no Pix ou no cartão, na hora de fechar com a diarista. O dinheiro fica com o Lustrei, e ela só recebe depois da faxina." },
+  { q: "O preço pode mudar depois?", a: "Não. O valor que você vê ao lado do nome da diarista é o que você paga no Pix. No cartão são 3% a mais, e a tela mostra o total. Pagou, está pago: ninguém pode cobrar mais nada. Pedido para o mesmo dia já aparece com 20% a mais, e para o dia seguinte ou fim de semana, com 10%." },
+  { q: "Paguei e desisti. E agora?", a: "Até 10 minutos depois de pagar, ou até 24 horas antes da faxina, devolvemos tudo. Entre 24 e 3 horas antes, ficam 20% da faxina, no máximo R$ 40. Com menos de 3 horas, o valor não volta, porque a diarista reservou o dia. Se ela faltar, devolvemos tudo." },
   { q: "Preciso escolher a diarista?", a: "Só se quiser. Depois de enviar o pedido, toque em “Escolher por mim” e diga até quanto quer pagar. A gente escolhe, manda o nome e o preço dela, e você ainda pode trocar. Não custa nada." },
   { q: "Quanto tempo demora para receber um preço?", a: "Depende de quem está livre no dia. O pedido fica aberto por até 1 dia, e avisamos no seu e-mail quando chegar o primeiro preço. Quem pede com alguns dias de antecedência dá mais tempo para as diaristas responderem." },
   { q: "Errei alguma coisa no pedido. E agora?", a: "Abra o seu pedido. Telefone e e-mail você corrige ali mesmo. Se errou o dia ou o tipo de faxina, toque em “Cancelar pedido” e faça outro. Não paga nada por isso." },
@@ -25,12 +25,12 @@ export const HOME_FAQS: { q: string; a: string }[] = [
 export const SHORT_STEPS = [
   { title: "Peça", text: "Conte como é a casa e escolha o dia." },
   { title: "Escolha", text: "Veja o preço e o perfil de cada diarista." },
-  { title: "Pague com segurança", text: "No app, e ela só recebe depois da faxina. Ou direto a ela, no Pix, no fim." },
+  { title: "Pague com segurança", text: "No Pix ou no cartão, pelo valor final. Ela só recebe depois da faxina." },
 ];
 
 export const PRO_GOOD = [
   { title: "Pedidos de faxina em São Paulo", text: "Chegam só nos dias em que você está livre." },
-  { title: "Você escolhe como receber", text: "Direto da cliente, no Pix, sem taxa. Ou pelo app: ela paga antes, e a taxa é de 15%." },
+  { title: "Você não corre atrás de pagamento", text: "A cliente paga antes, ao Lustrei. Depois da faxina, você recebe o Pix em até 3 dias, já sem a taxa de 15%. E vê o valor antes de aceitar." },
   { title: "Ninguém cobra barato demais", text: "Cada faxina tem um preço mínimo. Ninguém derruba o seu preço." },
   { title: "Clientes fixas", text: "Quem gosta do seu trabalho pode querer você toda semana ou a cada 15 dias. Você decide se aceita." },
   { title: "Traga sua boa fama", text: "Clientes antigas recomendam você por um link. Assim o seu perfil já começa com boas palavras." },
@@ -52,7 +52,7 @@ export const AGENDA_GOOD = [
 ];
 export const AGENDA_FAQS = [
   { q: "É grátis mesmo?", a: "É. Agenda, clientes, cobrança por Pix, ganhos e comprovante não custam nada. O plano pago é só para quem quer receber pedidos de clientes novas." },
-  { q: "Vocês ficam com parte do meu dinheiro?", a: "Das suas clientes, não. O Pix sai delas direto para a sua conta. Só há taxa nos pedidos do Lustrei pagos pelo app, e só se você ligar essa opção." },
+  { q: "Vocês ficam com parte do meu dinheiro?", a: "Das suas clientes, não. O Pix sai delas direto para a sua conta. A taxa de 15% é só nos pedidos que chegam pelo Lustrei." },
   { q: "Minha cliente precisa baixar alguma coisa?", a: "Não. Ela recebe a sua mensagem no WhatsApp, como sempre." },
   { q: "Vocês vão falar com as minhas clientes?", a: "Não. As clientes que você anota são só suas. Não mandamos propaganda para elas nem mostramos para outras diaristas." },
 ];
@@ -76,7 +76,7 @@ export function homeHtml(index: string, site: string, prices: Prices): string {
     readyHeader(true, HOME_TITLE, HOME_TEXT, "/pedir", "Pedir faxina") +
     main([
       `<p>Diarista na cidade de São Paulo. Pedir é grátis.</p>`,
-      `<h2>Se a diarista não for, a gente acha outra</h2><p>Se ninguém puder no mesmo dia, você escolhe outro. Se já pagou no app, devolvemos tudo.</p>`,
+      `<h2>Se a diarista não for, a gente acha outra</h2><p>Se ninguém puder no mesmo dia, você escolhe outro. Se ninguém for, devolvemos tudo.</p>`,
       `<h2>Como funciona</h2>${pairs(SHORT_STEPS)}`,
       services(prices),
       `<h2>Dúvidas</h2>${pairs(HOME_FAQS.map(({ q, a }) => ({ title: q, text: a })))}`,
@@ -116,7 +116,7 @@ export function pageBody(key: keyof typeof SITE_PAGES, prices: Prices): string {
   if (key === "negocios") {
     return (
       readyHeader(true, "Faxina para o seu negócio, sem correr atrás.", "Escritório, consultório, loja, imobiliária e imóvel de temporada, na cidade de São Paulo.", "/meu-negocio", "Começar") +
-      main([`<p>Cadastre o local uma vez, peça em poucos toques, veja o preço e o perfil de cada diarista e pague a faxina direto para ela, no Pix.</p>`])
+      main([`<p>Cadastre o local uma vez, peça em poucos toques, veja o valor final e o perfil de cada diarista e pague aqui, no Pix ou no cartão.</p>`])
     );
   }
   if (key === "empresas") {

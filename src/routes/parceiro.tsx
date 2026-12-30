@@ -542,7 +542,7 @@ function Residents({
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const link = residentsLink(me.code);
-  const shareText = `Moradores: agora temos uma página para pedir faxina para as diaristas que atendem ${me.neighborhood}. Você escolhe o dia e paga direto para a diarista: ${link}`;
+  const shareText = `Moradores: agora temos uma página para pedir faxina para as diaristas que atendem ${me.neighborhood}. Você escolhe o dia e a diarista: ${link}`;
 
   const save = async (enabled: boolean) => {
     setError(null);
@@ -760,7 +760,7 @@ function Cartaz({
             </h1>
             <p className="text-[26px] font-bold leading-snug">
               Diaristas que atendem {me.neighborhood}. Você vê o preço de cada
-              uma, escolhe e paga direto para ela.
+              uma, escolhe e paga pela página.
             </p>
             <p className="rounded-2xl bg-[#FFD166] px-6 py-3 text-[28px] font-extrabold">
               Peça pelo celular

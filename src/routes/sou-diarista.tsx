@@ -57,7 +57,7 @@ function SouDiarista() {
               <p className="text-[19px] font-extrabold">Para diaristas</p>
               <h1 className="mt-1 font-display text-[40px] font-bold leading-[1.02] tracking-[-0.03em] sm:text-[54px]">Mais faxinas, com preço justo.</h1>
               <p className="mt-3 text-[21px] font-bold leading-8">
-                {campaign ? `${campaign.founderDays} dias grátis, que só começam quando você responder ao primeiro pedido` : freeDays}. {inStoreApp ? "Você escolhe como receber." : `Depois, ${formatBRL(PLAN_PRICE)} por mês.`}
+                {campaign ? `${campaign.founderDays} dias grátis, que só começam quando você responder ao primeiro pedido` : freeDays}. {inStoreApp ? "Você recebe por Pix depois da faxina." : `Depois, ${formatBRL(PLAN_PRICE)} por mês.`}
               </p>
               <WhereForPros className="mt-3" />
             </div>
@@ -138,7 +138,7 @@ function SouDiarista() {
               </p>
               <p className="text-[19px] font-bold">Para receber pedidos. Uma faxina já paga o mês inteiro.</p>
               <ul className="flex flex-col gap-2 text-left text-[19px] font-bold">
-                {[`${freeDays}, sem cartão`, "Não chegou pedido no 1º mês? Devolvemos o dinheiro", "Paga com Pix ou cartão", "Quantos pedidos quiser", "Pix direto da cliente, sem comissão", "Pare quando quiser, sem multa"].map((item) => (
+                {[`${freeDays}, sem cartão`, "Não chegou pedido no 1º mês? Devolvemos o dinheiro", "Paga com Pix ou cartão", "Quantos pedidos quiser", "Taxa de 15% por faxina, só quando você trabalha", "Pare quando quiser, sem multa"].map((item) => (
                   <li key={item} className="flex items-center gap-3">
                     <Check className="size-6 shrink-0 text-success" aria-hidden="true" /> {item}
                   </li>

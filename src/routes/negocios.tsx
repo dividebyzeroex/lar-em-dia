@@ -37,7 +37,7 @@ function Negocios() {
   const anyFee = feeBusiness > 0 || feeAgency > 0;
   const plan = bizPlan && feeBusiness > 0;
   const faqs = [
-    { q: "A faxina está incluída no preço?", a: "Não. São dois valores. A taxa do Lustrei é para você encontrar as diaristas e organizar os pedidos. A faxina você paga à parte, direto para a diarista." },
+    { q: "A faxina está incluída no preço?", a: "Não. São dois valores. A taxa do Lustrei é para você encontrar as diaristas e organizar os pedidos. A faxina você paga à parte, aqui mesmo, e a diarista só recebe depois." },
     ...(anyFee
       ? [
           { q: "Quando eu pago a taxa do Lustrei?", a: `Só quando você escolher a diarista, no Pix ou no cartão. Pedir e ver os preços é grátis.${bizFree > 0 ? ` ${freeText(bizFree)}.` : ""}` },
@@ -88,7 +88,7 @@ function Negocios() {
                 <div className="rounded-2xl bg-sol-tint p-3">
                   <p className="text-[18px] font-extrabold">+ o valor da diarista</p>
                   <p className="text-[16px] font-bold">
-                    Você paga direto para ela. Ela diz o preço antes{standard > 0 ? `: faxina padrão a partir de ${formatBRLShort(standard)}` : ""}.
+                    Você vê o valor final antes de fechar{standard > 0 ? `: faxina padrão a partir de ${formatBRLShort(standard)}` : ""}.
                   </p>
                 </div>
                 <ul className="flex flex-col gap-1.5 text-[18px] font-bold">

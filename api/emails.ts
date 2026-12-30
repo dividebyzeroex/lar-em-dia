@@ -116,7 +116,11 @@ function jobDetails(d: Data, who: "cliente" | "diarista"): [string, string][] {
     who === "cliente" ? ["Diarista", s(d.diarista)] : ["Cliente", s(d.cliente)],
     [who === "cliente" ? "Quem recebe" : "Quem recebe você", [s(d.recebe), s(d.recebe) ? phone(d.recebe_fone) : ""].filter(Boolean).join(" · ")],
     ["Endereço", [s(d.endereco), s(d.bairro)].filter(Boolean).join(" · ")],
-    ["Valor", money(d.valor)],
+    ...((d.pago_app === true && Number(d.preco_cliente) > 0
+      ? who === "cliente"
+        ? [["Você pagou", money(d.preco_cliente)]]
+        : [["A cliente pagou", money(d.preco_cliente)], ["Você recebe", money(d.preco_diarista)]]
+      : [["Valor", money(d.valor)]]) as [string, string][]),
     ["Seu WhatsApp", who === "cliente" ? phone(d.whatsapp) : ""],
   ];
 }
@@ -229,7 +233,7 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
                 .join(" "),
             ]
           : []),
-        `O valor da ${word} é à parte: você paga direto para a diarista, depois do serviço.`,
+        `O valor da ${word} é à parte: você paga aqui, ao escolher a diarista, e ela só recebe depois do serviço.`,
       ],
       button: { label: "Abrir a minha empresa", url: `${SITE}/meu-negocio` },
     };
@@ -501,7 +505,7 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
     greeting: hello(s(d.primeiro)),
     paragraphs: [
       "Para pedir uma faxina é simples: diga o dia e o que precisa. As diaristas que podem ir mandam o preço, e você escolhe quem vai, vendo o preço e o perfil de cada uma.",
-      "Antes de fechar, você vê o preço e como pagar: no app, por Pix ou cartão, ou direto para a diarista, no Pix, depois da faxina.",
+      "Você vê o valor final antes de fechar e paga aqui, no Pix ou no cartão. A diarista só recebe depois da faxina.",
     ],
     button: { label: "Pedir uma faxina", url: `${SITE}/pedir` },
   }),
@@ -565,6 +569,25 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
   }),
 
   admin_novo_pedido: (d) => adminRequest(d, `Novo pedido de faxina: ${s(d.cliente) || "sem nome"}${s(d.bairro) ? ` em ${s(d.bairro)}` : ""}`, "Chegou um pedido de faxina"),
+
+  admin_cobrou_fora: (d) => ({
+    subject: `Cliente diz que ${s(d.diarista) || "a diarista"} cobrou por fora`,
+    title: "Cobrança por fora",
+    paragraphs: [
+      `${s(d.cliente) || "A cliente"} avisou que ${s(d.diarista) || "a diarista"} pediu dinheiro além do que ela já pagou.`,
+      ...(s(d.recado) ? [`Recado: ${s(d.recado)}`] : []),
+      d.ja_pago === true ? "Você já tinha feito o Pix desta faxina. Converse com as duas para resolver." : "O pagamento da diarista está parado no painel até você conferir.",
+    ],
+    details: [["Dia da faxina", day(d.data)]],
+    button: { label: "Conferir no painel", url: `${ADMIN_SITE}/admin#dia/pagar` },
+  }),
+
+  admin_devolver: () => ({
+    subject: "Uma devolução precisa de você",
+    title: "O Stripe não conseguiu devolver",
+    paragraphs: ["Quase sempre é falta de saldo no Stripe. O sistema tenta mais algumas vezes. Se não passar, devolva por Pix e marque no painel."],
+    button: { label: "Ver a devolução", url: `${ADMIN_SITE}/admin#dia/pagar` },
+  }),
 
   admin_pagar_diarista: (d) => ({
     subject: Number(d.quantas) === 1 ? "Uma diarista para pagar" : `${s(d.quantas)} diaristas para pagar`,
@@ -777,18 +800,19 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
       greeting: hello(s(d.cliente_primeiro)),
       paragraphs: [
         ...(d.outra === true ? ["A diarista de antes não pode mais, ou o preço dela mudou. Escolhemos outra."] : []),
-        `Se estiver bom para você, não precisa fazer nada. A faxina fica marcada ${moment(d.ate)}.`,
-        "Quer outra diarista? Toque no botão antes desse horário para ver as outras e trocar.",
+        ...(d.no_app === true
+          ? ["Falta só pagar, no Pix ou no cartão. A faxina fica marcada assim que o pagamento cair.", "Quer outra diarista? No mesmo botão você vê as outras e troca."]
+          : [`Se estiver bom para você, não precisa fazer nada. A faxina fica marcada ${moment(d.ate)}.`, "Quer outra diarista? Toque no botão antes desse horário para ver as outras e trocar."]),
       ],
       details: [
         ["Diarista", s(d.diarista)],
-        ["Preço", money(d.preco)],
+        [d.no_app === true ? "Valor final no Pix" : "Preço", money(d.preco)],
         ["Dia", day(d.data)],
         ["Horário", hours(d)],
-        ["Trocar até", moment(d.ate)],
+        ["Trocar até", d.no_app === true ? "" : moment(d.ate)],
       ],
-      button: { label: "Ver ou trocar", url: requestLink(d) },
-      after: ["O pagamento é direto para a diarista, no Pix, depois da faxina. Seu endereço só vai para ela quando a faxina ficar marcada."],
+      button: { label: d.no_app === true ? "Pagar e marcar" : "Ver ou trocar", url: requestLink(d) },
+      after: [`${d.no_app === true ? "A diarista só recebe depois da faxina. Se ela faltar, devolvemos tudo." : "O pagamento é direto para a diarista, no Pix, depois da faxina."} Seu endereço só vai para ela quando a faxina ficar marcada.`],
     };
   },
 
@@ -932,7 +956,7 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
     paragraphs: ["Está tudo certo. Guarde os dados:"],
     details: jobDetails(d, "cliente"),
     button: { label: "Ver minha faxina", url: requestLink(d) },
-    after: [...(s(d.whatsapp) ? ["A diarista fala com você pelo WhatsApp acima. Se estiver errado, corrija na tela da faxina."] : []), `Na véspera, confirme na mesma tela que ${d.empresa === true ? "está tudo certo para a diarista entrar" : `${s(d.recebe) || "você"} vai estar em casa`}.${s(d.recebe) ? ` Você acompanha de longe: avisamos quando a diarista chegar e quando terminar.` : ""} ${d.pago_app === true ? "A faxina já está paga. A diarista só recebe depois, e se ela faltar devolvemos tudo." : "O pagamento é direto para a diarista, no Pix."}`],
+    after: [...(s(d.whatsapp) ? ["A diarista fala com você pelo WhatsApp acima. Se estiver errado, corrija na tela da faxina."] : []), `Na véspera, confirme na mesma tela que ${d.empresa === true ? "está tudo certo para a diarista entrar" : `${s(d.recebe) || "você"} vai estar em casa`}.${s(d.recebe) ? ` Você acompanha de longe: avisamos quando a diarista chegar e quando terminar.` : ""} ${d.pago_app === true ? "A faxina já está paga, e esse é o valor final. Se pedirem mais dinheiro, não pague e avise a gente. Se a diarista faltar, devolvemos tudo." : "O pagamento é direto para a diarista, no Pix."}`],
   }),
 
   agendado_diarista: (d) => ({
@@ -941,7 +965,7 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
     paragraphs: ["A faxina já está na sua agenda."],
     details: jobDetails(d, "diarista"),
     button: { label: "Ver na agenda", url: `${SITE}/diarista/faxina/${s(d.job_id)}` },
-    after: [...(s(d.recebe) ? [`Quem abre a porta é ${s(d.recebe)}. Quem pediu ${d.pago_app === true ? "" : "e paga pelo Pix "}é ${s(d.cliente_primeiro)}, de longe.`] : []), ...(d.pago_app === true ? ["A cliente já pagou no app. Você não precisa cobrar: o Lustrei faz o seu Pix depois da faxina."] : []), "Na véspera, confirme pelo app que você vai."],
+    after: [...(s(d.recebe) ? [`Quem abre a porta é ${s(d.recebe)}. Quem pediu ${d.pago_app === true ? "" : "e paga pelo Pix "}é ${s(d.cliente_primeiro)}, de longe.`] : []), ...(d.pago_app === true ? ["A cliente já pagou no app. O Lustrei faz o seu Pix em até 3 dias depois da faxina. Não cobre nada por fora: isso segura o seu Pix e pode suspender a sua conta."] : []), "Na véspera, confirme pelo app que você vai."],
   }),
 
   endereco_diarista: (d) => ({

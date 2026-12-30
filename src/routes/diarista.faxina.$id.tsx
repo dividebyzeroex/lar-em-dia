@@ -17,6 +17,7 @@ import { ReceiverInfo } from "@/components/lar/Receiver";
 import { SafetyBar } from "@/components/lar/Safety";
 import { useClientPhoto } from "@/components/lar/ProfilePhoto";
 import { House } from "@/components/lar/House";
+import { TwoPrices } from "@/components/lar/PayoutLine";
 import { JobTrail } from "@/components/lar/JobTrail";
 import { OnMyWay } from "@/components/lar/OnMyWay";
 import { useStore } from "@/lib/store";
@@ -105,9 +106,14 @@ function FaxinaDetalhe() {
         <span className="block font-display text-[64px] font-bold leading-[0.95] tracking-[-0.04em]">{hour(job.start)}</span>
         <h1 className="mt-1 font-display text-[28px] font-bold leading-tight tracking-[-0.02em]">Casa de {homeOf(job)}</h1>
         <p className="mt-1 text-[18px] leading-snug">
-          {isTurn(job.service) ? "Pronto até" : "Até"} {hour(job.end)}. {job.appPay ? `Já paga no app. Você recebe ${formatBRLShort(proGets(job))}` : `${formatBRLShort(job.value)} por Pix`}
+          {isTurn(job.service) ? "Pronto até" : "Até"} {hour(job.end)}. {job.appPay ? "Já está paga. Não cobre nada da cliente." : `${formatBRLShort(job.value)} por Pix`}
           {job.clientDiscount ? ` (${formatBRLShort(job.value - job.clientDiscount)} da cliente e ${formatBRLShort(job.clientDiscount)} do Lustrei)` : ""}
         </p>
+        {job.appPay && job.appPay.price > 0 ? (
+          <div className="mt-3 text-foreground lado-cliente-cores">
+            <TwoPrices client={job.appPay.price} pro={job.appPay.amount} />
+          </div>
+        ) : null}
         {job.house ? <House house={job.house} shine={job.status === "paga"} className="mt-4 h-[min(50vw,250px)]" /> : null}
         {isToday && job.status !== "falta" && job.status !== "cancelada" ? <JobTrail job={job} className="mt-6" /> : null}
       </section>
@@ -267,7 +273,7 @@ function FaxinaDetalhe() {
       <PickFriendSheet
         open={passing}
         title="Passar para uma amiga"
-        intro={`Ela recebe a faxina de ${firstName(job.clientName)} com o mesmo dia, horário e valor (${formatBRLShort(proGets(job))}).${job.appPay ? " A cliente já pagou no app, então sua amiga também precisa receber pelo app." : ""} Só muda de mãos quando ela aceitar, e a cliente é avisada.`}
+        intro={`Ela recebe a faxina de ${firstName(job.clientName)} com o mesmo dia, horário e valor (${formatBRLShort(proGets(job))}).${job.appPay ? " A cliente já pagou, e o Pix vai para a sua amiga." : ""} Só muda de mãos quando ela aceitar, e a cliente é avisada.`}
         friends={friends}
         withNote
         confirmLabel="Oferecer para"

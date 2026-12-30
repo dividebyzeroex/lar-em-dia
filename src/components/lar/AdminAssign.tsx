@@ -52,7 +52,7 @@ function clientMessage(row: AssignRow, deal: Deal): string {
   return [
     `Oi, ${firstName(deal.client.name)}! Aqui é do Lustrei. Sua faxina está combinada!`,
     `*${row.service}* ${whenText(deal.date, deal.start_time)}`,
-    `Diarista: *${deal.pro.name}*\nWhatsApp dela: ${deal.pro.phone}\nValor: *${formatBRL(deal.value)}*, pago direto para ela.`,
+    `Diarista: *${deal.pro.name}*\nWhatsApp dela: ${deal.pro.phone}\nDiarista confirmada.`,
     `Veja os dados e confirme que vai estar em casa: ${deal.client.link}`,
   ].join("\n\n");
 }
@@ -190,6 +190,7 @@ export function AssignPro({ row, onAssigned }: { row: AssignRow; onAssigned: () 
   const [address, setAddress] = useState(row.address);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [toPay, setToPay] = useState<{ client: { name: string; phone: string; link: string }; pro: string } | null>(null);
 
   useEffect(() => {
     if (!open || data) return;
@@ -228,17 +229,18 @@ export function AssignPro({ row, onAssigned }: { row: AssignRow; onAssigned: () 
     if (!(value >= data.min_price && value < 10_000)) return setError(`Confira o valor. O mínimo desta faxina é ${formatBRL(data.min_price)}.`);
     if (addressProblem(address)) return setError(`Endereço: ${addressProblem(address)}`);
     const ok = window.confirm(
-      `Fechar a faxina de ${row.name} com ${chosen.name} por ${formatBRL(value)}?\n\nSó siga se as duas já concordaram. O pedido fecha para as outras diaristas e entra na agenda dela.`,
+      `Fechar a faxina de ${row.name} com ${chosen.name} por ${formatBRL(value)}?\n\nSó siga se ela já disse que vai. A faxina fica marcada quando a cliente pagar.`,
     );
     if (!ok) return;
     setSaving(true);
     setError("");
-    const result = await callApi<{ deal: Deal | null }>("/api/atribuir", {
+    const result = await callApi<{ deal?: Deal | null; to_pay?: { client: { name: string; phone: string; link: string }; pro: string } }>("/api/atribuir", {
       method: "POST",
       body: JSON.stringify({ request_id: row.id, profile_id: chosen.id, price: value, address: cleanAddress(address) }),
     });
     setSaving(false);
     if (!result.ok) return setError(adminError(result.error));
+    if (result.data.to_pay) return setToPay(result.data.to_pay);
     toast.success(`Faxina fechada com ${firstName(chosen.name)}. Agora passe os contatos.`);
     onAssigned();
   };
@@ -256,6 +258,13 @@ export function AssignPro({ row, onAssigned }: { row: AssignRow; onAssigned: () 
         ) : (
           <p className="text-[15px] text-stone">Carregando…</p>
         )
+      ) : toPay ? (
+        <div className="flex flex-col gap-2">
+          <p className="text-[16px] font-bold">Preço de {firstName(toPay.pro)} registrado. Falta a cliente pagar para a faxina ficar marcada.</p>
+          <a className={waButton} target="_blank" rel="noopener noreferrer" href={whatsappLink(toPay.client.phone, `Oi, ${firstName(toPay.client.name)}! Aqui é do Lustrei. ${firstName(toPay.pro)} pode fazer a sua faxina. Veja o valor final e pague no Pix ou no cartão para marcar: ${toPay.client.link}`)}>
+            <MessageCircle className="size-5 shrink-0" aria-hidden="true" /> Mandar o link para {firstName(toPay.client.name)}
+          </a>
+        </div>
       ) : pros.length === 0 ? (
         <p className="text-[15px] font-bold">Ainda não há diarista cadastrada.</p>
       ) : (

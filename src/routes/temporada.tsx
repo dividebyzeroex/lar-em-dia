@@ -40,7 +40,7 @@ function Temporada() {
   }, []);
   const guide = serviceGuide({ id: TURN_ID, description: "" });
   const faqs = [
-    { q: "A limpeza está incluída na taxa?", a: "Não. São dois valores. A taxa do Lustrei é para você encontrar a diarista e organizar os pedidos. A limpeza você paga à parte, direto para a diarista, no Pix." },
+    { q: "A limpeza está incluída na taxa?", a: "Não. São dois valores. A taxa do Lustrei é para você encontrar a diarista e organizar os pedidos. A limpeza você paga à parte, aqui mesmo, e a diarista só recebe depois." },
     { q: "Quem leva a roupa de cama e as toalhas?", a: "Você deixa no imóvel um jogo limpo para cada troca, e a diarista coloca. Lavar e passar não está incluído." },
     { q: "E os produtos de limpeza?", a: "Deixe no imóvel os produtos, a vassoura e o rodo, ou combine com a diarista antes. Papel e sabonete também ficam por sua conta." },
     { q: "Preciso estar no imóvel?", a: "Não. Você escreve como a diarista entra, e só a escolhida vê, da véspera até o dia. Senha de fechadura, passe por telefone." },
@@ -78,7 +78,7 @@ function Temporada() {
             </div>
             <div className="rounded-2xl bg-sol-tint p-3">
               <p className="text-[18px] font-extrabold">+ o valor da diarista</p>
-              <p className="text-[16px] font-bold">Você paga direto para ela. Ela diz o preço antes{turn ? `: a partir de ${formatBRLShort(turn.minPrice)}` : ""}.</p>
+              <p className="text-[16px] font-bold">Você vê o valor final antes de fechar{turn ? `: a partir de ${formatBRLShort(turn.minPrice)}` : ""}.</p>
             </div>
             <ul className="flex flex-col gap-1.5 text-[18px] font-bold">
               {["Pedir e ver os preços é grátis", ...(feeBusiness > 0 ? ["A taxa só é paga quando você escolher a diarista", "Se a limpeza não acontecer, devolvemos a taxa"] : []), "Sem mensalidade"].map((item) => (

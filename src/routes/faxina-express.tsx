@@ -25,7 +25,6 @@ import { useTitle } from "@/lib/useTitle";
 import { useTopColor } from "@/lib/useTopColor";
 import { CancelRulesBox } from "@/components/lar/CancelRules";
 import { formatMoney, type PayMethod } from "@/lib/rules";
-import { inStoreApp } from "@/lib/storeApp";
 import { cn } from "@/lib/utils";
 
 const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -307,7 +306,7 @@ function ExpressPage() {
               <OfferRow key={offer.id} offer={offer} view={view} onPick={() => setPicked(offer.id)} />
             ))}
           </ul>
-          <p className="mt-4 text-[17px] leading-snug">{offers.some(appOf) ? (offers.every(appOf) ? "Você paga no app, no Pix ou no cartão. A diarista só recebe depois da faxina." : "Algumas recebem pelo app e outras direto, no Pix. Mostramos antes de você fechar.") : "Você paga direto a ela, no Pix, depois da faxina."}</p>
+          <p className="mt-4 text-[17px] leading-snug">{offers.some(appOf) ? (offers.every(appOf) ? "Este é o valor final, no Pix. Você paga aqui, e a diarista só recebe depois da faxina." : "Algumas recebem pelo app e outras direto, no Pix. Mostramos antes de você fechar.") : "Você paga direto a ela, no Pix, depois da faxina."}</p>
         </>
       );
     } else if (over || lonely) {
@@ -408,8 +407,8 @@ function ExpressPage() {
   );
 }
 
-/** O preço no app, quando a diarista recebe por ele. No aplicativo da loja, o pagamento é direto. */
-const appOf = (offer: ExpressOffer) => (inStoreApp ? null : offer.app);
+/** O preço fechado que ela paga por aqui. Nulo só com o pagamento pela aplicação desligado no painel. */
+const appOf = (offer: ExpressOffer) => offer.app;
 
 /** Uma diarista que aceitou: quem é, quanto e a que horas. */
 function OfferRow({ offer, view, onPick }: { offer: ExpressOffer; view: ExpressView; onPick: () => void }) {
@@ -669,7 +668,7 @@ function CloseForm({ reference, view, offer, onBack, onReview, onDone, onLost }:
         {app && !bigger ? (
           <>
             <p className="text-[17px] leading-snug">
-              Você paga agora, e {name} só recebe depois da faxina. Se ela faltar, devolvemos tudo.
+              Você paga agora, e {name} só recebe depois da faxina. Se ela faltar, devolvemos tudo. O valor é final: ninguém pode cobrar mais nada.
               {app.demand > 0 ? ` O preço já inclui ${app.demand}% a mais pela procura neste dia.` : ""}
             </p>
             <CancelRulesBox />

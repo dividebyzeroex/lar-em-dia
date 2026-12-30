@@ -229,19 +229,21 @@ async function release(request: Request, row: RequestRow): Promise<Response> {
 
 /** Propostas esperando a escolha do cliente. */
 async function clientNotice(request: Request, row: RequestRow) {
-  const [bids, email, mails] = await Promise.all([
-    supabaseRest<{ price: number }[]>(`bids?request_id=eq.${row.id}&status=eq.ativo&select=price&order=price`),
+  const [view, email, mails] = await Promise.all([
+    // O valor que a cliente vê e paga, e não o preço da diarista.
+    supabaseRest<{ bids: { price: number; app: { pix: number } | null }[] } | null>("rpc/request_status", { method: "POST", body: JSON.stringify({ p_id: row.id, p_token: row.client_token }) }),
     supabaseRest<string | null>("rpc/request_client_email", { method: "POST", body: JSON.stringify({ p_request: row.id }) }),
     supabaseRest<{ created_at: string }[]>(
       `email_outbox?kind=in.(primeira_resposta,lembrete_escolha)&ref=like.${row.id}*&status=neq.erro&select=created_at&order=created_at.desc&limit=1`,
     ),
   ]);
+  const bids = (view?.bids ?? []).map((bid) => Number(bid.app?.pix ?? bid.price)).sort((a, b) => a - b);
   return {
     email,
     notice: {
       client: clientContact(request, row),
       answers: bids.length,
-      lowest: bids[0] ? Number(bids[0].price) : null,
+      lowest: bids[0] ?? null,
       expires_at: row.expires_at,
       has_email: Boolean(email),
       mailed_at: mails[0]?.created_at ?? null,
@@ -325,6 +327,9 @@ export async function POST(request: Request): Promise<Response> {
     // Já tinha respondido antes do bloqueio: o banco guarda a resposta como retirada.
     if (bid && bid.status !== "ativo") throw new Refused("pessoas_bloqueadas", 409);
     if (!bid) throw new Error("resposta não gravada");
+    // Pagamento pela aplicação: a faxina só fecha quando a cliente paga. O painel manda o link para ela.
+    const [setting] = await supabaseRest<{ value: number }[]>("app_settings?key=eq.pay_in_app&select=value");
+    if (Number(setting?.value) === 1) return json({ to_pay: { client: clientContact(request, row), pro: pro.name.trim() } });
     try {
       // Pelo painel vale a palavra do administrador: folga, dia cheio e plano parado não impedem. O limite da semana continua.
       const accept = { method: "POST", body: JSON.stringify({ p_id: row.id, p_token: row.client_token, p_bid: bid.id }) };

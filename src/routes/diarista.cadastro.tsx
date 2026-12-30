@@ -274,7 +274,7 @@ function Cadastro() {
           ))}
         </ul>
         <p className="mt-5 text-[17px] leading-snug">
-          {invited ? REFERRAL_TRIAL_DAYS : TRIAL_DAYS} dias grátis{invited ? " com o convite" : ""}. {inStoreApp ? "Depois deles, é preciso ter um plano para responder pedidos." : `Depois, ${formatBRL(PLAN_PRICE)} por mês, se você quiser continuar.`} {isDiarista ? "Você escolhe como receber." : "O dinheiro do seu trabalho é todo seu."}
+          {invited ? REFERRAL_TRIAL_DAYS : TRIAL_DAYS} dias grátis{invited ? " com o convite" : ""}. {inStoreApp ? "Depois deles, é preciso ter um plano para responder pedidos." : `Depois, ${formatBRL(PLAN_PRICE)} por mês, se você quiser continuar.`} {isDiarista ? "Você recebe por Pix depois da faxina." : "O dinheiro do seu trabalho é todo seu."}
         </p>
         <Button className="mt-auto min-h-16 text-[21px]" icon={<ChevronRight className="size-6" aria-hidden="true" />} onClick={() => goTo("nome")}>
           Começar
@@ -472,7 +472,7 @@ function Cadastro() {
     },
     pix: {
       title: "Onde você quer receber o Pix?",
-      help: `O dinheiro ${isDiarista ? "das faxinas" : "do seu trabalho"} cai nesta chave. Pago direto pela cliente, não tem taxa.`,
+      help: `O dinheiro ${isDiarista ? "das faxinas" : "do seu trabalho"} cai nesta chave, em até 3 dias depois de cada faxina.`,
       body: (
         <div className="flex flex-col gap-3">
           <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Tipo da chave Pix">

@@ -108,6 +108,8 @@ export interface AppPayment {
   penalty: number;
   method: "pix" | "card";
   paidAt: string;
+  /** Ela avisou que a diarista cobrou por fora. */
+  held: boolean;
 }
 
 export interface RequestView {
@@ -222,7 +224,11 @@ export type Result = { ok: true } | { ok: false; error: string };
 
 const ERRORS: Record<string, string> = {
   amiga_sem_conta: "Esta faxina já foi paga no app. Só dá para passar para uma amiga que também recebe pelo app.",
-  sem_pix: "Cadastre a sua chave Pix antes de ligar.",
+  sem_pix: "Cadastre a sua chave Pix em Eu, Meus dados. É por ela que o Lustrei paga você.",
+  aceite_regras: "As regras de pagamento mudaram. Feche e abra o Lustrei para ler e aceitar.",
+  pague_no_app: "Agora a faxina é paga por aqui. Atualize a página para ver o preço e pagar.",
+  fixa_pausada: "Para repetir, toque em Pedir de novo com ela.",
+  taxa_pendente: "Falta pagar a taxa do Lustrei antes. Atualize a página.",
   premium_experiencia: "Marque a sua experiência e há quanto tempo trabalha em casas assim.",
   premium_falta_conferir: "Antes de aprovar, confira a identidade e o atestado.",
   express_desligada: "A faxina express está parada agora. Faça um pedido normal.",
@@ -260,7 +266,6 @@ const ERRORS: Record<string, string> = {
   outra_diarista: "Nesse dia quem vai é outra diarista. Para mudar, fale com ela pelo WhatsApp.",
   sem_conta: "Complete seus dados para guardar os pedidos.",
   taxa_mudou: "O valor da taxa mudou agora há pouco. Atualize a página e confira.",
-  taxa_pendente: "Falta pagar a taxa para fechar com a diarista. Atualize a página.",
   cedo_para_hoje: "Falta menos de uma hora para esse horário. Escolha outro mais tarde ou amanhã.",
   sem_empresa: "Cadastre a empresa primeiro.",
   empresa_bloqueada: "O acesso da empresa está parado. Fale com o suporte do Lustrei.",
@@ -1234,7 +1239,15 @@ export function appPriceFromRow(value: unknown): AppPrice | null {
 
 function paymentFromRow(row: Row | null | undefined): AppPayment | null {
   if (!row) return null;
-  return { status: text(row.status) as AppPayment["status"], price: Number(row.price), refund: Number(row.refund), penalty: Number(row.penalty), method: row.method === "card" ? "card" : "pix", paidAt: text(row.paid_at) };
+  return { status: text(row.status) as AppPayment["status"], price: Number(row.price), refund: Number(row.refund), penalty: Number(row.penalty), method: row.method === "card" ? "card" : "pix", paidAt: text(row.paid_at), held: row.held === true };
+}
+
+/** "Ela me cobrou por fora": segura o pagamento da diarista até a equipe conferir. */
+export async function chargedOutside(id: string, note: string): Promise<Result> {
+  const token = tokenFor(id);
+  if (!token) return { ok: false, error: ERRORS.nao_encontrado! };
+  const { error } = await anonRpc<boolean>("client_charged_outside", { p_id: id, p_token: token, p_note: note });
+  return error ? { ok: false, error: errorMessage(error) } : { ok: true };
 }
 
 /** Desiste de uma faxina paga pelo app: o servidor calcula o que volta. */

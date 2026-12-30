@@ -16,7 +16,7 @@ export const SITE_PAGES = {
   souDiarista: {
     path: "/sou-diarista",
     title: "Trabalhe como diarista em São Paulo · Lustrei",
-    description: "É diarista? Receba pedidos de faxina em São Paulo nos dias em que você está livre. Você dá o seu preço e escolhe como receber. Os primeiros dias são grátis.",
+    description: "É diarista? Receba pedidos de faxina em São Paulo nos dias em que você está livre. Você dá o seu preço, a cliente paga antes e você recebe por Pix depois da faxina. Os primeiros dias são grátis.",
   },
   agenda: {
     path: "/agenda-gratis",

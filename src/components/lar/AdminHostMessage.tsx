@@ -9,8 +9,8 @@ export function AdminHostMessage() {
   const { bizFree, feeBusiness } = useAppSettings();
   const price =
     feeBusiness > 0
-      ? `${bizFree > 0 ? `${freeText(bizFree, "limpeza")} do Lustrei. Depois são` : "A taxa do Lustrei é de"} ${formatBRLShort(feeBusiness)} por limpeza, e você só paga quando escolher a diarista. O valor da diarista é à parte, direto para ela.`
-      : "Por enquanto, o Lustrei não cobra taxa. Você paga só o valor da diarista, direto para ela.";
+      ? `${bizFree > 0 ? `${freeText(bizFree, "limpeza")} do Lustrei. Depois são` : "A taxa do Lustrei é de"} ${formatBRLShort(feeBusiness)} por limpeza, e você só paga quando escolher a diarista. O valor da limpeza é à parte.`
+      : "Por enquanto, o Lustrei não cobra taxa. Você paga só o valor da limpeza.";
   const message = `Oi! Você aluga imóvel por temporada em São Paulo, no Airbnb ou no Booking?\n\nO Lustrei ajuda você a achar diarista para a limpeza entre um hóspede e outro:\n\n✅ Você diz a hora que o hóspede sai e até que horas o imóvel precisa ficar pronto\n✅ Vê o preço de cada diarista e escolhe quem vai\n✅ Recebe um aviso quando o imóvel estiver pronto\n\n${price}\n\nVeja como funciona: https://lustrei.com.br/temporada`;
   return (
     <details className="card-lar p-4">

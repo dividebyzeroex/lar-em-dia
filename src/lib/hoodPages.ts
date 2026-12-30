@@ -91,7 +91,7 @@ export const hoodDescription = (page: HoodPage): string =>
 
 export const hoodFaqs = (page: HoodPage): { q: string; a: string }[] => [
   { q: `Quanto custa uma diarista ${page.where}?`, a: "Cada diarista define o próprio preço, conforme o tipo de faxina e o tamanho da casa. Você vê o valor antes de marcar e só fecha se gostar." },
-  { q: "Preciso pagar para pedir?", a: "Não. Pedir é grátis. Você só paga a faxina, e vê o preço e como pagar antes de fechar." },
+  { q: "Preciso pagar para pedir?", a: "Não. Pedir é grátis. Você só paga a faxina, no Pix ou no cartão, e vê o valor final antes de fechar. A diarista só recebe depois." },
   { q: "Como sei quem é a diarista?", a: "No perfil dela você vê as avaliações, as referências e, quando a nossa equipe já conferiu o documento, o selo “Identidade conferida”. O selo não é consulta de antecedentes criminais." },
 ];
 

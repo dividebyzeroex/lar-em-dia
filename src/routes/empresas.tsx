@@ -133,7 +133,7 @@ function Empresas() {
         <section className="mx-auto max-w-3xl px-5 pt-10 sm:px-8" aria-labelledby="bom-title">
           <h2 id="bom-title" className="font-display text-[32px] font-extrabold leading-tight">Bom para todo mundo</h2>
           <ul className="mt-4 flex flex-col gap-3 text-[18px] font-semibold">
-            <li className="flex gap-3"><Megaphone className="mt-1 size-6 shrink-0 text-primary" aria-hidden="true" /> A diarista ganha 30 dias grátis e mais clientes, e escolhe como receber.</li>
+            <li className="flex gap-3"><Megaphone className="mt-1 size-6 shrink-0 text-primary" aria-hidden="true" /> A diarista ganha 30 dias grátis e mais clientes.</li>
             <li className="flex gap-3"><ShieldCheck className="mt-1 size-6 shrink-0 text-primary" aria-hidden="true" /> Moradores e clientes comparam os preços e escolhem a diarista.</li>
             <li className="flex gap-3"><HandCoins className="mt-1 size-6 shrink-0 text-primary" aria-hidden="true" /> A empresa recebe por Pix e acompanha tudo num painel.</li>
           </ul>

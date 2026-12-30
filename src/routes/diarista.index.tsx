@@ -19,7 +19,7 @@ import { arrivedMessage, confirmMessage, isActive } from "@/components/lar/jobs"
 import { Avatar, Button } from "@/components/lar/ui";
 import { addDays, dayInfo, firstName, formatBRLShort, getEarnings, getToReceive, greeting, proGets, homeOf, hour, openExternal, relativeDay, todayKey, whatsappLink, type Job } from "@/lib/model";
 import { awaitingAnswer } from "@/lib/feedLabels";
-import { useAppPay } from "@/lib/appPay";
+import { formatMoney } from "@/lib/rules";
 import { useStore } from "@/lib/store";
 import { useInstall } from "@/lib/install";
 import { useDeclined } from "@/lib/useDeclined";
@@ -37,7 +37,6 @@ function Hoje() {
   const profile = data.profile!;
   const name = firstName(profile.name);
   const [photo] = useMyPhoto("diarista");
-  const [appPay] = useAppPay();
   const today = todayKey();
   const tomorrow = addDays(today, 1);
   // A faxina já paga desce: em cima fica a que ainda falta fazer.
@@ -89,7 +88,7 @@ function Hoje() {
                 <span className="block font-display text-[64px] font-bold leading-[0.95] tracking-[-0.04em]">{hour(job.start)}</span>
                 <span className="mt-1 block text-[24px] font-bold leading-tight">Casa de {homeOf(job)}</span>
                 <span className="mt-1 block text-[17px] leading-snug">
-                  {[job.address, job.neighborhood].filter(Boolean).join(", ") || "Endereço a combinar"}. {job.appPay ? `Já paga no app: você recebe ${formatBRLShort(proGets(job))}` : formatBRLShort(job.value)}
+                  {[job.address, job.neighborhood].filter(Boolean).join(", ") || "Endereço a combinar"}. {job.appPay ? `Você recebe ${formatMoney(proGets(job))}` : formatBRLShort(job.value)}
                 </span>
               </span>
               <ChevronRight className="mt-1 size-7 shrink-0" aria-label="Ver detalhes da faxina" />
@@ -264,16 +263,6 @@ function Hoje() {
           {iphone ? null : <InstallCard who="diarista" />}
           {profile.launch && !profile.launch.position ? <LaunchNudge launch={profile.launch} /> : null}
           {data.clients.length === 0 && !data.jobs.some((job) => !job.requestId) ? <OwnClientsNudge /> : null}
-          {appPay?.on && !appPay.ready ? (
-            <Link to="/diarista/eu" hash="receber" className="flex items-center gap-3 rounded-3xl border-2 border-primary bg-card p-4">
-              <Wallet className="size-8 shrink-0 text-primary" aria-hidden="true" />
-              <span className="flex-1">
-                <span className="block text-[18px] font-extrabold">Quer receber pelo app?</span>
-                <span className="block text-[16px] font-bold text-stone">A cliente paga antes. Veja a taxa e decida</span>
-              </span>
-              <ChevronRight className="size-6 text-stone" aria-hidden="true" />
-            </Link>
-          ) : null}
           <PhotoNudge photo={photo} />
           {data.reviews.length < 3 ? <ReferencesNudge /> : null}
           <BuildingsNudge />

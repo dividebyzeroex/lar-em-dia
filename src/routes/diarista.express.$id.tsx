@@ -5,12 +5,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { House, type HouseShape } from "@/components/lar/House";
 import { Round } from "@/components/lar/HouseStart";
-import { PayoutLine } from "@/components/lar/PayoutLine";
+import { PayoutLine, useProGets } from "@/components/lar/PayoutLine";
 import { MAX_PRICE } from "@/components/lar/PriceStepper";
 import { Pill } from "@/components/lar/Scene";
 import { Button } from "@/components/lar/ui";
 import { acceptExpress, whenText, expressCall, homeText, refuseExpress, type ExpressCall } from "@/lib/express";
 import { formatBRLShort, hour, todayKey } from "@/lib/model";
+import { formatMoney } from "@/lib/rules";
 import { useStore } from "@/lib/store";
 import { useTitle } from "@/lib/useTitle";
 
@@ -28,6 +29,7 @@ function ExpressCallPage() {
   const [error, setError] = useState("");
   const filled = useRef(false);
   const won = call?.mine?.status === "aceita";
+  const proGets = useProGets();
 
   const load = useCallback(async () => {
     const next = await expressCall(id);
@@ -61,7 +63,7 @@ function ExpressCallPage() {
   const mine = call?.mine ?? null;
   if (won) {
     return (
-      <Message title="Você foi escolhida!" text={`Faxina ${whenText(call!.date)}, às ${hour(mine!.arrive)}, em ${call!.neighborhood}, por ${formatBRLShort(mine!.price)}. O endereço e o WhatsApp da cliente já estão na sua agenda.`} action="Ver minha faxina" house={call!} />
+      <Message title="Você foi escolhida!" text={`Faxina ${whenText(call!.date)}, às ${hour(mine!.arrive)}, em ${call!.neighborhood}. Você recebe ${formatMoney(proGets({ lance: mine!.price, date: call!.date }))}. O endereço e o WhatsApp da cliente já estão na sua agenda.`} action="Ver minha faxina" house={call!} />
     );
   }
   if (mine?.status === "perdeu") return <Message title="Não foi desta vez" text="A cliente fechou com outra diarista ou cancelou. Seu dia continua livre." action="Voltar" />;
@@ -130,7 +132,7 @@ function ExpressCallPage() {
               </div>
               <p className="mt-2 text-[16px] leading-snug">O mínimo desta faxina é {formatBRLShort(call.minPrice)}.</p>
               <div className="mt-3">
-                <PayoutLine price={price} date={call.date} ownClient={false} />
+                <PayoutLine price={price} date={call.date} />
               </div>
             </section>
             <section aria-label="Hora de chegada">

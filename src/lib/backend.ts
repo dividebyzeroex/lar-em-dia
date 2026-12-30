@@ -149,7 +149,7 @@ export function profileFromRow(row: Row): Profile {
 function jobFromRow(row: Row, pays: Record<string, Row> = {}): Job {
   const pay = pays[str(row.id)];
   return {
-    appPay: pay ? { amount: num(pay.amount), method: pay.method === "card" ? "card" : "pix", by: str(pay.by), paidAt: (pay.paid_at as string | null) ?? null } : null,
+    appPay: pay ? { amount: num(pay.amount), price: num(pay.price), method: pay.method === "card" ? "card" : "pix", by: str(pay.by), paidAt: (pay.paid_at as string | null) ?? null } : null,
     id: str(row.id),
     clientId: (row.client_id as string | null) ?? null,
     requestId: (row.request_id as string | null) ?? null,
