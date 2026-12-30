@@ -635,7 +635,7 @@ function Pedir() {
             <button
               type="button"
               className={cn(choice, "bg-night text-white")}
-              onClick={() => void navigate({ to: "/faxina-express", search: { tipo: type.id, dia: date, quartos: house.bedrooms, banheiros: house.bathrooms, ...(neighborhood ? { bairro: neighborhood } : {}) } })}
+              onClick={() => void navigate({ to: "/faxina-express", search: { tipo: type.id === "pesada" ? "pesada" : "padrao", dia: date, quartos: house.bedrooms, banheiros: house.bathrooms, ...(neighborhood ? { bairro: neighborhood } : {}) } })}
             >
               <span className="text-[25px] font-bold leading-tight tracking-[-0.02em]">Quero resolver já</span>
               <span className="text-[17px] leading-snug">A primeira que aceitar aparece com o preço. Você só confirma.</span>
