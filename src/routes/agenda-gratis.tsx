@@ -1,3 +1,4 @@
+import { useAppSettings } from "@/lib/settings";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Repeat2, ChevronRight, ClipboardList, FileText, HeartHandshake, Lock, QrCode, Wallet } from "lucide-react";
 import { HelpButton } from "@/components/lar/Easy";
@@ -6,7 +7,7 @@ import { SiteTop } from "@/components/lar/SiteTop";
 import { SOON_CITIES } from "@/lib/coverage";
 import { formatBRL, PLAN_PRICE } from "@/lib/model";
 import { SITE_PAGES } from "@/lib/sitePages";
-import { AGENDA_FAQS, AGENDA_GOOD, AGENDA_TEXT, AGENDA_TITLE } from "@/lib/siteText";
+import { AGENDA_FAQS, faqsFor, AGENDA_GOOD, AGENDA_TEXT, AGENDA_TITLE } from "@/lib/siteText";
 import { inStoreApp } from "@/lib/storeApp";
 import { liveEnabled } from "@/lib/supabase";
 import { usePageMeta } from "@/lib/usePageMeta";
@@ -89,7 +90,7 @@ function AgendaGratis() {
           <section aria-labelledby="duvidas-title">
             <h2 id="duvidas-title" className="font-display text-[32px] font-extrabold">Dúvidas</h2>
             <div className="mt-4 flex flex-col gap-3">
-              {[...AGENDA_FAQS, { q: "Em quais cidades posso me cadastrar?", a: `Hoje o cadastro está aberto em São Paulo, ${SOON_CITIES}.` }].map(({ q, a }) => (
+              {[...faqsFor(AGENDA_FAQS, useAppSettings().payInApp ? "app" : "direct"), { q: "Em quais cidades posso me cadastrar?", a: `Hoje o cadastro está aberto em São Paulo, ${SOON_CITIES}.` }].map(({ q, a }) => (
                 <details key={q} className="group rounded-2xl border-2 border-mist bg-card p-5">
                   <summary className="cursor-pointer list-none text-[20px] font-extrabold marker:hidden">
                     <span className="flex items-center justify-between gap-3">

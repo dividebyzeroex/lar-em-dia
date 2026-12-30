@@ -760,7 +760,7 @@ function Cartaz({
             </h1>
             <p className="text-[26px] font-bold leading-snug">
               Diaristas que atendem {me.neighborhood}. Você vê o preço de cada
-              uma, escolhe e paga pela página.
+              uma e escolhe quem vai.
             </p>
             <p className="rounded-2xl bg-[#FFD166] px-6 py-3 text-[28px] font-extrabold">
               Peça pelo celular

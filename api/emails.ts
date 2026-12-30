@@ -233,7 +233,7 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
                 .join(" "),
             ]
           : []),
-        `O valor da ${word} é à parte: você paga aqui, ao escolher a diarista, e ela só recebe depois do serviço.`,
+        `O valor da ${word} é à parte: você vê o preço e como pagar antes de fechar com a diarista.`,
       ],
       button: { label: "Abrir a minha empresa", url: `${SITE}/meu-negocio` },
     };
@@ -505,7 +505,7 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
     greeting: hello(s(d.primeiro)),
     paragraphs: [
       "Para pedir uma faxina é simples: diga o dia e o que precisa. As diaristas que podem ir mandam o preço, e você escolhe quem vai, vendo o preço e o perfil de cada uma.",
-      "Você vê o valor final antes de fechar e paga aqui, no Pix ou no cartão. A diarista só recebe depois da faxina.",
+      "Você vê o preço e como pagar antes de fechar.",
     ],
     button: { label: "Pedir uma faxina", url: `${SITE}/pedir` },
   }),
@@ -1069,7 +1069,7 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
     ],
     button: { label: "Avaliar a faxina", url: requestLink(d) },
     after: s(d.slug)
-      ? ['Gostou? Na mesma tela, toque em "Quero sempre ela" para deixar as próximas faxinas marcadas, toda semana ou a cada 15 dias.', `Para pedir só mais uma direto com ela: ${SITE}/pedir?diarista=${s(d.slug)}`]
+      ? [`Gostou? Peça de novo com ela: ${SITE}/pedir?diarista=${s(d.slug)}`]
       : [],
   }),
 

@@ -1,3 +1,4 @@
+import { usePayTexts } from "@/lib/payTexts";
 import { inStoreApp } from "@/lib/storeApp";
 import { useAppSettings } from "@/lib/settings";
 import { useTopColor } from "@/lib/useTopColor";
@@ -16,25 +17,27 @@ import { BuildingsBoard } from "@/components/lar/BuildingsBoard";
 import { InvitedByClient } from "@/components/lar/InvitePro";
 import { receivedInvite } from "@/lib/clientInvite";
 import { SITE_PAGES } from "@/lib/sitePages";
-import { PRO_GOOD } from "@/lib/siteText";
+import { proGood } from "@/lib/siteText";
 import { usePageMeta } from "@/lib/usePageMeta";
 
 export const Route = createFileRoute("/sou-diarista")({ component: SouDiarista });
 
 const icons = [ClipboardList, HandCoins, Scale, Repeat2, Quote, Star, ShieldCheck, CalendarCheck2, HeartHandshake];
-const good = PRO_GOOD.map((item, index) => ({ ...item, icon: icons[index] ?? Star }));
+const goodFor = (inApp: boolean) => proGood(inApp ? "app" : "direct").map((item, index) => ({ ...item, icon: icons[index] ?? Star }));
 
 const faqs = [
   { q: "Preciso pagar para testar?", a: "TRIAL_ANSWER" },
   { q: "Posso pagar com Pix?", a: `Pode. Cada Pix de ${formatBRL(PLAN_PRICE)} vale um mês. Se preferir, pague no cartão, que renova sozinho todo mês.` },
   { q: "E se não chegar pedido?", a: `Se nenhum pedido de faxina chegar para você no seu primeiro mês pago, devolvemos os ${formatBRL(PLAN_PRICE)}.` },
-  { q: "Vocês ficam com parte do meu dinheiro?", a: "Não. A cliente paga a faxina direto na sua chave Pix." },
+  { q: "Vocês ficam com parte do meu dinheiro?", a: "KEEP_ANSWER" },
   { q: "Posso parar quando quiser?", a: "Sim. Você cancela pelo app, sem multa." },
   { q: "Quantas faxinas posso fazer na mesma casa?", a: `Até ${MAX_PER_CLIENT_WEEK} por semana na mesma casa. Mais do que isso pode virar emprego doméstico, com carteira assinada. Em casas diferentes, quantas você quiser.` },
   { q: "Ganho algo se indicar uma amiga?", a: "REFERRAL_ANSWER" },
 ];
 
 function SouDiarista() {
+  const pay = usePayTexts();
+  const payInApp = useAppSettings().payInApp;
   const trial = useTrialDays();
   const { referralTrialDays, referralCash, promoPros, promoBonus } = useAppSettings();
   const referralAnswer = promoPros
@@ -90,7 +93,7 @@ function SouDiarista() {
           <section className="mx-auto max-w-3xl px-5 pt-10 sm:px-8" aria-labelledby="bom-title">
             <h2 id="bom-title" className="font-display text-[32px] font-extrabold leading-tight">O que você ganha</h2>
             <ul className="mt-5 flex flex-col gap-3">
-              {good.map(({ icon: Icon, title, text }) => (
+              {goodFor(payInApp).map(({ icon: Icon, title, text }) => (
                 <li key={title} className="card-lar flex items-center gap-4 p-4">
                   <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-brand-pale text-primary">
                     <Icon className="size-7" aria-hidden="true" />
@@ -138,7 +141,7 @@ function SouDiarista() {
               </p>
               <p className="text-[19px] font-bold">Para receber pedidos. Uma faxina já paga o mês inteiro.</p>
               <ul className="flex flex-col gap-2 text-left text-[19px] font-bold">
-                {[`${freeDays}, sem cartão`, "Não chegou pedido no 1º mês? Devolvemos o dinheiro", "Paga com Pix ou cartão", "Quantos pedidos quiser", "Taxa de 15% por faxina, só quando você trabalha", "Pare quando quiser, sem multa"].map((item) => (
+                {[`${freeDays}, sem cartão`, "Não chegou pedido no 1º mês? Devolvemos o dinheiro", "Paga com Pix ou cartão", "Quantos pedidos quiser", pay.proPlanLine, "Pare quando quiser, sem multa"].map((item) => (
                   <li key={item} className="flex items-center gap-3">
                     <Check className="size-6 shrink-0 text-success" aria-hidden="true" /> {item}
                   </li>
@@ -157,7 +160,7 @@ function SouDiarista() {
           <section className="mx-auto max-w-3xl px-5 py-10 sm:px-8" aria-labelledby="duvidas-title">
             <h2 id="duvidas-title" className="font-display text-[32px] font-extrabold">Dúvidas</h2>
             <div className="mt-4 flex flex-col gap-3">
-              {faqs.map((item) => (item.a === "REFERRAL_ANSWER" ? { ...item, a: referralAnswer } : item)).filter(({ a }) => !inStoreApp || !/R\$|mensalidade/.test(a)).map(({ q, a: text }) => ({ q, a: text === "TRIAL_ANSWER" ? `Não. ${trial ? `São ${trial} dias grátis` : "Os primeiros dias são grátis"} e não precisa de cartão.${inStoreApp ? " Depois deles, é preciso ter um plano para responder pedidos." : ""}` : text })).map(({ q, a }) => (
+              {faqs.map((item) => (item.a === "REFERRAL_ANSWER" ? { ...item, a: referralAnswer } : item.a === "KEEP_ANSWER" ? { ...item, a: pay.proKeep } : item)).filter(({ a }) => !inStoreApp || !/R\$|mensalidade/.test(a)).map(({ q, a: text }) => ({ q, a: text === "TRIAL_ANSWER" ? `Não. ${trial ? `São ${trial} dias grátis` : "Os primeiros dias são grátis"} e não precisa de cartão.${inStoreApp ? " Depois deles, é preciso ter um plano para responder pedidos." : ""}` : text })).map(({ q, a }) => (
                 <details key={q} className="group rounded-2xl border-2 border-mist bg-card p-5">
                   <summary className="cursor-pointer list-none text-[20px] font-extrabold marker:hidden">
                     <span className="flex items-center justify-between gap-3">

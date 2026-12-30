@@ -13,8 +13,26 @@ export function ReceiveCard() {
   useEffect(() => {
     if (state && window.location.hash === "#receber") document.getElementById("receber")?.scrollIntoView();
   }, [state]);
-  // Desligado no painel: a cliente volta a pagar direto para ela.
-  if (!state?.on) return null;
+  if (!state) return null;
+  // Desligado no painel: a cliente paga direto para ela.
+  if (!state.on) {
+    return (
+      <section id="receber" className="card-lar flex scroll-mt-24 flex-col gap-3 p-4" aria-labelledby="receber-titulo">
+        <div className="flex items-start gap-3">
+          <Wallet className="size-7 shrink-0 text-primary" aria-hidden="true" />
+          <div>
+            <h2 id="receber-titulo" className="text-[20px] font-extrabold leading-tight">Como você recebe</h2>
+            <p className="text-[16px]">A cliente paga direto para você, no Pix, depois da faxina. O Lustrei não fica com nada desse valor. No fim, toque em “Terminei, cobrar” para mostrar o seu Pix.</p>
+          </div>
+        </div>
+        {state.hasPix ? null : (
+          <Link to="/diarista/perfil" className="flex min-h-14 items-center justify-center rounded-[18px] bg-primary px-5 text-[18px] font-extrabold text-primary-foreground">
+            Cadastrar minha chave Pix
+          </Link>
+        )}
+      </section>
+    );
+  }
   return (
     <section id="receber" className="card-lar flex scroll-mt-24 flex-col gap-3 p-4" aria-labelledby="receber-titulo">
       <div className="flex items-start gap-3">

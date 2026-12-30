@@ -36,9 +36,6 @@ export const PREMIUM_ENTRY_FEE = 120;
 /** Id do serviço Premium em service_types (o mesmo da tarefa que cria a categoria). */
 export const PREMIUM_SERVICE_ID = "premium";
 
-/** Liga a cobrança pelo app na tela. O banco também precisa de pay_in_app = 1. */
-export const PAY_IN_APP = (import.meta.env.VITE_PAGAMENTO_APP as string | undefined) === "1";
-
 /** Acréscimo no preço para a cliente, conforme a procura. */
 export const DEMAND = {
   todayPct: 20,

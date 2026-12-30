@@ -300,13 +300,17 @@ export function buildServer(caller: Caller): McpServer {
                 }),
           };
         }),
-        preco: "São os mínimos. Quem dá o preço final é cada diarista, e a pessoa vê antes de escolher. A faxina é paga ao Lustrei, no Pix ou no cartão, na hora de fechar, e a diarista só recebe depois. O valor mostrado antes de pagar é o final. Para hoje, amanhã e fim de semana, o preço é um pouco maior.",
+        preco: "São os mínimos. Quem dá o preço final é cada diarista, e a pessoa vê antes de escolher. " +
+          // A chave "Pagamento pelo app" do painel decide a resposta.
+          (Number(set.pay_in_app) === 1
+            ? "A faxina é paga ao Lustrei, no Pix ou no cartão, na hora de fechar, e a diarista só recebe depois. O valor mostrado antes de pagar é o final. Para hoje, amanhã e fim de semana, o preço é um pouco maior."
+            : "A faxina é paga direto para a diarista, no Pix, depois que ela termina."),
         taxas: {
           faxina_em_casa: "Pedir é grátis para qualquer dia, inclusive hoje e amanhã. Não há taxa de urgência.",
           empresa: `${brl(set.fee_empresa ?? 20)} por faxina (escritório, consultório, loja, temporada) e ${brl(set.fee_imobiliaria ?? 40)} por limpeza de imobiliária, fora o valor da diarista. A primeira é sem taxa. Pedido em lustrei.com.br/negocios.`,
         },
         o_lustrei_escolhe: "Grátis e opcional. A pessoa diz até quanto paga e o sistema escolhe a diarista pela nota, pelas faxinas já feitas e pelo preço. Ela recebe o nome e o preço e tem até 1 hora para trocar antes de a faxina ficar marcada.",
-        diarista: `${brl(set.plan_price ?? 59)} por mês, mais a taxa de 15% por faxina (10% se a cliente veio pela página dela). A cliente paga ao Lustrei e a diarista recebe por Pix: em até 3 dias úteis depois da faxina, se a cliente pagou no Pix, ou cerca de 30 dias depois do pagamento, se foi no cartão.`,
+        diarista: `${brl(set.plan_price ?? 59)} por mês${Number(set.pay_in_app) === 1 ? ", mais a taxa de 15% por faxina (10% se a cliente veio pela página dela). A cliente paga ao Lustrei e a diarista recebe por Pix: em até 3 dias úteis depois da faxina, se a cliente pagou no Pix, ou cerca de 30 dias depois do pagamento, se foi no cartão." : ", sem comissão. A cliente paga a faxina direto para ela, no Pix."}`,
         cidade: "Faxina: só a cidade de São Paulo (capital).",
         cadastro_de_diarista: `Aberto em: ${PRO_CITIES.join(", ")}. Fora de São Paulo, os pedidos ainda não começaram e os dias grátis só contam a partir do primeiro pedido respondido. Não prometa data.`,
         horarios: START_TIMES,

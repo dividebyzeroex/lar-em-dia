@@ -1,4 +1,5 @@
 // Página de um bairro (/faxina/moema): quem chega do Google já vê as diaristas que atendem ali e pede no bairro certo.
+import { usePayTexts } from "@/lib/payTexts";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { ArrowRight, Check, ChevronRight, MapPin, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -21,7 +22,7 @@ export const Route = createFileRoute("/faxina/$bairro")({
   component: Bairro,
 });
 
-const steps = ["Escolha o dia e a diarista, ou peça para todas.", "Veja o preço e o perfil antes de marcar.", "Pague aqui, no Pix ou no cartão. Ela só recebe depois da faxina."];
+const steps = ["Escolha o dia e a diarista, ou peça para todas.", "Veja o preço e o perfil antes de marcar."];
 
 /** A visita começou nesta página? (veio do Google ou de um link, e não de dentro do site) */
 function landedHere(path: string): boolean {
@@ -30,6 +31,7 @@ function landedHere(path: string): boolean {
 }
 
 function Bairro() {
+  const pay = usePayTexts();
   const page = hoodPage(Route.useParams().bairro)!;
   const path = hoodPath(page);
   usePageMeta({ title: hoodTitle(page), description: hoodDescription(page), path });
@@ -107,7 +109,7 @@ function Bairro() {
         <section className="mx-auto max-w-3xl px-5 pt-10 sm:px-8" aria-labelledby="como-title">
           <h2 id="como-title" className="font-display text-[32px] font-extrabold leading-tight">Como funciona</h2>
           <ul className="mt-4 flex flex-col gap-2 text-[19px] font-bold">
-            {steps.map((step) => (
+            {[...steps, pay.hoodStep].map((step) => (
               <li key={step} className="flex items-start gap-2">
                 <Check className="mt-1 size-5 shrink-0 text-success" aria-hidden="true" /> {step}
               </li>

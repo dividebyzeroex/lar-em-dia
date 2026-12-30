@@ -23,6 +23,8 @@ export interface AppSettings {
   bizOffice: number;
   /** Dias grátis no plano por mês. Zero: paga desde o começo. */
   bizTrialDays: number;
+  /** A cliente paga pela aplicação? Desligado: paga direto à diarista, no Pix. */
+  payInApp: boolean;
   /** Faxina express ligada no painel. */
   express: boolean;
   /** Promoções ligadas no painel. */
@@ -35,7 +37,17 @@ export interface AppSettings {
   promoBonus: number;
 }
 
-const DEFAULTS: AppSettings = { trialDays: TRIAL_DAYS, referralTrialDays: REFERRAL_TRIAL_DAYS, referralCash: 30, feeAgency: 40, feeBusiness: 20, bizFree: 1, bizPlan: false, bizRental: 49, bizOffice: 99, bizTrialDays: 0, express: false, promoRepasse: false, promoClients: false, promoPros: false, promoCap: 500, promoBonus: 30 };
+const PAY_KEY = "lustrei-paga-no-app";
+/** A última posição vista neste aparelho, para o texto não trocar enquanto carrega. */
+function lastPay(): boolean {
+  try {
+    return window.localStorage.getItem(PAY_KEY) !== "0";
+  } catch {
+    return true;
+  }
+}
+
+const DEFAULTS: AppSettings = { payInApp: lastPay(), trialDays: TRIAL_DAYS, referralTrialDays: REFERRAL_TRIAL_DAYS, referralCash: 30, feeAgency: 40, feeBusiness: 20, bizFree: 1, bizPlan: false, bizRental: 49, bizOffice: 99, bizTrialDays: 0, express: false, promoRepasse: false, promoClients: false, promoPros: false, promoCap: 500, promoBonus: 30 };
 let current: AppSettings = DEFAULTS;
 let loading: Promise<AppSettings> | null = null;
 
@@ -61,6 +73,7 @@ export function loadAppSettings(force = false): Promise<AppSettings> {
           bizRental: number("biz_temporada", DEFAULTS.bizRental),
           bizOffice: number("biz_negocio", DEFAULTS.bizOffice),
           bizTrialDays: number("biz_trial_days", DEFAULTS.bizTrialDays),
+          payInApp: number("pay_in_app", 0) === 1,
           express: number("express", 0) === 1,
           promoRepasse: number("promo_repasse", 0) === 1,
           promoClients: number("promo_clientes", 0) === 1,
@@ -68,6 +81,11 @@ export function loadAppSettings(force = false): Promise<AppSettings> {
           promoCap: number("promo_teto", DEFAULTS.promoCap),
           promoBonus: number("promo_bonus", DEFAULTS.promoBonus),
         };
+        try {
+          window.localStorage.setItem(PAY_KEY, current.payInApp ? "1" : "0");
+        } catch {
+          // Sem armazenamento: lê de novo na próxima página.
+        }
         return current;
       }),
   );

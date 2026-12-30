@@ -1,3 +1,4 @@
+import { usePayTexts } from "@/lib/payTexts";
 import { IdentitySeal } from "@/components/lar/Identity";
 import { useTopColor } from "@/lib/useTopColor";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -43,6 +44,7 @@ const freeDay = (day: string) => {
 
 // Página que o condomínio (ou a imobiliária) divulga para os moradores.
 function Moradores() {
+  const pay = usePayTexts();
   const { code } = Route.useParams();
   const [page, setPage] = useState<ResidentsPage | null | undefined>(undefined);
   // Cidade em pré-lançamento: o morador entra na lista de espera (o pedido ainda não abre).
@@ -142,7 +144,7 @@ function Moradores() {
           <p className="text-center text-[16px] font-semibold">
             {soon
               ? `O Lustrei está reunindo diaristas em ${page.city}. Deixe seu WhatsApp e seja das primeiras pessoas a pedir.`
-              : "Você escolhe o dia e a diarista. Você vê o valor final e paga aqui, e ela só recebe depois da faxina."}
+              : pay.condoIntro}
           </p>
         </div>
       </header>
@@ -363,7 +365,7 @@ function Moradores() {
             "Você diz o dia, o horário e o tamanho da casa.",
             "As diaristas da região respondem com o preço delas.",
             "Você compara o preço e o perfil de cada uma e escolhe.",
-            "Você paga aqui, no Pix ou no cartão, e avalia depois da faxina.",
+            pay.condoStep,
           ].map((text, index) => (
             <p
               key={text}

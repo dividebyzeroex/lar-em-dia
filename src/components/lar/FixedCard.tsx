@@ -6,11 +6,14 @@ import { toast } from "sonner";
 import { Button } from "@/components/lar/ui";
 import { endFixed, everyText, getFixed, inviteFixed, otherForDay, skipFixed, type FixedDate, type FixedOffer, type FixedPlan } from "@/lib/fixed";
 import { dayInfo, formatBRLShort, hour, START_TIMES, weekdayOf } from "@/lib/model";
+import { useAppSettings } from "@/lib/settings";
 import { cn } from "@/lib/utils";
 
 const chip = (active: boolean) => cn("rounded-2xl border-2 font-extrabold transition active:scale-[0.95]", active ? "border-primary bg-brand-pale text-brand-deep" : "border-mist bg-card");
 
 export function FixedCard({ requestId, refreshKey = "" }: { requestId: string; refreshKey?: string }) {
+  // Diarista fixa é paga direto: com o pagamento pelo app ligado, não oferece convite novo.
+  const { payInApp } = useAppSettings();
   const [offer, setOffer] = useState<FixedOffer | null>(null);
   const [plan, setPlan] = useState<FixedPlan | null>(null);
 
@@ -37,7 +40,7 @@ export function FixedCard({ requestId, refreshKey = "" }: { requestId: string; r
               : `As faxinas fixas com ${plan.pro} foram encerradas.`}
         </p>
       ) : null}
-      {offer ? <OfferCard requestId={requestId} offer={offer} onSent={load} /> : null}
+      {offer && !payInApp ? <OfferCard requestId={requestId} offer={offer} onSent={load} /> : null}
     </>
   );
 }

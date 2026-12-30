@@ -1,3 +1,4 @@
+import { usePayTexts } from "@/lib/payTexts";
 import { AddressParts } from "@/components/lar/AddressCard";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { BriefcaseBusiness, CalendarDays, ChevronRight, CreditCard, KeyRound, Loader2, LogOut, MapPin, MessageCircle, Pencil, Plus, QrCode, Sparkles, Trash2 } from "lucide-react";
@@ -388,6 +389,7 @@ function PlaceForm({ kind, planned, initial, onDone }: { kind: BusinessKind; pla
 const hasPlan = (business: Business) => business.subscribed || Boolean(business.paidUntil && business.paidUntil >= todayKey());
 
 function CostSection({ business }: { business: Business }) {
+  const pay = usePayTexts();
   const { feeAgency, feeBusiness } = useAppSettings();
   const agency = business.kind === "imobiliaria";
   const word = agency ? "limpeza" : "faxina";
@@ -412,12 +414,13 @@ function CostSection({ business }: { business: Business }) {
       ) : (
         <p className="text-[17px] font-bold">Por enquanto, o Lustrei não cobra taxa por {word}.</p>
       )}
-      <p className="text-[16px] font-bold text-stone">O valor da faxina é à parte, pago aqui na hora de escolher a diarista.</p>
+      <p className="text-[16px] font-bold text-stone">{pay.bizFee}</p>
     </section>
   );
 }
 
 function PlanSection({ business, onChanged }: { business: Business; onChanged: () => void }) {
+  const pay = usePayTexts();
   const { bizRental, bizOffice, bizPlan } = useAppSettings();
   const [busy, setBusy] = useState("");
   const run = async (action: "assinar" | "pix" | "portal" | "retomar" | "cancelar") => {
@@ -452,7 +455,7 @@ function PlanSection({ business, onChanged }: { business: Business; onChanged: (
         Com o plano, você não paga taxa por faxina.{" "}
         {paid && !business.subscribed ? `Pago até ${dateText(paid)}. ` : ""}
         {business.subscribed ? (business.cancelAt ? `Cancelado. Vale até ${dateText(business.cancelAt)}. ` : "Renova todo mês no cartão. ") : ""}
-        O valor da faxina é à parte, pago aqui na hora de escolher a diarista.
+        {pay.bizFee}
       </p>
       {needsPlace ? (
         <p className="rounded-2xl bg-brand-pale p-3 text-[16px] font-bold text-brand-deep">Cadastre o primeiro imóvel. Depois, o pagamento aparece aqui.</p>

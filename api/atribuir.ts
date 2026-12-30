@@ -157,8 +157,11 @@ async function deal(request: Request, row: RequestRow) {
   if (!job) return null;
   const [pro] = await supabaseRest<{ name: string; phone: string }[]>(`profiles?id=eq.${job.owner}&select=name,phone`);
   if (!pro) return null;
+  const paid = await supabaseRest<{ id: string }[]>(`faxina_payments?request_id=eq.${row.id}&status=in.(paga,liberar,liberada)&select=id`);
   const site = siteUrl(request);
   return {
+    /** Paga pela aplicação: nenhuma das duas trata de dinheiro com a outra. */
+    in_app: paid.length > 0,
     date: job.date,
     start_time: job.start_time,
     value: Number(job.value),

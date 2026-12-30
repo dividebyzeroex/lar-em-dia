@@ -1,3 +1,4 @@
+import { usePayTexts } from "@/lib/payTexts";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, BriefcaseBusiness, Building2, CalendarCheck2, Check, HandCoins, KeyRound, MapPin, Star } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -17,10 +18,10 @@ const steps = [
   { icon: MapPin, title: "Cadastre o local uma vez", text: "Endereço, tamanho e como a diarista entra." },
   { icon: CalendarCheck2, title: "Peça em poucos toques", text: "Escolha o dia, a hora e o tipo de faxina." },
   { icon: Star, title: "Escolha a diarista", text: "Você vê o preço e o perfil de cada uma. A taxa do Lustrei só entra aqui." },
-  { icon: HandCoins, title: "Pague a faxina no Pix", text: "Direto para a diarista, depois do serviço." },
-];
+]; // O 4º passo, o pagamento, vem de payTexts: muda com a chave do painel.
 
 function Negocios() {
+  const pay = usePayTexts();
   usePageMeta(SITE_PAGES.negocios);
   useTopColor("cliente");
   const { bizRental, bizOffice, bizTrialDays, bizFree, bizPlan, feeAgency, feeBusiness } = useAppSettings();
@@ -37,7 +38,7 @@ function Negocios() {
   const anyFee = feeBusiness > 0 || feeAgency > 0;
   const plan = bizPlan && feeBusiness > 0;
   const faqs = [
-    { q: "A faxina está incluída no preço?", a: "Não. São dois valores. A taxa do Lustrei é para você encontrar as diaristas e organizar os pedidos. A faxina você paga à parte, aqui mesmo, e a diarista só recebe depois." },
+    { q: "A faxina está incluída no preço?", a: `Não. São dois valores. A taxa do Lustrei é para você encontrar as diaristas e organizar os pedidos. A faxina você paga ${pay.bizFaq}` },
     ...(anyFee
       ? [
           { q: "Quando eu pago a taxa do Lustrei?", a: `Só quando você escolher a diarista, no Pix ou no cartão. Pedir e ver os preços é grátis.${bizFree > 0 ? ` ${freeText(bizFree)}.` : ""}` },
@@ -88,7 +89,7 @@ function Negocios() {
                 <div className="rounded-2xl bg-sol-tint p-3">
                   <p className="text-[18px] font-extrabold">+ o valor da diarista</p>
                   <p className="text-[16px] font-bold">
-                    Você vê o valor final antes de fechar{standard > 0 ? `: faxina padrão a partir de ${formatBRLShort(standard)}` : ""}.
+                    {pay.bizLine}{standard > 0 ? `: faxina padrão a partir de ${formatBRLShort(standard)}` : ""}.
                   </p>
                 </div>
                 <ul className="flex flex-col gap-1.5 text-[18px] font-bold">
@@ -127,7 +128,7 @@ function Negocios() {
         <section className="mx-auto max-w-3xl px-5 pt-10 sm:px-8" aria-labelledby="como-title">
           <h2 id="como-title" className="font-display text-[32px] font-extrabold leading-tight">Como funciona</h2>
           <ol className="mt-5 flex flex-col gap-3">
-            {steps.map(({ icon: Icon, title, text }, index) => (
+            {[...steps, { icon: HandCoins, ...pay.bizStep }].map(({ icon: Icon, title, text }, index) => (
               <li key={title} className="card-lar flex items-center gap-4 p-4">
                 <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-brand-pale text-primary">
                   <Icon className="size-7" aria-hidden="true" />

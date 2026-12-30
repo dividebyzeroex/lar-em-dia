@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { adminCall, dateBR } from "@/lib/admin";
 import { firstName, whatsappLink } from "@/lib/model";
 import { DEMAND, FEE, formatMoney } from "@/lib/rules";
+import { loadAppSettings } from "@/lib/settings";
 import { callApi, supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 
@@ -64,12 +65,14 @@ export function AppPayAdmin() {
 
   const toggle = async () => {
     if (on === null) return;
-    if (!window.confirm(on ? "Desligar o pagamento pelo app? As clientes voltam a pagar direto para a diarista, no Pix. O que já foi pago continua nesta lista." : "Ligar o pagamento pelo app? Toda faxina nova passa a ser paga por ele.")) return;
+    if (!window.confirm(on ? "Desligar o pagamento pelo app? As faxinas novas passam a ser pagas direto para a diarista, no Pix, e os textos mudam junto. O que já foi pago continua nesta lista até o fim." : "Ligar o pagamento pelo app? As faxinas novas passam a ser pagas por ele, e os textos mudam junto. As que já estão marcadas não mudam.")) return;
     setBusy(true);
     const result = await callApi<{ on: boolean }>("/api/assinatura", { method: "POST", body: JSON.stringify({ action: "pagamento_app", on: !on }) });
     setBusy(false);
     if (!result.ok) return void toast.error(result.error);
     setOn(result.data.on);
+    // Os textos do site seguem a chave.
+    void loadAppSettings(true);
     toast.success(result.data.on ? "Pagamento pelo app ligado" : "Pagamento pelo app desligado");
   };
 
@@ -90,7 +93,9 @@ export function AppPayAdmin() {
         <div className="min-w-0 flex-1">
           <p className="text-[19px] font-extrabold">Pagamento pelo app</p>
           <p className="text-[16px] text-stone">
-            Toda faxina é paga na aplicação, cai na sua conta Stripe e você faz o Pix para a diarista quando o dinheiro cair. Desligue só em emergência: as clientes voltam a pagar direto a ela.
+            {on === false
+              ? "Desligado: a cliente paga direto para a diarista, no Pix, depois da faxina, sem taxa. Os textos do site, das telas e dos avisos dizem isso."
+              : "Ligado: a cliente paga na aplicação, cai na sua conta Stripe e você faz o Pix para a diarista quando o dinheiro cair. Os textos do site, das telas e dos avisos dizem isso."}
           </p>
         </div>
         <button
@@ -201,14 +206,16 @@ export function AppPayAdmin() {
             {Number(data.waiting.count) > 0 ? <p className="text-[16px] font-semibold text-stone">As clientes pagaram {money(data.waiting.price)}. Guarde {money(data.waiting.pros)}, que é a parte das diaristas.</p> : null}
           </div>
 
-          <details className="card-lar p-4">
-            <summary className="min-h-8 cursor-pointer text-[17px] font-extrabold">Regras que estão valendo</summary>
-            <ul className="mt-2 flex list-disc flex-col gap-1 pl-5 text-[16px]">
-              <li>Taxa do Lustrei: {FEE.basePct}%. Cliente que veio pela página da diarista: {FEE.ownClientPct}%. Premium: {FEE.premiumPct}%.</li>
-              <li>A cliente paga a mais: {DEMAND.todayPct}% para hoje, {DEMAND.tomorrowPct}% para amanhã e {DEMAND.weekendPct}% no fim de semana. Metade é da diarista.</li>
-              <li>No cartão, 3% a mais.</li>
-            </ul>
-          </details>
+          {on === false ? null : (
+            <details className="card-lar p-4">
+              <summary className="min-h-8 cursor-pointer text-[17px] font-extrabold">Regras que estão valendo</summary>
+              <ul className="mt-2 flex list-disc flex-col gap-1 pl-5 text-[16px]">
+                <li>Taxa do Lustrei: {FEE.basePct}%. Cliente que veio pela página da diarista: {FEE.ownClientPct}%. Premium: {FEE.premiumPct}%.</li>
+                <li>A cliente paga a mais: {DEMAND.todayPct}% para hoje, {DEMAND.tomorrowPct}% para amanhã e {DEMAND.weekendPct}% no fim de semana. Metade é da diarista.</li>
+                <li>No cartão, 3% a mais.</li>
+              </ul>
+            </details>
+          )}
 
           {data.paid.length > 0 ? (
             <details className="card-lar p-4">

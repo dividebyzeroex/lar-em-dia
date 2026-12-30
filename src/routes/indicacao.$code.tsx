@@ -1,3 +1,4 @@
+import { usePayTexts } from "@/lib/payTexts";
 import { inStoreApp } from "@/lib/storeApp";
 import { useTopColor } from "@/lib/useTopColor";
 import { SOON_CITIES } from "@/lib/coverage";
@@ -16,6 +17,7 @@ export const Route = createFileRoute("/indicacao/$code")({ component: Convite })
 
 // Página que a diarista recebe quando uma colega indica o Lustrei.
 function Convite() {
+  const pay = usePayTexts();
   const { referralTrialDays: REFERRAL_TRIAL_DAYS } = useAppSettings();
   const { code } = Route.useParams();
   const navigate = useNavigate();
@@ -44,7 +46,7 @@ function Convite() {
         {inviter ? `${inviter} te chamou para o Lustrei` : "Você foi convidada para o Lustrei"}
       </h1>
       <p className="mt-3 text-[19px] font-medium">
-        Com o convite, você ganha {REFERRAL_TRIAL_DAYS} dias grátis. {inStoreApp ? "Você recebe por Pix depois da faxina." : `Depois, ${formatBRL(PLAN_PRICE)} por mês, mais 15% por faxina feita.`}
+        Com o convite, você ganha {REFERRAL_TRIAL_DAYS} dias grátis. {inStoreApp ? "Você recebe por Pix depois da faxina." : `Depois, ${formatBRL(PLAN_PRICE)} por mês${pay.proFee}.`}
       </p>
       <ul className="mt-6 flex flex-col gap-3">
         {[

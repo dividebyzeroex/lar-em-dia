@@ -33,6 +33,8 @@ interface Candidate {
 }
 
 interface Deal {
+  /** Paga pela aplicação. Sem isso, a cliente paga direto à diarista. */
+  in_app?: boolean;
   date: string;
   start_time: string;
   value: number;
@@ -52,7 +54,7 @@ function clientMessage(row: AssignRow, deal: Deal): string {
   return [
     `Oi, ${firstName(deal.client.name)}! Aqui é do Lustrei. Sua faxina está combinada!`,
     `*${row.service}* ${whenText(deal.date, deal.start_time)}`,
-    `Diarista: *${deal.pro.name}*\nWhatsApp dela: ${deal.pro.phone}\nDiarista confirmada.`,
+    `Diarista: *${deal.pro.name}*\nWhatsApp dela: ${deal.pro.phone}\n${deal.in_app ? "Faxina já paga pelo app." : `Valor: *${formatBRL(deal.value)}*, pago direto para ela, no Pix, depois da faxina.`}`,
     `Veja os dados e confirme que vai estar em casa: ${deal.client.link}`,
   ].join("\n\n");
 }
@@ -61,7 +63,7 @@ function proMessage(row: AssignRow, deal: Deal): string {
   return [
     `Oi, ${firstName(deal.pro.name)}! Aqui é do Lustrei. A faxina é sua!`,
     `*${row.service}* ${whenText(deal.date, deal.start_time)}`,
-    `Cliente: *${deal.client.name}*\nWhatsApp: ${deal.client.phone}${deal.address ? `\nEndereço: ${deal.address}` : ""}\nValor: *${formatBRL(deal.value)}*`,
+    `Cliente: *${deal.client.name}*\nWhatsApp: ${deal.client.phone}${deal.address ? `\nEndereço: ${deal.address}` : ""}${deal.in_app ? "\nA cliente já pagou pelo app. O valor que você recebe está na sua agenda." : `\nValor: *${formatBRL(deal.value)}*, pago pela cliente direto para você.`}`,
     `Já está na sua agenda. Toque aqui e confirme que você vai: ${deal.pro.link}`,
     "Mande um oi para a cliente para combinar os detalhes.",
   ].join("\n\n");

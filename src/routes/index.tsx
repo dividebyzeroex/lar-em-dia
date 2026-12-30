@@ -1,3 +1,4 @@
+import { usePayTexts } from "@/lib/payTexts";
 import { inStoreApp } from "@/lib/storeApp";
 import { useTopColor } from "@/lib/useTopColor";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -24,7 +25,7 @@ import { countStep } from "@/lib/funnel";
 import { useAppSettings } from "@/lib/settings";
 import { SERVICE_PAGES } from "@/lib/servicePages";
 import { SITE_PAGES } from "@/lib/sitePages";
-import { HOME_FAQS, HOME_TEXT, HOME_TITLE } from "@/lib/siteText";
+import { faqsFor, HOME_FAQS, HOME_TEXT, HOME_TITLE } from "@/lib/siteText";
 import { usePageMeta } from "@/lib/usePageMeta";
 
 export const Route = createFileRoute("/")({ component: Landing });
@@ -45,6 +46,8 @@ const two = "grid gap-7 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-16";
 const heading = "font-display text-[clamp(36px,8.4vw,68px)] font-bold leading-none tracking-[-0.03em]";
 
 function Landing() {
+  const pay = usePayTexts();
+  const homeFaqs = faqsFor(HOME_FAQS, useAppSettings().payInApp ? "app" : "direct");
   usePageMeta(SITE_PAGES.home);
   useTopColor("cliente");
   useEffect(() => countStep("inicial"), []);
@@ -139,7 +142,7 @@ function Landing() {
           <div className={cn(wide, two)}>
             <h2 id="outra-title" className={heading}>Se ela não for, a gente acha outra</h2>
             <ul className="text-[21px] font-medium leading-snug">
-              {PROMISES.map((text) => (
+              {PROMISES.map((item) => (item === PAY_PROMISE ? pay.homePromise : item)).map((text) => (
                 <li key={text} className="border-t-2 border-white/30 py-[18px]">
                   {text}
                 </li>
@@ -176,7 +179,7 @@ function Landing() {
           <div className={cn(wide, two)}>
             <h2 id="pro-title" className={heading}>Diarista: o preço é seu, e o Pix também</h2>
             <div>
-              <p className="max-w-[40ch] text-[20px] font-medium leading-snug">Os pedidos chegam nos dias em que você está livre. Você dá o preço, vê quanto vai receber e não corre atrás de pagamento.</p>
+              <p className="max-w-[40ch] text-[20px] font-medium leading-snug">{pay.homePro}</p>
               <Link to="/sou-diarista" className="mt-6 flex min-h-16 items-center justify-center rounded-[18px] bg-night px-6 text-[21px] font-bold text-white transition active:scale-[0.98]">
                 Quero receber pedidos
               </Link>
@@ -188,7 +191,7 @@ function Landing() {
           <div className={cn(wide, two)}>
             <h2 id="duvidas-title" className={heading}>Dúvidas</h2>
             <div>
-              {(allFaqs ? HOME_FAQS : HOME_FAQS.slice(0, FIRST_FAQS)).map(({ q, a }) => (
+              {(allFaqs ? homeFaqs : homeFaqs.slice(0, FIRST_FAQS)).map(({ q, a }) => (
                 <details key={q} className="group border-t-2 border-mist">
                   <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-[18px] text-[21px] font-semibold leading-tight [&::-webkit-details-marker]:hidden">
                     {q}
@@ -199,7 +202,7 @@ function Landing() {
               ))}
               {allFaqs ? null : (
                 <button type="button" onClick={() => setAllFaqs(true)} className={cn(sceneLink, "border-t-2 border-mist pt-4")}>
-                  Ver mais {HOME_FAQS.length - FIRST_FAQS} dúvidas
+                  Ver mais {homeFaqs.length - FIRST_FAQS} dúvidas
                 </button>
               )}
               <div className="mt-6">
@@ -240,7 +243,9 @@ function Landing() {
   );
 }
 
-const PROMISES = ["Se ninguém puder no mesmo dia, você escolhe outro.", "O valor que você vê é o que você paga. A diarista só recebe depois da faxina.", "Seu telefone e seu endereço vão apenas para quem você escolher.", "Pedir é grátis, sem senha e sem cartão."];
+/** O lugar da frase que muda com a chave de pagamento. */
+const PAY_PROMISE = "pagamento";
+const PROMISES = ["Se ninguém puder no mesmo dia, você escolhe outro.", PAY_PROMISE, "Seu telefone e seu endereço vão apenas para quem você escolher.", "Pedir é grátis, sem senha e sem cartão."];
 const linkClass = "flex min-h-11 items-center text-[18px] font-medium underline-offset-4 hover:underline";
 
 function Links({ title, children }: { title: string; children: ReactNode }) {

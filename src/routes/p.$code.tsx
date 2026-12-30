@@ -1,3 +1,4 @@
+import { usePayTexts } from "@/lib/payTexts";
 import { inStoreApp } from "@/lib/storeApp";
 import { useTopColor } from "@/lib/useTopColor";
 import { SOON_CITIES } from "@/lib/coverage";
@@ -15,6 +16,7 @@ export const Route = createFileRoute("/p/$code")({ component: ConviteParceiro })
 
 // Link de uma empresa parceira (condomínio, imobiliária...): convida diaristas.
 function ConviteParceiro() {
+  const pay = usePayTexts();
   const { referralTrialDays } = useAppSettings();
   const { code } = Route.useParams();
   const navigate = useNavigate();
@@ -45,13 +47,13 @@ function ConviteParceiro() {
         {partner ? `${partner.name} te convida para o Lustrei` : "Você foi convidada para o Lustrei"}
       </h1>
       <p className="mt-3 text-[19px] font-medium">
-        {invited ? `Com este convite, a diarista ganha ${referralTrialDays} dias grátis.` : "Comece grátis."} {inStoreApp ? "Você recebe por Pix depois da faxina." : `Depois, ${formatBRL(PLAN_PRICE)} por mês, mais 15% por faxina feita.`}
+        {invited ? `Com este convite, a diarista ganha ${referralTrialDays} dias grátis.` : "Comece grátis."} {inStoreApp ? "Você recebe por Pix depois da faxina." : `Depois, ${formatBRL(PLAN_PRICE)} por mês${pay.proFee}.`}
       </p>
       <ul className="mt-6 flex flex-col gap-3">
         {[
           { icon: ClipboardList, text: `Pedidos de faxina em São Paulo e, em breve, em ${SOON_CITIES}` },
           { icon: Users, text: "Clientes, agenda e avaliações num lugar só" },
-          { icon: QrCode, text: "A cliente paga antes, e você recebe por Pix depois da faxina" },
+          { icon: QrCode, text: pay.proPix },
           { icon: BadgeCheck, text: "Cancele quando quiser, sem multa" },
         ].map(({ icon: Icon, text }) => (
           <li key={text} className="flex items-center gap-3 border-t-2 border-foreground/25 pt-3">

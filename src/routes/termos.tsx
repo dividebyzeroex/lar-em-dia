@@ -1,3 +1,4 @@
+import { usePayTexts } from "@/lib/payTexts";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useAppSettings } from "@/lib/settings";
 import { LegalPage } from "@/components/lar/LegalPage";
@@ -10,6 +11,7 @@ import { usePageMeta } from "@/lib/usePageMeta";
 export const Route = createFileRoute("/termos")({ component: Termos });
 
 function Termos() {
+  const pay = usePayTexts();
   const { promoCap, promoBonus, trialDays, referralTrialDays, referralCash, feeAgency, feeBusiness, bizFree, bizPlan, bizRental, bizOffice, bizTrialDays } = useAppSettings();
   usePageMeta(SITE_PAGES.termos);
   const price = formatBRL(PLAN_PRICE);
@@ -21,8 +23,8 @@ function Termos() {
           <li>O Lustrei é um aplicativo que aproxima clientes e diaristas. Nós não fazemos faxina, não contratamos diaristas e não somos empregadores de ninguém.</li>
           <li>A diarista é profissional autônoma: escolhe os pedidos, define o preço e não tem vínculo de emprego com o Lustrei, com a cliente ou com o condomínio.</li>
           <li>Pedir faxina é grátis para a cliente, para qualquer dia, inclusive hoje e amanhã. Ela escolhe a diarista ou pede para o Lustrei escolher (seção 4). Empresas pagam um plano por mês ou uma taxa por limpeza (seção 12).</li>
-          <li>A diarista paga o plano de {price} por mês e pode cancelar quando quiser. Em cada faxina pedida no Lustrei, a taxa é de {FEE.basePct}%, já descontada do que ela recebe (seção 5).</li>
-          <li>A cliente paga ao Lustrei o valor final, que não muda depois. A diarista só recebe depois da faxina, e se ela faltar devolvemos tudo. Quem desiste perto da hora pode ter um custo, e é proibido cobrar por fora (seção 5).</li>
+          <li>A diarista paga o plano de {price} por mês e pode cancelar quando quiser. Na faxina paga ao Lustrei, a taxa é de {FEE.basePct}%, já descontada do que ela recebe. Na faxina paga direto a ela, não há comissão (seção 5).</li>
+          <li>A tela mostra, antes de fechar, se a faxina é paga ao Lustrei ou direto à diarista. Paga ao Lustrei, o valor é final, a diarista só recebe depois da faxina, se ela faltar devolvemos tudo, e quem desiste perto da hora pode ter um custo (seção 5).</li>
           <li>O Lustrei não responde por furto, dano ou acidente durante a faxina. Esses assuntos são resolvidos entre as duas partes, e nós ajudamos com as informações que tivermos.</li>
           <li>Indicações dão prêmios com regras e prazos descritos abaixo. Fraude cancela o prêmio e a conta.</li>
         </ul>
@@ -113,7 +115,7 @@ function Termos() {
           Quem pede deve conferir tudo antes de enviar.
         </li>
         <li>
-          <strong>Diarista fixa (parada no momento, porque toda faxina passou a ser paga pelo Lustrei; a cliente pode pedir de novo com a mesma diarista):</strong> depois de uma faxina feita, a cliente pode convidar a mesma diarista para toda semana ou a cada 15 dias, pelo valor da última faxina. A diarista aceita ou recusa
+          <strong>Diarista fixa (disponível só enquanto a faxina é paga direto à diarista):</strong> depois de uma faxina feita, a cliente pode convidar a mesma diarista para toda semana ou a cada 15 dias, pelo valor da última faxina. A diarista aceita ou recusa
           livremente. Se aceitar, o Lustrei marca as datas das próximas semanas na agenda dela, e cada data é uma faxina separada, com as mesmas regras das outras. A cliente pode pular um dia até dois dias
           antes, e as duas podem parar quando quiserem, sem multa. Se a cliente parar, as faxinas de hoje e de amanhã continuam marcadas; se a diarista parar, continuam as dos próximos 7 dias. Se a diarista
           não puder ir num dia, a cliente pode pedir outra. Ser fixa não cria exclusividade, garantia de quantidade de faxinas nem vínculo de emprego (seção 3), e o limite semanal por cliente continua valendo.
@@ -143,7 +145,12 @@ function Termos() {
 
       <h2 id="pagamento-faxina">5. Pagamento das faxinas</h2>
       <p>
-        Toda faxina pedida no Lustrei é paga pelo Lustrei, no Pix ou no cartão, por meio do Stripe. O Lustrei recebe o pagamento da cliente em nome da diarista, desconta a taxa e repassa o restante a ela depois da faxina.
+        Há duas formas de pagar uma faxina. O Lustrei define qual vale para as faxinas novas e pode trocar a qualquer momento. A tela mostra a forma antes de a diarista mandar o preço e antes de a cliente fechar. Cada faxina segue até o
+        fim a forma em que foi fechada. <strong>{pay.now}</strong>
+      </p>
+      <h3>5.1. Pago ao Lustrei</h3>
+      <p>
+        A cliente paga no Pix ou no cartão, por meio do Stripe. O Lustrei recebe o pagamento em nome da diarista, desconta a taxa e repassa o restante a ela depois da faxina.
       </p>
       <ul>
         <li><strong>Quando se paga:</strong> a cliente paga o valor inteiro ao escolher a diarista. A faxina só fica marcada depois do pagamento.</li>
@@ -176,9 +183,15 @@ function Termos() {
           O valor que fica é dividido entre a diarista, que reservou o dia, e a taxa do Lustrei, na mesma proporção da faxina.
         </li>
         <li><strong>Devolução:</strong> volta pelo mesmo meio do pagamento. No Pix, costuma cair no mesmo dia. No cartão, aparece em até duas faturas. Se o meio original não aceitar, combinamos um Pix com a cliente.</li>
-        <li><strong>Agenda própria:</strong> as clientes que a diarista mesma anota na agenda dela não passam pelo Lustrei. Elas pagam direto à diarista, sem taxa, e o Lustrei não responde por esses pagamentos.</li>
-        <li><strong>Faxinas marcadas antes de 30 de dezembro de 2026</strong> seguem o que foi combinado na época.</li>
       </ul>
+      <h3>5.2. Pago direto à diarista</h3>
+      <p>
+        A cliente paga à diarista depois da faxina, por Pix para a chave informada por ela ou pelo meio que as duas combinarem. Nesse caso o Lustrei não recebe, não guarda e não repassa o dinheiro, não cobra comissão sobre ele e não responde
+        por atraso, falta de pagamento, valor diferente do combinado, Pix enviado para chave errada ou devolução entre as partes.
+      </p>
+      <p>
+        Vale sempre para as clientes que a diarista mesma anota na agenda dela e para as faxinas marcadas antes de 30 de dezembro de 2026.
+      </p>
       <p>Nada nesta seção tira direitos que a lei dá ao consumidor.</p>
 
       <h2 id="seguranca">6. Segurança, furto, danos e acidentes</h2>
@@ -219,7 +232,7 @@ function Termos() {
         </li>
         <li>
           <strong>Preço:</strong> depois do teste, o plano custa {price} por mês, pago pelo nosso parceiro de pagamentos (Stripe): no cartão, renovado todo mês automaticamente, ou com Pix, um mês por vez
-          (cada Pix vale um mês contado do fim do período já pago e não renova sozinho). Além do plano, a diarista só paga a taxa de cada faxina (seção 5); o que clientes e empresas pagam ao Lustrei está na seção 12 e não sai do valor da faxina. Mudanças no preço do plano
+          (cada Pix vale um mês contado do fim do período já pago e não renova sozinho). Além do plano, a diarista só paga a taxa das faxinas pagas ao Lustrei (seção 5); o que clientes e empresas pagam ao Lustrei está na seção 12 e não sai do valor da faxina. Mudanças no preço do plano
           são avisadas com pelo menos 30 dias de antecedência e valem a partir da cobrança seguinte.
         </li>
         <li>
@@ -381,7 +394,7 @@ function Termos() {
       <ul>
         <li>
           Pedir faxina para a própria casa ou para a casa de alguém é grátis, em qualquer dia. O Lustrei cobra de clientes e empresas só o que está nesta seção. São serviços de tecnologia, para encontrar e organizar as
-          diaristas. <strong>Nenhum desses valores inclui a faxina</strong>, que é combinada e paga à parte, direto para a diarista (seção 5).
+          diaristas. <strong>Nenhum desses valores inclui a faxina</strong>, que é paga à parte, na forma da seção 5.
         </li>
         <li>
           <strong>Empresas:</strong> {feeBusiness > 0 ? `imóvel de temporada, escritório, consultório e loja pagam uma taxa de ${formatBRL(feeBusiness)} por faxina` : "imóvel de temporada, escritório, consultório e loja podem ter uma taxa por faxina"}.{" "}

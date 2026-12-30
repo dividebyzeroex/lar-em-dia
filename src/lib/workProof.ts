@@ -86,7 +86,7 @@ export const countText = (count: number): string => `${count} ${count === 1 ? "f
 
 /** O que este papel é e o que não é. Igual no PDF e na página de conferência. */
 export const PROOF_NOTES = [
-  "Mostra as faxinas que a diarista marcou como pagas no Lustrei. O valor é o preço de cada faxina, antes da taxa do Lustrei. Nas clientes que ela mesma anotou, o pagamento é direto, e o Lustrei não confere.",
+  "Mostra as faxinas que a diarista marcou como pagas no Lustrei. O valor é o preço de cada faxina, antes de qualquer taxa. No pagamento direto da cliente para ela, o Lustrei não confere cada valor.",
   "As faxinas anotadas pela própria diarista são de clientes dela, combinadas fora do Lustrei.",
   "A diarista trabalha por conta própria. Este papel não é holerite, recibo, nota fiscal nem declaração de imposto.",
 ];
