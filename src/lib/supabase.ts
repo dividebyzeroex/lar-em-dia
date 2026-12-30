@@ -51,6 +51,17 @@ export async function anonRpc<T>(name: string, params: Record<string, unknown>):
   }
 }
 
+/** Chama uma função do banco enquanto a página fecha: o navegador termina o envio sozinho. Sem resposta. */
+export function leaveRpc(name: string, params: Record<string, unknown>): void {
+  if (!url || !key) return;
+  void fetch(`${url}/rest/v1/rpc/${name}`, {
+    method: "POST",
+    keepalive: true,
+    headers: { "Content-Type": "application/json", apikey: key, ...(key.startsWith("eyJ") ? { Authorization: `Bearer ${key}` } : {}) },
+    body: JSON.stringify(params),
+  }).catch(() => undefined);
+}
+
 /** Chama uma função do servidor (/api) com a sessão de quem está logada. */
 export async function callApi<T>(path: string, init: RequestInit = {}): Promise<{ ok: true; data: T } | { ok: false; error: string }> {
   // Dentro do app da loja nada leva a um pagamento, mesmo que uma tela escape.

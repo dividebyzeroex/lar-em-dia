@@ -15,7 +15,7 @@ import { addressFormProblem } from "@/lib/address";
 import { SERVED_CITY } from "@/lib/coverage";
 import { cleanEmail, emailProblem } from "@/lib/email";
 import { cancelExpress, checkExpress, closeExpress, expressInfo, expressStatus, homeText, notifyExpress, payExpress, savedExpress, savedReach, saveExpress, sizeExpress, startExpress, whenText, type ExpressInfo, type ExpressOffer, type ExpressReach, type ExpressRef, type ExpressService, type ExpressView } from "@/lib/express";
-import { countStep } from "@/lib/funnel";
+import { countStep, liveStep } from "@/lib/funnel";
 import { getClientMemory, getRequest, getServiceTypes } from "@/lib/market";
 import { addDays, dayInfo, DEFAULT_HOUSE, formatBRLShort, hour, maskPhone, mobileProblem, todayKey, whatsappLink, type HouseDetails, type ServiceType } from "@/lib/model";
 import { findHood } from "@/lib/places";
@@ -148,6 +148,9 @@ function ExpressPage() {
   useEffect(() => {
     window.scrollTo(0, 0);
     if (step === "contato" && !ref) countStep("express_contato");
+    if (!ref && step === "dia") liveStep("express_dia");
+    if (!ref && step === "casa") liveStep("express_abriu");
+    if (ref && picked) liveStep("express_fechar");
   }, [step, ref, picked, done]);
 
   const reset = useCallback(() => {

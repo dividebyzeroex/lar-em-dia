@@ -2,6 +2,7 @@
 import { ArrowRight, ChevronLeft, Monitor, Smartphone, Waypoints } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { VisitFlow } from "@/components/lar/AdminVisitFlow";
+import { fieldLabel } from "@/lib/gestures";
 import { adminCall } from "@/lib/admin";
 import { useAdminLive, useVisitNews } from "@/lib/adminLive";
 import { cn } from "@/lib/utils";
@@ -42,18 +43,15 @@ const STEP: Record<string, string> = {
   livres_escolheu: "Escolheu diarista livre",
   livres_todas: "Pediu para todas as livres",
   express_abriu: "Abriu a express",
+  express_dia: "Dia da express",
   express_contato: "Contato da express",
+  express_fechar: "Tela de fechar a express",
   express_chamou: "Chamou diaristas",
   express_aceitou: "Uma diarista aceitou",
   express_ninguem: "Ninguém aceitou ainda",
   express_fechou: "Fechou a express",
-  campo_nome: "Preencheu o nome",
-  campo_whatsapp: "Preencheu o WhatsApp",
-  campo_email: "Preencheu o e-mail",
-  campo_endereco: "Preencheu a rua",
-  campo_cep: "Preencheu o CEP",
 };
-const labelOf = (id: string) => STEP[id] ?? id;
+const labelOf = (id: string) => STEP[id] ?? (id.startsWith("campo_") ? fieldLabel(id) : id);
 const PLACES = new Set(["inicial", "express_abriu", "area_conta", "pagina"]);
 const GOOD = new Set(["enviado", "express_fechou", "express_aceitou"]);
 
@@ -71,7 +69,7 @@ function pathOf(steps: Visit["steps"]): { text: string; good: boolean }[] {
       continue;
     }
     questions = 0;
-    const label = STEP[s] ?? s;
+    const label = labelOf(s);
     const again = seen.has(s) && PLACES.has(s);
     path.push({ text: again ? `Voltou: ${label.charAt(0).toLowerCase()}${label.slice(1)}` : label, good: GOOD.has(s) });
     seen.add(s);
@@ -113,8 +111,18 @@ function Head({ visit, idle }: { visit: Visit; idle: number }) {
 }
 
 /** Uma visita só, acompanhada ao vivo. */
-function OneVisit({ visit, skew, onBack }: { visit: Visit; skew: number; onBack: () => void }) {
+function OneVisit({ picked, skew, onBack }: { picked: Visit; skew: number; onBack: () => void }) {
   const [, tick] = useState(0);
+  // Os gestos só são buscados aqui, para a lista continuar leve.
+  const [visit, setVisit] = useState(picked);
+  const { id } = picked;
+  const load = useCallback(async () => {
+    const result = await adminCall<Pick<Visit, "last" | "contact" | "sent" | "steps"> | null>("admin_visit", { p_id: id });
+    if (result.data) setVisit((old) => ({ ...old, ...result.data }));
+  }, [id]);
+  useEffect(() => void load(), [load]);
+  useAdminLive(load);
+  useVisitNews(load, true);
   useEffect(() => {
     const timer = window.setInterval(() => tick((value) => value + 1), 1_000);
     window.scrollTo({ top: 0, behavior: "instant" });
@@ -129,7 +137,7 @@ function OneVisit({ visit, skew, onBack }: { visit: Visit; skew: number; onBack:
       </button>
       <div className="card-lar flex flex-col gap-4 p-4">
         <Head visit={visit} idle={idle} />
-        <p className="text-[15px] font-semibold text-stone">Quanto mais larga a faixa, mais tempo a pessoa ficou na tela. Pedido à esquerda, express à direita.</p>
+        <p className="text-[15px] font-semibold text-stone">Quanto mais larga a faixa, mais tempo na tela. Cada risco branco é um gesto, e o relógio ao lado conta desde que a tela abriu.</p>
         <VisitFlow steps={visit.steps} label={labelOf} now={now} live={idle < LIVE_MS} />
       </div>
     </section>
@@ -137,7 +145,6 @@ function OneVisit({ visit, skew, onBack }: { visit: Visit; skew: number; onBack:
 }
 
 export function LiveAdmin() {
-  // Guarda a visita inteira: se ela sair da lista das 40 mais recentes, o desenho continua aberto.
   const [picked, setPicked] = useState<Visit | null>(null);
   const [data, setData] = useState<Live | null>(null);
   const [error, setError] = useState("");
@@ -151,19 +158,20 @@ export function LiveAdmin() {
     if (!result.data) return;
     setData(result.data);
     setSkew(Date.parse(result.data.now) - Date.now());
-    const fresh = result.data.visits;
-    setPicked((old) => (old ? (fresh.find((visit) => visit.id === old.id) ?? old) : old));
   }, [all]);
   useEffect(() => void load(), [load]);
   useAdminLive(load);
   useVisitNews(load);
-  // O "há 3 min" anda sozinho.
+  // O "há 3 min" anda sozinho, e quem só está rolando a tela continua como "Agora".
   useEffect(() => {
-    const timer = window.setInterval(() => tick((value) => value + 1), 20_000);
+    const timer = window.setInterval(() => {
+      tick((value) => value + 1);
+      if (document.visibilityState === "visible") void load();
+    }, 30_000);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [load]);
 
-  if (picked) return <OneVisit visit={picked} skew={skew} onBack={() => setPicked(null)} />;
+  if (picked) return <OneVisit key={picked.id} picked={picked} skew={skew} onBack={() => setPicked(null)} />;
   const now = Date.now() + skew;
   const online = data?.visits.filter((visit) => now - Date.parse(visit.last) < LIVE_MS).length ?? 0;
   return (

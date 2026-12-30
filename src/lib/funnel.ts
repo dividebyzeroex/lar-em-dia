@@ -4,7 +4,8 @@ import { isDemoMarket } from "@/lib/market";
 import { isPreviewHost } from "@/lib/host";
 import { landingOrigin } from "@/lib/origin";
 import { supabase } from "@/lib/supabase";
-import { filledField, sendVisit } from "@/lib/visit";
+import { watchMicro } from "@/lib/micro";
+import { sendVisit } from "@/lib/visit";
 
 const KEY = "lustrei-passos";
 const PATH_KEY = "lustrei-caminho";
@@ -62,12 +63,10 @@ export function countPage(pathname: string): void {
   else if (/^\/pedido\/[^/]+\/?$/.test(pathname) && counts()) sendVisit("pedido_aberto");
 }
 
-/** Ao vivo: um campo do pedido foi preenchido. Devolve como desligar. */
-export function watchFields(): () => void {
-  const left = (event: Event) => {
-    const field = filledField(event.target, window.location.pathname);
-    if (field && counts()) sendVisit(field);
-  };
-  document.addEventListener("focusout", left);
-  return () => document.removeEventListener("focusout", left);
+/** Uma tela que só interessa ao vivo: não entra na contagem do dia. */
+export function liveStep(step: string): void {
+  if (counts()) sendVisit(step);
 }
+
+/** Ao vivo: toques, rolagem, campos e erros. Devolve como desligar. */
+export const watchGestures = (): (() => void) => watchMicro(counts);

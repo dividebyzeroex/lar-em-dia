@@ -44,26 +44,31 @@ if (typeof window !== "undefined") window.addEventListener("input", () => (lastK
 const typing = () => Date.now() - lastKey < QUIET_MS;
 
 /** Alguém deu um passo no site. Vários juntos viram uma busca só. */
-const visitLoads = new Set<{ current: Load }>();
+const visitLoads = new Set<{ current: Load; gestures: boolean }>();
+// Um gesto só interessa a quem está vendo o caminho de uma visita.
+let visitScreen = false;
 let visitTimer = 0;
-function visitNews() {
+function visitNews(message?: { payload?: { tipo?: string } }) {
+  if (message?.payload?.tipo !== "gesto") visitScreen = true;
   if (visitTimer || visitLoads.size === 0) return;
   visitTimer = window.setTimeout(() => {
     visitTimer = 0;
-    if (document.visibilityState === "visible") visitLoads.forEach((ref) => void ref.current());
+    if (document.visibilityState === "visible") visitLoads.forEach((ref) => (visitScreen || ref.gestures) && void ref.current());
+    visitScreen = false;
   }, 1_000);
 }
 
 /** Só a tela Ao vivo ouve os passos: o resto do painel não recarrega a cada clique. */
-export function useVisitNews(load: Load) {
+export function useVisitNews(load: Load, gestures = false) {
   const ref = useRef(load);
   ref.current = load;
   useEffect(() => {
-    visitLoads.add(ref);
+    const entry = { current: () => ref.current(), gestures };
+    visitLoads.add(entry);
     return () => {
-      visitLoads.delete(ref);
+      visitLoads.delete(entry);
     };
-  }, []);
+  }, [gestures]);
 }
 
 let running = false;

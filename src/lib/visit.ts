@@ -1,7 +1,7 @@
 // Ao vivo: manda ao painel cada passo da visita. O número nasce aqui e some ao fechar a aba; nada diz quem é a pessoa.
-// Dos campos vai só "preencheu", nunca o que foi escrito.
+// Os gestos dentro da tela vêm de micro.ts, sempre como códigos fixos: nunca o que foi escrito.
 import { landingOrigin } from "@/lib/origin";
-import { supabase } from "@/lib/supabase";
+import { leaveRpc, supabase } from "@/lib/supabase";
 
 const KEY = "lustrei-visita";
 let last = "";
@@ -29,12 +29,17 @@ function visit(): Visit {
 
 // Um de cada vez, para os passos chegarem na ordem.
 let queue: Promise<unknown> = Promise.resolve();
+let screens = 0;
+/** Muda a cada tela nova: a rolagem recomeça a conta. */
+export const onScreen = (): number => screens;
 
 /** Quem chama já conferiu que não é a equipe nem uma versão de teste. Se falhar, o site segue normal. */
 export function sendVisit(step: string): void {
   const db = supabase;
   if (!db || step === last) return;
+  flush();
   last = step;
+  screens += 1;
   try {
     const { id, origin } = visit();
     const device = window.matchMedia("(pointer: coarse)").matches ? "celular" : "computador";
@@ -44,17 +49,31 @@ export function sendVisit(step: string): void {
   }
 }
 
-const FIELDS: Record<string, [string, (value: string) => boolean]> = {
-  name: ["campo_nome", (value) => value.trim().length >= 2],
-  tel: ["campo_whatsapp", (value) => value.replace(/\D/g, "").length >= 10],
-  email: ["campo_email", (value) => /^\S+@\S+\.\S+$/.test(value.trim())],
-  "address-line1": ["campo_endereco", (value) => value.trim().length >= 4],
-  "postal-code": ["campo_cep", (value) => value.replace(/\D/g, "").length === 8],
-};
+// Os gestos vão juntos, a cada 1,5 segundo, com a idade de cada um. Ao sair da tela, vão na hora.
+let batch: { s: string; t: number }[] = [];
+let timer = 0;
 
-/** Qual campo do pedido ou da express acabou de ser preenchido. Só o nome do campo sai daqui. */
-export function filledField(target: EventTarget | null, pathname: string): string | null {
-  if (!/^\/(pedir|faxina-express)\/?$/.test(pathname) || !(target instanceof HTMLInputElement)) return null;
-  const field = FIELDS[target.getAttribute("autocomplete") ?? ""];
-  return field && field[1](target.value) ? field[0] : null;
+export function sendMicro(code: string): void {
+  if (!supabase || !last) return;
+  if (batch.length < 40) batch.push({ s: code, t: Date.now() });
+  if (code === "m:saiu_aba") return flush(true);
+  if (!timer) timer = window.setTimeout(() => flush(), 1_500);
+}
+
+function flush(leaving = false): void {
+  window.clearTimeout(timer);
+  timer = 0;
+  const db = supabase;
+  if (!db || batch.length === 0) return;
+  const now = Date.now();
+  const items = batch.map((item) => ({ s: item.s, ago: now - item.t }));
+  batch = [];
+  try {
+    const params = { p_visit: visit().id, p_items: items };
+    // A página pode estar fechando: este pedido continua mesmo assim.
+    if (leaving) return leaveRpc("track_micro", params);
+    queue = queue.then(() => db.rpc("track_micro", params)).catch(() => undefined);
+  } catch {
+    // Sem armazenamento não dá para juntar os gestos.
+  }
 }

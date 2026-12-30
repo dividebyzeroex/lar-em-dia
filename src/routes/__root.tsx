@@ -4,7 +4,7 @@ import { getServiceTypes } from "@/lib/market";
 import { Toaster } from "sonner";
 import "@/lib/install";
 import { useEffect } from "react";
-import { countPage, watchFields } from "@/lib/funnel";
+import { countPage, watchGestures } from "@/lib/funnel";
 import { captureOrigin } from "@/lib/origin";
 import { captureFriendCode } from "@/lib/promo";
 import { registerServiceWorker } from "@/lib/push";
@@ -78,7 +78,7 @@ function OutsideStoreApp() {
 function RootComponent() {
   const pathname = useLocation({ select: (location) => location.pathname });
   useEffect(() => countPage(pathname), [pathname]);
-  useEffect(() => watchFields(), []);
+  useEffect(() => watchGestures(), []);
   const outside = useLocation({ select: (location) => outsideStoreApp(location.pathname) });
   return (
     <StoreProvider>
