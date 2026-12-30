@@ -5,7 +5,6 @@ import { ArrowLeft, KeyRound, LogIn, MessageCircle, UserPlus } from "lucide-reac
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { HelpButton } from "@/components/lar/Easy";
-import { BrandMark, WelcomeIllustration } from "@/components/lar/illustrations";
 import { PIN_LENGTH, PinInput, onlyPin, weakPin } from "@/components/lar/PinInput";
 import { BrandName, Button, Field, inputClass } from "@/components/lar/ui";
 import { SUPPORT_WHATSAPP } from "@/lib/config";
@@ -13,6 +12,8 @@ import { whatsappLink } from "@/lib/model";
 import { loginFromHash, loginToEmail } from "@/lib/loginId";
 import { returnPath } from "@/lib/returnTo";
 import { supabase } from "@/lib/supabase";
+import { useTopColor } from "@/lib/useTopColor";
+import { cn } from "@/lib/utils";
 
 type Step = "entrar" | "criar" | "esqueci";
 
@@ -67,6 +68,9 @@ export function PinAuth({ audience, initialStep, afterLogin }: { audience: Audie
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | undefined>();
   const [pinError, setPinError] = useState<string | undefined>();
+  // Amarelo para quem pede faxina, turquesa para quem faz.
+  const side = !afterLogin && (audience === "cliente" || audience === "empresa") ? "cliente" : "diarista";
+  useTopColor(side);
   const go = (next: Step) => {
     setStep(next);
     setError(undefined);
@@ -150,16 +154,14 @@ export function PinAuth({ audience, initialStep, afterLogin }: { audience: Audie
   const [title, subtitle] = afterLogin ? ["Entrar no painel", "Use o e-mail e o PIN de 6 números da equipe."] : TITLES[step];
 
   return (
-    <main className="min-h-screen bg-night sm:p-5">
-      <div className="relative mx-auto flex min-h-screen w-full max-w-[430px] flex-col overflow-clip bg-foam shadow-float sm:min-h-[860px] sm:rounded-[32px]">
-        <section className="relative overflow-hidden bg-linear-to-br from-night via-brand-deep to-primary px-5 pb-8 pt-6 text-primary-foreground">
+    <main className={cn(side === "cliente" ? "lado-cliente" : "lado-diarista", "min-h-screen bg-foam")}>
+      <div className="mx-auto flex min-h-screen w-full max-w-[480px] flex-col">
+        <section className="px-5 pt-4">
           <Link to="/" className="flex items-center gap-2" aria-label="Início do Lustrei">
-            <BrandMark className="size-10" />
             <BrandName compact />
           </Link>
-          <WelcomeIllustration className="mx-auto mt-4 w-full max-w-[200px]" />
-          <h1 className="mt-4 font-display text-[34px] font-extrabold leading-tight">{title}</h1>
-          <p className="mt-2 text-[18px] text-brand-soft">
+          <h1 className="mt-10 font-display text-[clamp(32px,9vw,44px)] font-bold leading-[1.02] tracking-[-0.03em]">{title}</h1>
+          <p className="mt-2 text-[19px] font-medium leading-snug">
             {subtitle}
           </p>
         </section>
@@ -194,8 +196,8 @@ export function PinAuth({ audience, initialStep, afterLogin }: { audience: Audie
               <Button variant="ghost" icon={<KeyRound className="size-5" aria-hidden="true" />} onClick={() => go("esqueci")}>
                 Esqueci meu PIN
               </Button>
-              <div className="mt-2 rounded-[20px] bg-mint p-4 text-center">
-                <p className="text-[17px] font-bold">Primeira vez no Lustrei?</p>
+              <div className="mt-2 border-t-2 border-foreground/25 pt-5">
+                <p className="text-[19px] font-bold">Primeira vez no Lustrei?</p>
                 <Button variant="secondary" className="mt-3" icon={<UserPlus className="size-5" aria-hidden="true" />} onClick={() => (audience === "diarista" && !afterLogin ? void navigate({ to: "/comecar" }) : go("criar"))}>
                   Criar minha conta
                 </Button>
@@ -260,10 +262,10 @@ export function PinAuth({ audience, initialStep, afterLogin }: { audience: Audie
         </form>
         {step === "entrar" && !afterLogin ? (
           <nav className="px-5 pb-6" aria-label="Entrar em outra área">
-            <p className="text-center text-[16px] font-bold text-stone">Não é aqui? Escolha a sua área:</p>
-            <div className="mt-2 flex flex-wrap justify-center gap-2">
+            <p className="text-[17px] font-medium">Não é aqui? Escolha a sua área:</p>
+            <div className="mt-1 flex flex-wrap gap-x-5">
               {AREAS.filter((area) => area.audience !== audience).map((area) => (
-                <Link key={area.to} to={area.to} className="flex min-h-12 items-center rounded-full border-2 border-mist bg-card px-4 text-[16px] font-extrabold text-primary">
+                <Link key={area.to} to={area.to} className="flex min-h-11 items-center text-[17px] font-semibold underline decoration-2 underline-offset-[5px]">
                   {area.label}
                 </Link>
               ))}

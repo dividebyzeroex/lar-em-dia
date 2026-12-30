@@ -36,7 +36,7 @@ export const SITE_PAGES = {
   pedir: {
     path: "/pedir",
     title: "Pedir faxina em São Paulo · Lustrei",
-    description: "Peça uma faxina em São Paulo em 4 passos. Conte como é a casa, escolha o dia e receba o preço das diaristas. Pedir é grátis, sem senha e sem cartão.",
+    description: "Peça uma faxina em São Paulo em poucos toques. Monte a casa, escolha o dia e receba o preço das diaristas. Pedir é grátis, sem senha e sem cartão.",
   },
   empresas: {
     path: "/empresas",
@@ -71,7 +71,7 @@ export function pageHtml(index: string, page: SitePage, site: string, extra = ""
 
 /** Topo do HTML pronto, com a mesma cor do topo da tela. */
 export const readyHeader = (dark: boolean, title: string, text: string, link: string, label: string) =>
-  `<header class="${dark ? "bg-night" : "bg-primary"} px-5 pb-8 pt-10 text-primary-foreground"><div class="mx-auto max-w-3xl"><h1 class="font-display text-[38px] font-extrabold leading-tight">${escapeHtml(title)}</h1><p class="mt-4 text-[20px] font-semibold">${escapeHtml(text)}</p><p class="mt-7"><a class="flex min-h-16 max-w-md items-center justify-center rounded-2xl bg-manga px-4 text-[22px] font-extrabold text-night" href="${link}">${escapeHtml(label)}</a></p></div></header>`;
+  `<header class="${dark ? "lado-cliente" : "lado-diarista"} bg-foam px-5 pb-8 pt-10 text-foreground"><div class="mx-auto max-w-3xl"><h1 class="font-display text-[36px] font-bold leading-none">${escapeHtml(title)}</h1><p class="mt-4 text-[20px] font-semibold">${escapeHtml(text)}</p><p class="mt-7"><a class="flex min-h-16 max-w-md items-center justify-center rounded-[18px] bg-primary px-4 text-[22px] font-bold text-primary-foreground" href="${link}">${escapeHtml(label)}</a></p></div></header>`;
 
 /** Página com texto: o Google lê sem precisar abrir o app. O React troca este texto pela tela assim que carrega. */
 export function readyHtml(index: string, page: SitePage, site: string, body: string, data: object[] = []): string {

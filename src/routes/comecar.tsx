@@ -6,7 +6,6 @@ import { SOON_CITIES } from "@/lib/coverage";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, ChevronRight, ClipboardList, Mail, QrCode, Users } from "lucide-react";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { WelcomeIllustration } from "@/components/lar/illustrations";
 import { PinInput, PIN_LENGTH, weakPin } from "@/components/lar/PinInput";
 import { HelpButton } from "@/components/lar/Easy";
 import { Button, inputClass, SpeechButton } from "@/components/lar/ui";
@@ -18,6 +17,7 @@ import { leaveDemo, useStore } from "@/lib/store";
 import { demoChosen, liveEnabled, supabase } from "@/lib/supabase";
 import { runTransition } from "@/lib/transitions";
 import { useFounderCampaign } from "@/lib/launch";
+import { useTopColor } from "@/lib/useTopColor";
 import { useTitle } from "@/lib/useTitle";
 import { cn } from "@/lib/utils";
 
@@ -109,19 +109,18 @@ function Jornada() {
 
   if (step === "inicio") {
     return (
-      <Shell dark>
-        <div className="flex flex-1 flex-col px-5 pb-8 pt-6 text-primary-foreground" data-speech>
+      <Shell>
+        <div className="flex flex-1 flex-col px-5 pb-8 pt-6" data-speech>
           <TopBar />
-          <WelcomeIllustration className="mx-auto mt-4 w-full max-w-[220px]" />
-          <h1 className="mt-4 font-display text-[36px] font-extrabold leading-tight">Vamos começar!</h1>
-          <p className="mt-2 text-[19px] text-brand-soft">Uma pergunta por tela. Leva uns 3 minutos.</p>
+          <h1 className="mt-10 font-display text-[clamp(38px,11vw,52px)] font-bold leading-none tracking-[-0.03em]">Vamos começar</h1>
+          <p className="mt-2 text-[20px] font-medium leading-snug">Uma pergunta por tela. Leva uns 3 minutos.</p>
           <ul className="mt-6 flex flex-col gap-3">
             {[
               { icon: ClipboardList, text: `Pedidos de faxina em São Paulo e, em breve, em ${SOON_CITIES}` },
               { icon: Users, text: "Agenda e clientes, sempre grátis" },
               { icon: QrCode, text: "Pix direto na sua conta" },
             ].map(({ icon: Icon, text }) => (
-              <li key={text} className="flex items-center gap-3 rounded-2xl bg-card/12 p-3">
+              <li key={text} className="flex items-center gap-3 border-t-2 border-foreground/25 pt-3">
                 <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sol text-night">
                   <Icon className="size-6" aria-hidden="true" />
                 </span>
@@ -134,15 +133,15 @@ function Jornada() {
               Lançamento em {campaign.city}: quem se cadastra agora é Fundadora. Seus {campaign.founderDays} dias grátis só começam quando você responder ao primeiro pedido. {inStoreApp ? "Depois deles, é preciso ter um plano para responder pedidos." : `Depois, ${formatBRL(PLAN_PRICE)} por mês, só se quiser continuar recebendo pedidos.`}
             </p>
           ) : (
-            <p className="mt-5 text-[17px] font-bold text-sol">
+            <p className="mt-5 text-[17px] leading-snug">
               {invited ? REFERRAL_TRIAL_DAYS : TRIAL_DAYS} dias grátis{invited ? " com o convite" : ""}{inStoreApp ? ". Depois deles, é preciso ter um plano para responder pedidos." : ` para receber pedidos, sem cartão. Depois, ${formatBRL(PLAN_PRICE)} por mês, só se quiser continuar recebendo. Se no primeiro mês pago não chegar nenhum pedido, devolvemos o dinheiro.`}
             </p>
           )}
           <div className="mt-auto flex flex-col gap-3 pt-6">
-            <Button variant="manga" className="min-h-16 text-[21px]" icon={<ChevronRight className="size-6" aria-hidden="true" />} onClick={() => goTo("email")}>
+            <Button className="min-h-16 text-[21px]" icon={<ChevronRight className="size-6" aria-hidden="true" />} onClick={() => goTo("email")}>
               Começar
             </Button>
-            <Link to="/entrar" className="flex min-h-12 items-center justify-center text-[18px] font-extrabold text-white underline underline-offset-4">
+            <Link to="/entrar" className="flex min-h-12 items-center justify-center text-[18px] font-semibold underline underline-offset-4">
               Já tenho conta: entrar
             </Link>
           </div>
@@ -153,8 +152,8 @@ function Jornada() {
 
   if (step === "confirmar") {
     return (
-      <Shell dark>
-        <div className="flex flex-1 flex-col px-5 pb-8 pt-6 text-primary-foreground" data-speech>
+      <Shell>
+        <div className="flex flex-1 flex-col px-5 pb-8 pt-6" data-speech>
           <TopBar />
           <span className="mx-auto mt-8 flex size-24 items-center justify-center rounded-full bg-sol text-night">
             <Mail className="size-12" aria-hidden="true" />
@@ -222,7 +221,7 @@ function Jornada() {
 
   return (
     <Shell>
-      <section className="bg-linear-to-br from-primary to-brand-deep px-5 pb-6 pt-6 text-primary-foreground" data-speech>
+      <section className="lado-diarista bg-foam px-5 pb-6 pt-6 text-foreground" data-speech>
         <TopBar />
         <div className="mt-5 flex items-center justify-between gap-3">
           <button type="button" onClick={() => goTo(ORDER[stepNumber - 1]!)} className="-ml-2 flex min-h-12 items-center gap-1 rounded-xl px-2 text-[17px] font-extrabold text-brand-soft">
@@ -233,7 +232,7 @@ function Jornada() {
           </p>
         </div>
         <ProgressBar done={stepNumber} />
-        <h1 className="mt-5 font-display text-[32px] font-extrabold leading-tight">{screen.title}</h1>
+        <h1 className="mt-5 font-display text-[clamp(32px,9vw,44px)] font-bold leading-[1.02] tracking-[-0.03em]">{screen.title}</h1>
         <p className="mt-2 text-[18px] text-brand-soft">{screen.help}</p>
       </section>
       <form onSubmit={next} className="flex flex-1 flex-col gap-4 px-5 pb-6 pt-5" noValidate>
@@ -272,25 +271,19 @@ function ProgressBar({ done }: { done: number }) {
 function TopBar() {
   return (
     <div className="flex items-center justify-between gap-2">
-      <Link to="/" className="flex min-h-12 items-center gap-2 rounded-full bg-card/90 px-3 text-[17px] font-extrabold text-primary" aria-label="Voltar para o início do Lustrei">
+      <Link to="/" className="flex min-h-12 items-center gap-2 text-[17px] font-semibold underline decoration-2 underline-offset-[5px]" aria-label="Voltar para o início do Lustrei">
         <ArrowLeft className="size-5" aria-hidden="true" /> Início
       </Link>
-      <SpeechButton />
+      <SpeechButton quiet />
     </div>
   );
 }
 
-function Shell({ children, dark = false }: { children: ReactNode; dark?: boolean }) {
+function Shell({ children }: { children: ReactNode }) {
+  useTopColor("diarista");
   return (
-    <div className="min-h-screen bg-night sm:p-5">
-      <div
-        className={cn(
-          "relative mx-auto flex min-h-screen w-full max-w-[430px] flex-col overflow-clip shadow-float sm:min-h-[860px] sm:rounded-[32px]",
-          dark ? "bg-linear-to-b from-night via-brand-deep to-primary" : "bg-foam",
-        )}
-      >
-        {children}
-      </div>
+    <div className="lado-diarista min-h-screen bg-foam">
+      <div className="mx-auto flex min-h-screen w-full max-w-[480px] flex-col">{children}</div>
     </div>
   );
 }

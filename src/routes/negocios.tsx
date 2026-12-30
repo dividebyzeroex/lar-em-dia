@@ -7,7 +7,6 @@ import { freeText, type BusinessKind } from "@/lib/business";
 import { getServiceTypes } from "@/lib/market";
 import { formatBRLShort, SERVICE_TYPES } from "@/lib/model";
 import { useAppSettings } from "@/lib/settings";
-import { liveEnabled } from "@/lib/supabase";
 import { SITE_PAGES } from "@/lib/sitePages";
 import { usePageMeta } from "@/lib/usePageMeta";
 import { useTopColor } from "@/lib/useTopColor";
@@ -23,7 +22,7 @@ const steps = [
 
 function Negocios() {
   usePageMeta(SITE_PAGES.negocios);
-  useTopColor("night");
+  useTopColor("cliente");
   const { bizRental, bizOffice, bizTrialDays, bizFree, bizPlan, feeAgency, feeBusiness } = useAppSettings();
   const [types, setTypes] = useState(SERVICE_TYPES);
   useEffect(() => {
@@ -53,16 +52,16 @@ function Negocios() {
   ];
   return (
     <div className="min-h-screen bg-background">
-      <header className="bg-linear-to-br from-night via-brand-deep to-primary px-5 pb-10 pt-5 text-primary-foreground sm:px-10">
+      <header className="lado-cliente bg-foam px-5 pb-10 pt-5 text-foreground sm:px-10">
         <div className="mx-auto flex max-w-3xl flex-col gap-6">
           <SiteTop enterTo="/meu-negocio" />
           <div>
-            <p className="text-[19px] font-extrabold text-white">Lustrei para empresas</p>
-            <h1 className="mt-1 font-display text-[38px] font-extrabold leading-[1.05] sm:text-[52px]">Faxina para o seu negócio, sem correr atrás.</h1>
-            <p className="mt-3 text-[20px] font-bold leading-8 text-white">Para imóvel de temporada, escritório, consultório, loja e imobiliária. Você vê o preço de cada diarista e escolhe quem vai.</p>
+            <p className="text-[19px] font-extrabold">Lustrei para empresas</p>
+            <h1 className="mt-1 font-display text-[38px] font-bold leading-[1.02] tracking-[-0.03em] sm:text-[52px]">Faxina para o seu negócio, sem correr atrás.</h1>
+            <p className="mt-3 text-[20px] font-bold leading-8">Para imóvel de temporada, escritório, consultório, loja e imobiliária. Você vê o preço de cada diarista e escolhe quem vai.</p>
             <OnlyHere className="mt-3" />
           </div>
-          <Link to="/meu-negocio" className="flex min-h-[64px] items-center justify-center rounded-[22px] border-2 border-white/60 px-6 text-[20px] font-extrabold text-white">
+          <Link to="/meu-negocio" className="flex min-h-[64px] items-center justify-center rounded-[22px] border-2 border-foreground/80 px-6 text-[20px] font-extrabold">
             Já tenho conta: entrar
           </Link>
         </div>
@@ -107,7 +106,7 @@ function Negocios() {
                 <Link
                   to="/meu-negocio"
                   search={{ tipo: kind }}
-                  className="flex min-h-16 items-center justify-center gap-2 rounded-[18px] bg-manga px-5 text-[20px] font-extrabold text-night shadow-[0_4px_0_var(--manga-escura)] transition active:translate-y-[2px]"
+                  className="flex min-h-16 items-center justify-center gap-2 rounded-[18px] bg-primary px-5 text-[20px] font-extrabold text-primary-foreground transition"
                 >
                   Começar <ArrowRight className="size-5" aria-hidden="true" />
                 </Link>

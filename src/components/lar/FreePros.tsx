@@ -79,8 +79,8 @@ export function FreePros({ types, place, initial = "padrao" }: { types: ServiceT
   };
 
   return (
-    <section ref={top} className="mx-auto max-w-3xl scroll-mt-4 px-5 pt-9 sm:px-8" aria-labelledby="livres-title">
-      <h2 id="livres-title" className={cn("font-display font-extrabold leading-tight", place ? "text-[32px]" : "text-[28px] tracking-[-0.015em]")}>{place?.title ?? (howMany || "Quem está livre")}</h2>
+    <section ref={top} className={cn("scroll-mt-4", place && "mx-auto max-w-3xl px-5 pt-9 sm:px-8")} aria-labelledby="livres-title">
+      <h2 id="livres-title" className={cn("font-display font-extrabold leading-tight", place ? "text-[32px]" : "text-[25px]")}>{place?.title ?? (howMany || "Quem está livre")}</h2>
       {place && howMany ? <p className="mt-1 text-[18px] font-bold">{howMany}</p> : null}
 
       <div className="mt-4 flex flex-wrap gap-2">
@@ -118,7 +118,7 @@ export function FreePros({ types, place, initial = "padrao" }: { types: ServiceT
             type="button"
             aria-pressed={cheap}
             onClick={() => setCheap((value) => !value)}
-            className={cn("min-h-12 rounded-xl border-2 px-4 text-[17px] font-extrabold", cheap ? "border-primary bg-primary text-primary-foreground" : "border-mist bg-card text-brand-deep")}
+            className={cn("min-h-12 rounded-full border-2 px-4 text-[17px] font-extrabold", cheap ? "border-foreground bg-foreground text-white" : "border-mist bg-card")}
           >
             Menor preço
           </button>
@@ -138,13 +138,13 @@ export function FreePros({ types, place, initial = "padrao" }: { types: ServiceT
           </p>
         ) : (
           <>
-            <ul className={cn("card-lar divide-y-2 divide-mist", busy && "opacity-50")}>
+            <ul className={cn("divide-y-2 divide-mist border-y-2 border-mist", busy && "opacity-50")}>
               {sorted.slice(0, count).map((pro) => (
-                <li key={pro.slug} className="flex items-center gap-3 p-3 pl-4">
+                <li key={pro.slug} className="flex items-center gap-3 py-3.5">
                   <Link to="/$slug" params={{ slug: pro.slug }} aria-label={`Ver o perfil de ${pro.name}`} className="flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-2xl">
-                    <Avatar initial={pro.name.slice(0, 1)} name={pro.name} photo={pro.photo} size="sm" tone="turquoise" verified={pro.identity} />
+                    <Avatar initial={pro.name.slice(0, 1)} name={pro.name} photo={pro.photo} size="md" verified={pro.identity} />
                     <span className="min-w-0 flex-1">
-                      <span className="flex items-center gap-0.5 text-[20px] font-extrabold leading-tight">
+                      <span className="flex items-center gap-0.5 text-[24px] font-bold leading-tight tracking-[-0.02em]">
                         <span className="truncate">{pro.name}</span>
                         <ChevronRight className="size-5 shrink-0 text-stone" aria-hidden="true" />
                       </span>
@@ -169,7 +169,7 @@ export function FreePros({ types, place, initial = "padrao" }: { types: ServiceT
                       {pro.identity ? <IdentitySeal className="mt-1" /> : null}
                     </span>
                   </Link>
-                  <button type="button" onClick={() => ask(pro.slug)} aria-label={`Pedir para ${pro.name}`} className="min-h-12 shrink-0 rounded-2xl bg-primary px-4 text-[18px] min-[360px]:px-5 font-extrabold text-primary-foreground transition active:scale-[0.98]">
+                  <button type="button" onClick={() => ask(pro.slug)} aria-label={`Pedir para ${pro.name}`} className="min-h-12 shrink-0 rounded-full bg-night px-5 text-[18px] font-bold text-white transition active:scale-[0.98]">
                     Pedir
                   </button>
                 </li>
@@ -196,7 +196,7 @@ export function FreePros({ types, place, initial = "padrao" }: { types: ServiceT
               to="/pedir"
               search={{ tipo: service, ...(date ? { dia: date } : {}), ...(hood ? { bairro: hood } : {}) }}
               onClick={() => countStep("livres_todas")}
-              className="mt-4 flex min-h-14 items-center justify-center gap-2 rounded-2xl border-2 border-primary bg-card px-4 text-center text-[19px] font-extrabold leading-tight text-primary transition active:translate-y-[2px]"
+              className="mt-4 flex min-h-14 items-center justify-center gap-2 rounded-[18px] border-2 border-foreground px-4 text-center text-[19px] font-bold leading-tight transition"
             >
               Pedir preço para todas <ArrowRight className="size-5 shrink-0" aria-hidden="true" />
             </Link>
@@ -210,7 +210,7 @@ export function FreePros({ types, place, initial = "padrao" }: { types: ServiceT
 /** Escolha em forma de etiqueta: mostra só o valor, e o campo do celular abre por cima. */
 function Pick({ label, value, strong = false, error = false, children }: { label: string; value: string; strong?: boolean; error?: boolean; children: ReactNode }) {
   return (
-    <label className={cn("relative inline-flex min-h-12 max-w-full items-center gap-1 rounded-xl border-2 bg-card pl-4 pr-3 text-[17px] font-extrabold text-brand-deep focus-within:outline-4 focus-within:outline-offset-2 focus-within:outline-sol", error ? "border-error" : strong ? "border-primary" : "border-mist")}>
+    <label className={cn("relative inline-flex min-h-12 max-w-full items-center gap-1 rounded-full border-2 bg-card pl-4 pr-3 text-[17px] font-bold focus-within:outline-4 focus-within:outline-offset-2 focus-within:outline-sol", error ? "border-error" : strong ? "border-primary" : "border-mist")}>
       <span className="sr-only">{label}</span>
       <span aria-hidden="true" className="truncate">{value}</span>
       <ChevronDown className="size-5 shrink-0 text-primary" aria-hidden="true" />

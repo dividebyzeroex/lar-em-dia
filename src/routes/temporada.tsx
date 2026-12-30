@@ -24,7 +24,7 @@ const steps = [
 
 function Start() {
   return (
-    <Link to="/meu-negocio" search={{ tipo: "temporada" }} className="flex min-h-16 items-center justify-center gap-2 rounded-[18px] bg-manga px-5 text-[20px] font-extrabold text-night shadow-[0_4px_0_var(--manga-escura)] transition active:translate-y-[2px]">
+    <Link to="/meu-negocio" search={{ tipo: "temporada" }} className="flex min-h-16 items-center justify-center gap-2 rounded-[18px] bg-primary px-5 text-[20px] font-extrabold text-primary-foreground transition">
       Pedir a primeira limpeza <ArrowRight className="size-5" aria-hidden="true" />
     </Link>
   );
@@ -32,7 +32,7 @@ function Start() {
 
 function Temporada() {
   usePageMeta(SITE_PAGES.temporada);
-  useTopColor("night");
+  useTopColor("cliente");
   const { bizFree, feeBusiness } = useAppSettings();
   const [turn, setTurn] = useState<ServiceType | null>(null);
   useEffect(() => {
@@ -51,17 +51,17 @@ function Temporada() {
   ];
   return (
     <div className="min-h-screen bg-background">
-      <header className="bg-linear-to-br from-night via-brand-deep to-primary px-5 pb-10 pt-5 text-primary-foreground sm:px-10">
+      <header className="lado-cliente bg-foam px-5 pb-10 pt-5 text-foreground sm:px-10">
         <div className="mx-auto flex max-w-3xl flex-col gap-6">
           <SiteTop enterTo="/meu-negocio" />
           <div>
-            <p className="text-[19px] font-extrabold text-white">Para quem anuncia no Airbnb, no Booking e em outros sites</p>
-            <h1 className="mt-1 font-display text-[38px] font-extrabold leading-[1.05] sm:text-[52px]">Limpeza entre um hóspede e outro.</h1>
-            <p className="mt-3 text-[20px] font-bold leading-8 text-white">Você diz até que horas o imóvel precisa ficar pronto. As diaristas mandam o preço, e você escolhe quem vai.</p>
+            <p className="text-[19px] font-extrabold">Para quem anuncia no Airbnb, no Booking e em outros sites</p>
+            <h1 className="mt-1 font-display text-[38px] font-bold leading-[1.02] tracking-[-0.03em] sm:text-[52px]">Limpeza entre um hóspede e outro.</h1>
+            <p className="mt-3 text-[20px] font-bold leading-8">Você diz até que horas o imóvel precisa ficar pronto. As diaristas mandam o preço, e você escolhe quem vai.</p>
             <OnlyHere className="mt-3" />
           </div>
           <Start />
-          <Link to="/meu-negocio" className="flex min-h-14 items-center justify-center rounded-[18px] border-2 border-white/60 px-6 text-[18px] font-extrabold text-white">
+          <Link to="/meu-negocio" className="flex min-h-14 items-center justify-center rounded-[18px] border-2 border-foreground/80 px-6 text-[18px] font-extrabold">
             Já tenho conta: entrar
           </Link>
         </div>

@@ -2,12 +2,11 @@
 // sem nome, telefone ou endereço da cliente.
 import { useNavigate } from "@tanstack/react-router";
 import { useAppSettings } from "@/lib/settings";
-import { Award, ClipboardList, MapPin, Search } from "lucide-react";
+import { Award, ClipboardList } from "lucide-react";
 import { useEffect, useState } from "react";
 import { ServiceIcon } from "@/components/lar/ServiceIcon";
 import { Button, Sheet } from "@/components/lar/ui";
 import { useFounderCampaign } from "@/lib/launch";
-import { getClientMemory } from "@/lib/market";
 import { dayInfo, hour, serviceType } from "@/lib/model";
 import { rememberOrigin } from "@/lib/origin";
 import { useStore } from "@/lib/store";
@@ -119,7 +118,7 @@ export function DemandBoard({ tone = "light" }: { tone?: "light" | "plain" }) {
                   <button
                     type="button"
                     onClick={() => accept(item)}
-                    className="min-h-12 w-full rounded-2xl bg-success text-[17px] font-extrabold text-primary-foreground shadow-[0_3px_0_rgba(0,0,0,0.18)] transition active:translate-y-[2px]"
+                    className="min-h-12 w-full rounded-2xl bg-success text-[17px] font-extrabold text-primary-foreground transition"
                   >
                     {item.kind === "pedido" ? "Dar meu preço" : "Quero atender"}
                   </button>

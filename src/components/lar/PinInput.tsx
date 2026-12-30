@@ -52,7 +52,7 @@ export const PinInput = forwardRef<HTMLInputElement, PinInputProps>(function Pin
         <button
           type="button"
           onClick={() => setVisible((current) => !current)}
-          className="absolute inset-y-0 right-1 flex w-14 items-center justify-center rounded-2xl text-stone"
+          className="absolute inset-y-0 right-1 flex w-14 items-center justify-center rounded-2xl text-[#4e6461]"
           aria-label={visible ? "Esconder PIN" : "Mostrar PIN"}
         >
           {visible ? <EyeOff className="size-6" aria-hidden="true" /> : <Eye className="size-6" aria-hidden="true" />}

@@ -1,15 +1,17 @@
 // Faxina express do lado da diarista: vê a busca, ajusta o preço, diz a que horas chega e aceita.
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Clock3, Home, MapPin } from "lucide-react";
+import { Minus, Plus } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { PriceStepper } from "@/components/lar/PriceStepper";
+import { House, type HouseShape } from "@/components/lar/House";
+import { Round } from "@/components/lar/HouseStart";
+import { MAX_PRICE } from "@/components/lar/PriceStepper";
+import { Pill } from "@/components/lar/Scene";
 import { Button } from "@/components/lar/ui";
 import { acceptExpress, whenText, expressCall, homeText, refuseExpress, type ExpressCall } from "@/lib/express";
 import { formatBRLShort, hour, todayKey } from "@/lib/model";
 import { useStore } from "@/lib/store";
 import { useTitle } from "@/lib/useTitle";
-import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/diarista/express/$id")({ component: ExpressCallPage });
 
@@ -58,7 +60,7 @@ function ExpressCallPage() {
   const mine = call?.mine ?? null;
   if (won) {
     return (
-      <Message title="Você foi escolhida!" text={`Faxina ${whenText(call!.date)}, às ${hour(mine!.arrive)}, em ${call!.neighborhood}, por ${formatBRLShort(mine!.price)}. O endereço e o WhatsApp da cliente já estão na sua agenda.`} action="Ver minha faxina" />
+      <Message title="Você foi escolhida!" text={`Faxina ${whenText(call!.date)}, às ${hour(mine!.arrive)}, em ${call!.neighborhood}, por ${formatBRLShort(mine!.price)}. O endereço e o WhatsApp da cliente já estão na sua agenda.`} action="Ver minha faxina" house={call!} />
     );
   }
   if (mine?.status === "perdeu") return <Message title="Não foi desta vez" text="A cliente fechou com outra diarista ou cancelou. Seu dia continua livre." action="Voltar" />;
@@ -88,69 +90,78 @@ function ExpressCallPage() {
     void navigate({ to: "/diarista" });
   };
 
+  const down = () => setPrice((value) => Math.max(call.minPrice, value - 10));
+  const up = () => setPrice((value) => Math.min(MAX_PRICE, value + 10));
   return (
-    <div className="flex flex-col gap-5 px-5 pb-8 pt-28">
-      <div>
-        <h1 className="font-display text-[32px] font-extrabold leading-tight">{review ? "A casa é maior: confirme o valor" : waiting ? "Esperando a cliente" : `Faxina para ${whenText(call.date)}. Você pode ir?`}</h1>
-        <p className="mt-1 text-[18px] text-stone">
-          {review ? "Ela quer fechar com você. Confirme o preço ou mude." : waiting ? `Ela já vê seu nome, seu preço e a hora. Ainda não está marcado: avisamos se ela fechar. Seu aceite vale ${isToday ? "20 minutos" : "6 horas"}.` : "A cliente está procurando agora. Ela ainda não confirmou com ninguém."}
-        </p>
+    <div className="overflow-x-clip px-5 pb-8 pt-24">
+      <h1 className="font-display text-[clamp(30px,8.6vw,40px)] font-bold leading-[1.02] tracking-[-0.03em]">
+        {review ? "A casa é maior. Confirme o valor" : waiting ? "Enviado. A cliente está vendo" : `Faxina em ${call.neighborhood}, ${whenText(call.date)}`}
+      </h1>
+      <p className="mt-2.5 text-[19px] font-medium leading-snug">
+        {review
+          ? `Ela quer fechar com você. A casa tem ${homeText(call.bedrooms, call.bathrooms)}.`
+          : waiting
+            ? `${formatBRLShort(mine!.price)}, chegando às ${hour(mine!.arrive)}. Seu dia continua livre até ela confirmar. Seu aceite vale ${isToday ? "20 minutos" : "6 horas"}.`
+            : `${call.service}, ${homeText(call.bedrooms, call.bathrooms)}. A cliente está procurando agora.`}
+      </p>
+      <House house={call} className="mb-[5px] mt-4 h-[min(56vw,280px)]" />
+      <div className="flex flex-col gap-4 pt-6">
+        {waiting ? null : !call.plan ? (
+          <Link to="/diarista/plano" className="rounded-[22px] bg-sol p-5 text-[18px] font-bold">
+            Seu plano está pausado. Por isso não dá para aceitar agora. Toque para ver.
+          </Link>
+        ) : (
+          <>
+            <section aria-label="Seu preço">
+              <p className="text-[18px] font-medium">Seu preço</p>
+              <div className="flex items-center justify-between gap-3">
+                <strong className="whitespace-nowrap font-display text-[58px] font-bold leading-none tracking-[-0.04em]" aria-live="polite">
+                  {formatBRLShort(price)}
+                </strong>
+                <span className="flex gap-2">
+                  <Round label="Menos 10 reais" disabled={price <= call.minPrice} onClick={down}>
+                    <Minus className="size-6" strokeWidth={3} aria-hidden="true" />
+                  </Round>
+                  <Round label="Mais 10 reais" disabled={price >= MAX_PRICE} onClick={up}>
+                    <Plus className="size-6" strokeWidth={3} aria-hidden="true" />
+                  </Round>
+                </span>
+              </div>
+              <p className="mt-2 text-[16px] leading-snug">O mínimo desta faxina é {formatBRLShort(call.minPrice)}. O valor é todo seu.</p>
+            </section>
+            <section aria-label="Hora de chegada">
+              <p className="mb-2 text-[18px] font-medium">Chego às</p>
+              <div className="flex flex-wrap gap-1.5">
+                {times.map((time) => (
+                  <Pill key={time} on={time === arrive} onClick={() => setArrive(time)}>
+                    {hour(time)}
+                  </Pill>
+                ))}
+              </div>
+              {times.length === 0 ? <p className="text-[17px] font-bold">Já não dá tempo de chegar nesse dia.</p> : null}
+            </section>
+            {error ? <p role="alert" className="text-[17px] font-bold text-error-deep">{error}</p> : null}
+            <Button className="min-h-16 text-[22px]" sending={busy} disabled={!times.includes(arrive)} onClick={() => void accept()}>
+              {review ? `Confirmar ${formatBRLShort(price)}` : `Aceitar por ${formatBRLShort(price)}`}
+            </Button>
+          </>
+        )}
+        <button type="button" onClick={() => void refuse()} className="mx-auto min-h-12 text-[18px] font-semibold underline decoration-2 underline-offset-[5px]">
+          {waiting ? "Não posso mais ir" : "Não posso ir"}
+        </button>
       </div>
-      <div className="card-lar flex flex-col gap-2 p-5 text-[18px] font-bold">
-        <p className="font-display text-[24px] font-extrabold">{call.service}</p>
-        <p className="flex items-center gap-2">
-          <MapPin className="size-5 text-primary" aria-hidden="true" /> {call.neighborhood}
-        </p>
-        <p className="flex items-center gap-2">
-          <Home className="size-5 text-primary" aria-hidden="true" /> {review || call.bedrooms !== 2 || call.bathrooms !== 1 ? homeText(call.bedrooms, call.bathrooms) : `Até ${homeText(call.bedrooms, call.bathrooms)}`}
-        </p>
-        {waiting ? (
-          <p className="flex items-center gap-2">
-            <Clock3 className="size-5 text-primary" aria-hidden="true" /> Você chega às {hour(mine!.arrive)}, por {formatBRLShort(mine!.price)}
-          </p>
-        ) : null}
-        {waiting || review ? null : <p className="text-[16px] text-stone">Se a casa for maior, você confirma outro valor antes de fechar.</p>}
-      </div>
-      {waiting ? null : !call.plan ? (
-        <Link to="/diarista/plano" className="rounded-3xl bg-sol-tint p-5 text-[17px] font-bold text-warning">
-          Seu plano está pausado. Por isso não dá para aceitar agora. Toque para ver.
-        </Link>
-      ) : (
-        <>
-          <section className="card-lar flex flex-col gap-3 p-5" aria-label="Seu preço">
-            <h2 className="text-[19px] font-extrabold">Seu preço</h2>
-            <PriceStepper value={price} min={call.minPrice} label="seu preço" onChange={setPrice} />
-          </section>
-          <section className="flex flex-col gap-2" aria-label="Hora de chegada">
-            <h2 className="text-[19px] font-extrabold">Chego às</h2>
-            <div className={cn("grid gap-2", times.length > 3 ? "grid-cols-4" : "grid-cols-3")}>
-              {times.map((time) => (
-                <button key={time} type="button" aria-pressed={time === arrive} onClick={() => setArrive(time)} className={cn("min-h-14 rounded-2xl border-2 text-[20px] font-extrabold", time === arrive ? "border-primary bg-brand-pale text-brand-deep" : "border-mist bg-card")}>
-                  {hour(time)}
-                </button>
-              ))}
-            </div>
-            {times.length === 0 ? <p className="text-[17px] font-bold text-stone">Já não dá tempo de chegar nesse dia.</p> : null}
-          </section>
-          {error ? <p role="alert" className="text-[17px] font-bold text-error-deep">{error}</p> : null}
-          <Button variant="success" className="min-h-16 text-[21px]" sending={busy} disabled={!times.includes(arrive)} onClick={() => void accept()}>
-            {review ? `Confirmar ${formatBRLShort(price)}` : `Aceitar por ${formatBRLShort(price)}`}
-          </Button>
-        </>
-      )}
-      <button type="button" onClick={() => void refuse()} className="min-h-12 text-[18px] font-extrabold text-primary underline underline-offset-4">
-        {waiting ? "Não posso mais ir" : "Hoje não posso"}
-      </button>
     </div>
   );
 }
 
-function Message({ title, text, action }: { title: string; text: string; action: string }) {
+/** Com a casa: ela foi escolhida, e a casa brilha. */
+function Message({ title, text, action, house }: { title: string; text: string; action: string; house?: HouseShape }) {
   return (
-    <div className="flex min-h-[600px] flex-col items-center justify-center gap-4 px-5 pt-24 text-center" role="status">
-      <h1 className="font-display text-3xl font-extrabold">{title}</h1>
-      <p className="text-[18px] text-stone">{text}</p>
-      <Link to="/diarista" className="flex min-h-12 items-center text-[18px] font-extrabold text-primary underline">
+    <div className="overflow-x-clip px-5 pb-8 pt-24" role="status">
+      <h1 className="font-display text-[clamp(32px,9vw,44px)] font-bold leading-[1.02] tracking-[-0.03em]">{title}</h1>
+      <p className="mt-2.5 text-[19px] font-medium leading-snug">{text}</p>
+      {house ? <House house={house} shine className="mt-5 h-[min(62vw,320px)]" /> : null}
+      <Link to="/diarista" className="mt-8 flex min-h-16 items-center justify-center rounded-[18px] bg-primary px-5 text-[21px] font-bold text-primary-foreground">
         {action}
       </Link>
     </div>

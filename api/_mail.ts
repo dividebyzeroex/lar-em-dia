@@ -105,8 +105,8 @@ const PALE = "#ddf4f1";
 const FOAM = "#effaf7";
 const INK = "#10302d";
 const MUTED = "#4e6461";
-const FONT = "'Nunito Sans','Segoe UI',Arial,Helvetica,sans-serif";
-const TITLE_FONT = "'Baloo 2','Nunito Sans','Segoe UI',Arial,Helvetica,sans-serif";
+const FONT = "Gabarito,'Segoe UI',Arial,Helvetica,sans-serif";
+const TITLE_FONT = "Gabarito,'Segoe UI',Arial,Helvetica,sans-serif";
 
 export function renderMail(content: MailContent, footer: string): { html: string; text: string } {
   const p = (text: string) => `<p style="margin:0 0 16px;font-size:17px;line-height:1.6;color:${INK}">${escapeHtml(text)}</p>`;

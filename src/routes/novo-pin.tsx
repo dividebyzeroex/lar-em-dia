@@ -3,7 +3,6 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, KeyRound, Loader2 } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { BrandMark } from "@/components/lar/illustrations";
 import { PIN_LENGTH, PinInput, weakPin } from "@/components/lar/PinInput";
 import { BrandName, Button } from "@/components/lar/ui";
 import { isPhoneLogin, loginLabel } from "@/lib/loginId";
@@ -63,17 +62,13 @@ function NovoPin() {
   };
 
   return (
-    <main className="min-h-screen bg-night sm:p-5">
-      <div className="relative mx-auto flex min-h-screen w-full max-w-[430px] flex-col overflow-clip bg-foam shadow-float sm:min-h-[860px] sm:rounded-[32px]">
-        <section className="bg-linear-to-br from-night via-brand-deep to-primary px-5 pb-8 pt-6 text-primary-foreground">
+    <main className="lado-diarista min-h-screen bg-foam">
+      <div className="relative mx-auto flex min-h-screen w-full max-w-[480px] flex-col">
+        <section className="bg-foam px-5 pb-8 pt-6 text-foreground">
           <div className="flex items-center gap-2">
-            <BrandMark className="size-10" />
             <BrandName compact />
           </div>
-          <div className="mt-6 flex size-16 items-center justify-center rounded-full bg-manga text-night">
-            <KeyRound className="size-8" aria-hidden="true" />
-          </div>
-          <h1 className="mt-4 font-display text-[34px] font-extrabold leading-tight">Crie seu PIN</h1>
+          <h1 className="mt-4 font-display text-[34px] font-bold leading-[1.02] tracking-[-0.03em]">Crie seu PIN</h1>
           <p className="mt-2 text-[18px] text-brand-soft">
             {provisional ? "O PIN que o suporte mandou era só para entrar agora. Escolha 6 números seus. " : ""}
             Da próxima vez, entre com {email ? <strong>{loginLabel(email)}</strong> : "seu e-mail"} e esses 6 números.

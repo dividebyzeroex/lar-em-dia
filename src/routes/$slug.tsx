@@ -79,8 +79,8 @@ function PublicPro() {
   return (
     <Shell demo={demo}>
       <div className="flex flex-1 flex-col bg-foam">
-        <div className="bg-linear-to-br from-primary to-brand-deep px-5 pb-6 pt-6 text-primary-foreground">
-          <ProSummary pro={profile} light />
+        <div className="px-5 pb-2 pt-6">
+          <ProSummary pro={profile} />
           <div className="mt-3 flex flex-wrap gap-2">
             <Badge tone="verified" client>
               <ShieldCheck className="mr-1 size-4" aria-hidden="true" /> Você paga direto para ela, no Pix
@@ -142,7 +142,7 @@ function PublicPro() {
           </section>
 
           {soon ? null : (
-          <section className="rounded-3xl bg-night p-5 text-primary-foreground">
+          <section className="rounded-3xl bg-night p-5 text-white">
             <h2 className="flex items-center gap-2 text-[18px] font-extrabold text-mint">
               <ClipboardList className="size-5" aria-hidden="true" /> Como chamar {first}
             </h2>

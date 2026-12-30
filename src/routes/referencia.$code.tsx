@@ -1,6 +1,6 @@
 // Página que a cliente antiga abre pelo WhatsApp para dar referência de uma diarista.
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { HeartHandshake, Loader2, Send, ThumbsUp } from "lucide-react";
+import { Loader2, Send, ThumbsUp } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Celebration, Shell } from "@/components/lar/ClientShell";
 import { Button, Field, inputClass } from "@/components/lar/ui";
@@ -98,11 +98,6 @@ function Referencia() {
       <Shell demo={false}>
         <div className="flex flex-1 flex-col gap-4 bg-foam px-5 pb-10 pt-6">
           <Celebration
-            art={
-              <span className="flex size-24 items-center justify-center rounded-full bg-success-bg text-success-deep">
-                <HeartHandshake className="size-12" aria-hidden="true" />
-              </span>
-            }
             title="Resposta enviada. Obrigado!"
             text={recommends ? `Sua palavra ajuda ${pro} a conseguir mais trabalho.` : "Só a equipe do Lustrei vai ler o que você contou."}
           >

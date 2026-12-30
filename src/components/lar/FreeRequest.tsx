@@ -31,7 +31,7 @@ export function FreeRequest({ known, onFilled, onFailed }: { known: string[]; on
   };
 
   return (
-    <section className="card-lar mx-5 mt-5 flex flex-col gap-3 p-4" aria-labelledby="seu-jeito">
+    <section className="card-lar flex flex-col gap-3 p-4" aria-labelledby="seu-jeito">
       <h2 id="seu-jeito" className="flex items-center gap-2 font-display text-[24px] font-extrabold leading-tight">
         <WandSparkles className="size-6 shrink-0 text-primary" aria-hidden="true" /> Peça do seu jeito
       </h2>

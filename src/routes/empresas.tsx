@@ -4,7 +4,6 @@ import { Building2, Check, HandCoins, Home, Megaphone, QrCode, ShieldCheck, User
 import { SiteFooter } from "@/components/lar/SiteFooter";
 import { OnlyHere, SiteTop } from "@/components/lar/SiteTop";
 import { PLAN_PRICE, formatBRL } from "@/lib/model";
-import { liveEnabled } from "@/lib/supabase";
 import { SITE_PAGES } from "@/lib/sitePages";
 import { usePageMeta } from "@/lib/usePageMeta";
 
@@ -41,30 +40,30 @@ const faqs = [
 
 function Empresas() {
   usePageMeta(SITE_PAGES.empresas);
-  useTopColor("night");
+  useTopColor("cliente");
   return (
     <div className="min-h-screen bg-background">
-      <header className="bg-linear-to-br from-night via-brand-deep to-primary px-5 pb-10 pt-5 text-primary-foreground sm:px-10">
+      <header className="lado-cliente bg-foam px-5 pb-10 pt-5 text-foreground sm:px-10">
         <div className="mx-auto flex max-w-3xl flex-col gap-6">
           <SiteTop enterTo="/parceiro" />
           <div>
-            <p className="text-[19px] font-extrabold text-white">Parceria Lustrei</p>
-            <h1 className="mt-1 font-display text-[38px] font-extrabold leading-[1.05] sm:text-[52px]">Indique diaristas e ganhe por cada uma que assinar.</h1>
-            <p className="mt-3 text-[20px] font-bold leading-8 text-white">
+            <p className="text-[19px] font-extrabold">Parceria Lustrei</p>
+            <h1 className="mt-1 font-display text-[38px] font-bold leading-[1.02] tracking-[-0.03em] sm:text-[52px]">Indique diaristas e ganhe por cada uma que assinar.</h1>
+            <p className="mt-3 text-[20px] font-bold leading-8">
               Condomínios, imobiliárias e administradoras conhecem muitas diaristas. Ajude-as a conseguir mais faxinas e receba {formatBRL((PLAN_PRICE * RATE) / 100)} por cada uma que assinar o plano do Lustrei.
             </p>
             <OnlyHere className="mt-3" />
           </div>
           <Link
             to="/parceiro"
-            className="flex min-h-[72px] items-center justify-center gap-2 rounded-[22px] bg-manga px-6 text-[22px] font-extrabold text-night shadow-[0_4px_0_var(--manga-escura)] transition active:translate-y-[2px]"
+            className="flex min-h-[72px] items-center justify-center gap-2 rounded-[22px] bg-primary px-6 text-[22px] font-extrabold text-primary-foreground transition"
           >
             Quero ser parceiro
           </Link>
-          <Link to="/negocios" className="text-center text-[18px] font-extrabold text-white underline underline-offset-4">
+          <Link to="/negocios" className="text-center text-[18px] font-extrabold underline underline-offset-4">
             Preciso de faxina para a minha empresa
           </Link>
-          <Link to="/parceiro" className="text-center text-[18px] font-extrabold text-white underline underline-offset-4">
+          <Link to="/parceiro" className="text-center text-[18px] font-extrabold underline underline-offset-4">
             Já sou parceiro: entrar
           </Link>
         </div>
@@ -150,7 +149,7 @@ function Empresas() {
               </details>
             ))}
           </div>
-          <Link to="/parceiro" className="mt-6 flex min-h-16 items-center justify-center rounded-[20px] bg-primary text-[20px] font-extrabold text-primary-foreground shadow-[0_4px_0_var(--turquesa-escura)]">
+          <Link to="/parceiro" className="mt-6 flex min-h-16 items-center justify-center rounded-[20px] bg-primary text-[20px] font-extrabold text-primary-foreground">
             Cadastrar minha empresa
           </Link>
         </section>

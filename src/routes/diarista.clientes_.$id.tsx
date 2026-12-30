@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-r
 import { ArrowLeft, CalendarPlus, ChevronRight, MessageCircle, Pencil, Receipt } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { bondWarning, clientRating, jobsOf, toneFor } from "@/components/lar/clients";
+import { bondWarning, clientRating, jobsOf } from "@/components/lar/clients";
 import { FlagButton } from "@/components/lar/FlagPerson";
 import { Avatar, Badge, Button, Field, inputClass, StatPill, WarningBox } from "@/components/lar/ui";
 import { dayInfo, firstName, formatBRLShort, hour, initialOf, maskPhone, openExternal, relativeDay, todayKey, whatsappLink, type Client } from "@/lib/model";
@@ -107,7 +107,7 @@ function ClienteDetalhe() {
 
   return (
     <div className="pb-8">
-      <section className="relative overflow-hidden bg-linear-to-br from-primary to-brand-deep px-5 pb-6 pt-28 text-primary-foreground">
+      <section className="relative overflow-hidden bg-foam px-5 pb-6 pt-28 text-foreground">
         <div className="mb-4 flex items-center justify-between">
           <button type="button" onClick={back} className="flex min-h-12 items-center gap-2 rounded-full bg-card/15 px-4 text-[17px] font-extrabold">
             <ArrowLeft className="size-5" aria-hidden="true" /> Voltar
@@ -117,7 +117,7 @@ function ClienteDetalhe() {
           </button>
         </div>
         <div className="flex items-center gap-4">
-          <Avatar initial={initialOf(client.name)} name={client.name} size="lg" tone={toneFor(client.name)} />
+          <Avatar initial={initialOf(client.name)} name={client.name} size="lg" />
           <div className="min-w-0">
             <h1 className="font-display text-[34px] font-extrabold leading-tight">{client.name}</h1>
             <p className="text-[17px] font-bold text-brand-soft">Cliente desde {dayInfo(client.createdAt.slice(0, 10)).long.split(", ")[1]}</p>
@@ -165,7 +165,7 @@ function ClienteDetalhe() {
               Próximas faxinas
             </h2>
             {upcoming.map((job) => (
-              <Link key={job.id} to="/diarista/faxina/$id" params={{ id: job.id }} className="flex min-h-[76px] items-center gap-3 rounded-[22px] bg-night p-4 text-primary-foreground shadow-float transition active:scale-[0.98]">
+              <Link key={job.id} to="/diarista/faxina/$id" params={{ id: job.id }} className="flex min-h-[76px] items-center gap-3 rounded-[22px] bg-night p-4 text-white shadow-float transition active:scale-[0.98]">
                 <span className="font-display text-[28px] font-extrabold leading-none">{hour(job.start)}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-[18px] font-extrabold">{relativeDay(job.date)}</span>

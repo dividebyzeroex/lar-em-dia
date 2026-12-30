@@ -33,7 +33,7 @@ function Bairro() {
   const page = hoodPage(Route.useParams().bairro)!;
   const path = hoodPath(page);
   usePageMeta({ title: hoodTitle(page), description: hoodDescription(page), path });
-  useTopColor("primary");
+  useTopColor("cliente");
   const [types, setTypes] = useState<ServiceType[]>(SERVICE_TYPES);
   // Os mínimos vêm do banco: antes disso, melhor não mostrar preço nenhum.
   const [priced, setPriced] = useState(false);
@@ -51,20 +51,20 @@ function Bairro() {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="bg-linear-to-br from-primary to-brand-deep px-5 pb-10 pt-5 text-primary-foreground sm:px-10">
+      <header className="lado-cliente bg-foam px-5 pb-10 pt-5 text-foreground sm:px-10">
         <div className="mx-auto flex max-w-3xl flex-col gap-6">
           <SiteTop enterTo={isDemoMarket() ? "/demo" : "/entrar"} />
           <div>
             <p className="flex items-center gap-2 text-[17px] font-extrabold">
               <MapPin className="size-5 shrink-0" aria-hidden="true" /> {page.name}, São Paulo
             </p>
-            <h1 className="mt-1 font-display text-[40px] font-extrabold leading-[1.05] sm:text-[54px]">Diarista {page.where}</h1>
-            <p className="mt-3 text-[21px] font-bold leading-8 text-white">{page.intro}</p>
+            <h1 className="mt-1 font-display text-[40px] font-bold leading-[1.02] tracking-[-0.03em] sm:text-[54px]">Diarista {page.where}</h1>
+            <p className="mt-3 text-[21px] font-bold leading-8">{page.intro}</p>
           </div>
           <Link
             to="/pedir"
             search={{ bairro: page.name }}
-            className="flex min-h-[72px] items-center justify-center gap-3 rounded-[22px] bg-manga px-4 text-[24px] font-extrabold text-night shadow-[0_4px_0_var(--manga-escura)] transition active:translate-y-[2px]"
+            className="flex min-h-[72px] items-center justify-center gap-3 rounded-[22px] bg-primary px-4 text-[24px] font-extrabold text-primary-foreground transition"
           >
             <Sparkles className="size-7 shrink-0" aria-hidden="true" /> Pedir faxina
           </Link>

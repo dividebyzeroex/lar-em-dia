@@ -5,14 +5,14 @@ import { createFileRoute, Link, Outlet, useLocation, useNavigate } from "@tansta
 import { CalendarDays, ClipboardList, Home, Loader2, UserRound, Users } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
-import { BrandMark } from "@/components/lar/illustrations";
-import { Button, SpeechButton } from "@/components/lar/ui";
+import { BrandName, Button, SpeechButton } from "@/components/lar/ui";
 import { formatBRLShort, hour, relativeDay } from "@/lib/model";
 import { awaitingAnswer } from "@/lib/feedLabels";
 import { leaveDemo, useStore } from "@/lib/store";
 import { liveEnabled } from "@/lib/supabase";
 import { useDeclined } from "@/lib/useDeclined";
 import { clearReturn, rememberReturn } from "@/lib/returnTo";
+import { useTopColor } from "@/lib/useTopColor";
 import { useTitle } from "@/lib/useTitle";
 import { cn } from "@/lib/utils";
 
@@ -27,9 +27,10 @@ const tabs = [
 ] as const;
 
 function Frame({ children }: { children: React.ReactNode }) {
+  useTopColor("diarista");
   return (
-    <div className="min-h-screen bg-night sm:p-5">
-      <div className="relative mx-auto flex min-h-screen w-full max-w-[430px] flex-col overflow-clip bg-foam shadow-float sm:min-h-[900px] sm:rounded-[32px]">{children}</div>
+    <div className="lado-diarista min-h-screen bg-foam">
+      <div className="relative mx-auto flex min-h-screen w-full max-w-[560px] flex-col">{children}</div>
     </div>
   );
 }
@@ -109,21 +110,23 @@ function DiaristaLayout() {
   const registered = Boolean(data.profile?.name && data.profile.slug && data.profile.pixKey);
   if (!registered && !isCadastro) return <Go to="/diarista/cadastro" />;
 
+  // Há um aviso embaixo da marca: a tela começa mais para baixo.
+  const noted = mode === "demo" || (registered && !isCadastro && (Boolean(data.profile?.blockedAt) || !plan.active || plan.status === "overdue" || (plan.status === "trial" && plan.daysLeft <= 3)));
+
   return (
     <Frame>
       {mode === "live" ? <TermsGate kind="diarista" /> : null}
-      <main className="vt-screen flex-1 bg-foam">
+      <main className={cn("vt-screen flex-1 bg-foam", noted && "pt-16")}>
         <div key={location.pathname} className="route-enter" data-speech>
           <Outlet />
         </div>
       </main>
-      <header className="vt-header pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-2 px-4 pt-4">
-        <Link to="/diarista" className="pointer-events-auto flex min-h-12 items-center gap-2 rounded-full bg-card/90 px-2 pr-3 text-primary shadow-sm" aria-label="Lustrei, ir para Hoje">
-          <BrandMark className="size-9" />
-          <span className="font-display text-[19px] font-extrabold">Lustrei</span>
+      <header className="vt-header pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-2 px-5 pt-3">
+        <Link to="/diarista" className="pointer-events-auto flex min-h-12 items-center text-foreground" aria-label="Lustrei, ir para Hoje">
+          <BrandName compact />
         </Link>
         <div className="pointer-events-auto">
-          <SpeechButton />
+          <SpeechButton quiet />
         </div>
       </header>
       {mode === "demo" ? (
@@ -139,7 +142,7 @@ function DiaristaLayout() {
           }}
           className="vt-badge absolute inset-x-4 top-[76px] z-20 rounded-2xl bg-sol px-4 py-2 text-left text-[15px] font-extrabold text-night shadow-float"
         >
-          Isto é só uma demonstração: nada fica salvo. <span className="underline">Toque para criar sua conta de verdade.</span>
+          Demonstração, nada fica salvo. <span className="underline">Criar minha conta</span>
         </button>
       ) : registered && data.profile?.blockedAt && !isCadastro ? (
         <p className="vt-badge absolute inset-x-4 top-[76px] z-20 rounded-2xl bg-error px-4 py-2 text-[15px] font-extrabold text-primary-foreground shadow-float">{plan.label}</p>
@@ -157,7 +160,7 @@ function DiaristaLayout() {
         </Link>
       ) : null}
       {!isCadastro ? (
-        <nav className="vt-tabbar sticky bottom-0 z-30 flex border-t-2 border-mist bg-card px-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2" aria-label="Seções do app">
+        <nav className="vt-tabbar sticky bottom-0 z-30 flex bg-card px-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2" aria-label="Seções do app">
           {tabs.map((tab) => {
             const active = tab.to === "/diarista" ? location.pathname === "/diarista" || location.pathname === "/diarista/" : location.pathname.startsWith(tab.to);
             const Icon = tab.icon;
@@ -168,11 +171,11 @@ function DiaristaLayout() {
                 to={tab.to}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "relative flex min-h-[68px] min-w-[54px] flex-auto flex-col items-center justify-center gap-1 rounded-2xl text-[15px] font-extrabold transition active:scale-[0.97]",
-                  active ? "text-primary" : "text-stone",
+                  "relative flex min-h-[68px] min-w-[54px] flex-auto flex-col items-center justify-center gap-1 rounded-2xl text-[15px] font-bold transition active:scale-[0.97]",
+                  active ? "text-foreground" : "text-stone",
                 )}
               >
-                <span className={cn("relative flex h-8 w-12 items-center justify-center rounded-full transition duration-200", active && "bg-brand-pale")}>
+                <span className={cn("relative flex h-8 w-12 items-center justify-center rounded-full transition duration-200", active && "bg-sol")}>
                   <Icon className="size-6" strokeWidth={2} aria-hidden="true" />
                   {pending > 0 ? (
                     <span className="absolute -right-1 -top-1 flex size-5 items-center justify-center rounded-full bg-manga text-[12px] font-extrabold text-night" aria-label={pending === 1 ? "1 pedido novo" : `${pending} pedidos novos`}>

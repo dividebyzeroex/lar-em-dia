@@ -14,8 +14,6 @@ const text = (value: unknown): string => (typeof value === "string" ? value : ""
 const rows = (value: unknown): Row[] => (Array.isArray(value) ? (value as Row[]) : []);
 
 export type ExpressService = "padrao" | "pesada";
-/** O preço da busca vale para uma casa deste tamanho. */
-export const EXPRESS_SIZE = { bedrooms: 2, bathrooms: 1 };
 
 export interface ExpressName {
   name: string;
@@ -118,9 +116,9 @@ export function savedReach(): ExpressReach {
   }
 }
 
-export async function startExpress(service: ExpressService, neighborhood: string, date: string, reach: ExpressReach): Promise<{ ok: true; ref: ExpressRef } | Failure> {
+export async function startExpress(service: ExpressService, neighborhood: string, date: string, reach: ExpressReach, house: { bedrooms: number; bathrooms: number }): Promise<{ ok: true; ref: ExpressRef } | Failure> {
   if (!supabase) return fail();
-  const { data, error } = await supabase.rpc("express_begin", { p_service: service, p_neighborhood: neighborhood, p_date: date, p_phone: reach.phone, p_email: reach.email });
+  const { data, error } = await supabase.rpc("express_begin", { p_service: service, p_neighborhood: neighborhood, p_date: date, p_phone: reach.phone, p_email: reach.email, p_bedrooms: house.bedrooms, p_bathrooms: house.bathrooms });
   if (error || !data) return fail(error?.message);
   const row = data as Row;
   const ref = { id: text(row.id), token: text(row.token) };

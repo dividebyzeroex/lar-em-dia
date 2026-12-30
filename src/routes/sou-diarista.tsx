@@ -5,7 +5,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteNotice } from "@/components/lar/SiteNotice";
 import { ArrowRight, CalendarCheck2, Check, ChevronRight, ClipboardList, HandCoins, HeartHandshake, Quote, Repeat2, Scale, ShieldCheck, Star, Award } from "lucide-react";
 import { HelpButton } from "@/components/lar/Easy";
-import { PhoneShot, SiteTop, WhereForPros } from "@/components/lar/SiteTop";
+import { House } from "@/components/lar/House";
+import { SiteTop, WhereForPros } from "@/components/lar/SiteTop";
 import { SiteFooter } from "@/components/lar/SiteFooter";
 import { MAX_PER_CLIENT_WEEK, PLAN_PRICE, formatBRL } from "@/lib/model";
 import { liveEnabled } from "@/lib/supabase";
@@ -41,21 +42,21 @@ function SouDiarista() {
     : `Sim. Ela ganha ${referralTrialDays} dias grátis. Quando ela pagar a primeira mensalidade, você ganha o prêmio que escolheu no app: 1 mês grátis ou ${formatBRL(referralCash)} no Pix. O Pix sai depois que ela completar o primeiro mês. Não tem limite de indicações.`;
   const freeDays = trial ? `${trial} dias grátis` : "Primeiros dias grátis";
   usePageMeta(SITE_PAGES.souDiarista);
-  useTopColor("primary");
+  useTopColor("diarista");
   const startTo = liveEnabled ? "/comecar" : "/demo";
   const enterTo = liveEnabled ? "/entrar" : "/demo";
   const campaign = useFounderCampaign();
   return (
     <div className="min-h-screen bg-background">
       <div data-speech>
-        <header className="bg-linear-to-br from-primary to-brand-deep px-5 pb-10 pt-5 text-primary-foreground sm:px-10">
+        <header className="lado-diarista bg-foam px-5 pb-10 pt-5 text-foreground sm:px-10">
           <div className="mx-auto flex max-w-3xl flex-col gap-6">
             <SiteTop enterTo={enterTo} />
             <SiteNotice audience="diaristas" />
             <div>
-              <p className="text-[19px] font-extrabold text-white">Para diaristas</p>
-              <h1 className="mt-1 font-display text-[40px] font-extrabold leading-[1.05] sm:text-[54px]">Mais faxinas, com preço justo.</h1>
-              <p className="mt-3 text-[21px] font-bold leading-8 text-white">
+              <p className="text-[19px] font-extrabold">Para diaristas</p>
+              <h1 className="mt-1 font-display text-[40px] font-bold leading-[1.02] tracking-[-0.03em] sm:text-[54px]">Mais faxinas, com preço justo.</h1>
+              <p className="mt-3 text-[21px] font-bold leading-8">
                 {campaign ? `${campaign.founderDays} dias grátis, que só começam quando você responder ao primeiro pedido` : freeDays}. {inStoreApp ? "O dinheiro das faxinas é todo seu." : `Depois, ${formatBRL(PLAN_PRICE)} por mês.`}
               </p>
               <WhereForPros className="mt-3" />
@@ -71,11 +72,11 @@ function SouDiarista() {
             ) : null}
             <Link
               to={startTo}
-              className="flex min-h-[72px] items-center justify-center gap-2 rounded-[22px] bg-manga px-6 text-[22px] font-extrabold text-night shadow-[0_4px_0_var(--manga-escura)] transition active:translate-y-[2px]"
+              className="flex min-h-[72px] items-center justify-center gap-2 rounded-[22px] bg-primary px-6 text-[22px] font-extrabold text-primary-foreground transition"
             >
               Começar grátis <ArrowRight className="size-6" aria-hidden="true" />
             </Link>
-            <Link to={enterTo} className="text-center text-[18px] font-extrabold text-white underline underline-offset-4">
+            <Link to={enterTo} className="text-center text-[18px] font-extrabold underline underline-offset-4">
               Já tenho conta: entrar
             </Link>
           </div>
@@ -103,12 +104,17 @@ function SouDiarista() {
             </ul>
           </section>
 
-          <section className="mx-auto grid max-w-3xl items-center gap-6 px-5 pt-10 sm:grid-cols-[1fr_auto] sm:px-8" aria-labelledby="tela-title">
+          <section className="mx-auto grid max-w-3xl items-center gap-6 px-5 pt-10 sm:px-8" aria-labelledby="tela-title">
             <div>
               <h2 id="tela-title" className="font-display text-[32px] font-extrabold leading-tight">Os pedidos chegam assim</h2>
               <p className="mt-3 text-[19px] font-bold">Você vê o dia, o bairro e o tamanho da casa. Toque no pedido e mande seu preço. A cliente escolhe.</p>
             </div>
-            <PhoneShot src="/telas/pedidos-diarista.webp" height={788} alt="Tela do Lustrei com pedidos de faxina: dia, tipo de faxina, bairro e tamanho da casa." />
+            <div className="lado-diarista overflow-clip rounded-[26px] bg-foam px-5 pb-6 pt-5">
+              <p className="text-[15px] font-medium">Exemplo</p>
+              <p className="text-[26px] font-bold leading-tight tracking-[-0.02em]">Faxina no seu bairro, amanhã</p>
+              <p className="text-[18px]">2 quartos e 1 banheiro. Umas 6 horas.</p>
+              <House house={{ bedrooms: 2, bathrooms: 1 }} className="mt-4 h-[min(52vw,280px)]" />
+            </div>
           </section>
 
           <section className="mx-auto max-w-3xl px-5 pt-10 sm:px-8" aria-label="Agenda grátis">
@@ -140,7 +146,7 @@ function SouDiarista() {
               </ul>
               <Link
                 to={startTo}
-                className="flex min-h-16 items-center justify-center gap-2 rounded-[18px] bg-primary px-6 text-[21px] font-extrabold text-primary-foreground shadow-[0_4px_0_var(--turquesa-escura)]"
+                className="flex min-h-16 items-center justify-center gap-2 rounded-[18px] bg-primary px-6 text-[21px] font-extrabold text-primary-foreground"
               >
                 Começar grátis <ArrowRight className="size-6" aria-hidden="true" />
               </Link>

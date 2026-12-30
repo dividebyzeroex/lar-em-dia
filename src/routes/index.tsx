@@ -2,18 +2,20 @@ import { inStoreApp } from "@/lib/storeApp";
 import { useTopColor } from "@/lib/useTopColor";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { SiteNotice } from "@/components/lar/SiteNotice";
-import { useEffect, useRef, useState } from "react";
-import { ArrowRight, ChevronDown, ChevronRight, Handshake, KeyRound, Store, UserRound, Zap, type LucideIcon } from "lucide-react";
-import { BackupPanel } from "@/components/lar/BackupPanel";
+import { useEffect, useState, type ReactNode } from "react";
+import { ArrowRight, Plus, Zap } from "lucide-react";
 import { FreePros } from "@/components/lar/FreePros";
 import { HOOD_PAGES } from "@/lib/hoodPages";
-import { ClientSteps } from "@/components/lar/ClientSteps";
 import { HelpButton } from "@/components/lar/Easy";
-import { ServiceIcon } from "@/components/lar/ServiceIcon";
-import { SiteTop } from "@/components/lar/SiteTop";
 import { SiteFooter } from "@/components/lar/SiteFooter";
 import { expressStatus, savedExpress, type ExpressView } from "@/lib/express";
-import { SERVICE_TYPES, TURN_ID, firstName, formatBRLShort } from "@/lib/model";
+import { DEFAULT_HOUSE, SERVICE_TYPES, TURN_ID, firstName, formatBRLShort, type HouseDetails } from "@/lib/model";
+import { draftHouse, saveDraftHouse } from "@/lib/requestDraft";
+import { serviceGuide } from "@/lib/serviceDetails";
+import { House } from "@/components/lar/House";
+import { HouseStart, shownHouse } from "@/components/lar/HouseStart";
+import { Scene, sceneLink } from "@/components/lar/Scene";
+import { cn } from "@/lib/utils";
 import { isStandalone } from "@/lib/install";
 import { getClientMemory, getServiceTypes, type SavedRequest } from "@/lib/market";
 import { useStore } from "@/lib/store";
@@ -27,27 +29,29 @@ import { usePageMeta } from "@/lib/usePageMeta";
 
 export const Route = createFileRoute("/")({ component: Landing });
 
-/** Portas de quem não veio pedir faxina para casa. No app da loja, só a da diarista. */
-const doors = [
-  { to: "/sou-diarista", icon: UserRound, title: "Sou diarista", text: "Quero receber pedidos de faxina" },
-  { to: "/negocios", icon: Store, title: "Tenho empresa", text: "Escritório, loja, imobiliária" },
-  { to: "/temporada", icon: KeyRound, title: "Alugo por temporada", text: "Limpeza entre um hóspede e outro" },
-  { to: "/empresas", icon: Handshake, title: "Quero ser parceiro", text: "Condomínios e quem indica diaristas" },
-].filter(({ to }) => !inStoreApp || to === "/sou-diarista") as { to: "/sou-diarista" | "/negocios" | "/temporada" | "/empresas"; icon: LucideIcon; title: string; text: string }[];
+/** Portas de quem não veio pedir faxina para casa. No app da loja, nenhuma além da diarista. */
+const doors = inStoreApp
+  ? []
+  : ([
+      { to: "/negocios", title: "Tenho empresa" },
+      { to: "/temporada", title: "Alugo por temporada" },
+      { to: "/empresas", title: "Condomínios e parceiros" },
+    ] as const);
 
-const moreClass = "flex min-h-14 w-full items-center justify-center gap-1.5 text-[18px] font-extrabold text-primary";
-
-/** Só na tela inicial: títulos na letra do texto e cantos mais retos. A marca, no topo, não muda. */
-const sober = "[--font-title:var(--font-text)] [--radius:0.5rem] [&_.card-lar]:rounded-[14px]";
-
-const FIRST_FAQS = 4;
+const FIRST_FAQS = 5;
+const wide = "mx-auto max-w-[1240px] px-5 lg:px-10";
+const band = "py-[clamp(56px,9vw,112px)]";
+const two = "grid gap-7 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-16";
+const heading = "font-display text-[clamp(36px,8.4vw,68px)] font-bold leading-none tracking-[-0.03em]";
 
 function Landing() {
   usePageMeta(SITE_PAGES.home);
-  useTopColor("night");
+  useTopColor("cliente");
   useEffect(() => countStep("inicial"), []);
+  const navigate = useNavigate();
+  const { express } = useAppSettings();
   const [types, setTypes] = useState(SERVICE_TYPES);
-  // Os preços vêm do banco: antes disso, melhor não mostrar preço nenhum.
+  // Os preços vêm do banco: antes disso, melhor não mostrar a lista.
   const [priced, setPriced] = useState(false);
   useEffect(() => {
     void getServiceTypes().then((list) => {
@@ -56,176 +60,203 @@ function Landing() {
     });
   }, []);
   const shown = types.filter((type) => type.id !== TURN_ID);
-  const [allPrices, setAllPrices] = useState(false);
+  const [tipo, setTipo] = useState("padrao");
+  const [house, setHouse] = useState<HouseDetails>(() => shownHouse(draftHouse() ?? getClientMemory()?.house ?? DEFAULT_HOUSE));
   const [allFaqs, setAllFaqs] = useState(false);
-  // O botão de pedir fica sempre à mão: quando o de cima sai da tela, aparece outro embaixo.
-  const mainCta = useRef<HTMLDivElement>(null);
-  const [ctaAway, setCtaAway] = useState(false);
-  useEffect(() => {
-    if (!mainCta.current || !("IntersectionObserver" in window)) return;
-    const watcher = new IntersectionObserver(([entry]) => setCtaAway(Boolean(entry && !entry.isIntersecting && entry.boundingClientRect.top < 0)));
-    watcher.observe(mainCta.current);
-    return () => watcher.disconnect();
-  }, []);
-  const { express } = useAppSettings();
   const enterTo = liveEnabled ? "/entrar" : "/demo";
   const [entering, setEntering] = useState(false);
-  const openEnter = () => {
-    setEntering(true);
-    window.setTimeout(() => document.getElementById("entrar-opcoes")?.scrollIntoView({ behavior: "smooth", block: "center" }), 50);
+  const type = shown.find((item) => item.id === tipo) ?? shown[0]!;
+
+  const go = () => {
+    countStep("tipo");
+    countStep("detalhes");
+    saveDraftHouse(house);
+    void navigate({ to: "/pedir", search: { tipo: type.id, passo: "quando" } });
   };
+
   return (
-    <div className={ctaAway ? "min-h-screen bg-background pb-[88px]" : "min-h-screen bg-background"}>
-      <div data-speech>
-        <header className="bg-night pb-8 pt-5 text-primary-foreground sm:pb-14">
-          <div className="mx-auto flex max-w-3xl flex-col gap-7 px-5 sm:px-8">
-            <SiteTop enterTo={enterTo} onEnter={openEnter} quiet />
+    <div className="min-h-screen bg-white" data-speech>
+      <Scene
+        big
+        title={HOME_TITLE}
+        text={HOME_TEXT}
+        links={
+          <>
+            <Link to="/sou-diarista" className={sceneLink}>
+              Sou diarista
+            </Link>
+            <button type="button" onClick={() => setEntering((value) => !value)} aria-expanded={entering} className={sceneLink}>
+              Entrar
+            </button>
+          </>
+        }
+        notices={
+          <div className="flex flex-col gap-3 empty:hidden [&>*:last-child]:mb-4">
+            {entering ? <EnterOptions enterTo={enterTo} /> : null}
+            <SiteNotice audience="clientes" className="bg-white" />
             <ExpressResume />
             <WelcomeBack />
-            {entering ? <EnterOptions enterTo={enterTo} /> : null}
-            <div className={sober}>
-              <h1 className="max-w-[13ch] font-display text-[clamp(38px,11vw,62px)] font-extrabold leading-[1.04] tracking-[-0.025em]">{HOME_TITLE}</h1>
-              <p className="mt-4 max-w-[34ch] text-[20px] font-semibold leading-snug text-brand-soft">{HOME_TEXT}</p>
-              <div ref={mainCta} className="mt-7 max-w-md">
-                <Link to="/pedir" className="flex min-h-16 items-center justify-center rounded-2xl bg-manga px-4 text-[22px] font-extrabold text-night transition active:scale-[0.99]">
-                  Pedir faxina
-                </Link>
-                {express ? (
-                  <Link to="/faxina-express" className="mt-3 flex min-h-[72px] items-center gap-3 rounded-2xl border-2 border-[#5ff0d0] px-4 py-2 text-primary-foreground transition active:scale-[0.99]">
-                    <Zap className="size-7 shrink-0 text-[#5ff0d0]" aria-hidden="true" />
-                    <span>
-                      <span className="block text-[20px] font-extrabold leading-tight">Faxina express</span>
-                      <span className="block text-[16px] font-semibold leading-snug text-brand-soft">Sem esperar propostas: a primeira que aceitar</span>
-                    </span>
-                  </Link>
-                ) : null}
-              </div>
-              <div className="mt-2 flex max-w-md flex-wrap items-center justify-between gap-x-4 text-[16px] font-semibold text-brand-soft">
-                <span>Pedir é grátis. Só na cidade de São Paulo.</span>
-                <Link to="/sou-diarista" className="flex min-h-11 items-center font-extrabold text-primary-foreground underline underline-offset-4">
-                  Sou diarista
-                </Link>
-              </div>
+          </div>
+        }
+        stage={<House house={house} bathroomsOnly={serviceGuide(type).rooms === "bathrooms"} className="h-[min(62vw,380px)]" />}
+      >
+        <HouseStart
+          types={shown}
+          tipo={type.id}
+          onTipo={(id) => {
+            countStep("tipo");
+            setTipo(id);
+          }}
+          house={house}
+          onHouse={(value) => {
+            countStep("tipo");
+            setHouse(value);
+          }}
+          cta="Escolher o dia"
+          onGo={go}
+        />
+        {express ? (
+          <Link to="/faxina-express" className={cn(sceneLink, "mt-1 w-fit")}>
+            Tem pressa? Faxina express
+          </Link>
+        ) : null}
+      </Scene>
+
+      <main>
+        <section className={band} aria-labelledby="quem-title">
+          <div className={cn(wide, two)}>
+            <div>
+              <h2 id="quem-title" className={heading}>Você vê quem é antes de abrir a porta</h2>
+              <p className="mt-4 max-w-[36ch] text-[20px] font-medium leading-snug">Cada diarista responde com o preço dela. Você compara com calma e escolhe quem vai.</p>
+            </div>
+            <div>
+              <FreePros types={shown} />
             </div>
           </div>
-        </header>
+        </section>
 
-        <main className={sober}>
-          <BackupPanel className="mx-5 mt-5 max-w-[704px] sm:mx-auto" />
-          <SiteNotice audience="clientes" className="mx-5 mt-5 max-w-[704px] bg-sol-tint font-bold sm:mx-auto" />
-          <FreePros types={shown} />
-          <ClientSteps />
-
-          {priced ? <section className="mx-auto max-w-3xl px-5 pt-12 sm:px-8" aria-labelledby="precos-title">
-            <h2 id="precos-title" className="font-display text-[28px] font-extrabold leading-tight tracking-[-0.015em]">Preços a partir de</h2>
-            <ul className="card-lar mt-4 divide-y-2 divide-mist">
-              {(allPrices ? shown : shown.slice(0, 3)).map((type) => (
-                <li key={type.id}>
-                  <Link to="/pedir" search={{ tipo: type.id }} className="flex min-h-[68px] items-center gap-3 px-4 py-2">
-                    <ServiceIcon icon={type.icon} className="size-11" />
-                    <span className="flex-1 text-[19px] font-extrabold leading-tight">{type.name}</span>
-                    <span className="font-display text-[23px] font-extrabold text-primary">R$ {type.minPrice}</span>
-                    <ChevronRight className="size-5 shrink-0 text-stone" aria-hidden="true" />
-                  </Link>
+        <section className={cn(band, "bg-[#0b7f78] text-white")} aria-labelledby="outra-title">
+          <div className={cn(wide, two)}>
+            <h2 id="outra-title" className={heading}>Se ela não for, a gente acha outra</h2>
+            <ul className="text-[21px] font-medium leading-snug">
+              {PROMISES.map((text) => (
+                <li key={text} className="border-t-2 border-white/30 py-[18px]">
+                  {text}
                 </li>
               ))}
-              {!allPrices && shown.length > 3 ? (
-                <li>
-                  <button type="button" onClick={() => setAllPrices(true)} className={moreClass}>
-                    Ver mais {shown.length - 3} <ChevronDown className="size-5" aria-hidden="true" />
-                  </button>
-                </li>
-              ) : null}
             </ul>
-          </section> : null}
+          </div>
+        </section>
 
-          <section className="mx-auto max-w-3xl px-5 pt-12 sm:px-8" aria-labelledby="duvidas-title">
-            <h2 id="duvidas-title" className="font-display text-[28px] font-extrabold leading-tight tracking-[-0.015em]">Dúvidas</h2>
-            <div className="card-lar mt-4 divide-y-2 divide-mist">
+        {priced ? (
+          <section id="precos" className={cn(band, "scroll-mt-2")} aria-labelledby="precos-title">
+            <div className={cn(wide, two)}>
+              <div>
+                <h2 id="precos-title" className={heading}>Quanto custa</h2>
+                <p className="mt-4 max-w-[36ch] text-[20px] font-medium leading-snug">Preços a partir de. Existe um valor mínimo para cada faxina, para ninguém trabalhar por menos do que vale.</p>
+              </div>
+              <ul>
+                {shown.map((item) => (
+                  <li key={item.id}>
+                    <Link to="/pedir" search={{ tipo: item.id }} className="flex items-baseline justify-between gap-4 border-t-2 border-mist py-4 transition-colors hover:text-primary">
+                      <span className="min-w-0">
+                        <span className="block text-[clamp(25px,6vw,38px)] font-bold leading-[1.08] tracking-[-0.03em]">{item.name}</span>
+                        <span className="mt-1 block text-[16px] font-medium leading-snug">{item.description}</span>
+                      </span>
+                      <span className="shrink-0 whitespace-nowrap text-[clamp(25px,6vw,38px)] font-bold tracking-[-0.03em]">R$ {item.minPrice}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </section>
+        ) : null}
+
+        <section className={cn(band, "bg-[#ff8791]")} aria-labelledby="pro-title">
+          <div className={cn(wide, two)}>
+            <h2 id="pro-title" className={heading}>Diarista: o preço é seu, e o Pix também</h2>
+            <div>
+              <p className="max-w-[40ch] text-[20px] font-medium leading-snug">Os pedidos chegam nos dias em que você está livre. A cliente paga direto para você, e o Lustrei não fica com nada da faxina.</p>
+              <Link to="/sou-diarista" className="mt-6 flex min-h-16 items-center justify-center rounded-[18px] bg-night px-6 text-[21px] font-bold text-white transition active:scale-[0.98]">
+                Quero receber pedidos
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        <section className={band} aria-labelledby="duvidas-title">
+          <div className={cn(wide, two)}>
+            <h2 id="duvidas-title" className={heading}>Dúvidas</h2>
+            <div>
               {(allFaqs ? HOME_FAQS : HOME_FAQS.slice(0, FIRST_FAQS)).map(({ q, a }) => (
-                <details key={q} className="group px-4">
-                  <summary className="cursor-pointer list-none py-4 text-[19px] font-extrabold leading-snug marker:hidden">
-                    <span className="flex items-center justify-between gap-3">
-                      {q}
-                      <ChevronRight className="size-6 shrink-0 text-primary transition group-open:rotate-90" aria-hidden="true" />
-                    </span>
+                <details key={q} className="group border-t-2 border-mist">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-[18px] text-[21px] font-semibold leading-tight [&::-webkit-details-marker]:hidden">
+                    {q}
+                    <Plus className="size-6 shrink-0 transition-transform group-open:rotate-45" strokeWidth={2.5} aria-hidden="true" />
                   </summary>
-                  <p className="pb-5 text-[18px] font-semibold text-foreground/85">{a}</p>
+                  <p className="max-w-[58ch] pb-5 text-[18px]">{a}</p>
                 </details>
               ))}
               {allFaqs ? null : (
-                <button type="button" onClick={() => setAllFaqs(true)} className={moreClass}>
-                  Ver mais {HOME_FAQS.length - FIRST_FAQS} <ChevronDown className="size-5" aria-hidden="true" />
+                <button type="button" onClick={() => setAllFaqs(true)} className={cn(sceneLink, "border-t-2 border-mist pt-4")}>
+                  Ver mais {HOME_FAQS.length - FIRST_FAQS} dúvidas
                 </button>
               )}
+              <div className="mt-6">
+                <HelpButton text="Oi! Quero pedir uma faxina e estou com uma dúvida." label="Perguntar no WhatsApp" />
+              </div>
             </div>
-            <div className="mt-4">
-              <HelpButton text="Oi! Quero pedir uma faxina e estou com uma dúvida." label="Perguntar no WhatsApp" />
-            </div>
-          </section>
+          </div>
+        </section>
 
-          <nav className="mx-auto max-w-3xl px-5 pt-12 sm:px-8" aria-labelledby="servicos-title">
-            <h2 id="servicos-title" className="font-display text-[28px] font-extrabold leading-tight tracking-[-0.015em]">O que cada faxina inclui</h2>
-            <ul className="mt-4 flex flex-wrap gap-2">
-              {SERVICE_PAGES.map((page) => (
-                <li key={page.slug}>
-                  <Link to="/servico/$tipo" params={{ tipo: page.slug }} className="flex min-h-12 items-center rounded-xl border-2 border-mist bg-card px-4 text-[17px] font-extrabold text-primary">
-                    {page.name}
-                  </Link>
-                </li>
+        <div className={cn(wide, "grid gap-10 border-t-2 border-mist py-14 sm:grid-cols-2 lg:grid-cols-3")}>
+          <Links title="O que cada faxina inclui">
+            {SERVICE_PAGES.map((page) => (
+              <Link key={page.slug} to="/servico/$tipo" params={{ tipo: page.slug }} className={linkClass}>
+                {page.name}
+              </Link>
+            ))}
+          </Links>
+          <Links title="Veja no seu bairro">
+            {HOOD_PAGES.map((page) => (
+              <Link key={page.slug} to="/faxina/$bairro" params={{ bairro: page.slug }} className={linkClass}>
+                {page.name}
+              </Link>
+            ))}
+          </Links>
+          {doors.length > 0 ? (
+            <Links title="Para empresas">
+              {doors.map(({ to, title }) => (
+                <Link key={to} to={to} className={linkClass}>
+                  {title}
+                </Link>
               ))}
-            </ul>
-          </nav>
-
-          <nav className="mx-auto max-w-3xl px-5 pt-12 sm:px-8" aria-labelledby="bairros-title">
-            <h2 id="bairros-title" className="font-display text-[28px] font-extrabold leading-tight tracking-[-0.015em]">Veja no seu bairro</h2>
-            <ul className="mt-4 flex flex-wrap gap-2">
-              {HOOD_PAGES.map((page) => (
-                <li key={page.slug}>
-                  <Link to="/faxina/$bairro" params={{ bairro: page.slug }} className="flex min-h-12 items-center rounded-xl border-2 border-mist bg-card px-4 text-[17px] font-extrabold text-primary">
-                    {page.name}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
-
-          <nav className="mx-auto max-w-3xl px-5 pb-12 pt-12 sm:px-8" aria-labelledby="outros-title">
-            <h2 id="outros-title" className="font-display text-[28px] font-extrabold leading-tight tracking-[-0.015em]">{inStoreApp ? "Para diaristas" : "Para diaristas e empresas"}</h2>
-            <ul className="card-lar mt-4 divide-y-2 divide-mist">
-              {doors.map(({ to, icon: Icon, title, text }) => (
-                <li key={to}>
-                  <Link to={to} className="flex min-h-[72px] items-center gap-3 px-4 py-3">
-                    <Icon className="size-7 shrink-0 text-primary" aria-hidden="true" />
-                    <span className="flex-1">
-                      <span className="block text-[19px] font-extrabold leading-tight">{title}</span>
-                      <span className="block text-[16px] font-semibold leading-snug text-foreground/80">{text}</span>
-                    </span>
-                    <ChevronRight className="size-5 shrink-0 text-stone" aria-hidden="true" />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        </main>
-      </div>
-      <SiteFooter />
-      {ctaAway ? (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-mist bg-card/95 px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
-          <Link to="/pedir" className="mx-auto flex min-h-14 max-w-md items-center justify-center rounded-[14px] bg-manga px-4 text-[21px] font-extrabold text-night">
-            Pedir faxina
-          </Link>
+            </Links>
+          ) : null}
         </div>
-      ) : null}
+      </main>
+      <SiteFooter />
     </div>
+  );
+}
+
+const PROMISES = ["Se ninguém puder no mesmo dia, você escolhe outro.", "Você paga só depois da faxina, no Pix, direto para ela.", "Seu telefone e seu endereço vão apenas para quem você escolher.", "Pedir é grátis, sem senha e sem cartão."];
+const linkClass = "flex min-h-11 items-center text-[18px] font-medium underline-offset-4 hover:underline";
+
+function Links({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <nav aria-label={title}>
+      <h2 className="text-[21px] font-bold">{title}</h2>
+      <div className="mt-1 flex flex-wrap gap-x-5">{children}</div>
+    </nav>
   );
 }
 
 /** Quem já tem conta escolhe a sua porta. */
 function EnterOptions({ enterTo }: { enterTo: "/entrar" | "/demo" }) {
   return (
-    <div id="entrar-opcoes" className="bubble-in grid grid-cols-2 gap-3 rounded-[22px] bg-primary p-3">
-      <p className="col-span-2 text-[18px] font-extrabold text-primary-foreground">Você é:</p>
+    <div id="entrar-opcoes" className="bubble-in grid grid-cols-2 gap-3 rounded-[22px] bg-night p-3">
+      <p className="col-span-2 text-[18px] font-bold text-white">Você é:</p>
       <Link to="/minha-conta" className="flex min-h-16 items-center justify-center rounded-2xl bg-card px-3 text-center text-[19px] font-extrabold text-primary">
         Cliente
       </Link>
@@ -265,7 +296,7 @@ function ExpressResume() {
   if (view?.status !== "buscando") return null;
   const offer = view.offers.find((item) => item.status === "ativa");
   return (
-    <Link to="/faxina-express" className="flex min-h-16 items-center gap-3 rounded-3xl bg-[#5ff0d0] p-4 text-[#04211c] shadow-float">
+    <Link to="/faxina-express" className="flex min-h-16 items-center gap-3 rounded-[22px] bg-night p-4 text-white">
       <Zap className="size-7 shrink-0" aria-hidden="true" />
       <span className="flex-1" role="status">
         <span className="block text-[20px] font-extrabold leading-tight">{offer ? `${offer.pro.name} aceitou por ${formatBRLShort(offer.price)}` : "Sua busca está aberta"}</span>
@@ -294,7 +325,7 @@ function WelcomeBack() {
 
   if (proName) {
     return (
-      <Link to="/diarista" className="flex min-h-16 items-center gap-3 rounded-3xl bg-card p-4 text-foreground shadow-float">
+      <Link to="/diarista" className="flex min-h-16 items-center gap-3 rounded-[22px] bg-card p-4">
         <span className="flex-1">
           <span className="block text-[20px] font-extrabold">Olá, {proName}!</span>
           <span className="block text-[17px] font-bold text-foreground/75">Toque aqui para abrir sua agenda</span>
@@ -305,7 +336,7 @@ function WelcomeBack() {
   }
   if (lastRequest) {
     return (
-      <Link to="/pedido/$id" params={{ id: lastRequest.id }} className="flex min-h-16 items-center gap-3 rounded-3xl bg-card p-4 text-foreground shadow-float">
+      <Link to="/pedido/$id" params={{ id: lastRequest.id }} className="flex min-h-16 items-center gap-3 rounded-[22px] bg-card p-4">
         <span className="flex-1">
           <span className="block text-[20px] font-extrabold">Você já pediu faxina por aqui</span>
           <span className="block text-[17px] font-bold text-foreground/75">Toque aqui para ver seu último pedido</span>

@@ -1,7 +1,7 @@
 // Passo 2 do pedido, uma pergunta por tela. A casinha fica no alto e muda com cada resposta.
 import { Check, ChevronRight, MessageSquareText } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Casinha } from "@/components/lar/Casinha";
+import { House } from "@/components/lar/House";
 import { HousePicker } from "@/components/lar/HouseDetails";
 import { WhoFor } from "@/components/lar/Receiver";
 import { IncludedList } from "@/components/lar/RequestDetails";
@@ -95,8 +95,8 @@ export function AskDetails({
   return (
     <>
       {scene ? (
-        <div className="vt-scene bg-linear-to-t from-brand-soft from-[10.7%] to-brand-pale to-[10.7%]">
-          <Casinha className="[@media(max-height:700px)]:h-[120px]" house={house} answers={answers} bathroomsOnly={guide.rooms === "bathrooms"} />
+        <div className="overflow-hidden px-5 pb-[5px] pt-2">
+          <House house={house} pets={answers.bichos ?? []} bathroomsOnly={guide.rooms === "bathrooms"} className="h-[180px] [@media(max-height:700px)]:h-[120px]" />
         </div>
       ) : null}
       <div key={asking} className="route-enter flex flex-1 flex-col gap-4 px-5 pt-5">

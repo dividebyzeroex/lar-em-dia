@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { SiteFooter } from "@/components/lar/SiteFooter";
-import { BrandMark } from "@/components/lar/illustrations";
+import { BrandName } from "@/components/lar/ui";
 import { notOpenYet, prelaunchCities } from "@/lib/launch";
 import {
   kindLabel,
@@ -47,7 +47,7 @@ function Moradores() {
   const [page, setPage] = useState<ResidentsPage | null | undefined>(undefined);
   // Cidade em pré-lançamento: o morador entra na lista de espera (o pedido ainda não abre).
   const [soon, setSoon] = useState(false);
-  useTopColor("night");
+  useTopColor("cliente");
   useTitle(
     page
       ? `Faxina para os moradores · ${page.name}`
@@ -81,8 +81,7 @@ function Moradores() {
   }
   if (page === null) {
     return (
-      <main className="mx-auto flex min-h-screen max-w-[480px] flex-col justify-center gap-4 px-5 text-center">
-        <BrandMark className="mx-auto size-14" />
+      <main className="lado-cliente min-h-screen bg-foam"><div className="mx-auto flex min-h-screen max-w-[480px] flex-col justify-center gap-4 px-5 text-center">
         <h1 className="font-display text-[28px] font-extrabold">
           Esta página não está disponível
         </h1>
@@ -95,7 +94,7 @@ function Moradores() {
         >
           Solicitar faxina
         </Link>
-      </main>
+      </div></main>
     );
   }
 
@@ -105,36 +104,33 @@ function Moradores() {
       : `${kindLabel(page.kind)} ${page.name}`;
   return (
     <div className="min-h-screen bg-background">
-      <header className="bg-linear-to-br from-night via-brand-deep to-primary px-5 pb-10 pt-6 text-primary-foreground">
+      <header className="lado-cliente bg-foam px-5 pb-10 pt-6 text-foreground">
         <div className="mx-auto flex max-w-3xl flex-col gap-5">
           <Link
             to="/"
             className="flex items-center gap-2"
             aria-label="Lustrei, página inicial"
           >
-            <BrandMark className="size-10" />
-            <span className="font-display text-[24px] font-extrabold">
-              Lustrei
-            </span>
+            <BrandName compact />
           </Link>
-          <span className="inline-flex w-fit items-center gap-2 rounded-full bg-sol px-4 py-2 text-[15px] font-extrabold text-night">
+          <span className="inline-flex w-fit items-center gap-2 rounded-full bg-card px-4 py-2 text-[15px] font-extrabold text-night">
             <ShieldCheck className="size-5" aria-hidden="true" />{" "}
             {page.kind === "condominio" ? "Condomínio parceiro" : "Parceiro"}{" "}
             Lustrei
           </span>
           <div>
-            <p className="text-[18px] font-extrabold text-sol">{where}</p>
-            <h1 className="mt-1 font-display text-[36px] font-extrabold leading-[1.05] sm:text-[48px]">
+            <p className="text-[18px] font-extrabold">{where}</p>
+            <h1 className="mt-1 font-display text-[36px] font-bold leading-[1.02] tracking-[-0.03em] sm:text-[48px]">
               Faxina com diarista perto de você.
             </h1>
-            <p className="mt-3 flex items-center gap-2 text-[19px] font-bold text-white">
+            <p className="mt-3 flex items-center gap-2 text-[19px] font-bold">
               <MapPin className="size-5 shrink-0" aria-hidden="true" />{" "}
               {page.neighborhood}, {page.city}
             </p>
           </div>
           <Link
             to="/pedir"
-            className="flex min-h-[72px] items-center justify-center gap-2 rounded-[22px] bg-manga px-6 text-[22px] font-extrabold text-night shadow-[0_4px_0_var(--manga-escura)] transition active:translate-y-[2px]"
+            className="flex min-h-[72px] items-center justify-center gap-2 rounded-[22px] bg-primary px-6 text-[22px] font-extrabold text-primary-foreground transition"
           >
             {soon ? (
               <BellRing className="size-6" aria-hidden="true" />
@@ -143,7 +139,7 @@ function Moradores() {
             )}{" "}
             {soon ? "Me avise quando abrir" : "Solicitar faxina"}
           </Link>
-          <p className="text-center text-[16px] font-semibold text-brand-soft">
+          <p className="text-center text-[16px] font-semibold">
             {soon
               ? `O Lustrei está reunindo diaristas em ${page.city}. Deixe seu WhatsApp e seja das primeiras pessoas a pedir.`
               : "Você escolhe o dia e a diarista. O pagamento é direto para ela, no Pix."}

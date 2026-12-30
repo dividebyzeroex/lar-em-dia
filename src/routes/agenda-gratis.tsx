@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Repeat2, ChevronRight, ClipboardList, FileText, HeartHandshake, Lock, QrCode, Wallet } from "lucide-react";
 import { HelpButton } from "@/components/lar/Easy";
 import { SiteFooter } from "@/components/lar/SiteFooter";
-import { PhoneShot, SiteTop } from "@/components/lar/SiteTop";
+import { SiteTop } from "@/components/lar/SiteTop";
 import { SOON_CITIES } from "@/lib/coverage";
 import { formatBRL, PLAN_PRICE } from "@/lib/model";
 import { SITE_PAGES } from "@/lib/sitePages";
@@ -19,33 +19,33 @@ const icons = [Repeat2, HeartHandshake, QrCode, Wallet, FileText];
 /** Para a diarista que já tem as clientes dela e só quer se organizar. Os textos ficam em siteText.ts. */
 function AgendaGratis() {
   usePageMeta(SITE_PAGES.agenda);
-  useTopColor("primary");
+  useTopColor("diarista");
   const startTo = liveEnabled ? "/comecar" : "/demo";
   const enterTo = liveEnabled ? "/entrar" : "/demo";
   const start = (
-    <Link to={startTo} className="flex min-h-[68px] items-center justify-center gap-2 rounded-[22px] bg-manga px-6 text-[22px] font-extrabold text-night shadow-[0_4px_0_var(--manga-escura)] transition active:translate-y-[2px]">
+    <Link to={startTo} className="flex min-h-[68px] items-center justify-center gap-2 rounded-[22px] bg-primary px-6 text-[22px] font-extrabold text-primary-foreground transition">
       Começar grátis <ArrowRight className="size-6" aria-hidden="true" />
     </Link>
   );
   return (
     <div className="min-h-screen bg-background">
       <div data-speech>
-        <header className="bg-linear-to-br from-primary to-brand-deep px-5 pb-10 pt-5 text-primary-foreground sm:px-10">
+        <header className="lado-diarista bg-foam px-5 pb-10 pt-5 text-foreground sm:px-10">
           <div className="mx-auto flex max-w-3xl flex-col gap-6">
             <SiteTop enterTo={enterTo} />
             <div>
-              <h1 className="font-display text-[40px] font-extrabold leading-[1.05] sm:text-[54px]">{AGENDA_TITLE}</h1>
-              <p className="mt-4 text-[21px] font-bold leading-8 text-white">{AGENDA_TEXT}</p>
+              <h1 className="font-display text-[40px] font-bold leading-[1.02] tracking-[-0.03em] sm:text-[54px]">{AGENDA_TITLE}</h1>
+              <p className="mt-4 text-[21px] font-bold leading-8">{AGENDA_TEXT}</p>
             </div>
             {start}
-            <Link to={enterTo} className="text-center text-[18px] font-extrabold text-white underline underline-offset-4">
+            <Link to={enterTo} className="text-center text-[18px] font-extrabold underline underline-offset-4">
               Já tenho conta: entrar
             </Link>
           </div>
         </header>
 
         <main className="mx-auto flex max-w-3xl flex-col gap-10 px-5 py-10 sm:px-8">
-          <section className="grid items-center gap-8 sm:grid-cols-[1fr_auto]" aria-labelledby="faz-title">
+          <section className="grid items-center gap-8" aria-labelledby="faz-title">
             <div>
               <h2 id="faz-title" className="font-display text-[32px] font-extrabold leading-tight">O que você faz de graça</h2>
               <ul className="mt-5 flex flex-col gap-5">
@@ -65,7 +65,6 @@ function AgendaGratis() {
                 })}
               </ul>
             </div>
-            <PhoneShot src="/telas/agenda-diarista.webp" height={633} alt="Tela do Lustrei com a agenda da semana e a faxina de uma cliente fixa." />
           </section>
 
           <section className="flex items-start gap-4 rounded-[22px] bg-brand-pale p-5 text-brand-deep" aria-labelledby="suas-title">

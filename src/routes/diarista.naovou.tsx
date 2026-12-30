@@ -64,7 +64,7 @@ function NaoVou() {
           </span>
         </Link>
       ) : null}
-      <div className="flex items-center justify-between gap-3 rounded-3xl bg-night p-4 text-primary-foreground">
+      <div className="flex items-center justify-between gap-3 rounded-3xl bg-night p-4 text-white">
         <div>
           <h2 className="text-[20px] font-extrabold">Casa de {homeOf(job)}</h2>
           <p className="text-[17px] font-semibold text-brand-soft">
@@ -94,7 +94,7 @@ function NaoVou() {
                 active ? "border-primary bg-brand-pale" : "border-mist",
               )}
             >
-              {item ? <Avatar initial={initialOf(item.name)} name={item.name} size="sm" recommended tone="goiaba" /> : null}
+              {item ? <Avatar initial={initialOf(item.name)} name={item.name} size="sm" recommended /> : null}
               <span className="min-w-0 flex-1">
                 <span className="block text-[19px] font-extrabold">{item ? item.name : job.requestId ? "Ninguém, o Lustrei chama outra" : "Ninguém, só avisar e remarcar"}</span>
                 {item?.note ? <span className="block text-[17px] font-semibold text-stone">{item.note}</span> : null}

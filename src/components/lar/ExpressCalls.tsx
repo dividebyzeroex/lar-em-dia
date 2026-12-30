@@ -31,13 +31,13 @@ export function ExpressCalls() {
   return (
     <div className="flex flex-col gap-3" role="status">
       {calls.map((call) => (
-        <Link key={call.id} to="/diarista/express/$id" params={{ id: call.id }} className="flex min-h-[86px] items-center gap-3 rounded-[22px] bg-night p-4 text-primary-foreground shadow-float transition active:scale-[0.97]">
-          <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sol text-night">
+        <Link key={call.id} to="/diarista/express/$id" params={{ id: call.id }} className="flex min-h-[86px] items-center gap-3 rounded-[22px] bg-sol p-4 transition active:scale-[0.97]">
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-night text-white">
             <Zap className="size-7" aria-hidden="true" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-[19px] font-extrabold leading-tight">Para {whenText(call.date)}, em {call.neighborhood}</span>
-            <span className="block text-[16px] font-semibold text-brand-soft">{stateText(call)}</span>
+            <span className="block text-[22px] font-bold leading-tight tracking-[-0.02em]">Faxina {whenText(call.date)}, em {call.neighborhood}</span>
+            <span className="block text-[16px] font-medium">{stateText(call)}</span>
           </span>
           <ChevronRight className="size-7 shrink-0" aria-hidden="true" />
         </Link>

@@ -53,7 +53,8 @@ export const BASIC_EXTRAS = ["area_externa"];
 /** Perguntas de depois que o pedido ainda não respondeu (pelas linhas "Pergunta: resposta" das observações). */
 export function laterQuestions(guide: ServiceGuide, notes: string): ServiceQuestion[] {
   const lines = notes.split("\n").map((line) => line.trim());
-  return guide.questions.filter((question) => question.tier === "later" && !lines.some((line) => line.startsWith(`${question.short}:`)));
+  // Bicho em casa: se ela não contou no pedido, a escolhida precisa saber antes de ir.
+  return guide.questions.filter((question) => (question.tier === "later" || question.id === "bichos") && !lines.some((line) => line.startsWith(`${question.short}:`)));
 }
 
 /** As linhas das respostas de depois, no mesmo jeito das observações. */
