@@ -9,6 +9,7 @@ import { FixedAdmin } from "@/components/lar/AdminFixed";
 import { IdentityAdmin } from "@/components/lar/AdminIdentity";
 import { PremiumAdmin } from "@/components/lar/AdminPremium";
 import { AppPayAdmin } from "@/components/lar/AdminAppPay";
+import { PayCompareAdmin } from "@/components/lar/AdminPayCompare";
 import { FinanceAdmin } from "@/components/lar/AdminFinance";
 import { JobMailAdmin } from "@/components/lar/AdminJobMail";
 import { ClientInvites, JobStats } from "@/components/lar/AdminJobs";
@@ -211,6 +212,7 @@ function Panel({ onLogout, onDenied }: { onLogout: () => void; onDenied: (email:
           ),
         },
         { id: "pagar", label: "Pagar diaristas", about: "Ligar o pagamento pelo app e ver quem você precisa pagar", render: () => <AppPayAdmin /> },
+        { id: "comparar", label: "Pagamento: ligado x desligado", about: "Quantos pedidos fecham com a chave em cada posição, e quem parou no pagamento", render: () => <PayCompareAdmin /> },
         { id: "financeiro", label: "Financeiro", about: "Quanto entrou, o que foi para as diaristas e o que ficou, direto do Stripe", render: () => <FinanceAdmin /> },
       ],
     },
