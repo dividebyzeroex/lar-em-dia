@@ -95,7 +95,7 @@ export function ProfilePhoto({ side, name, light = false, verified = false }: { 
   return (
     <>
       <button type="button" onClick={() => setOpen(true)} aria-label={photo ? "Trocar minha foto" : "Colocar minha foto"} className="relative shrink-0 rounded-full transition active:scale-[0.97]">
-        <Avatar initial={name.slice(0, 1)} name={name} photo={photo} size="md" verified={verified} tone={light ? "manga" : "turquoise"} />
+        <Avatar initial={name.slice(0, 1)} name={name} photo={photo} size="md" verified={verified} />
         <span className={cn("absolute -bottom-1.5 -right-1.5 flex size-8 items-center justify-center rounded-full border-2", light ? "border-brand-deep bg-card text-primary" : "border-card bg-primary text-primary-foreground")}>
           <Camera className="size-4" aria-hidden="true" />
         </span>
@@ -127,7 +127,7 @@ export function ProfilePhoto({ side, name, light = false, verified = false }: { 
         ) : (
           <div className="flex flex-col gap-4">
             <div className="flex items-center gap-4">
-              <Avatar initial={name.slice(0, 1)} name={name} photo={photo} size="lg" tone="turquoise" />
+              <Avatar initial={name.slice(0, 1)} name={name} photo={photo} size="lg" />
               <p className="text-[17px]">Use uma foto só sua, com o rosto bem visível.</p>
             </div>
             <p className="rounded-2xl bg-foam p-4 text-[16px] font-bold">{WHO_SEES[side]}</p>

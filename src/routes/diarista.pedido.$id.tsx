@@ -11,6 +11,7 @@ import { PickFriendSheet } from "@/components/lar/Friends";
 import { HouseSummary } from "@/components/lar/HouseDetails";
 import { ExpectedWork, RequestNotes } from "@/components/lar/RequestDetails";
 import { PriceStepper } from "@/components/lar/PriceStepper";
+import { House } from "@/components/lar/House";
 import { Badge, Button, IconChip, inputClass } from "@/components/lar/ui";
 import { dayInfo, formatBRLShort, PLAN_PRICE, hour, normalizeServices, relativeDay, TURN_ID } from "@/lib/model";
 import { bidLabel, closesIn, setDeclined } from "@/lib/feedLabels";
@@ -123,28 +124,28 @@ function PedidoLance() {
 
   return (
     <div className="pb-8">
-      <section className="relative overflow-hidden bg-linear-to-br from-manga to-manga-tint px-5 pb-16 pt-28">
+      <section className="overflow-x-clip px-5 pb-6 pt-24">
         <Badge tone={label.tone}>{label.text}</Badge>
         {item.direct ? (
-          <p className="mt-3 inline-flex items-center gap-2 rounded-full bg-card/80 px-3 py-1 text-[15px] font-extrabold text-brand-deep">
-            <Heart className="size-4 fill-goiaba text-goiaba" aria-hidden="true" /> {item.clientName} pediu direto para você
+          <p className="mt-3 flex items-center gap-2 text-[18px] font-bold">
+            <Heart className="size-5 fill-goiaba text-goiaba" aria-hidden="true" /> {item.clientName} pediu direto para você
           </p>
         ) : null}
         {item.sharedBy ? (
-          <p className="mt-3 inline-flex items-center gap-2 rounded-full bg-card/80 px-3 py-1 text-[15px] font-extrabold text-brand-deep">
-            <HeartHandshake className="size-4" aria-hidden="true" /> {item.sharedBy} indicou você
+          <p className="mt-3 flex items-center gap-2 text-[18px] font-bold">
+            <HeartHandshake className="size-5" aria-hidden="true" /> {item.sharedBy} indicou você
           </p>
         ) : null}
-        <h1 className="mt-3 max-w-[300px] font-display text-[36px] font-extrabold leading-tight">
+        <h1 className="mt-3 font-display text-[clamp(34px,10vw,46px)] font-bold leading-[1.02] tracking-[-0.03em]">
           {relativeDay(item.date)}, {hour(item.start)}
         </h1>
-        <p className="mt-2 text-[18px] font-bold text-warm-text">
+        <p className="mt-2 text-[18px] font-medium">
           {dayInfo(item.date).long}
-          {open ? ` · ${closesIn(item.expiresAt)}` : ""}
+          {open ? `, ${closesIn(item.expiresAt)}` : ""}
         </p>
-        <Home className="absolute -right-4 bottom-4 size-32 text-card/70" strokeWidth={1.5} aria-hidden="true" />
+        {item.house ? <House house={item.house} className="mt-4 h-[min(50vw,250px)]" /> : null}
       </section>
-      <div className="relative -mt-8 flex flex-col gap-4 px-5">
+      <div className="flex flex-col gap-4 px-5">
         <section className="card-lar flex flex-col gap-4 p-5">
           <h2 className="text-[22px] font-extrabold">Pedido de {item.clientName}</h2>
           <IconChip icon={Sparkles} label={`${item.service} · ${item.hours} horas`} tone="green" />

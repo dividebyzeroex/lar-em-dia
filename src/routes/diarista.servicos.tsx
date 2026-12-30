@@ -201,7 +201,7 @@ function MeusServicos() {
         )
       ) : null}
 
-      <section className="rounded-3xl bg-night p-5 text-primary-foreground" aria-labelledby="como-funciona">
+      <section className="rounded-3xl bg-night p-5 text-white" aria-labelledby="como-funciona">
         <h2 id="como-funciona" className="flex items-center gap-2 text-[18px] font-extrabold text-mint">
           <ClipboardList className="size-5" aria-hidden="true" /> Como funciona
         </h2>

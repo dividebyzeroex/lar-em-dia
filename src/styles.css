@@ -7,9 +7,9 @@
   --font-body: var(--font-text);
 
   --color-background: var(--espuma);
-  --color-foreground: var(--noite);
+  --color-foreground: var(--tinta);
   --color-card: var(--card);
-  --color-card-foreground: var(--noite);
+  --color-card-foreground: var(--tinta);
   --color-primary: var(--turquesa);
   --color-primary-foreground: var(--on-turquesa);
   --color-secondary: var(--espuma);
@@ -73,8 +73,11 @@
 
 :root {
   --radius: 1.25rem;
-  --font-title: "Baloo 2", sans-serif;
-  --font-text: "Nunito Sans", sans-serif;
+  /* Gabarito, de um estúdio brasileiro, feita para quem está aprendendo: aberta e fácil de ler no celular. */
+  --font-title: Gabarito, system-ui, sans-serif;
+  --font-text: Gabarito, system-ui, sans-serif;
+  /** Letra sobre o fundo. Muda conforme o lado (cliente ou diarista). */
+  --tinta: #10302d;
 
   --turquesa: #0b7f78;
   --turquesa-clara: #3cc8b4;
@@ -84,7 +87,7 @@
   --turquesa-palida: #ddf4f1;
   --turquesa-suave: oklch(0.9014 0.0326 182.17);
   --noite: #10302d;
-  --espuma: #effaf7;
+  --espuma: #f2f6f5;
   --manga: #ff9446;
   --manga-escura: oklch(0.6576 0.1529 50.52);
   --manga-clara: #ffe8d6;
@@ -116,14 +119,13 @@
   --calor-texto: oklch(0.4232 0.0352 63.29);
   --card: #ffffff;
   --on-turquesa: #ffffff;
-  --shadow-card-value: 0 2px 0 var(--nevoa), 0 16px 36px -28px color-mix(in oklab, var(--noite) 45%, transparent);
-  --shadow-float-value: 0 18px 50px -24px color-mix(in oklab, var(--noite) 45%, transparent);
+  --shadow-card-value: 0 0 #0000;
+  --shadow-float-value: 0 14px 34px -22px color-mix(in oklab, var(--noite) 55%, transparent);
 }
 
 @utility card-lar {
   background-color: var(--card);
-  border-radius: 24px;
-  box-shadow: var(--shadow-card-value);
+  border-radius: 22px;
 }
 
 @layer base {
@@ -132,7 +134,7 @@
   body {
     margin: 0;
     background: var(--espuma);
-    color: var(--noite);
+    color: var(--tinta);
     font-family: var(--font-text);
     font-size: 18px;
     line-height: 1.5;
@@ -142,8 +144,62 @@
   button, input, textarea, select { font: inherit; }
   button { cursor: pointer; }
   button:disabled { cursor: not-allowed; }
-  :focus-visible { outline: 4px solid var(--sol); outline-offset: 3px; }
+  h1, h2 { letter-spacing: -0.02em; text-wrap: balance; }
+  :focus-visible { outline: 3px solid var(--tinta); outline-offset: 3px; }
   ::selection { background: var(--sol); color: var(--noite); }
+
+  /* Dois lados, a mesma casa. Amarelo: a cliente. Turquesa: a diarista.
+     Cada lado troca as cores de base; as classes das telas continuam as mesmas. */
+  .lado-cliente {
+    --espuma: #ffcb45;
+    --tinta: #10302d;
+    --pedra: #364a45;
+    --nevoa: #e9b32c;
+    --turquesa: #10302d;
+    --on-turquesa: #ffffff;
+    --turquesa-palida: #fff1c9;
+    --turquesa-suave: #ffdf8a;
+    --turquesa-profunda: #10302d;
+    --erro-profundo: #8e1a10;
+    --erro: #a32318;
+    color: var(--tinta);
+  }
+  .lado-diarista {
+    --espuma: #0b7f78;
+    --tinta: #ffffff;
+    --pedra: #d9f1ed;
+    --nevoa: #46a19b;
+    --turquesa: #ffcb45;
+    --on-turquesa: #10302d;
+    --turquesa-palida: #2b928b;
+    --turquesa-profunda: #ffffff;
+    --erro-profundo: #ffe0dc;
+    --confirmado-profundo: #ffffff;
+    color: var(--tinta);
+  }
+  /* Dentro de uma superfície clara, a letra volta a ser escura. */
+  .lado-cliente :is(.card-lar, .bg-card, .bg-white), :is(.lado-cliente).sheet-panel { --nevoa: #dfe7e5; --turquesa-palida: #fff1c9; }
+  .lado-diarista :is(.card-lar, .bg-card, .bg-white, .bg-sol, .bg-sol-tint, .bg-manga, .bg-manga-tint, .bg-success-bg, .bg-warning-bg, .bg-error-bg, .bg-mist, .bg-mint, .bg-warm-bg) {
+    --espuma: #f2f6f5;
+    --tinta: #10302d;
+    --pedra: #4e6461;
+    --nevoa: #dbe7e4;
+    --turquesa: #0b7f78;
+    --on-turquesa: #ffffff;
+    --turquesa-palida: #ddf4f1;
+    --turquesa-profunda: #0a5f5a;
+    --erro-profundo: #a02a1f;
+    --confirmado-profundo: #14532f;
+    color: var(--tinta);
+  }
+  /* Direto no turquesa, vermelho e verde não dão leitura. */
+  .lado-diarista :is(.text-error, .text-warning, .text-success):not(:is(.card-lar, .bg-card, .bg-white, .bg-sol, .bg-sol-tint, .bg-manga, .bg-manga-tint, .bg-success-bg, .bg-warning-bg, .bg-error-bg, .bg-mist, .bg-mint, .bg-warm-bg) *, .bg-card, .bg-white, .bg-sol-tint, .bg-success-bg, .bg-warning-bg, .bg-error-bg, .bg-manga-tint) { color: #ffe9b3; }
+  .lado-diarista .bg-sol { --turquesa: #10302d; --turquesa-profunda: #10302d; --pedra: #364a45; --nevoa: #e9b32c; }
+  /* Superfícies escuras: letra branca, em qualquer lado. */
+  .bg-brand-deep, .bg-success, .bg-error, .bg-warning { --on-turquesa: #ffffff; --tinta: #ffffff; }
+  .bg-night { --turquesa: #ffcb45; --on-turquesa: #10302d; --turquesa-suave: #cfe3df; --pedra: #cfe3df; --nevoa: #3a5a56; --tinta: #ffffff; }
+  /* Botões e cartões amarelos da diarista: letra escura também nos detalhes. */
+  .lado-diarista .bg-primary:not(:is(.card-lar, .bg-card, .bg-white, .bg-sol, .bg-sol-tint, .bg-manga, .bg-manga-tint, .bg-success-bg, .bg-warning-bg, .bg-error-bg, .bg-mist, .bg-mint, .bg-warm-bg) *) { --turquesa-suave: #364a45; --tinta: #10302d; }
 }
 
 .screen-enter { animation: screen-enter 280ms cubic-bezier(0.22, 1, 0.36, 1) both; }
@@ -154,6 +210,25 @@
 .casinha-pop { animation: casinha-pop 340ms cubic-bezier(0.22, 1.4, 0.36, 1) both; transform-box: fill-box; transform-origin: 50% 100%; }
 .casinha-move { transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1); }
 @keyframes casinha-pop { from { opacity: 0; transform: scale(0.4); } to { opacity: 1; transform: scale(1); } }
+/* A casa do pedido (House.tsx). A linha do chão vai de ponta a ponta da tela. */
+.palco::after { content: ""; position: absolute; left: -100vw; right: -100vw; bottom: -5px; height: 5px; background: var(--tinta); }
+/* No computador, o chão começa na coluna da casa, para não riscar o texto ao lado. */
+@media (min-width: 1024px) { .cena .palco::after { left: 0; } .cena > * { height: min(100svh - 150px, 600px); } }
+.casa .mundo { transition: transform 600ms cubic-bezier(0.3, 1.35, 0.5, 1); }
+.casa .comodo { transition: transform 600ms cubic-bezier(0.3, 1.35, 0.5, 1), opacity 400ms; }
+.casa .casca { fill: var(--casca, #0b7f78); }
+.lado-diarista .casa { --casca: #ffcb45; }
+.casa .comodo > g { transform-box: fill-box; transform-origin: 50% 100%; }
+.casa .comodo.novo > g { animation: comodo-nasce 550ms cubic-bezier(0.3, 1.5, 0.5, 1); }
+.casa .comodo.fora { opacity: 0.32; }
+.casa .lustro { opacity: 0; }
+.casa.brilha .lustro { animation: casa-lustra 1500ms 200ms ease-in-out; }
+.casa .estrela { transform-box: fill-box; transform-origin: center; transform: scale(0); }
+.casa.brilha .estrela { animation: estrela-acende 800ms calc(400ms + var(--i) * 160ms) cubic-bezier(0.3, 1.6, 0.5, 1) forwards; }
+@keyframes comodo-nasce { from { transform: scale(0.3); opacity: 0; } }
+@keyframes casa-lustra { from { opacity: 0.85; transform: translateX(-420px); } to { opacity: 0.85; transform: translateX(640px); } }
+@keyframes estrela-acende { to { transform: scale(1); } }
+
 .soft-pulse { animation: soft-pulse 2.8s ease-in-out infinite; }
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }

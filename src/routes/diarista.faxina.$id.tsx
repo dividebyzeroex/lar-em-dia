@@ -1,7 +1,6 @@
 import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { ArrowLeft, CalendarX2, Check, ChevronDown, ChevronRight, Clock3, HeartHandshake, Home, MapPin, Repeat2, Sparkles, XCircle } from "lucide-react";
 import { toast } from "sonner";
-import { toneFor } from "@/components/lar/clients";
 import { RateClient } from "@/components/lar/ClientRep";
 import { FlagButton } from "@/components/lar/FlagPerson";
 import { PickFriendSheet } from "@/components/lar/Friends";
@@ -9,7 +8,7 @@ import { ProHomeCard } from "@/components/lar/HomeCards";
 import { HouseSummary } from "@/components/lar/HouseDetails";
 import { RequestNotes } from "@/components/lar/RequestDetails";
 import { arrivedMessage, confirmMessage, statusInfo } from "@/components/lar/jobs";
-import { Avatar, Badge, Button, IconChip } from "@/components/lar/ui";
+import { Avatar, Button, IconChip } from "@/components/lar/ui";
 import { addDays, firstName, formatBRLShort, homeOf, hour, initialOf, isTurn, openExternal, relativeDay, todayKey, whatsappLink } from "@/lib/model";
 import { cancelOffer, offerJob } from "@/lib/friends";
 import { JobShortcuts } from "@/components/lar/JobShortcuts";
@@ -17,6 +16,8 @@ import { NoContact } from "@/components/lar/NoContact";
 import { ReceiverInfo } from "@/components/lar/Receiver";
 import { SafetyBar } from "@/components/lar/Safety";
 import { useClientPhoto } from "@/components/lar/ProfilePhoto";
+import { House } from "@/components/lar/House";
+import { JobTrail } from "@/components/lar/JobTrail";
 import { OnMyWay } from "@/components/lar/OnMyWay";
 import { useStore } from "@/lib/store";
 import { useFriends } from "@/lib/useFriends";
@@ -94,26 +95,24 @@ function FaxinaDetalhe() {
 
   return (
     <div className="pb-8">
-      <section className="relative overflow-hidden bg-linear-to-br from-night to-brand-deep px-5 pb-14 pt-20 text-primary-foreground">
-        <button type="button" onClick={back} className="mb-3 flex min-h-12 items-center gap-2 rounded-full bg-card/15 px-4 text-[17px] font-extrabold">
+      <section className="overflow-x-clip px-5 pb-5 pt-20">
+        <button type="button" onClick={back} className="flex min-h-12 items-center gap-2 text-[17px] font-semibold underline decoration-2 underline-offset-[5px]">
           <ArrowLeft className="size-5" aria-hidden="true" /> Voltar
         </button>
-        <Badge tone={status.tone}>{status.label}</Badge>
-        <p className="mt-3 text-[18px] font-bold text-brand-soft">{relativeDay(job.date)}</p>
-        <div className="flex flex-wrap items-baseline gap-x-3">
-          <span className="font-display text-[48px] font-extrabold leading-none">{hour(job.start)}</span>
-          <h1 className="font-display text-[28px] font-bold">Casa de {homeOf(job)}</h1>
-        </div>
-        <p className="mt-1 text-[17px] font-semibold text-brand-soft">
-          {isTurn(job.service) ? "pronto até" : "até"} {hour(job.end)} · {formatBRLShort(job.value)} por Pix
+        <p className="mt-2 text-[18px] font-semibold">
+          {relativeDay(job.date)}. {status.label}
+        </p>
+        <span className="block font-display text-[64px] font-bold leading-[0.95] tracking-[-0.04em]">{hour(job.start)}</span>
+        <h1 className="mt-1 font-display text-[28px] font-bold leading-tight tracking-[-0.02em]">Casa de {homeOf(job)}</h1>
+        <p className="mt-1 text-[18px] leading-snug">
+          {isTurn(job.service) ? "Pronto até" : "Até"} {hour(job.end)}. {formatBRLShort(job.value)} por Pix
           {job.clientDiscount ? ` (${formatBRLShort(job.value - job.clientDiscount)} da cliente e ${formatBRLShort(job.clientDiscount)} do Lustrei)` : ""}
         </p>
+        {job.house ? <House house={job.house} shine={job.status === "paga"} className="mt-4 h-[min(50vw,250px)]" /> : null}
+        {isToday && job.status !== "falta" && job.status !== "cancelada" ? <JobTrail job={job} className="mt-6" /> : null}
       </section>
 
-      <div className="relative -mt-10 flex flex-col gap-4 px-5">
-
-
-
+      <div className="flex flex-col gap-4 px-5">
         <section className="card-lar flex flex-col gap-4 p-4">
           <IconChip icon={MapPin} label={fullAddress || "Endereço a combinar com a cliente"} tone="manga" />
           <JobShortcuts job={job} proName={proName} />
@@ -215,7 +214,7 @@ function FaxinaDetalhe() {
         {job.requestId && job.status !== "falta" && job.status !== "cancelada" ? <ProHomeCard job={job} /> : null}
         {client ? (
           <Link to="/diarista/clientes/$id" params={{ id: client.id }} className="card-lar flex min-h-[64px] items-center gap-3 p-3 transition active:scale-[0.98]">
-            <Avatar initial={initialOf(client.name)} name={client.name} photo={clientPhoto} size={clientPhoto ? "md" : "sm"} tone={toneFor(client.name)} />
+            <Avatar initial={initialOf(client.name)} name={client.name} photo={clientPhoto} size={clientPhoto ? "md" : "sm"} />
             <span className="min-w-0 flex-1 truncate text-[17px] font-extrabold">Ficha de {client.name}</span>
             <ChevronRight className="size-5 shrink-0 text-stone" aria-hidden="true" />
           </Link>

@@ -2,16 +2,14 @@ import { inStoreApp } from "@/lib/storeApp";
 import { Link } from "@tanstack/react-router";
 import { COMPANY_ADDRESS, COMPANY_DOC, COMPANY_NAME, SUPPORT_EMAIL, SUPPORT_WHATSAPP } from "@/lib/config";
 import { whatsappLink } from "@/lib/model";
-import { BrandMark } from "./illustrations";
 
 export function SiteFooter() {
   return (
-    <footer className="bg-night px-5 py-10 text-primary-foreground sm:px-8">
+    <footer className="bg-night px-5 py-10 text-white sm:px-8">
       <div className="mx-auto flex max-w-6xl flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex items-center gap-3">
-          <BrandMark className="size-10" />
           <div>
-            <p className="font-display text-[22px] font-extrabold">Lustrei</p>
+            <p className="font-display text-[26px] font-bold leading-tight tracking-[-0.03em]">lustrei</p>
             <p className="text-[14px] text-brand-soft">
               {COMPANY_NAME}
               {COMPANY_DOC ? ` · ${COMPANY_DOC}` : ""}

@@ -24,7 +24,7 @@ const titleClass = "font-display text-[28px] font-extrabold leading-tight tracki
 function Servico() {
   const page = servicePage(Route.useParams().tipo)!;
   usePageMeta(serviceMeta(page));
-  useTopColor("night");
+  useTopColor("cliente");
   const [types, setTypes] = useState<ServiceType[]>(SERVICE_TYPES);
   // Os mínimos vêm do banco: antes disso, melhor não mostrar preço nenhum.
   const [priced, setPriced] = useState(false);
@@ -39,26 +39,26 @@ function Servico() {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="bg-night pb-8 pt-5 text-primary-foreground sm:pb-12">
+      <header className="lado-cliente bg-foam pb-8 pt-5 text-foreground sm:pb-12">
         <div className="mx-auto flex max-w-3xl flex-col gap-7 px-5 sm:px-8">
           <SiteTop enterTo={isDemoMarket() ? "/demo" : "/entrar"} />
           <div className="[--font-title:var(--font-text)]">
-            <h1 className="max-w-[17ch] font-display text-[clamp(34px,9.6vw,54px)] font-extrabold leading-[1.06] tracking-[-0.025em]">{page.heading}</h1>
-            <p className="mt-4 max-w-[46ch] text-[19px] font-semibold leading-snug text-brand-soft">{page.intro}</p>
+            <h1 className="max-w-[17ch] font-display text-[clamp(34px,9.6vw,54px)] font-bold leading-[1.02] tracking-[-0.03em]">{page.heading}</h1>
+            <p className="mt-4 max-w-[46ch] text-[19px] font-semibold leading-snug">{page.intro}</p>
             {now ? (
               <p className="mt-5 flex flex-wrap items-baseline gap-x-3 text-[18px] font-bold">
                 <span>
-                  A partir de <strong className="text-[30px] font-extrabold text-sol">{formatBRLShort(now.minPrice)}</strong>
+                  A partir de <strong className="text-[30px] font-extrabold">{formatBRLShort(now.minPrice)}</strong>
                 </span>
-                <span className="flex items-center gap-1.5 text-brand-soft">
+                <span className="flex items-center gap-1.5">
                   <Clock3 className="size-5" aria-hidden="true" /> cerca de {now.hours} horas
                 </span>
               </p>
             ) : null}
-            <Link to="/pedir" search={{ tipo: page.id }} className="mt-6 flex min-h-16 max-w-md items-center justify-center rounded-2xl bg-manga px-4 text-[21px] font-extrabold text-night transition active:scale-[0.99]">
+            <Link to="/pedir" search={{ tipo: page.id }} className="mt-6 flex min-h-16 max-w-md items-center justify-center rounded-2xl bg-primary px-4 text-[21px] font-extrabold text-primary-foreground transition active:scale-[0.99]">
               Pedir preço
             </Link>
-            <p className="mt-2 text-[16px] font-semibold text-brand-soft">Pedir é grátis. Só na cidade de São Paulo.</p>
+            <p className="mt-2 text-[16px] font-semibold">Pedir é grátis. Só na cidade de São Paulo.</p>
           </div>
         </div>
       </header>
@@ -87,7 +87,11 @@ function Servico() {
           </div>
         </section>
 
-        {now ? <FreePros key={page.id} types={types.filter((type) => type.id !== TURN_ID)} initial={page.id} /> : null}
+        {now ? (
+          <div className="mx-auto max-w-3xl px-5 pt-12 sm:px-8">
+            <FreePros key={page.id} types={types.filter((type) => type.id !== TURN_ID)} initial={page.id} />
+          </div>
+        ) : null}
 
         <section className="mx-auto max-w-3xl px-5 pt-12 sm:px-8" aria-labelledby="antes-title">
           <h2 id="antes-title" className={titleClass}>Antes de pedir</h2>

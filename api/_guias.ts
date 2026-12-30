@@ -63,9 +63,9 @@ export interface ServiceGuide {
   questions: ServiceQuestion[];
 }
 
-const PLACE: ServiceQuestion = { id: "lugar", label: "Que lugar é?", short: "Lugar", options: ["Apartamento", "Casa térrea", "Casa com escada", "Outro lugar"] };
+const PLACE: ServiceQuestion = { id: "lugar", label: "Que lugar é?", short: "Lugar", options: ["Apartamento", "Casa térrea", "Casa com escada", "Outro lugar"], tier: "later" };
 const STATE: ServiceQuestion = { id: "estado", label: "Como está a casa hoje?", short: "Como está", options: ["Em dia", "Sem faxina há um tempo", "Bem suja"], tier: "advanced" };
-const PETS: ServiceQuestion = { id: "bichos", label: "Tem bicho em casa?", short: "Bichos", options: ["Não tem", "Cachorro", "Gato", "Outro bicho"], multi: true, none: "Não tem" };
+const PETS: ServiceQuestion = { id: "bichos", label: "Tem bicho em casa?", short: "Bichos", options: ["Não tem", "Cachorro", "Gato", "Outro bicho"], multi: true, none: "Não tem", tier: "advanced" };
 
 // Produtos de limpeza, vassoura, rodo e balde são da cliente: a diarista não leva, e o pedido avisa.
 export const GUIDES: Record<string, ServiceGuide> = {

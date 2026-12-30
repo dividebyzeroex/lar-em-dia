@@ -48,7 +48,7 @@ function Agenda() {
         <Link
           to="/diarista/nova"
           search={{ dia: selected }}
-          className="flex min-h-12 items-center gap-1 rounded-full bg-primary px-4 text-[16px] font-extrabold text-primary-foreground shadow-[0_3px_0_var(--turquesa-escura)]"
+          className="flex min-h-12 items-center gap-1 rounded-full bg-primary px-4 text-[16px] font-extrabold text-primary-foreground"
         >
           <Plus className="size-5" aria-hidden="true" /> Anotar
         </Link>
@@ -67,12 +67,12 @@ function Agenda() {
               onClick={() => navigate({ to: "/diarista/agenda", search: { dia: key }, replace: true })}
               className={cn(
                 "flex min-h-[92px] min-w-[68px] flex-col items-center justify-center gap-1 rounded-2xl border-2 px-2 transition active:scale-[0.97]",
-                active ? "border-primary bg-primary text-primary-foreground shadow-[0_4px_0_var(--turquesa-escura)]" : "border-mist bg-card text-foreground",
+                active ? "border-primary bg-primary text-primary-foreground" : "border-mist bg-card text-foreground",
               )}
             >
               <span className="text-[15px] font-extrabold">{key === today ? "Hoje" : info.weekdayShort}</span>
               <span className="font-display text-[26px] font-extrabold leading-none">{info.day}</span>
-              <span className={cn("text-[14px] font-extrabold", active ? "text-sol" : count > 0 ? "text-primary" : closed ? "text-error" : "text-stone")}>
+              <span className={cn("text-[14px] font-extrabold", active ? "text-primary-foreground" : count > 0 ? "text-primary" : closed ? "text-error" : "text-stone")}>
                 {count > 0 ? `${count} ${count === 1 ? "faxina" : "faxinas"}` : closed ? "fechado" : "livre"}
               </span>
             </button>

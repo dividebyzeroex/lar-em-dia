@@ -27,11 +27,11 @@ export function Button({
   ...props
 }: ButtonProps) {
   const variants: Record<ButtonVariant, string> = {
-    primary: "bg-primary text-primary-foreground shadow-[0_4px_0_var(--turquesa-escura)]",
-    success: "bg-success text-primary-foreground shadow-[0_4px_0_var(--confirmado-escuro)]",
-    secondary: "border-2 border-mist bg-card text-foreground shadow-[0_2px_0_var(--nevoa)]",
+    primary: "bg-primary text-primary-foreground",
+    success: "bg-primary text-primary-foreground",
+    secondary: "border-2 border-foreground/80 bg-transparent text-foreground",
     danger: "border-2 border-error bg-card text-error",
-    manga: "bg-manga text-night shadow-[0_4px_0_var(--manga-escura)]",
+    manga: "bg-manga text-night",
     ghost: "bg-transparent text-primary",
   };
   return (
@@ -40,7 +40,7 @@ export function Button({
       disabled={disabled || sending}
       aria-busy={sending}
       className={cn(
-        "inline-flex items-center justify-center gap-2 rounded-[18px] px-5 font-extrabold transition duration-150 active:translate-y-[2px] active:scale-[0.97] active:shadow-none disabled:bg-mist disabled:text-stone disabled:shadow-none",
+        "inline-flex items-center justify-center gap-2 rounded-[18px] px-5 font-bold transition duration-150 active:scale-[0.97] disabled:bg-mist disabled:text-stone",
         client ? "min-h-12 text-[16px]" : "min-h-14 text-[18px]",
         full ? "w-full" : "w-auto",
         variants[variant],
@@ -69,8 +69,8 @@ export function SampleBadge({ dark = false }: { dark?: boolean }) {
 
 export function BrandName({ compact = false }: { compact?: boolean }) {
   return (
-    <span className={cn("font-display font-extrabold tracking-tight", compact ? "text-[22px]" : "text-[32px]")}>
-      Lustrei
+    <span className={cn("font-display font-extrabold tracking-[-0.04em]", compact ? "text-[22px]" : "text-[32px]")}>
+      lustrei
     </span>
   );
 }
@@ -131,13 +131,16 @@ export function IconChip({
   );
 }
 
+const FACES = ["#8fe0d3", "#ff8791", "#ffcb45", "#ff9446", "#c9e8a8", "#ffb5bb", "#a9d8f5"];
+/** A mesma pessoa tem sempre a mesma cor, em qualquer tela. */
+export const faceColor = (name: string): string => FACES[[...name].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 9973, 7) % FACES.length]!;
+
 export function Avatar({
   initial,
   name,
   size = "md",
   verified = false,
   recommended = false,
-  tone = "manga",
   photo = null,
 }: {
   initial: string;
@@ -147,25 +150,21 @@ export function Avatar({
   size?: "sm" | "md" | "lg";
   verified?: boolean;
   recommended?: boolean;
-  tone?: "manga" | "turquoise" | "goiaba";
 }) {
   const sizes = { sm: "size-12 text-[22px]", md: "size-16 text-[28px]", lg: "size-24 text-[38px]" };
-  const tones = {
-    manga: "bg-manga-tint text-warning",
-    turquoise: "bg-brand-pale text-brand-deep",
-    goiaba: "bg-goiaba-tint text-goiaba-dark",
-  };
+  const color = faceColor(name);
   const [broken, setBroken] = useState<string | null>(null);
   const shown = photo && photo !== broken ? photo : null;
   return (
     <span
       role="img"
       aria-label={shown ? `Foto de ${name}` : `Inicial de ${name}`}
+      style={{ backgroundColor: color }}
       className={cn(
         "flex shrink-0 items-center justify-center overflow-hidden rounded-full font-display font-extrabold",
         sizes[size],
-        tones[tone],
-        verified && "ring-4 ring-brand-light",
+        "text-night",
+        verified && "ring-[3px] ring-primary",
         recommended && "ring-4 ring-sol",
       )}
     >
@@ -219,7 +218,7 @@ export function SpeechButton({ target: selector, quiet = false }: { target?: str
       type="button"
       onClick={toggle}
       aria-label={speaking ? "Parar leitura desta tela" : "Ouvir esta tela"}
-      className={cn("inline-flex min-h-12 shrink-0 items-center gap-2 rounded-full px-4 text-[17px] font-extrabold transition active:scale-[0.97]", quiet ? "border-2 border-primary-foreground/45 text-primary-foreground" : "bg-sol text-night shadow-[0_3px_0_var(--dourado)]")}
+      className={cn("inline-flex min-h-12 shrink-0 items-center gap-2 rounded-full px-4 text-[17px] font-extrabold transition active:scale-[0.97]", quiet ? "border-2 border-foreground/50 text-foreground" : "bg-night text-white")}
     >
       {speaking ? <VolumeX className="size-5" aria-hidden="true" /> : <Volume2 className="size-5" aria-hidden="true" />}
       {speaking ? "Parar" : "Ouvir"}

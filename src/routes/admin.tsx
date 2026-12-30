@@ -105,7 +105,7 @@ function Admin() {
         <p className="text-[17px]">
           Você entrou como <strong>{access.email}</strong>. Para liberar o painel, rode isto no editor SQL do Supabase:
         </p>
-        <code className="block overflow-x-auto rounded-xl bg-night p-3 text-[14px] text-primary-foreground">
+        <code className="block overflow-x-auto rounded-xl bg-night p-3 text-[14px] text-white">
           insert into public.admins (email) values ('{access.email.toLowerCase()}');
         </code>
         <Button full={false} icon={<RefreshCw className="size-5" aria-hidden="true" />} onClick={() => void check()}>

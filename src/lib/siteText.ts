@@ -3,8 +3,8 @@ import { HOOD_PAGES, hoodPath } from "./hoodPages";
 import { SERVICE_PAGES, servicePath, type Prices } from "./servicePages";
 import { escapeHtml, readyHeader, readyHtml, SITE_PAGES } from "./sitePages";
 
-export const HOME_TITLE = "Escolha quem vai limpar sua casa";
-export const HOME_TEXT = "Veja o preço antes. Pague direto para a diarista, no Pix, depois da faxina.";
+export const HOME_TITLE = "Sua casa limpa por quem você escolhe";
+export const HOME_TEXT = "Monte a casa e veja quanto custa.";
 
 export const HOME_FAQS: { q: string; a: string }[] = [
   { q: "O preço da lista é o final?", a: "É a partir de quanto cada diarista cobra. Ela confirma o preço depois de ver o tamanho da sua casa, e você só fecha se gostar. Quando aparece “Preço a combinar”, ela diz o preço ao responder o seu pedido." },

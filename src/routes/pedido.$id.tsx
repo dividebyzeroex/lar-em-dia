@@ -15,12 +15,12 @@ import { ContactCard, ContactCheckCard } from "@/components/lar/ContactCard";
 import { InviteFriendCard, useRequestPromo } from "@/components/lar/ClientPromo";
 import { InviteProCard } from "@/components/lar/InvitePro";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Check, ChevronLeft, ChevronRight, ClipboardList, Heart, Home, Loader2, MessageCircle, Quote, UserRound, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Heart, Home, Loader2, MessageCircle, UserRound, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Celebration, ProSummary, Shell, StatusLine } from "@/components/lar/ClientShell";
 import { RequestNotes, SuppliesNote } from "@/components/lar/RequestDetails";
-import { JobDoneIllustration, SentIllustration } from "@/components/lar/illustrations";
+import { House } from "@/components/lar/House";
 import { PixPaymentCard } from "@/components/lar/PixCode";
 import { CancelRulesBox } from "@/components/lar/CancelRules";
 import { formatMoney, PAY_IN_APP, PREMIUM_SERVICE_ID, quote as priceQuote, type PayMethod, type Quote as PriceQuote } from "@/lib/rules";
@@ -194,6 +194,9 @@ function PedidoCliente() {
     if (report === "feita") toast.success("Obrigado por responder!");
     void load();
   };
+  // Só esperando: a tela fica da cor das diaristas, que estão com o pedido.
+  const working = request.status === "aberto" && request.bids.length === 0 && !request.directDeclined && !request.leftPro;
+  const settled = request.status === "aceito" && request.jobStatus !== "falta" && request.jobStatus !== "cancelada" && !noShow;
   const cheapest = request.bids.length ? Math.min(...request.bids.map((bid) => bid.price)) : 0;
   const best = request.bids.length ? [...request.bids].sort((a, b) => (b.pro.rating ?? 0) - (a.pro.rating ?? 0) || b.pro.jobsDone - a.pro.jobsDone)[0] : null;
 
@@ -335,23 +338,23 @@ function PedidoCliente() {
   );
 
   return (
-    <Shell demo={demo}>
+    <Shell demo={demo} working={working}>
       <div className="flex flex-1 flex-col gap-4 px-5 pb-8 pt-5" data-speech>
         {request.business && !inStoreApp ? (
           <Link to="/meu-negocio" className="-my-1 flex min-h-11 items-center gap-1 self-start text-[17px] font-extrabold text-primary">
             <ChevronLeft className="size-5" aria-hidden="true" /> Meu negócio
           </Link>
         ) : null}
-        <div className="rounded-3xl bg-linear-to-br from-primary to-brand-deep p-5 text-primary-foreground shadow-float">
-          <p className="text-[16px] font-extrabold text-white">{request.service}</p>
-          <p className="font-display text-[26px] font-extrabold leading-tight">{dayInfo(request.date).short}, {hour(request.start)}</p>
-          <p className="text-[15px] font-bold text-brand-soft">
-            {request.place ? `${request.place} · ` : request.receiver ? `Casa de ${request.receiver} · ` : ""}
-            {request.neighborhood} · {request.house ? `${houseSummary(request.house)} · ` : request.size ? `casa ${request.size.toLowerCase()} · ` : ""}{request.frequency.toLowerCase()}
+        <div>
+          {request.house ? <House key={settled ? "pronta" : "pedido"} house={request.house} shine={settled} className="mb-4 h-[min(44vw,230px)]" /> : null}
+          <p className="text-[21px] font-bold leading-tight">
+            {request.service}, {relativeDay(request.date).toLowerCase()}, às {hour(request.start)}
           </p>
-          {request.house && request.house.extras.length > 0 ? (
-            <p className="mt-1 text-[15px] font-bold text-brand-soft">Também: {extraLabels(request.house).join(", ").toLowerCase()}</p>
-          ) : null}
+          <p className="mt-0.5 text-[17px] leading-snug">
+            {request.place ? `${request.place}, ` : request.receiver ? `Casa de ${request.receiver}, ` : ""}
+            {request.neighborhood}. {request.house ? `${houseSummary(request.house)}. ` : request.size ? `Casa ${request.size.toLowerCase()}. ` : ""}
+            {request.frequency}.{request.house && request.house.extras.length > 0 ? ` Também: ${extraLabels(request.house).join(", ").toLowerCase()}.` : ""}
+          </p>
         </div>
 
         {paying ? (
@@ -420,7 +423,7 @@ function PedidoCliente() {
               </section>
             ) : request.directPro && request.bids.length === 0 ? (
               <>
-                <Celebration art={<SentIllustration className="w-full max-w-[200px]" />} title={`Pedido enviado para ${directName}`} text={`Só ${directName} recebeu. O preço dela aparece aqui, nesta tela, e você confirma.`}>
+                <Celebration title={`Pedido enviado para ${directName}`} text={`Só ${directName} recebeu. O preço dela aparece aqui, nesta tela, e você confirma.`}>
                   <StatusLine tone="wait">Esperando {directName}. Pode fechar a página: avisamos quando ela responder.</StatusLine>
                 </Celebration>
                 <div className="card-lar p-4">
@@ -452,7 +455,6 @@ function PedidoCliente() {
             ) : auto && waitingAuto ? (
               <>
                 <Celebration
-                  art={<SentIllustration className="w-full max-w-[180px]" />}
                   title="O Lustrei vai escolher para você"
                   text="Não precisa fazer nada. Avisamos você quando escolhermos a diarista."
                 >
@@ -467,7 +469,7 @@ function PedidoCliente() {
               </>
             ) : request.bids.length === 0 ? (
               <>
-                <Celebration art={<SentIllustration className="w-full max-w-[180px]" />} title="Pedido enviado! Agora espere os preços" text="Eles aparecem aqui, nesta tela, com a nota de cada diarista.">
+                <Celebration title="Os preços estão chegando" text="Eles aparecem aqui, com a nota de cada diarista.">
                   <StatusLine tone="wait">Esperando as diaristas responderem{answerByText ? `. Elas podem responder até ${answerByText}` : ""}.</StatusLine>
                 </Celebration>
                 <WaitSteps />
@@ -477,45 +479,43 @@ function PedidoCliente() {
             ) : (
               <section className="flex flex-col gap-3" aria-labelledby="diaristas-title">
                 {auto ? <AutoTerms request={request} auto={auto} onDone={() => void load()} /> : null}
-                <div className="flex items-end justify-between">
-                  <h1 id="diaristas-title" className="flex items-center gap-2 font-display text-[28px] font-extrabold">
-                    <ClipboardList className="size-6 text-primary" aria-hidden="true" /> {request.bids.length} {request.bids.length === 1 ? "diarista disponível" : "diaristas disponíveis"}
+                <div>
+                  <h1 id="diaristas-title" className="font-display text-[clamp(30px,8.6vw,42px)] font-bold leading-[1.02] tracking-[-0.03em]">
+                    {request.bids.length === 1 ? "1 preço chegou" : `${request.bids.length} preços chegaram`}
                   </h1>
-                  <span className="text-[14px] font-extrabold text-stone">escolha em até {timeLeft(request.expiresAt)}</span>
+                  <p className="mt-2 text-[19px] font-medium leading-snug">Escolha quem vai, em até {timeLeft(request.expiresAt)}.</p>
                 </div>
-                <p className="text-[15px] font-bold text-stone">Veja o preço e o perfil de cada uma e toque em Escolher.</p>
-                {request.bids.map((bid) => (
-                  <article key={bid.id} className="bubble-in card-lar flex flex-col gap-3 p-4">
-                    <div className="flex items-start justify-between gap-2">
-                      <ProSummary pro={bid.pro} />
-                      <span className="shrink-0 whitespace-nowrap font-display text-[28px] font-extrabold text-primary">{formatBRLShort(bid.price)}</span>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      {bid.price === cheapest && request.bids.length > 1 ? <span className="rounded-full bg-success-bg px-3 py-1 text-[13px] font-extrabold text-success-deep">Menor preço</span> : null}
-                      {best && bid.id === best.id && (bid.pro.rating ?? 0) > 0 ? <span className="rounded-full bg-sol-tint px-3 py-1 text-[13px] font-extrabold text-warning">Mais bem avaliada</span> : null}
-                      {bid.pro.neighborhoods.some((item) => item.toLowerCase() === request.neighborhood.toLowerCase()) ? (
-                        <span className="rounded-full bg-brand-pale px-3 py-1 text-[13px] font-extrabold text-brand-deep">Atende seu bairro</span>
-                      ) : null}
-                    </div>
-                    {bid.message ? <p className="rounded-2xl bg-foam p-3 text-[16px]">“{bid.message}”</p> : null}
-                    {bid.pro.lastReview ? (
-                      <p className="flex items-start gap-2 text-[14px] font-semibold text-stone">
-                        <Quote className="mt-0.5 size-4 shrink-0" aria-hidden="true" /> {bid.pro.lastReview}
-                      </p>
-                    ) : null}
-                    <div className="flex gap-2">
-                      <Button client className="min-h-12 flex-1 text-[17px]" onClick={() => choose(bid)}>
-                        Escolher {firstName(bid.pro.fullName)}
-                      </Button>
-                      {bid.pro.slug ? (
-                        <Link to="/$slug" params={{ slug: bid.pro.slug }} className="flex min-h-12 items-center rounded-[18px] border-2 border-mist px-4 text-[15px] font-extrabold text-primary">
-                          Perfil
-                        </Link>
-                      ) : null}
-                    </div>
-                    {bid.pro.slug ? <FlagButton target={{ from: "cliente", requestId: request.id, slug: bid.pro.slug }} name={firstName(bid.pro.fullName)} onBlocked={blocked} className="-my-2" /> : null}
-                  </article>
-                ))}
+                <div className="border-t-2 border-foreground/25">
+                  {request.bids.map((bid) => {
+                    const notes = [
+                      bid.price === cheapest && request.bids.length > 1 ? "Menor preço" : "",
+                      best && bid.id === best.id && (bid.pro.rating ?? 0) > 0 ? "Mais bem avaliada" : "",
+                      bid.pro.neighborhoods.some((item) => item.toLowerCase() === request.neighborhood.toLowerCase()) ? "Atende seu bairro" : "",
+                    ].filter(Boolean);
+                    return (
+                      <article key={bid.id} className="bubble-in flex flex-col gap-3 border-b-2 border-foreground/25 py-5">
+                        <div className="flex items-start justify-between gap-2">
+                          <ProSummary pro={bid.pro} />
+                          <span className="shrink-0 whitespace-nowrap font-display text-[32px] font-bold leading-none tracking-[-0.03em]">{formatBRLShort(bid.price)}</span>
+                        </div>
+                        {notes.length > 0 ? <p className="text-[16px] font-bold">{notes.join(" · ")}</p> : null}
+                        {bid.message ? <p className="rounded-2xl bg-card p-3 text-[17px] leading-snug">“{bid.message}”</p> : null}
+                        {bid.pro.lastReview ? <p className="text-[16px] leading-snug">Uma cliente disse: “{bid.pro.lastReview}”</p> : null}
+                        <div className="flex gap-2">
+                          <Button client className="min-h-14 flex-1 text-[19px]" onClick={() => choose(bid)}>
+                            Escolher {firstName(bid.pro.fullName)}
+                          </Button>
+                          {bid.pro.slug ? (
+                            <Link to="/$slug" params={{ slug: bid.pro.slug }} className="flex min-h-14 items-center rounded-[18px] border-2 border-foreground/80 px-4 text-[17px] font-bold">
+                              Perfil
+                            </Link>
+                          ) : null}
+                        </div>
+                        {bid.pro.slug ? <FlagButton target={{ from: "cliente", requestId: request.id, slug: bid.pro.slug }} name={firstName(bid.pro.fullName)} onBlocked={blocked} className="-my-2" /> : null}
+                      </article>
+                    );
+                  })}
+                </div>
                 <StatusLine tone="wait">Outras diaristas ainda podem aparecer.</StatusLine>
                 {request.house ? <SuppliesNote /> : null}
                 {canAuto ? <AutoOffer request={request} onDone={() => void load()} /> : null}
@@ -538,24 +538,24 @@ function PedidoCliente() {
           <NewDayCard requestId={request.id} start={request.start} phone={request.phone} onSaved={() => void load()} />
         ) : request.status === "expirado" && request.leftPro ? (
           <>
-            <Celebration art={<SentIllustration className="w-full max-w-[160px]" />} title={request.sameDay ? "Não conseguimos outra para hoje" : "Ainda não achamos outra diarista"} text={`Sentimos muito. ${request.leftPro} não pôde ir e nenhuma outra foi escolhida a tempo. Com outro dia fica mais fácil.`} />
+            <Celebration title={request.sameDay ? "Não conseguimos outra para hoje" : "Ainda não achamos outra diarista"} text={`Sentimos muito. ${request.leftPro} não pôde ir e nenhuma outra foi escolhida a tempo. Com outro dia fica mais fácil.`} />
             <NewDayCard requestId={request.id} start={request.start} phone={request.phone} onSaved={() => void load()} />
           </>
         ) : request.status === "expirado" ? (
-          <Celebration art={<SentIllustration className="w-full max-w-[200px]" />} title="O prazo do pedido acabou" text="Nenhuma diarista foi escolhida a tempo. Peça de novo. Com um ou dois dias de antecedência fica mais fácil.">
+          <Celebration title="O prazo do pedido acabou" text="Nenhuma diarista foi escolhida a tempo. Peça de novo. Com um ou dois dias de antecedência fica mais fácil.">
             <Button client className="min-h-14 text-[18px]" onClick={newRequest}>
               Pedir de novo
             </Button>
           </Celebration>
         ) : request.status === "cancelado" ? (
-          <Celebration art={<SentIllustration className="w-full max-w-[200px]" />} title="Pedido cancelado" text="Quando precisar, é só pedir de novo.">
+          <Celebration title="Pedido cancelado" text="Quando precisar, é só pedir de novo.">
             <Button client className="min-h-14 text-[18px]" onClick={newRequest}>
               Solicitar faxina
             </Button>
           </Celebration>
         ) : request.jobStatus === "falta" ? (
           demo ? (
-            <Celebration art={<SentIllustration className="w-full max-w-[200px]" />} title={`${pro} não vai conseguir ir`} text="Peça de novo para ver outras diaristas disponíveis.">
+            <Celebration title={`${pro} não vai conseguir ir`} text="Peça de novo para ver outras diaristas disponíveis.">
               <Button client className="min-h-14 text-[18px]" onClick={newRequest}>
                 Pedir de novo
               </Button>
@@ -563,7 +563,6 @@ function PedidoCliente() {
           ) : (
             <>
               <Celebration
-                art={<SentIllustration className="w-full max-w-[160px]" />}
                 title={`${pro} não vai conseguir ir`}
                 text={`Sentimos muito. ${request.colleague ? `Ela indicou a ${request.colleague}: combine pelo WhatsApp ou escolha` : request.todayAt ? "Tente outra para hoje ou escolha" : "Escolha"} outro dia e chamamos outras diaristas.`}
               />
@@ -576,16 +575,16 @@ function PedidoCliente() {
             </>
           )
         ) : request.jobStatus === "cancelada" ? (
-          <Celebration art={<SentIllustration className="w-full max-w-[200px]" />} title="Faxina cancelada" text="Peça de novo para ver outras diaristas disponíveis.">
+          <Celebration title="Faxina cancelada" text="Peça de novo para ver outras diaristas disponíveis.">
             <Button client className="min-h-14 text-[18px]" onClick={newRequest}>
               Pedir de novo
             </Button>
           </Celebration>
         ) : paid ? (
-          <Celebration art={<JobDoneIllustration className="w-full max-w-[240px]" />} title="Faxina feita e paga!" text={`Obrigado por chamar ${pro}.`} />
+          <Celebration title="Faxina feita e paga!" text={`Obrigado por chamar ${pro}.`} />
         ) : due && noShow ? (
           <>
-          <Celebration art={<SentIllustration className="w-full max-w-[200px]" />} title="Sentimos muito" text={`Você contou que ${pro} não veio. A equipe do Lustrei vai olhar o que aconteceu. ${demo ? "Peça de novo para ver outras diaristas." : "Escolha outro dia e chamamos outras diaristas, sem preencher de novo."}`}>
+          <Celebration title="Sentimos muito" text={`Você contou que ${pro} não veio. A equipe do Lustrei vai olhar o que aconteceu. ${demo ? "Peça de novo para ver outras diaristas." : "Escolha outro dia e chamamos outras diaristas, sem preencher de novo."}`}>
             {demo ? (
               <Button client className="min-h-14 text-[18px]" onClick={newRequest}>
                 Pedir de novo
@@ -614,9 +613,8 @@ function PedidoCliente() {
                 </div>
               </section>
             ) : null}
-            <div className="text-center">
-              <JobDoneIllustration className="mx-auto h-28 w-full max-w-[240px]" />
-              <h1 className="mt-2 font-display text-[28px] font-extrabold leading-tight">
+            <div>
+              <h1 className="font-display text-[clamp(30px,8.6vw,42px)] font-bold leading-[1.02] tracking-[-0.03em]">
                 {!demo && !ended && !request.arrivedAt ? "Depois da faxina, pague" : "Pague"} {formatBRLShort(toPay)} para {pro} por Pix
               </h1>
               {discount > 0 ? <p className="mt-1 text-[16px] font-bold text-success-deep">A faxina é {formatBRLShort(request.value ?? 0)}. Você tem {formatBRLShort(discount)} de desconto, e o Lustrei completa para {pro}.</p> : null}
@@ -627,7 +625,7 @@ function PedidoCliente() {
           </>
         ) : (
           <>
-            <Celebration art={<JobDoneIllustration className="w-full max-w-[220px]" />} title={request.serviceId === TURN_ID ? `${pro} vai fazer a limpeza!` : `${pro} vai fazer sua faxina!`} text={`${dayInfo(request.date).long}, ${request.serviceId === TURN_ID ? `chega às ${hour(request.start)}. Pronto até ${hour(request.end)}` : `das ${hour(request.start)} às ${hour(request.end)}`}. ${formatBRLShort(toPay)} no Pix, depois da faxina${discount > 0 ? `, já com ${formatBRLShort(discount)} de desconto` : ""}.`}>
+            <Celebration title={request.serviceId === TURN_ID ? `${pro} vai fazer a limpeza!` : `${pro} vai fazer sua faxina!`} text={`${dayInfo(request.date).long}, ${request.serviceId === TURN_ID ? `chega às ${hour(request.start)}. Pronto até ${hour(request.end)}` : `das ${hour(request.start)} às ${hour(request.end)}`}. ${formatBRLShort(toPay)} no Pix, depois da faxina${discount > 0 ? `, já com ${formatBRLShort(discount)} de desconto` : ""}.`}>
               {soon ? (
                 <StatusLine tone="ok">{request.proConfirmed ? `${pro} confirmou que vai.` : `${pro} confirma na véspera.`}</StatusLine>
               ) : (
@@ -810,20 +808,15 @@ function WaitSteps({ auto = false }: { auto?: boolean }) {
       : { title: "Você escolhe quem vai", text: "Depois é só combinar com ela pelo WhatsApp.", state: "next" },
   ] as const;
   return (
-    <ol className="card-lar flex flex-col gap-4 p-5" aria-label="O que acontece agora">
-      {steps.map((item, index) => (
-        <li key={item.title} className="flex items-start gap-3" aria-current={item.state === "now" ? "step" : undefined}>
-          <span
-            className={cn(
-              "flex size-9 shrink-0 items-center justify-center rounded-full font-display text-[18px] font-extrabold",
-              item.state === "ok" ? "bg-success-bg text-success-deep" : item.state === "now" ? "bg-sol text-night" : "border-2 border-mist text-stone",
-            )}
-          >
-            {item.state === "ok" ? <Check className="size-5" aria-hidden="true" /> : index + 1}
+    <ol aria-label="O que acontece agora">
+      {steps.map((item) => (
+        <li key={item.title} className={cn("flex items-start gap-3 border-t-2 border-foreground/25 py-3.5", item.state === "next" && "opacity-75")} aria-current={item.state === "now" ? "step" : undefined}>
+          <span className="flex size-7 shrink-0 items-center justify-center" aria-hidden="true">
+            {item.state === "ok" ? <Check className="size-6" strokeWidth={3} /> : <span className={cn("size-3.5 rounded-full", item.state === "now" ? "soft-pulse bg-sol" : "border-2 border-foreground")} />}
           </span>
           <span>
-            <span className={cn("block text-[18px] font-extrabold", item.state === "next" && "text-stone")}>{item.title}</span>
-            <span className="block text-[16px] font-semibold text-stone">{item.text}</span>
+            <span className="block text-[20px] font-bold leading-tight">{item.title}</span>
+            <span className="block text-[17px] leading-snug">{item.text}</span>
           </span>
         </li>
       ))}

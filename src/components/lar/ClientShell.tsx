@@ -1,21 +1,22 @@
 // Pedaços das telas da cliente: moldura, seções, escolhas e o cartão de reputação da diarista.
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, Award, CalendarCheck2, Check, Home, MessageCircle, Sparkles, Star } from "lucide-react";
+import { ArrowLeft, Award, CalendarCheck2, Check, Home, Sparkles, Star } from "lucide-react";
 import type { ReactNode } from "react";
-import { BrandMark } from "@/components/lar/illustrations";
 import { Avatar, BrandName, SampleBadge } from "@/components/lar/ui";
 import { SUPPORT_WHATSAPP } from "@/lib/config";
 import { IdentitySeal, PremiumSeal } from "@/components/lar/Identity";
 import { referencesText, whatsappLink, type ProCard } from "@/lib/model";
+import { useTopColor } from "@/lib/useTopColor";
 import { cn } from "@/lib/utils";
 
-export function Shell({ children, demo }: { children: ReactNode; demo: boolean }) {
+/** `working`: o pedido está com as diaristas. A tela fica turquesa, a cor delas. */
+export function Shell({ children, demo, working = false }: { children: ReactNode; demo: boolean; working?: boolean }) {
+  useTopColor(working ? "diarista" : "cliente");
   return (
-    <main className="min-h-screen bg-night sm:p-5">
-      <div className="relative mx-auto flex min-h-screen w-full max-w-[430px] flex-col overflow-clip bg-foam shadow-float sm:min-h-[900px] sm:rounded-[32px]">
-        <header className="vt-header relative z-10 flex items-center justify-between gap-3 bg-night px-4 py-3 text-primary-foreground">
+    <main className={cn(working ? "lado-diarista" : "lado-cliente", "min-h-screen overflow-x-clip bg-foam transition-colors duration-700")}>
+      <div className="relative mx-auto flex min-h-screen w-full max-w-[560px] flex-col">
+        <header className="vt-header relative z-10 flex items-center justify-between gap-3 px-5 pt-3">
           <Link to="/" className="flex items-center gap-2" aria-label="Conheça o Lustrei">
-            <BrandMark className="size-9" />
             <BrandName compact />
           </Link>
           <div className="flex items-center gap-2">
@@ -25,9 +26,9 @@ export function Shell({ children, demo }: { children: ReactNode; demo: boolean }
                 href={whatsappLink(SUPPORT_WHATSAPP, "Oi! Preciso de ajuda para pedir faxina no Lustrei.")}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex min-h-11 items-center gap-1.5 rounded-full bg-card/15 px-3 text-[16px] font-extrabold"
+                className="flex min-h-11 items-center gap-1.5 text-[17px] font-bold underline decoration-2 underline-offset-[5px]"
               >
-                <MessageCircle className="size-5" aria-hidden="true" /> Ajuda
+                Ajuda
               </a>
             ) : null}
           </div>
@@ -40,13 +41,13 @@ export function Shell({ children, demo }: { children: ReactNode; demo: boolean }
 
 export function StepTop({ title, subtitle, onBack }: { title: string; subtitle: string; onBack: () => void }) {
   return (
-    <div className="flex items-center gap-3 border-b-2 border-mist bg-card px-3 py-2">
+    <div className="flex items-center gap-1 px-2 pt-1">
       <button type="button" onClick={onBack} className="flex min-h-12 min-w-12 items-center justify-center rounded-full text-primary" aria-label="Voltar">
         <ArrowLeft className="size-6" aria-hidden="true" />
       </button>
       <div>
         <p className="text-[15px] font-bold text-stone">{subtitle}</p>
-        <p className="text-[17px] font-extrabold">{title}</p>
+        <p className="text-[19px] font-bold leading-tight">{title}</p>
       </div>
     </div>
   );
@@ -102,13 +103,15 @@ export function StatusLine({ tone, children }: { tone: "wait" | "ok"; children: 
   );
 }
 
-export function Celebration({ art, title, text, children }: { art: ReactNode; title: string; text: string; children?: ReactNode }) {
+/** O título de cada momento do pedido, com o que vem logo abaixo. */
+export function Celebration({ title, text, children }: { title: string; text: string; children?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-4 pt-4 text-center">
-      {art}
-      <h1 className="font-display text-[32px] font-extrabold leading-tight">{title}</h1>
-      <p className="text-[18px] font-semibold text-stone">{text}</p>
-      <div className="flex w-full flex-col gap-3">{children}</div>
+    <div className="flex flex-col gap-3">
+      <h1 className="font-display text-[clamp(30px,8.6vw,42px)] font-bold leading-[1.02] tracking-[-0.03em]" role="status">
+        {title}
+      </h1>
+      <p className="text-[19px] font-medium leading-snug">{text}</p>
+      {children ? <div className="flex w-full flex-col gap-3">{children}</div> : null}
     </div>
   );
 }
@@ -118,7 +121,7 @@ export function ProSummary({ pro, light = false }: { pro: ProCard; light?: boole
   const isNew = pro.reviewCount === 0;
   return (
     <div className="flex min-w-0 items-center gap-3">
-      <Avatar initial={pro.name.slice(0, 1)} name={pro.fullName} photo={pro.photo} size={pro.photo ? "md" : "sm"} verified={Boolean(pro.identityAt)} tone="turquoise" />
+      <Avatar initial={pro.name.slice(0, 1)} name={pro.fullName} photo={pro.photo} size={pro.photo ? "md" : "sm"} verified={Boolean(pro.identityAt)} />
       <div className="min-w-0">
         <p className={cn("truncate text-[19px] font-extrabold leading-tight", light && "text-primary-foreground")}>{pro.fullName}</p>
         <p className={cn("flex flex-wrap items-center gap-x-2 text-[15px] font-bold", light ? "text-brand-soft" : "text-stone")}>
@@ -128,11 +131,11 @@ export function ProSummary({ pro, light = false }: { pro: ProCard; light?: boole
             </span>
           ) : (
             <span className="flex items-center gap-1">
-              <Star className="size-4 fill-sol text-sol" aria-hidden="true" />
+              <Star className="size-4 fill-current text-foreground" aria-hidden="true" />
               {pro.rating?.toFixed(1).replace(".", ",")} ({pro.reviewCount})
             </span>
           )}
-          <span>· {pro.jobsDone} {pro.jobsDone === 1 ? "faxina" : "faxinas"}</span>
+          {pro.jobsDone > 0 ? <span>{pro.jobsDone} {pro.jobsDone === 1 ? "faxina" : "faxinas"}</span> : null}
           {pro.founder ? <FounderSeal light={light} /> : null}
         </p>
         {pro.identityAt || pro.premium ? (

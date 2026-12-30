@@ -3,11 +3,10 @@ import { FriendInviteNote } from "@/components/lar/ClientPromo";
 import { residentMemory } from "@/lib/partners";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { SiteNotice } from "@/components/lar/SiteNotice";
-import { Building2, Check, ChevronRight, Clock3, Heart, MessageCircle, MessageSquareText, ShieldCheck, Sparkles } from "lucide-react";
+import { Building2, Check, ChevronRight, Clock3, MessageCircle, MessageSquareText, ShieldCheck } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { ChoiceRow, ProSummary, Section, Shell, StepTop } from "@/components/lar/ClientShell";
-import { Casinha } from "@/components/lar/Casinha";
 import { AskDetails, askScreens } from "@/components/lar/AskDetails";
 import { HousePicker } from "@/components/lar/HouseDetails";
 import { IncludedList, QuestionField, RequestNotes, SuppliesNote } from "@/components/lar/RequestDetails";
@@ -29,15 +28,21 @@ import { findPrelaunch, notOpenYet, prelaunchCities, type PrelaunchCity } from "
 import { createOpenRequest, createRequestForClient, getClientMemory, getPublicProfile, getServiceTypes, isDemoMarket, type PublicProfile } from "@/lib/market";
 import { addDays, CATEGORIES, categoryOf, dayInfo, extraLabels, isCleaning, isNewTrade, FREQUENCIES, formatBRLShort, hour, houseRooms, houseSize, houseSummary, MAX_PER_CLIENT_WEEK, relativeDay, SERVICE_TYPES, START_TIMES, todayKey, TURN_ID, firstName, whatsappLink, mobileProblem, onlyDigits, maskPhone, type HouseDetails, type ServiceType } from "@/lib/model";
 import { DAYS_AHEAD } from "../../api/_guias";
-import { advancedQuestions, answered, BASIC_EXTRAS, buildNotes, houseFor, MESSAGE_MAX, serviceGuide, standardGuide, type Answers } from "@/lib/serviceDetails";
+import { advancedQuestions, answered, BASIC_EXTRAS, buildNotes, toggleAnswer, houseFor, MESSAGE_MAX, serviceGuide, standardGuide, type Answers } from "@/lib/serviceDetails";
 import { timesToday } from "@/lib/days";
 import { countStep } from "@/lib/funnel";
 import { SITE_PAGES } from "@/lib/sitePages";
 import { usePageMeta } from "@/lib/usePageMeta";
+import { House } from "@/components/lar/House";
+import { HouseStart, shownHouse } from "@/components/lar/HouseStart";
+import { Pill, Scene, sceneLink } from "@/components/lar/Scene";
+import { DRAFT_KEY } from "@/lib/requestDraft";
+import { useAppSettings } from "@/lib/settings";
+import { useTopColor } from "@/lib/useTopColor";
 import { cn } from "@/lib/utils";
 
-type Step = "tipo" | "detalhes" | "quando" | "dados";
-const STEPS: Step[] = ["tipo", "detalhes", "quando", "dados"];
+type Step = "tipo" | "detalhes" | "quando" | "rumo" | "dados";
+const STEPS: Step[] = ["tipo", "detalhes", "quando", "rumo", "dados"];
 
 // Ninguém começa com uma casa pronta: a cliente conta os cômodos dela.
 const EMPTY_HOUSE: HouseDetails = { bedrooms: 0, livingRooms: 0, bathrooms: 0, extras: [] };
@@ -56,7 +61,6 @@ interface Draft {
   neighborhood?: string;
   address?: string;
 }
-const DRAFT_KEY = "lustrei-rascunho-pedido";
 const HABITS_KEY = "lustrei-casa-respostas";
 /** Respostas que não mudam de um pedido para o outro. */
 const HABITS = ["lugar", "bichos", "ferro", "potes"];
@@ -110,6 +114,8 @@ function PedirPage() {
 
 function Pedir() {
   usePageMeta(SITE_PAGES.pedir);
+  useTopColor("cliente");
+  const { express } = useAppSettings();
   const { tipo, diarista, passo, pergunta, equipe, para, dia, bairro } = Route.useSearch();
   const demo = isDemoMarket();
   const team = Boolean(equipe) && !demo;
@@ -290,7 +296,13 @@ function Pedir() {
 
   // Nunca pula um passo sem resposta, mesmo abrindo o endereço direto.
   const wanted: Step = !chosenType ? "tipo" : (passo ?? "detalhes");
-  const step: Step = wanted === "tipo" || wanted === "detalhes" ? wanted : !detailed ? "detalhes" : wanted === "dados" && !whenOk ? "quando" : wanted;
+  const step: Step = wanted === "tipo" || wanted === "detalhes" ? wanted : !detailed ? "detalhes" : (wanted === "dados" || wanted === "rumo") && !whenOk ? "quando" : wanted;
+
+  // Quem tem pressa pode ir pela express: a primeira que aceitar. Só quando o pedido cabe nela.
+  const clock = new Date().getHours() + new Date().getMinutes() / 60;
+  const canRush =
+    express && !team && !demo && !directPro && !diarista && !other && ["padrao", "pesada"].includes(type.id) && frequency === FREQUENCIES[0] &&
+    house.extras.length === 0 && !message.trim() && clock >= 7 && clock < 21.5 && date <= addDays(today, 14) && (date !== today || clock < (type.id === "pesada" ? 10.75 : 12.75));
 
   // Quem está contando pela primeira vez responde uma pergunta por tela. Quem volta para mudar algo
   // (ou já tem quase tudo preenchido) vê as respostas juntas, numa página só.
@@ -324,7 +336,7 @@ function Pedir() {
   }, [passo, tipo, pergunta]);
 
   useEffect(() => {
-    if (!team) countStep(asking && asking !== "inicio" ? `pergunta_${asking}` : step);
+    if (!team) countStep(asking && asking !== "inicio" ? `pergunta_${asking}` : step === "rumo" ? "quando" : step);
   }, [team, step, asking]);
 
   /** O texto livre virou pedido: só entra o que ela contou; o que falta, cada passo pergunta. */
@@ -367,7 +379,7 @@ function Pedir() {
       return goTo("detalhes", tipo, false, true, screens.find((id) => detailErrors[id]) ?? "inicio");
     }
     if (!team && !other) saveJson("localStorage", HABITS_KEY, { ...readJson("localStorage", HABITS_KEY), ...Object.fromEntries(HABITS.filter((key) => answers[key]?.length).map((key) => [key, answers[key]!])) });
-    goTo("quando");
+    goTo(whenOk ? "dados" : "quando");
   };
 
   const contactErrors: Record<string, string> = {};
@@ -506,6 +518,228 @@ function Pedir() {
     </>
   );
 
+  const contactSheet = (
+    <Sheet open={checking} title="Seu contato está certo?" onClose={() => setChecking(false)}>
+      <div className="flex flex-col gap-4">
+        <ContactCheck label="WhatsApp" text={`Confira número por número. ${words.Pro} fala com você por ele.`} onFix={() => fixContact("phone")}>
+          <span className="whitespace-nowrap text-[27px]">{maskPhone(phone)}</span>
+        </ContactCheck>
+        {email.trim() ? <ContactCheck label="E-mail" text={emailSuggestion(email) ? `Não seria ${emailSuggestion(email)}?` : "Os avisos do pedido chegam nele."} warn={Boolean(emailSuggestion(email))} onFix={() => fixContact("email")}>
+          <span className="break-all text-[20px]">{cleanEmail(email)}</span>
+        </ContactCheck> : null}
+        <Button client variant="success" className="min-h-14 text-[18px]" sending={sending} icon={<Check className="size-5" aria-hidden="true" />} onClick={() => void submit()}>
+          Está certo, enviar pedido
+        </Button>
+      </div>
+    </Sheet>
+  );
+  const petQuestion = advanced.find((question) => question.id === "bichos");
+
+  // A cliente vê a casa em todas as telas. A equipe, que pede no lugar dela, usa o formulário direto.
+  const waiting = prelaunch.length > 0 && !otherCity;
+  if (!team && !waiting && step !== "detalhes") {
+    const back = (to: Step) => (
+      <button type="button" onClick={() => goTo(to, to === "tipo" ? undefined : tipo, true)} className={sceneLink}>
+        Voltar
+      </button>
+    );
+    const stage = (className: string) => (guide.rooms === "none" ? null : <House house={shownHouse(house)} pets={answers.bichos ?? []} bathroomsOnly={guide.rooms === "bathrooms"} className={className} />);
+    const small = "h-[min(48vw,300px)]";
+
+    if (step === "tipo") {
+      const from = shownTypes.find((item) => item.id === tipo) ?? typeList[0]!;
+      return (
+        <PickType
+          key={diarista ?? "todas"}
+          types={typeList}
+          first={from.id}
+          house={house}
+          onHouse={setHouse}
+          title={directPro ? `Faxina com ${directFirst}` : "Monte a sua casa"}
+          text={directPro ? "Só ela recebe o pedido. Ela responde com o preço, e você confirma." : "As diaristas mandam o preço, e você escolhe quem vai."}
+          links={
+            <Link to="/minha-conta" className={sceneLink}>
+              {memory && memory.requests.length > 0 ? "Meus pedidos" : "Já tenho conta"}
+            </Link>
+          }
+          notices={notices}
+          onGo={(id) => {
+            const next = serviceGuide(types.find((item) => item.id === id) ?? type);
+            if (next.rooms !== "none") {
+              countStep("detalhes");
+              setHouse((value) => shownHouse(value));
+            }
+            goTo(next.rooms === "none" ? "detalhes" : "quando", id);
+          }}
+        >
+          {directPro ? (
+            <div className="mb-5 rounded-[22px] bg-card p-4">
+              <ProSummary pro={directPro} />
+              <button type="button" onClick={() => void navigate({ to: "/pedir", search: { ...(tipo ? { tipo } : {}) }, replace: true })} className={cn(sceneLink, "mt-1")}>
+                Prefiro ver todas as diaristas
+              </button>
+            </div>
+          ) : (
+            <FreeRequest known={[name]} onFilled={applyFilled} onFailed={(text) => setMessage((value) => value || text.trim().slice(0, MESSAGE_MAX))} />
+          )}
+        </PickType>
+      );
+    }
+
+    if (step === "quando") {
+      const pick = (key: string) => {
+        setDate(key);
+        const hours = key === today ? todayTimes : START_TIMES;
+        if (!hours.includes(start)) setStart(hours.includes("08:00") ? "08:00" : (hours[0] ?? ""));
+      };
+      const dayButton = "flex min-h-[70px] flex-col items-center justify-center rounded-[18px] bg-card transition active:scale-[0.95]";
+      return (
+        <Scene title="Para quando?" links={back(asking || guide.rooms === "none" ? "detalhes" : "tipo")} stage={stage(small)}>
+          <div className="grid grid-cols-4 gap-2">
+            {[...(todayTimes.length > 0 ? [today] : []), tomorrow].map((key) => (
+              <button key={key} type="button" aria-pressed={key === date} onClick={() => pick(key)} className={cn(dayButton, todayTimes.length > 0 ? "col-span-2" : "col-span-4", key === date && "bg-night text-white")}>
+                <span className="text-[25px] font-bold leading-tight">{key === today ? "Hoje" : "Amanhã"}</span>
+              </button>
+            ))}
+            {days.slice(1).map((key) => {
+              const info = dayInfo(key);
+              return (
+                <button key={key} type="button" aria-pressed={key === date} aria-label={info.long} onClick={() => pick(key)} className={cn(dayButton, key === date && "bg-night text-white")}>
+                  <span className="text-[15px] font-medium leading-tight">{info.weekdayShort.toLowerCase()}</span>
+                  <span className="text-[26px] font-bold leading-none">{info.day}</span>
+                </button>
+              );
+            })}
+          </div>
+          {date ? (
+            <div className="bubble-in">
+              <h2 className="mb-2 mt-6 text-[21px] font-bold">Que horas {words.pro} chega?</h2>
+              <div className="flex flex-wrap gap-1.5">
+                {times.map((time) => (
+                  <Pill key={time} on={time === start} onClick={() => setStart(time)}>
+                    {hour(time)}
+                  </Pill>
+                ))}
+              </div>
+              {repeats ? (
+                <>
+                  <h2 className="mb-2 mt-6 text-[21px] font-bold">Com que frequência?</h2>
+                  <div className="flex flex-wrap gap-1.5">
+                    {FREQUENCIES.map((item) => (
+                      <Pill key={item} on={item === frequency} onClick={() => setFrequency(item)}>
+                        {item}
+                      </Pill>
+                    ))}
+                  </div>
+                  {frequency !== FREQUENCIES[0] ? <p className="mt-2 text-[16px] leading-snug">Este pedido marca só a primeira. Depois dela, você deixa as próximas marcadas com a mesma diarista, até {MAX_PER_CLIENT_WEEK} por semana.</p> : null}
+                </>
+              ) : null}
+            </div>
+          ) : null}
+          <div className="sticky bottom-0 z-10 mt-4 bg-foam pb-[max(14px,env(safe-area-inset-bottom))] pt-3 lg:static">
+            <button type="button" disabled={!whenOk} onClick={() => goTo(canRush ? "rumo" : "dados")} className="min-h-16 w-full rounded-[18px] bg-primary px-5 text-[21px] font-bold text-primary-foreground transition active:scale-[0.98] disabled:opacity-35">
+              {whenOk ? `${relativeDay(date)}, às ${hour(start)}` : "Escolha o dia"}
+            </button>
+          </div>
+        </Scene>
+      );
+    }
+
+    if (step === "rumo") {
+      const choice = "grid gap-1 rounded-[20px] px-5 py-[18px] text-left transition active:scale-[0.98]";
+      return (
+        <Scene title="Tem pressa ou quer comparar?" links={back("quando")} stage={stage(small)}>
+          <div className="grid gap-2.5">
+            <button
+              type="button"
+              className={cn(choice, "bg-night text-white")}
+              onClick={() => void navigate({ to: "/faxina-express", search: { tipo: type.id === "pesada" ? "pesada" : "padrao", dia: date, quartos: house.bedrooms, banheiros: house.bathrooms, ...(neighborhood ? { bairro: neighborhood } : {}) } })}
+            >
+              <span className="text-[25px] font-bold leading-tight tracking-[-0.02em]">Quero resolver já</span>
+              <span className="text-[17px] leading-snug">A primeira que aceitar aparece com o preço. Você só confirma.</span>
+            </button>
+            <button type="button" className={cn(choice, "bg-card")} onClick={() => goTo("dados")}>
+              <span className="text-[25px] font-bold leading-tight tracking-[-0.02em]">Quero comparar</span>
+              <span className="text-[17px] leading-snug">Várias mandam o preço, e você escolhe com calma, em até 1 dia.</span>
+            </button>
+          </div>
+        </Scene>
+      );
+    }
+
+    return (
+      <Scene title={directPro ? `Para onde vai a resposta de ${directFirst}?` : "Para onde mandamos os preços?"} links={back(canRush ? "rumo" : "quando")} stage={stage("h-[min(42vw,260px)]")}>
+        <form
+          noValidate
+          onSubmit={(event) => {
+            event.preventDefault();
+            review();
+          }}
+          className="flex flex-col gap-4"
+        >
+          <div className="flex items-start justify-between gap-3 text-[17px] font-medium leading-snug">
+            <p>
+              {type.name}, {relativeDay(date).toLowerCase()}, às {hour(start)}
+              {shownFrequency === FREQUENCIES[0] ? "" : `, ${shownFrequency.toLowerCase()}`}. A partir de {formatBRLShort(type.minPrice)}.
+            </p>
+            <button type="button" onClick={() => goTo("detalhes", tipo)} className={cn(sceneLink, "-mt-2.5 shrink-0")}>
+              Mudar ou acrescentar
+            </button>
+          </div>
+          {other ? (
+            <div className="rounded-[22px] bg-card p-4">
+              <p className="mb-2 text-[17px] font-bold">Quem vai estar em casa?</p>
+              <ReceiverFields name={receiverName} phone={receiverPhone} onName={setReceiverName} onPhone={setReceiverPhone} nameError={shownError("recebe")} phoneError={shownError("recebeFone")} />
+            </div>
+          ) : null}
+          {isServedCity(city) ? null : (
+            <div id="campo-city">
+              <CityPicker value={city} onChange={setCity} error={shownError("city") ?? (city.trim() ? contactErrors.city : undefined)} />
+            </div>
+          )}
+          <div id="campo-neighborhood">
+            <NeighborhoodSelect city={city} value={neighborhood} onChange={setNeighborhood} label={other ? (trade ? "Bairro do serviço" : "Bairro da faxina") : "Seu bairro"} error={shownError("neighborhood")} />
+          </div>
+          <div id="campo-name">
+            <Field label="Seu nome" error={shownError("name")}>
+              <input className={inputClass} value={name} onChange={(event) => setName(event.target.value)} autoComplete="name" maxLength={80} />
+            </Field>
+          </div>
+          <div id="campo-phone">
+            <Field label="Seu WhatsApp" error={shownError("phone")}>
+              <input className={inputClass} value={phone} onChange={(event) => setPhone(maskPhone(event.target.value))} inputMode="tel" autoComplete="tel" placeholder="(11) 91234-5678" />
+            </Field>
+          </div>
+          <div id="campo-email">
+            <EmailField value={email} onChange={setEmail} error={shownError("email")} />
+          </div>
+          {petQuestion ? (
+            <div>
+              <p className="mb-2 text-[17px] font-bold">Tem bicho em casa?</p>
+              <div className="flex flex-wrap gap-1.5">
+                {petQuestion.options.map((option) => (
+                  <Pill key={option} on={answered(petQuestion, answers).includes(option)} onClick={() => setAnswers(toggleAnswer(petQuestion, answers, option))}>
+                    {option}
+                  </Pill>
+                ))}
+              </div>
+            </div>
+          ) : null}
+          <Button type="submit" className="mt-1 min-h-16 text-[22px]" sending={sending}>
+            {directPro ? `Pedir para ${directFirst}` : "Pedir os preços"}
+          </Button>
+          <p className="text-[16px] leading-snug">
+            Pedir é grátis, sem senha e sem cartão. {words.pros[0]!.toUpperCase()}{words.pros.slice(1)} veem só seu primeiro nome, o bairro e {trade ? "o que você contou" : "a casa"}. {other ? "Telefones, endereço e o nome de quem recebe" : "Telefone e endereço"} vão só para quem você escolher.
+          </p>
+          <p className="text-[15px]">
+            Ao pedir, você aceita os <Link to="/termos" className="underline">termos</Link> e a <Link to="/privacidade" className="underline">privacidade</Link>.
+          </p>
+        </form>
+        {contactSheet}
+      </Scene>
+    );
+  }
+
   return (
     <Shell demo={demo}>
       <div key={step} className="vt-screen route-enter flex flex-1 flex-col bg-foam" data-speech>
@@ -528,37 +762,9 @@ function Pedir() {
           </>
         ) : step === "tipo" ? (
           <>
-            {directPro ? (
-              <div className="rounded-b-[32px] bg-linear-to-b from-night to-primary px-5 pb-6 pt-4 text-primary-foreground">
-                <p className="flex items-center gap-2 text-[16px] font-extrabold text-white">
-                  <Heart className="size-4" aria-hidden="true" /> Pedido direto
-                </p>
-                <h1 className="mt-2 font-display text-[32px] font-extrabold leading-tight">Peça sua faxina para {directFirst}.</h1>
-                <div className="mt-3 rounded-2xl bg-card p-3 text-foreground">
-                  <ProSummary pro={directPro} />
-                </div>
-                <p className="mt-3 text-[17px] font-semibold text-brand-soft">Só {directFirst} recebe. Ela responde com o preço e você confirma.</p>
-                <button
-                  type="button"
-                  onClick={() => void navigate({ to: "/pedir", search: { ...(tipo ? { tipo } : {}) }, replace: true })}
-                  className="mt-3 min-h-11 text-[16px] font-extrabold underline underline-offset-4"
-                >
-                  Prefiro ver todas as diaristas
-                </button>
-              </div>
-            ) : team ? (
-              <h1 className="px-5 pt-6 font-display text-[28px] font-extrabold leading-tight">{name.trim() ? `Pedido para ${firstName(name)}` : "Pedido para a cliente"}</h1>
-            ) : (
-              <div className="px-5 pt-5">
-                <h1 className="font-display text-[32px] font-extrabold leading-tight">{beyond ? "Do que você precisa?" : "Peça sua faxina"}</h1>
-                <p className="mt-1 text-[17px] font-bold">
-                  {beyond ? "Toque no serviço. Os profissionais mandam o preço, e você escolhe quem vai." : "Toque no tipo. As diaristas mandam o preço, e você escolhe quem vai."}
-                </p>
-                <p className="mt-1 text-[16px] font-bold text-stone">Pedir é grátis. Só na cidade de São Paulo.</p>
-              </div>
-            )}
+            <h1 className="px-5 pt-6 font-display text-[28px] font-extrabold leading-tight">{name.trim() ? `Pedido para ${firstName(name)}` : "Pedido para a cliente"}</h1>
             {notices}
-            {team ? <FilledNotice missing={0} team /> : null}
+            <FilledNotice missing={0} team />
             <div className="flex flex-col gap-3 px-5 pb-8 pt-4">
               {typeGroups.map((group) => (
                 <div key={group.id} className="flex flex-col gap-2" role="group" aria-label={mixed ? group.name : "Tipo de faxina"}>
@@ -568,7 +774,7 @@ function Pedir() {
                         key={item.id}
                         type="button"
                         onClick={() => goTo("detalhes", item.id)}
-                        className="flex min-h-[76px] items-center gap-3 rounded-[22px] border-2 border-mist bg-card px-3 py-2.5 text-left shadow-[0_2px_0_var(--nevoa)] transition hover:border-primary active:scale-[0.97]"
+                        className="flex min-h-[76px] items-center gap-3 rounded-[22px] border-2 border-mist bg-card px-3 py-2.5 text-left transition hover:border-primary active:scale-[0.97]"
                       >
                         <ServiceIcon icon={item.icon} className="size-11" />
                         <span className="min-w-0 flex-1">
@@ -592,27 +798,12 @@ function Pedir() {
                 Existe um valor mínimo para cada {beyond ? "serviço" : "faxina"}, para ninguém trabalhar por menos do que vale.
               </p>
             </div>
-            {team ? null : (
-              <>
-                <div className="-mt-5">
-                  <FreeRequest
-                    known={[name]}
-                    onFilled={applyFilled}
-                    onFailed={(text) => setMessage((value) => value || text.trim().slice(0, MESSAGE_MAX))}
-                  />
-                </div>
-                <div className="flex flex-wrap gap-x-5 px-5 pb-8 pt-4 text-[16px] font-extrabold text-primary underline underline-offset-4">
-                  <Link to="/" hash="passo-a-passo" className="flex min-h-11 items-center">Ver o passo a passo</Link>
-                  <Link to="/minha-conta" className="flex min-h-11 items-center">{memory && memory.requests.length > 0 ? "Meus pedidos" : "Já tenho conta"}</Link>
-                </div>
-              </>
-            )}
           </>
         ) : asking ? (
           <>
             <StepTop
               title={type.name}
-              subtitle={askIndex > 0 ? `Passo 2 de 4, pergunta ${askIndex} de ${screens.length - 1}` : "Passo 2 de 4"}
+              subtitle={askIndex > 0 ? `Pergunta ${askIndex} de ${screens.length - 1}` : "Sobre a faxina"}
               onBack={() => (askIndex > 0 ? goTo("detalhes", tipo, true, true, screens[askIndex - 1]) : goTo("tipo", undefined, true))}
             />
             <Progress done={1 + (askIndex + 1) / screens.length} />
@@ -637,8 +828,8 @@ function Pedir() {
           </>
         ) : step === "detalhes" ? (
           <>
-            <StepTop title={trade ? "Do que você precisa?" : "Como é a faxina?"} subtitle={`Passo 2 de 4 · ${type.name}`} onBack={() => goTo("tipo", undefined, true)} />
-            <Progress done={2} />
+            <StepTop title={trade ? "Do que você precisa?" : "Como é a faxina?"} subtitle={type.name} onBack={() => (whenOk && !team ? goTo("dados", tipo, true) : goTo("tipo", undefined, true))} />
+            {team ? <Progress done={2} /> : null}
             {notices}
             {filled ? <FilledNotice missing={missing} team={team} /> : null}
             <div className="flex flex-col gap-4 px-5 pb-8 pt-5">
@@ -658,8 +849,8 @@ function Pedir() {
               <WhoFor other={other} onChange={pickHome} team={team} />
               {/* A casinha acompanha a página: muda na hora, em qualquer pergunta. */}
               {guide.rooms !== "none" && !team ? (
-                <div className="sticky top-0 z-10 -mx-5 bg-linear-to-t from-brand-soft from-[10.7%] to-brand-pale to-[10.7%] shadow-card">
-                  <Casinha className="h-[132px] [@media(max-height:700px)]:h-[104px]" house={house} answers={answers} bathroomsOnly={guide.rooms === "bathrooms"} />
+                <div className="sticky top-0 z-10 -mx-5 overflow-hidden bg-foam px-5 pb-[5px] pt-2">
+                  <House house={house} pets={answers.bichos ?? []} bathroomsOnly={guide.rooms === "bathrooms"} className="h-[150px] [@media(max-height:700px)]:h-[110px]" />
                 </div>
               ) : null}
               {guide.rooms !== "none" ? (
@@ -704,7 +895,7 @@ function Pedir() {
                 </p>
               ) : null}
               <Button client className="min-h-14 text-[18px]" icon={<ChevronRight className="size-5" aria-hidden="true" />} onClick={finishDetails}>
-                Escolher o dia
+                {whenOk && !team ? "Pronto" : "Escolher o dia"}
               </Button>
             </div>
           </>
@@ -795,11 +986,11 @@ function Pedir() {
           </>
         ) : (
           <>
-            <StepTop title={team ? "Bairro e contato" : "Para onde mandamos os preços?"} subtitle={team ? "Passo 4 de 4" : "Último passo. Sem senha e sem cartão."} onBack={() => goTo("quando", tipo, true)} />
+            <StepTop title="Bairro e contato" subtitle="Passo 4 de 4" onBack={() => goTo("quando", tipo, true)} />
             <Progress done={4} />
-            {filled ? <FilledNotice missing={0} team={team} /> : null}
+            <FilledNotice missing={0} team />
             <div className="flex flex-col gap-5 px-5 pb-8 pt-5">
-              {filled ? <WhoFor other={other} onChange={pickHome} team={team} /> : null}
+              <WhoFor other={other} onChange={pickHome} team />
               {other ? (
                 <div className="card-lar flex flex-col gap-3 p-4">
                   <p className="text-[15px] font-extrabold text-stone">Quem vai estar em casa?</p>
@@ -807,107 +998,64 @@ function Pedir() {
                 </div>
               ) : null}
               <div className="card-lar flex flex-col gap-3 p-4">
-                {team || !isServedCity(city) ? (
-                  <>
-                    <p className="text-[15px] font-extrabold text-stone">Onde é {words.job}?</p>
-                    <CepField
-                      inputClassName="min-h-12 text-[17px]"
-                      onFound={(info) => {
-                        setCity(info.city);
-                        void neighborhoodsOf(info.city).then((list) => setNeighborhood(findHood(list, info.neighborhood)?.name ?? info.neighborhood));
-                        setAddress((value) => addressFromCep(value, info.street));
-                      }}
-                    />
-                    <div id="campo-city">
-                      <CityPicker value={city} onChange={setCity} error={shownError("city") ?? (city.trim() ? contactErrors.city : undefined)} inputClassName="min-h-12 text-[17px]" />
-                    </div>
-                  </>
-                ) : null}
-                <div id="campo-neighborhood">
-                  <NeighborhoodSelect city={city} value={neighborhood} onChange={setNeighborhood} label={team ? "Bairro" : other ? `Bairro ${trade ? "do serviço" : "da faxina"}, em São Paulo` : "Seu bairro, em São Paulo"} error={shownError("neighborhood")} inputClassName="min-h-12 text-[17px]" />
+                <p className="text-[15px] font-extrabold text-stone">Onde é {words.job}?</p>
+                <CepField
+                  inputClassName="min-h-12 text-[17px]"
+                  onFound={(info) => {
+                    setCity(info.city);
+                    void neighborhoodsOf(info.city).then((list) => setNeighborhood(findHood(list, info.neighborhood)?.name ?? info.neighborhood));
+                    setAddress((value) => addressFromCep(value, info.street));
+                  }}
+                />
+                <div id="campo-city">
+                  <CityPicker value={city} onChange={setCity} error={shownError("city") ?? (city.trim() ? contactErrors.city : undefined)} inputClassName="min-h-12 text-[17px]" />
                 </div>
-                {team ? (
-                  <div id="campo-address">
-                    <AddressParts value={address} onChange={setAddress} auto={false} />
-                    <p className="mt-2 text-[15px] font-bold text-stone">Se não souber agora, a cliente põe quando escolher {words.pro}.</p>
-                  </div>
-                ) : null}
-                {team ? <p className="mt-2 text-[15px] font-extrabold text-stone">Dados da cliente</p> : null}
+                <div id="campo-neighborhood">
+                  <NeighborhoodSelect city={city} value={neighborhood} onChange={setNeighborhood} error={shownError("neighborhood")} inputClassName="min-h-12 text-[17px]" />
+                </div>
+                <div id="campo-address">
+                  <AddressParts value={address} onChange={setAddress} auto={false} />
+                  <p className="mt-2 text-[15px] font-bold text-stone">Se não souber agora, a cliente põe quando escolher {words.pro}.</p>
+                </div>
+                <p className="mt-2 text-[15px] font-extrabold text-stone">Dados da cliente</p>
                 <div id="campo-name">
-                  <Field label={team ? "Nome" : "Seu nome"} error={shownError("name")}>
+                  <Field label="Nome" error={shownError("name")}>
                     <input className={cn(inputClass, "min-h-12 text-[17px]")} value={name} onChange={(event) => setName(event.target.value)} autoComplete="name" maxLength={80} />
                   </Field>
                 </div>
                 <div id="campo-phone">
-                  <Field label={team ? "Celular (WhatsApp)" : "Seu celular (WhatsApp)"} error={shownError("phone")}>
+                  <Field label="Celular (WhatsApp)" error={shownError("phone")}>
                     <input className={cn(inputClass, "min-h-12 text-[17px]")} value={phone} onChange={(event) => setPhone(maskPhone(event.target.value))} inputMode="tel" autoComplete="tel" placeholder="(11) 91234-5678" />
                   </Field>
                 </div>
                 <div id="campo-email">
-                  <EmailField value={email} onChange={setEmail} error={shownError("email")} {...(team ? { label: "E-mail (se tiver)" } : {})} />
-                  <p className="mt-2 text-[15px] font-bold text-stone">Avisamos aqui quando chegar um preço. Sem propaganda.</p>
+                  <EmailField value={email} onChange={setEmail} error={shownError("email")} label="E-mail (se tiver)" />
                 </div>
               </div>
-              {team ? (
-                <>
-                  <section className="card-lar flex flex-col gap-3 p-4" aria-labelledby="resumo-titulo">
-                    <h2 id="resumo-titulo" className="text-[18px] font-extrabold">Confira o pedido</h2>
-                    <SummaryRow label={type.name} onEdit={() => goTo("detalhes", tipo, true)}>
-                      {requestHouse ? <span className="block">{houseSummary(requestHouse)}</span> : null}
-                      {requestHouse && requestHouse.extras.length > 0 ? <span className="block">Também: {extraLabels(requestHouse).join(", ").toLowerCase()}</span> : null}
-                    </SummaryRow>
-                    <SummaryRow label={`${dayInfo(date).long}, às ${hour(start)}`} onEdit={() => goTo("quando", tipo, true)}>
-                      <span className="block">{shownFrequency}</span>
-                    </SummaryRow>
-                    <RequestNotes notes={requestNotes} title="O que você contou" />
-                  </section>
-                  <p className="rounded-2xl bg-card px-4 py-3 text-[16px] font-bold">
-                    <span className="font-extrabold">A partir de {formatBRLShort(type.minPrice)}.</span> O preço final é uma estimativa e pode mudar conforme os adicionais que você escolheu.
-                  </p>
-                  {guide.rooms !== "none" ? <SuppliesNote /> : null}
-                </>
-              ) : (
-                <div className="-my-1 flex items-center justify-between gap-3">
-                  <p className="text-[16px] font-bold">
-                    {type.name}, {relativeDay(date).toLowerCase()}, às {hour(start)}{shownFrequency === FREQUENCIES[0] ? "" : `, ${shownFrequency.toLowerCase()}`}. <span className="font-extrabold">A partir de {formatBRLShort(type.minPrice)}.</span>
-                  </p>
-                  <button type="button" onClick={() => goTo("quando", tipo, true)} className="min-h-11 shrink-0 px-2 text-[16px] font-extrabold text-primary underline underline-offset-4">
-                    Mudar
-                  </button>
-                </div>
-              )}
-              <p className="flex items-start gap-2 text-[15px] font-bold text-stone">
-                <Sparkles className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
-                {directPro
-                  ? `${directFirst} vê seu primeiro nome, o bairro e a casa. ${other ? "Telefones, endereço e o nome de quem recebe" : "Telefone e endereço"} vão para ela quando você confirmar.`
-                  : `${words.pros[0]!.toUpperCase()}${words.pros.slice(1)} veem só seu primeiro nome, o bairro e ${trade ? "o que você contou" : "a casa"}. ${other ? "Telefones, endereço e o nome de quem recebe" : "Telefone e endereço"} vão só para quem você escolher.`}
+              <section className="card-lar flex flex-col gap-3 p-4" aria-labelledby="resumo-titulo">
+                <h2 id="resumo-titulo" className="text-[18px] font-extrabold">Confira o pedido</h2>
+                <SummaryRow label={type.name} onEdit={() => goTo("detalhes", tipo, true)}>
+                  {requestHouse ? <span className="block">{houseSummary(requestHouse)}</span> : null}
+                  {requestHouse && requestHouse.extras.length > 0 ? <span className="block">Também: {extraLabels(requestHouse).join(", ").toLowerCase()}</span> : null}
+                </SummaryRow>
+                <SummaryRow label={`${dayInfo(date).long}, às ${hour(start)}`} onEdit={() => goTo("quando", tipo, true)}>
+                  <span className="block">{shownFrequency}</span>
+                </SummaryRow>
+                <RequestNotes notes={requestNotes} title="O que você contou" />
+              </section>
+              <p className="rounded-2xl bg-card px-4 py-3 text-[16px] font-bold">
+                <span className="font-extrabold">A partir de {formatBRLShort(type.minPrice)}.</span> O preço final é uma estimativa e pode mudar conforme os adicionais que você escolheu.
               </p>
-              <Button variant="success" client className="min-h-14 text-[18px]" sending={sending} icon={<Check className="size-5" aria-hidden="true" />} onClick={review}>
-                {directPro ? `Pedir para ${directFirst}` : team ? (trade ? "Enviar aos profissionais" : "Enviar às diaristas") : "Enviar pedido"}
+              {guide.rooms !== "none" ? <SuppliesNote /> : null}
+              <Button client className="min-h-14 text-[18px]" sending={sending} icon={<Check className="size-5" aria-hidden="true" />} onClick={review}>
+                {trade ? "Enviar aos profissionais" : "Enviar às diaristas"}
               </Button>
-              <p className="-mt-2 text-center text-[16px] font-bold">
-                {team ? "Na próxima tela você manda o link para a cliente." : directPro ? `Na próxima tela você espera a resposta de ${directFirst}.` : "Pedir é grátis. Na próxima tela você espera os preços e escolhe."}
-              </p>
-              <p className={cn("text-center text-[13px] text-stone", team && "hidden")}>
-                Ao pedir, você aceita os <Link to="/termos" className="underline">termos</Link> e a <Link to="/privacidade" className="underline">privacidade</Link>.
-              </p>
+              <p className="-mt-2 text-center text-[16px] font-bold">Na próxima tela você manda o link para a cliente.</p>
             </div>
           </>
         )}
       </div>
-      <Sheet open={checking} title="Seu contato está certo?" onClose={() => setChecking(false)}>
-        <div className="flex flex-col gap-4">
-          <ContactCheck label="WhatsApp" text={`Confira número por número. ${words.Pro} fala com você por ele.`} onFix={() => fixContact("phone")}>
-            <span className="whitespace-nowrap text-[27px]">{maskPhone(phone)}</span>
-          </ContactCheck>
-          {email.trim() ? <ContactCheck label="E-mail" text={emailSuggestion(email) ? `Não seria ${emailSuggestion(email)}?` : "Os avisos do pedido chegam nele."} warn={Boolean(emailSuggestion(email))} onFix={() => fixContact("email")}>
-            <span className="break-all text-[20px]">{cleanEmail(email)}</span>
-          </ContactCheck> : null}
-          <Button client variant="success" className="min-h-14 text-[18px]" sending={sending} icon={<Check className="size-5" aria-hidden="true" />} onClick={() => void submit()}>
-            Está certo, enviar pedido
-          </Button>
-        </div>
-      </Sheet>
+      {contactSheet}
     </Shell>
   );
 }
@@ -924,6 +1072,19 @@ function ContactCheck({ label, text, warn, onFix, children }: { label: string; t
       <p className="font-display font-extrabold leading-tight">{children}</p>
       <p className={cn("mt-1 text-[15px] font-bold", warn && "break-all text-error-deep")}>{text}</p>
     </div>
+  );
+}
+
+/** Primeira tela: o tipo e a casa. O tipo só vai para o endereço quando ela segue. */
+function PickType({ types, first, house, onHouse, title, text, links, notices, onGo, children }: { types: ServiceType[]; first: string; house: HouseDetails; onHouse: (house: HouseDetails) => void; title: string; text: string; links: ReactNode; notices: ReactNode; onGo: (id: string) => void; children: ReactNode }) {
+  const [tipo, setTipo] = useState(first);
+  const current = types.some((item) => item.id === tipo) ? tipo : types[0]!.id;
+  const rooms = serviceGuide(types.find((item) => item.id === current)!).rooms;
+  return (
+    <Scene title={title} text={text} links={links} notices={notices} stage={<House house={shownHouse(house)} bathroomsOnly={rooms === "bathrooms"} className="h-[min(56vw,360px)]" />}>
+      <HouseStart types={types} tipo={current} onTipo={setTipo} house={house} onHouse={onHouse} cta={rooms === "none" ? "Continuar" : "Escolher o dia"} onGo={() => onGo(current)} />
+      <div className="mt-8">{children}</div>
+    </Scene>
   );
 }
 

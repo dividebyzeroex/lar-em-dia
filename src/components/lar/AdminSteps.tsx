@@ -11,10 +11,10 @@ interface Steps {
 
 const MAIN = [
   ["inicial", "Abriu a página inicial"],
-  ["tipo", "Abriu o pedido"],
-  ["detalhes", "Escolheu o tipo de faxina"],
-  ["quando", "Contou como é a casa"],
-  ["dados", "Escolheu o dia e a hora"],
+  ["tipo", "Começou o pedido"],
+  ["detalhes", "Montou a casa"],
+  ["quando", "Chegou na escolha do dia"],
+  ["dados", "Escolheu o dia e chegou aos dados"],
   ["enviado", "Enviou o pedido"],
 ] as const;
 

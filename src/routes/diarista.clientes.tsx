@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ChevronRight, MessageCircle, Plus, Search, Star } from "lucide-react";
 import { useState } from "react";
-import { bondWarning, clientRating, jobsOf, toneFor } from "@/components/lar/clients";
+import { bondWarning, clientRating, jobsOf } from "@/components/lar/clients";
 import { FixedClients } from "@/components/lar/FixedInvites";
 import { Avatar, Button, inputClass, WarningBox } from "@/components/lar/ui";
 import { getPublicLink, initialOf, openExternal, relativeDay, todayKey, whatsappLink } from "@/lib/model";
@@ -32,7 +32,7 @@ function Clientes() {
           <p className="text-[17px] font-bold text-stone">Seu trabalho, suas relações</p>
           <h1 className="font-display text-[34px] font-extrabold leading-tight">Meus clientes</h1>
         </div>
-        <Link to="/diarista/clientes/$id" params={{ id: "novo" }} className="flex min-h-12 items-center gap-1 rounded-full bg-primary px-4 text-[16px] font-extrabold text-primary-foreground shadow-[0_3px_0_var(--turquesa-escura)]">
+        <Link to="/diarista/clientes/$id" params={{ id: "novo" }} className="flex min-h-12 items-center gap-1 rounded-full bg-primary px-4 text-[16px] font-extrabold text-primary-foreground">
           <Plus className="size-5" aria-hidden="true" /> Cliente
         </Link>
       </div>
@@ -56,7 +56,7 @@ function Clientes() {
       <div className="flex flex-col gap-3">
         {clients.map(({ client, jobs, next }) => (
           <Link key={client.id} to="/diarista/clientes/$id" params={{ id: client.id }} className="card-lar flex min-h-[84px] items-center gap-3 p-4 transition active:scale-[0.98]">
-            <Avatar initial={initialOf(client.name)} name={client.name} size="sm" tone={toneFor(client.name)} />
+            <Avatar initial={initialOf(client.name)} name={client.name} size="sm" />
             <div className="min-w-0 flex-1">
               <h2 className="truncate text-[20px] font-extrabold">{client.name}</h2>
               <p className="text-[17px] font-semibold text-stone">

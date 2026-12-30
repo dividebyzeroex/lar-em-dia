@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { CalendarDays, Check, CircleSlash, Diamond, Home, MapPin, MessageSquare, ShieldCheck, Star, Users, UsersRound, Volume2 } from "lucide-react";
-import { BrandMark, EmptyAgendaIllustration, JobDoneIllustration, WelcomeIllustration } from "@/components/lar/illustrations";
+import { EmptyAgendaIllustration, JobDoneIllustration, WelcomeIllustration } from "@/components/lar/illustrations";
 import { Avatar, Badge, BrandName, Button, IconChip, SampleBadge, WarningBox } from "@/components/lar/ui";
 import { useTitle } from "@/lib/useTitle";
 
@@ -55,33 +55,25 @@ function Guia() {
   useTitle("Guia da marca · Lustrei");
   return (
     <main className="min-h-screen bg-background">
-      <header className="bg-linear-to-br from-primary to-brand-deep px-5 py-10 text-primary-foreground">
+      <header className="lado-diarista bg-foam px-5 py-10 text-foreground">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-5">
-          <Link to="/" className="flex items-center gap-3"><BrandMark /><BrandName /></Link>
+          <Link to="/" className="flex items-center gap-3"><BrandName /></Link>
           <SampleBadge dark />
         </div>
         <div className="mx-auto mt-8 max-w-6xl">
-          <p className="text-[17px] font-extrabold text-sol">Versão 1 · dezembro de 2026</p>
+          <p className="text-[17px] font-extrabold text-sol">Versão 2 · dezembro de 2026</p>
           <h1 className="font-display text-[44px] font-extrabold">Guia da marca</h1>
           <p className="mt-3 max-w-2xl text-[20px] text-brand-soft">
-            A ferramenta da diarista, com a cara de casa limpa: cores de água e sol, letras redondas, ícones grandes e frases de colega.
+            A casa é o pedido. A cliente monta, a diarista recebe, e no fim ela brilha. Cores chapadas, letra grande e frases curtas.
           </p>
         </div>
       </header>
       <div className="mx-auto flex max-w-6xl flex-col gap-12 px-5 py-10">
         <section>
-          <h2 className="font-display text-3xl font-extrabold">Paleta: água, sol e manga</h2>
+          <h2 className="font-display text-3xl font-extrabold">Paleta: sol e água</h2>
           <p className="mt-2 max-w-3xl text-[18px] text-stone">
-            Turquesa é a marca e a ação principal. Manga e Sol dão calor e chamam atenção. Noite é o texto. Verde, âmbar e vermelho só aparecem para dizer se algo deu certo, precisa de cuidado ou falhou.
+            Amarelo é o lado da cliente. Turquesa é o lado da diarista. Quando o pedido vai para as diaristas, a tela da cliente fica turquesa. Manga aparece pouco, só para chamar atenção. Noite é o texto. Verde, âmbar e vermelho só aparecem para dizer se algo deu certo, precisa de cuidado ou falhou.
           </p>
-          <div className="mt-4 flex h-6 overflow-hidden rounded-full" role="img" aria-label="Proporção na tela: 55% Espuma, 25% Turquesa, 10% Noite, 7% Manga, 3% Sol">
-            <span className="h-full border border-mist bg-foam" style={{ width: "55%" }} />
-            <span className="h-full bg-primary" style={{ width: "25%" }} />
-            <span className="h-full bg-night" style={{ width: "10%" }} />
-            <span className="h-full bg-manga" style={{ width: "7%" }} />
-            <span className="h-full bg-sol" style={{ width: "3%" }} />
-          </div>
-          <p className="mt-2 text-[15px] font-bold text-stone">Proporção na tela: 55% Espuma · 25% Turquesa · 10% Noite · 7% Manga · 3% Sol</p>
           {colorGroups.map((group) => (
             <div key={group.name} className="mt-6">
               <h3 className="text-[19px] font-extrabold">{group.name}</h3>
@@ -107,16 +99,16 @@ function Guia() {
         <section className="card-lar p-6">
           <h2 className="font-display text-3xl font-extrabold">Tipografia</h2>
           <p className="mt-2 text-[18px] text-stone">
-            Baloo 2 nos títulos e números grandes: redonda e amigável. Nunito Sans no texto: aberta e fácil de ler em tela pequena. No app da diarista, nada abaixo de 17 px.
+            Uma letra só, a Gabarito, em tudo: aberta e fácil de ler em tela pequena. No app da diarista, nada abaixo de 17 px.
           </p>
           <div className="mt-5 divide-y-2 divide-mist border-t-2 border-mist">
             {[
-              ["Número grande · Baloo 2 800 · 40/44", "font-display text-[40px] font-extrabold leading-[1.1]", "R$ 720 esta semana"],
-              ["Título 1 · Baloo 2 800 · 32/36", "font-display text-[32px] font-extrabold leading-[1.12]", "Bom dia, Maria"],
-              ["Título 2 · Baloo 2 700 · 24/28", "font-display text-[24px] font-bold", "Pedido novo"],
-              ["Corpo · Nunito Sans 400 · 18/27", "text-[18px]", "Sexta-feira, 9h, casa média no Jardim."],
-              ["Botão · Nunito Sans 800 · 18", "text-[18px] font-extrabold", "Aceitar"],
-              ["Legenda · Nunito Sans 700 · 15/20", "text-[15px] font-bold text-stone", "Vence dia 10 · Pix"],
+              ["Número grande · Gabarito 800 · 40/44", "font-display text-[40px] font-extrabold leading-[1.1]", "R$ 720 esta semana"],
+              ["Título 1 · Gabarito 800 · 32/36", "font-display text-[32px] font-extrabold leading-[1.12]", "Bom dia, Maria"],
+              ["Título 2 · Gabarito 700 · 24/28", "font-display text-[24px] font-bold", "Pedido novo"],
+              ["Corpo · Gabarito 400 · 18/27", "text-[18px]", "Sexta-feira, 9h, casa média no Jardim."],
+              ["Botão · Gabarito 800 · 18", "text-[18px] font-extrabold", "Aceitar"],
+              ["Legenda · Gabarito 700 · 15/20", "text-[15px] font-bold text-stone", "Vence dia 10 · Pix"],
             ].map(([label, cls, sample]) => (
               <div key={label} className="grid gap-2 py-4 sm:grid-cols-[260px_1fr] sm:items-baseline">
                 <span className="text-[15px] font-bold text-stone">{label}</span>
@@ -138,7 +130,7 @@ function Guia() {
           </div>
         </section>
 
-        <section className="rounded-3xl bg-night p-6 text-primary-foreground">
+        <section className="rounded-3xl bg-night p-6 text-white">
           <h2 className="font-display text-3xl font-extrabold">Ilustração e fotografia</h2>
           <p className="mt-2 max-w-3xl text-[18px] text-brand-soft">
             Ilustrações planas, luz do alto à direita, sombra num tom mais escuro da mesma cor e bolhas de sabão como marca registrada. Aparecem nos momentos de emoção.
@@ -159,8 +151,8 @@ function Guia() {
             ))}
           </div>
           <div className="mt-6 flex flex-wrap items-center gap-6">
-            <span className="flex items-center gap-3"><Avatar initial="M" name="Maria" verified tone="turquoise" /> Anel turquesa: verificada</span>
-            <span className="flex items-center gap-3"><Avatar initial="J" name="Joana" recommended tone="goiaba" /> Anel sol: indicada por colega</span>
+            <span className="flex items-center gap-3"><Avatar initial="M" name="Maria" verified /> Anel turquesa: verificada</span>
+            <span className="flex items-center gap-3"><Avatar initial="J" name="Joana" recommended /> Anel sol: indicada por colega</span>
           </div>
         </section>
 
@@ -229,7 +221,7 @@ function Guia() {
             <h2 className="font-display text-3xl font-extrabold">Tom de voz</h2>
             <p className="mt-2 text-[18px] text-stone">Fala como uma colega que já trabalha há anos e quer ajudar: frases curtas, "você", verbo no começo. Nada de juridiquês, nada de bronca.</p>
           </div>
-          <div className="grid grid-cols-2 bg-night p-4 font-extrabold text-primary-foreground"><span>Diga</span><span>Evite</span></div>
+          <div className="grid grid-cols-2 bg-night p-4 font-extrabold text-white"><span>Diga</span><span>Evite</span></div>
           {[
             ["Pedido novo: sexta, 9h, no Jardim.", "Você recebeu uma nova solicitação de serviço."],
             ["Não vai conseguir? Escolha quem vai no seu lugar.", "Cancelamentos geram penalidades conforme os termos."],
