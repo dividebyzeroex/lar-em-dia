@@ -25,7 +25,7 @@ interface ToPay {
   client_phone?: string;
   lands_on: string;
   /** Prazo prometido à diarista: nunca antes de o dinheiro cair. */
-  due: string;
+  due?: string;
 }
 interface Refund {
   id: string;
@@ -123,7 +123,7 @@ export function AppPayAdmin() {
                   {row.penalty ? "Desistência perto da hora" : "Faxina feita"} em {dateBR(row.date)}, casa de {row.client}. A cliente pagou {money(row.price)} no {row.method === "card" ? "cartão" : "Pix"}. Taxa de {row.fee_pct}%.
                 </p>
                 <p className={cn("rounded-2xl p-3 text-[15px] font-bold", landed ? "bg-success-bg text-success-deep" : "bg-sol-tint")}>
-                  {landed ? `Pode pagar, até ${dateBR(row.due)}. O dinheiro já deve estar no seu banco.` : `Ainda não pague. O dinheiro cai no seu banco por volta de ${dateBR(row.lands_on)}, e a diarista sabe que recebe até ${dateBR(row.due)}.`}
+                  {landed ? `Pode pagar, até ${dateBR(row.due ?? row.lands_on)}. O dinheiro já deve estar no seu banco.` : `Ainda não pague. O dinheiro cai no seu banco por volta de ${dateBR(row.lands_on)}, e a diarista sabe que recebe até ${dateBR(row.due ?? row.lands_on)}.`}
                 </p>
                 {row.held ? (
                   <div className="flex flex-col gap-2 rounded-2xl bg-error-bg p-3">
