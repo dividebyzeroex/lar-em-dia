@@ -1,8 +1,10 @@
-// Conta quantas pessoas chegam a cada passo do pedido e por qual caminho. Só o total do dia: nada diz quem é a pessoa.
+// Conta quantas pessoas chegam a cada passo do pedido e por qual caminho. Aqui fica só o total do dia: nada diz quem é a pessoa.
+// O caminho de cada visita, para a tela Ao vivo do painel, vai por visit.ts.
 import { isDemoMarket } from "@/lib/market";
 import { isPreviewHost } from "@/lib/host";
 import { landingOrigin } from "@/lib/origin";
 import { supabase } from "@/lib/supabase";
+import { filledField, sendVisit } from "@/lib/visit";
 
 const KEY = "lustrei-passos";
 const PATH_KEY = "lustrei-caminho";
@@ -20,10 +22,14 @@ export function markTeamDevice(): void {
 
 const isTeam = (): boolean => document.cookie.split("; ").includes(`${TEAM_COOKIE}=1`);
 
+// Versão de teste não conta: quem abre é a equipe conferindo.
+const counts = (): boolean => Boolean(supabase) && !isDemoMarket() && !isTeam() && !isPreviewHost;
+
 /** Cada passo conta uma vez por visita. Se a conta falhar, o pedido segue normal. */
 export function countStep(step: string): void {
-  // Versão de teste não conta: quem abre é a equipe conferindo.
-  if (!supabase || isDemoMarket() || isTeam() || isPreviewHost) return;
+  if (!supabase || !counts()) return;
+  // Ao vivo, voltar para uma tela também aparece.
+  sendVisit(step);
   let path = "";
   try {
     const seen = (window.sessionStorage.getItem(KEY) ?? "").split(",");
@@ -53,4 +59,15 @@ const PAGES: [RegExp, string][] = [
 export function countPage(pathname: string): void {
   const page = PAGES.find(([pattern]) => pattern.test(pathname));
   if (page) countStep(page[1]);
+  else if (/^\/pedido\/[^/]+\/?$/.test(pathname) && counts()) sendVisit("pedido_aberto");
+}
+
+/** Ao vivo: um campo do pedido foi preenchido. Devolve como desligar. */
+export function watchFields(): () => void {
+  const left = (event: Event) => {
+    const field = filledField(event.target, window.location.pathname);
+    if (field && counts()) sendVisit(field);
+  };
+  document.addEventListener("focusout", left);
+  return () => document.removeEventListener("focusout", left);
 }

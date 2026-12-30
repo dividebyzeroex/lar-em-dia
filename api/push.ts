@@ -196,7 +196,7 @@ function readDevice(value: unknown): { endpoint: string; p256dh: string; auth: s
 // ---------- Painel ----------
 
 /** Assuntos que a equipe liga e desliga (os mesmos de src/lib/adminPush.ts). "seguranca" chega sempre. */
-const ADMIN_TOPICS = ["clientes", "pendencias", "diaristas", "parceiros", "resumo"];
+const ADMIN_TOPICS = ["clientes", "pendencias", "diaristas", "parceiros", "resumo", "visita_parada", "express_sozinha"];
 const topicsOf = (value: unknown): string[] | null => (Array.isArray(value) ? ADMIN_TOPICS.filter((topic) => value.includes(topic)) : null);
 
 async function subsOfAdmin(id: string, topic: string): Promise<Sub[]> {

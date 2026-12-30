@@ -34,7 +34,7 @@ function Privacidade() {
         <li><strong>Das indicações:</strong> quem indicou quem, o prêmio escolhido e a situação de cada prêmio. Para pagar o prêmio em Pix usamos a chave Pix do perfil da diarista. Nas promoções, guardamos também o celular de quem indicou e de quem foi indicado, o endereço de quem indicou (para o mesmo lar não contar duas vezes) e, no repasse, o nome e o celular da cliente passada.</li>
         <li><strong>Das respostas:</strong> preço e recado que cada diarista manda para uma solicitação.</li>
         <li><strong>Do aceite dos termos:</strong> data e hora, versão dos termos, endereço de internet (IP) e navegador usado, para comprovar o aceite (exercício de direitos e obrigação legal).</li>
-        <li><strong>De uso:</strong> contagem de visitas sem cookies e registros técnicos de erro, para manter o serviço funcionando.</li>
+        <li><strong>De uso:</strong> contagem de visitas e registros técnicos de erro, para manter o serviço funcionando. Também registramos os passos de cada visita, sem cookies de rastreamento e sem ligar ao seu nome: as telas abertas, os campos do pedido que foram preenchidos (nunca o que você escreveu), se é celular ou computador e o tipo de site de onde veio. Serve para achar onde o site atrapalha (legítimo interesse). O número da visita some quando você fecha a aba, e o registro é apagado em 7 dias.</li>
       </ul>
       <h2>Para que usamos</h2>
       <ul>

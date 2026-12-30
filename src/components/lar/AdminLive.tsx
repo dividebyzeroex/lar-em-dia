@@ -1,0 +1,174 @@
+// Painel: o que cada visita está fazendo no site agora. Só números de visita, sem nome nem contato.
+import { ArrowRight, Monitor, Smartphone } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { adminCall } from "@/lib/admin";
+import { useAdminLive, useVisitNews } from "@/lib/adminLive";
+import { cn } from "@/lib/utils";
+
+interface Visit {
+  id: string;
+  n: number;
+  started: string;
+  last: string;
+  origin: string;
+  device: "celular" | "computador";
+  contact: boolean;
+  sent: boolean;
+  steps: { s: string; at: string }[];
+}
+interface Live {
+  now: string;
+  total: number;
+  online: number;
+  contact: number;
+  sent: number;
+  visits: Visit[];
+}
+
+const ORIGIN: Record<string, string> = { google: "do Google", redes: "das redes sociais", whatsapp: "do WhatsApp", muse: "do Muse", link: "de um link de divulgação", outro: "de outro site", direto: "direto" };
+const STEP: Record<string, string> = {
+  inicial: "Página inicial",
+  pagina: "Página de bairro, serviço ou diarista",
+  area_diarista: "Área da diarista",
+  area_empresa: "Área de empresas",
+  area_conta: "Tela de entrar",
+  pedido_aberto: "Página do pedido",
+  tipo: "Começou o pedido",
+  detalhes: "Detalhes da casa",
+  quando: "Escolha do dia",
+  dados: "Dados de contato",
+  enviado: "Enviou o pedido",
+  livres_escolheu: "Escolheu diarista livre",
+  livres_todas: "Pediu para todas as livres",
+  express_abriu: "Abriu a express",
+  express_contato: "Contato da express",
+  express_chamou: "Chamou diaristas",
+  express_aceitou: "Uma diarista aceitou",
+  express_ninguem: "Ninguém aceitou ainda",
+  express_fechou: "Fechou a express",
+  campo_nome: "Preencheu o nome",
+  campo_whatsapp: "Preencheu o WhatsApp",
+  campo_email: "Preencheu o e-mail",
+  campo_endereco: "Preencheu a rua",
+  campo_cep: "Preencheu o CEP",
+};
+const PLACES = new Set(["inicial", "express_abriu", "area_conta", "pagina"]);
+const GOOD = new Set(["enviado", "express_fechou", "express_aceitou"]);
+
+/** Perguntas seguidas viram um item só, e voltar para uma tela aparece como volta. */
+function pathOf(steps: Visit["steps"]): { text: string; good: boolean }[] {
+  const seen = new Set<string>();
+  const path: { text: string; good: boolean }[] = [];
+  let questions = 0;
+  for (const { s } of steps) {
+    if (s.startsWith("pergunta_")) {
+      questions += 1;
+      const text = questions === 1 ? "Respondeu 1 pergunta da casa" : `Respondeu ${questions} perguntas da casa`;
+      if (questions > 1) path[path.length - 1] = { text, good: false };
+      else path.push({ text, good: false });
+      continue;
+    }
+    questions = 0;
+    const label = STEP[s] ?? s;
+    const again = seen.has(s) && PLACES.has(s);
+    path.push({ text: again ? `Voltou: ${label.charAt(0).toLowerCase()}${label.slice(1)}` : label, good: GOOD.has(s) });
+    seen.add(s);
+  }
+  return path;
+}
+
+const LIVE_MS = 2 * 60_000;
+function ago(ms: number): string {
+  const minutes = Math.floor(ms / 60_000);
+  if (minutes < 60) return `há ${Math.max(1, minutes)} min`;
+  return `há ${Math.floor(minutes / 60)} h`;
+}
+
+function Tile({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="rounded-2xl bg-card p-3">
+      <p className="text-[26px] font-extrabold leading-none">{value}</p>
+      <p className="mt-1 text-[14px] font-bold text-stone">{label}</p>
+    </div>
+  );
+}
+
+export function LiveAdmin() {
+  const [data, setData] = useState<Live | null>(null);
+  const [error, setError] = useState("");
+  const [all, setAll] = useState(false);
+  // Diferença entre o relógio do banco e o deste aparelho.
+  const [skew, setSkew] = useState(0);
+  const [, tick] = useState(0);
+  const load = useCallback(async () => {
+    const result = await adminCall<Live>("admin_visits", { p_all: all });
+    setError(result.error ?? "");
+    if (!result.data) return;
+    setData(result.data);
+    setSkew(Date.parse(result.data.now) - Date.now());
+  }, [all]);
+  useEffect(() => void load(), [load]);
+  useAdminLive(load);
+  useVisitNews(load);
+  // O "há 3 min" anda sozinho.
+  useEffect(() => {
+    const timer = window.setInterval(() => tick((value) => value + 1), 20_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const now = Date.now() + skew;
+  const online = data?.visits.filter((visit) => now - Date.parse(visit.last) < LIVE_MS).length ?? 0;
+  return (
+    <section className="flex flex-col gap-4" aria-label="Ao vivo">
+      <p className="text-[16px] font-semibold text-stone">As visitas de hoje, atualizadas na hora. Você vê o caminho, nunca quem é a pessoa nem o que ela escreveu.</p>
+      <div className="flex gap-2" role="group" aria-label="Quais visitas mostrar">
+        {[false, true].map((value) => (
+          <button key={String(value)} type="button" aria-pressed={all === value} onClick={() => setAll(value)} className={cn("min-h-12 rounded-full px-5 text-[16px] font-extrabold", all === value ? "bg-primary text-primary-foreground" : "border-2 border-mist bg-card text-stone")}>
+            {value ? "Todas" : "Clientes"}
+          </button>
+        ))}
+      </div>
+      {error ? <p role="alert" className="rounded-2xl bg-error-bg p-3 font-bold text-error-deep">{error}</p> : null}
+      {data ? (
+        <>
+          <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+            <Tile label="No site agora" value={online} />
+            <Tile label="Visitas hoje" value={data.total} />
+            <Tile label="Chegaram aos dados" value={data.contact} />
+            <Tile label="Enviaram o pedido" value={data.sent} />
+          </div>
+          {data.visits.length === 0 ? <p className="rounded-2xl bg-card p-4 font-semibold text-stone">Nenhuma visita hoje ainda. Este aparelho não conta, porque abre o painel.</p> : null}
+          {data.visits.map((visit) => {
+            const idle = now - Date.parse(visit.last);
+            const live = idle < LIVE_MS;
+            const path = pathOf(visit.steps);
+            const Device = visit.device === "celular" ? Smartphone : Monitor;
+            return (
+              <article key={visit.id} className="card-lar flex flex-col gap-3 p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <h3 className="text-[18px] font-extrabold">Visita {visit.n}</h3>
+                    <p className="flex items-center gap-1.5 text-[15px] font-semibold text-stone">
+                      <Device className="size-4 shrink-0" aria-hidden="true" />
+                      {visit.device === "celular" ? "Celular" : "Computador"}, veio {ORIGIN[visit.origin] ?? "de outro site"}
+                    </p>
+                  </div>
+                  <span className={cn("shrink-0 rounded-full px-3 py-1 text-[14px] font-extrabold", live ? "bg-success-bg text-success-deep" : "bg-mist text-stone")}>{live ? "Agora" : ago(idle)}</span>
+                </div>
+                <ol className="flex flex-wrap items-center gap-x-1.5 gap-y-1.5 text-[15px] font-bold">
+                  {path.map((item, index) => (
+                    <li key={index} className="flex items-center gap-1.5">
+                      {index > 0 ? <ArrowRight className="size-4 shrink-0 text-stone" aria-hidden="true" /> : null}
+                      <span className={cn("rounded-xl px-2.5 py-1", item.good ? "bg-success-bg text-success-deep" : index === path.length - 1 ? "bg-sol-tint" : "bg-mist/50")}>{item.text}</span>
+                    </li>
+                  ))}
+                </ol>
+                {visit.contact && !visit.sent && idle > 5 * 60_000 ? <p className="rounded-2xl bg-error-bg p-3 text-[15px] font-bold text-error-deep">Chegou aos dados e não enviou o pedido.</p> : null}
+              </article>
+            );
+          })}
+        </>
+      ) : null}
+    </section>
+  );
+}

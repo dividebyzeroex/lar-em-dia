@@ -15,6 +15,7 @@ import { PayTestAdmin } from "@/components/lar/AdminPayTest";
 import { JobMailAdmin } from "@/components/lar/AdminJobMail";
 import { ClientInvites, JobStats } from "@/components/lar/AdminJobs";
 import { LaunchPanel } from "@/components/lar/AdminLaunch";
+import { LiveAdmin } from "@/components/lar/AdminLive";
 import { LinkBuilder } from "@/components/lar/AdminLinks";
 import { LeadsAdmin } from "@/components/lar/AdminLeads";
 import { SuggestedMessagesAdmin } from "@/components/lar/AdminMensagens";
@@ -212,6 +213,7 @@ function Panel({ onLogout, onDenied }: { onLogout: () => void; onDenied: (email:
             </>
           ),
         },
+        { id: "aovivo", label: "Ao vivo", about: "O que cada visita está fazendo no site agora", render: () => <LiveAdmin /> },
         { id: "pagar", label: "Pagar diaristas", about: "Ligar o pagamento pelo app e ver quem você precisa pagar", render: () => <AppPayAdmin /> },
         { id: "comparar", label: "Pagamento: ligado x desligado", about: "Quantos pedidos fecham com a chave em cada posição, e quem parou no pagamento", render: () => <PayCompareAdmin /> },
         { id: "financeiro", label: "Financeiro", about: "Quanto entrou, o que foi para as diaristas e o que ficou, direto do Stripe", render: () => <FinanceAdmin /> },

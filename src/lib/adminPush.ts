@@ -4,7 +4,7 @@ import { forgetInstallPrompt, isStandalone } from "./install";
 import { currentSubscription, deviceSubscription, isIphone, pushSupported } from "./push";
 import { callApi, liveEnabled } from "./supabase";
 
-export type AdminTopic = "clientes" | "pendencias" | "diaristas" | "parceiros" | "resumo";
+export type AdminTopic = "clientes" | "pendencias" | "diaristas" | "parceiros" | "resumo" | "visita_parada" | "express_sozinha";
 
 /** Os mesmos assuntos de api/push.ts. Pedido de ajuda e denúncia chegam sempre. */
 export const ADMIN_TOPICS: { id: AdminTopic; label: string; about: string }[] = [
@@ -13,6 +13,8 @@ export const ADMIN_TOPICS: { id: AdminTopic; label: string; about: string }[] = 
   { id: "diaristas", label: "Diaristas novas", about: "Cada cadastro de diarista" },
   { id: "parceiros", label: "Empresas", about: "Empresas novas, assinaturas e parcerias para aprovar" },
   { id: "resumo", label: "Resumo do dia", about: "Todo dia às 8h: o que depende de você e as faxinas" },
+  { id: "visita_parada", label: "Parou nos dados do pedido", about: "Alguém chegou aos dados de contato e ficou 5 minutos sem enviar" },
+  { id: "express_sozinha", label: "Express sem resposta", about: "Ninguém aceitou em 10 minutos, ou em 2 horas se for para outro dia" },
 ];
 
 export type AdminPushState = "carregando" | "sem-suporte" | "instalar-primeiro" | "bloqueado" | "desligado" | "ligado" | "erro";

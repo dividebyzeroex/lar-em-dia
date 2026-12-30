@@ -43,6 +43,29 @@ const QUIET_MS = 3_000;
 if (typeof window !== "undefined") window.addEventListener("input", () => (lastKey = Date.now()), true);
 const typing = () => Date.now() - lastKey < QUIET_MS;
 
+/** Alguém deu um passo no site. Vários juntos viram uma busca só. */
+const visitLoads = new Set<{ current: Load }>();
+let visitTimer = 0;
+function visitNews() {
+  if (visitTimer || visitLoads.size === 0) return;
+  visitTimer = window.setTimeout(() => {
+    visitTimer = 0;
+    if (document.visibilityState === "visible") visitLoads.forEach((ref) => void ref.current());
+  }, 1_000);
+}
+
+/** Só a tela Ao vivo ouve os passos: o resto do painel não recarrega a cada clique. */
+export function useVisitNews(load: Load) {
+  const ref = useRef(load);
+  ref.current = load;
+  useEffect(() => {
+    visitLoads.add(ref);
+    return () => {
+      visitLoads.delete(ref);
+    };
+  }, []);
+}
+
 let running = false;
 let again = false;
 
@@ -97,6 +120,7 @@ export function useAdminLiveDriver() {
       channel = supabase
         .channel("painel", { config: { private: true } })
         .on("broadcast", { event: "novidade" }, () => refreshSoon())
+        .on("broadcast", { event: "visita" }, visitNews)
         .subscribe();
     })();
     document.addEventListener("visibilitychange", visible);
