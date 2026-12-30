@@ -27,7 +27,7 @@ function Items({ items, done, onToggle }: { items: HomeItem[]; done?: string[]; 
         {list.map((item) => {
           const ok = done?.includes(item.id) ?? false;
           const box = (
-            <span className={cn("flex size-7 shrink-0 items-center justify-center rounded-lg border-2", ok ? "border-success bg-success text-primary-foreground" : "border-stone/50 bg-card")}>
+            <span className={cn("flex size-7 shrink-0 items-center justify-center rounded-lg border-2", ok ? "border-success bg-success text-card" : "border-stone/50 bg-card")}>
               {ok ? <Check className="size-5" aria-hidden="true" /> : null}
             </span>
           );

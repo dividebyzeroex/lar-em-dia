@@ -18,7 +18,7 @@ function ShieldArt({ className }: { className?: string }) {
 
 export function BackupPanel({ className }: { className?: string }) {
   return (
-    <section className={cn("relative overflow-hidden rounded-[18px] bg-night text-primary-foreground", className)} aria-labelledby="garantia-title">
+    <section className={cn("relative overflow-hidden rounded-[18px] bg-brand-deep text-primary-foreground", className)} aria-labelledby="garantia-title">
       <ShieldArt className="absolute -right-[30px] top-1/2 w-[138px] -translate-y-1/2 min-[380px]:-right-[38px] min-[380px]:w-[180px] sm:right-10 sm:w-[176px]" />
       <div className="relative w-[61%] py-7 pl-5 min-[380px]:w-[58%] sm:w-[66%] sm:py-12 sm:pl-9">
         <h2 id="garantia-title" className="font-display text-[clamp(24px,7.2vw,40px)] font-extrabold leading-[1.06] tracking-[-0.02em]">Se a diarista não for, a gente acha outra</h2>

@@ -124,7 +124,7 @@ export function ProCityPicker({ value, onChange, label, error }: { value: string
         );
       })}
       {isSoonCity(value) ? (
-        <p className="rounded-2xl bg-sol-tint p-3 text-[16px] font-bold text-sol" role="status">
+        <p className="rounded-2xl bg-sol-tint p-3 text-[16px] font-bold text-night" role="status">
           Em {value}, estamos reunindo as diaristas. Os pedidos ainda não começaram. Seus dias grátis só contam quando você responder ao primeiro pedido.
         </p>
       ) : null}

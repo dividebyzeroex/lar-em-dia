@@ -7,9 +7,9 @@
   --font-body: var(--font-text);
 
   --color-background: var(--espuma);
-  --color-foreground: var(--tinta);
+  --color-foreground: var(--noite);
   --color-card: var(--card);
-  --color-card-foreground: var(--tinta);
+  --color-card-foreground: var(--noite);
   --color-primary: var(--turquesa);
   --color-primary-foreground: var(--on-turquesa);
   --color-secondary: var(--espuma);
@@ -67,79 +67,57 @@
   --radius-2xl: calc(var(--radius) + 8px);
   --radius-3xl: calc(var(--radius) + 12px);
 
-  /* Letra mais leve, como no pedido expresso: o "extra negrito" vira seminegrito. */
-  --font-weight-bold: 600;
-  --font-weight-extrabold: 650;
-  --font-weight-black: 700;
-
   --shadow-card: var(--shadow-card-value);
   --shadow-float: var(--shadow-float-value);
 }
 
 :root {
-  /* Visual sóbrio, o mesmo do pedido expresso: fundo quase preto, verde escuro no alto que some nos cantos,
-     letra branca e arredondada (Outfit). Os nomes das cores ficaram os mesmos; o que mudou foi o valor. */
   --radius: 1.25rem;
-  --font-title: "Outfit", "Nunito Sans", sans-serif;
-  --font-text: "Outfit", "Nunito Sans", sans-serif;
+  --font-title: "Baloo 2", sans-serif;
+  --font-text: "Nunito Sans", sans-serif;
 
-  /* Texto */
-  --tinta: #f3fffc;
-  --pedra: #a9c9c3;
-
-  /* Fundos */
-  --espuma: #050d0d;
-  --card: #0e2422;
-  --nevoa: #1f3d39;
-  --desativado: #1a2b29;
-  --noite: #0b211e;
-  --hero-verde: #0f5a50;
-
-  /* Verde da marca: botão com letra branca e texto de destaque no fundo escuro */
-  --turquesa: #1d9682;
-  --on-turquesa: #f3fffc;
+  --turquesa: #0b7f78;
   --turquesa-clara: #3cc8b4;
-  --turquesa-brilho: #5ff0d0;
-  --turquesa-escura: #0f5a50;
-  /* Era o verde fundo dos títulos; no escuro vira o verde claro de leitura. */
-  --turquesa-profunda: #8fe3d3;
-  --turquesa-palida: #12302d;
-  --turquesa-suave: #cfeee8;
-  --folha: #3cc8b4;
-  --menta: #5ff0d0;
-  --menta-clara: #9ff5e2;
-
-  /* Cores de apoio */
+  --turquesa-brilho: oklch(0.6174 0.1075 183.49);
+  --turquesa-escura: oklch(0.4289 0.0724 188.27);
+  --turquesa-profunda: #0a5f5a;
+  --turquesa-palida: #ddf4f1;
+  --turquesa-suave: oklch(0.9014 0.0326 182.17);
+  --noite: #10302d;
+  --espuma: #effaf7;
   --manga: #ff9446;
   --manga-escura: oklch(0.6576 0.1529 50.52);
-  --manga-clara: #3a2412;
+  --manga-clara: #ffe8d6;
   --sol: #ffcb45;
-  --sol-claro: #2e2810;
+  --sol-claro: #fff3cc;
   --dourado: oklch(0.8228 0.1606 76.63);
   --goiaba: #ff6f7d;
-  --goiaba-escura: #ff9aa3;
-  --goiaba-clara: #3a1a1f;
-
-  /* Avisos */
-  --confirmado: #24914f;
-  --confirmado-escuro: #14532f;
-  --confirmado-profundo: #9be7bd;
-  --confirmado-fundo: #0f2a1d;
-  --atencao: #e0a23a;
-  --atencao-fundo: #33230c;
-  --erro: #d9503f;
-  --erro-fundo: #3a1714;
-  --erro-profundo: #ffb0a5;
-  --erro-texto: #ffb0a5;
-
-  /* Conversa (como o WhatsApp escuro) */
-  --conversa: #0b141a;
-  --conversa-saida: #005c4b;
-  --calor-fundo: #2a2118;
-  --calor-texto: #ecd8c0;
-
-  --shadow-card-value: 0 0 0 1px var(--nevoa), 0 16px 36px -28px rgb(0 0 0 / 0.8);
-  --shadow-float-value: 0 18px 50px -24px rgb(0 0 0 / 0.85);
+  --goiaba-escura: oklch(0.6492 0.1815 16.99);
+  --goiaba-clara: oklch(0.9395 0.031 10.34);
+  --confirmado: #187a43;
+  --confirmado-escuro: oklch(0.413 0.0987 153.01);
+  --confirmado-profundo: #14532f;
+  --confirmado-fundo: #e2f4e8;
+  --atencao: #8a4500;
+  --atencao-fundo: #fff0db;
+  --erro: #c0392b;
+  --erro-fundo: #fde7e5;
+  --erro-profundo: #a02a1f;
+  --erro-texto: #8e2318;
+  --pedra: #4e6461;
+  --nevoa: #d5e6e2;
+  --desativado: #e7eeec;
+  --folha: oklch(0.6614 0.1083 181.54);
+  --menta: oklch(0.8718 0.0723 181.69);
+  --menta-clara: oklch(0.9183 0.052 181.26);
+  --conversa: #efe7dd;
+  --conversa-saida: #d9fdd3;
+  --calor-fundo: oklch(0.973 0.0178 64.94);
+  --calor-texto: oklch(0.4232 0.0352 63.29);
+  --card: #ffffff;
+  --on-turquesa: #ffffff;
+  --shadow-card-value: 0 2px 0 var(--nevoa), 0 16px 36px -28px color-mix(in oklab, var(--noite) 45%, transparent);
+  --shadow-float-value: 0 18px 50px -24px color-mix(in oklab, var(--noite) 45%, transparent);
 }
 
 @utility card-lar {
@@ -150,11 +128,11 @@
 
 @layer base {
   * { border-color: var(--nevoa); box-sizing: border-box; }
-  html { background: var(--espuma); color-scheme: dark; scroll-behavior: smooth; }
+  html { background: var(--espuma); scroll-behavior: smooth; }
   body {
     margin: 0;
     background: var(--espuma);
-    color: var(--tinta);
+    color: var(--noite);
     font-family: var(--font-text);
     font-size: 18px;
     line-height: 1.5;
@@ -166,14 +144,6 @@
   button:disabled { cursor: not-allowed; }
   :focus-visible { outline: 4px solid var(--sol); outline-offset: 3px; }
   ::selection { background: var(--sol); color: var(--noite); }
-  /* Desenhos (casinha, ilustrações): continuam claros sobre o fundo escuro. */
-  svg { --card: #eaf7f3; --noite: #0b211e; --nevoa: #cfe3de; --pedra: #6a8580; --turquesa: #1d9682; }
-}
-
-/* Fundo de abertura das telas: verde sóbrio no alto, cantos escuros. */
-@utility bg-hero {
-  background-color: var(--espuma);
-  background-image: radial-gradient(120% 85% at 50% 0%, var(--hero-verde) 0%, #0a2a26 45%, var(--espuma) 100%);
 }
 
 .screen-enter { animation: screen-enter 280ms cubic-bezier(0.22, 1, 0.36, 1) both; }

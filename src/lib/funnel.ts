@@ -1,6 +1,5 @@
 // Conta quantas pessoas chegam a cada passo do pedido e por qual caminho. Só o total do dia: nada diz quem é a pessoa.
 import { isDemoMarket } from "@/lib/market";
-import { isPreviewHost } from "@/lib/host";
 import { landingOrigin } from "@/lib/origin";
 import { supabase } from "@/lib/supabase";
 
@@ -22,8 +21,7 @@ const isTeam = (): boolean => document.cookie.split("; ").includes(`${TEAM_COOKI
 
 /** Cada passo conta uma vez por visita. Se a conta falhar, o pedido segue normal. */
 export function countStep(step: string): void {
-  // Versão de teste não conta: quem abre é a equipe conferindo.
-  if (!supabase || isDemoMarket() || isTeam() || isPreviewHost) return;
+  if (!supabase || isDemoMarket() || isTeam()) return;
   let path = "";
   try {
     const seen = (window.sessionStorage.getItem(KEY) ?? "").split(",");

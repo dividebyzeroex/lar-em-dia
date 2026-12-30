@@ -157,7 +157,7 @@ export function DemandBoard({ tone = "light" }: { tone?: "light" | "plain" }) {
               Para responder, crie sua conta de diarista. Leva uns 3 minutos. Você escolhe o seu preço e não paga comissão sobre as faxinas.
             </p>
             {campaign ? (
-              <p className="flex items-start gap-2 rounded-2xl bg-sol-tint p-3 text-[16px] font-extrabold text-sol">
+              <p className="flex items-start gap-2 rounded-2xl bg-sol-tint p-3 text-[16px] font-extrabold text-night">
                 <Award className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
                 Lançamento em {campaign.city}: quem se cadastra agora é Fundadora. Seus {campaign.founderDays} dias grátis só começam quando você responder ao primeiro pedido.
               </p>

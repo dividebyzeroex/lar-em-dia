@@ -154,7 +154,7 @@ export function HouseSummary({ house, size, rooms, compact = false }: { house: H
             {CLEANING_EXTRAS.filter((item) => house.extras.includes(item.id)).map((item) => {
               const Icon = EXTRA_ICONS[item.id] ?? Sparkles;
               return (
-                <li key={item.id} className="flex items-center gap-1.5 rounded-full bg-manga/25 px-3 py-1.5 text-[15px] font-extrabold text-manga">
+                <li key={item.id} className="flex items-center gap-1.5 rounded-full bg-manga/25 px-3 py-1.5 text-[15px] font-extrabold text-night">
                   <Icon className="size-4" aria-hidden="true" /> {item.label}
                 </li>
               );

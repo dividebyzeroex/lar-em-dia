@@ -94,8 +94,8 @@ function FaxinaDetalhe() {
 
   return (
     <div className="pb-8">
-      <section className="relative overflow-hidden bg-hero px-5 pb-14 pt-20 text-primary-foreground">
-        <button type="button" onClick={back} className="mb-3 flex min-h-12 items-center gap-2 rounded-full bg-white/15 px-4 text-[17px] font-extrabold">
+      <section className="relative overflow-hidden bg-linear-to-br from-night to-brand-deep px-5 pb-14 pt-20 text-primary-foreground">
+        <button type="button" onClick={back} className="mb-3 flex min-h-12 items-center gap-2 rounded-full bg-card/15 px-4 text-[17px] font-extrabold">
           <ArrowLeft className="size-5" aria-hidden="true" /> Voltar
         </button>
         <Badge tone={status.tone}>{status.label}</Badge>

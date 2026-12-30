@@ -368,7 +368,7 @@ export function Sheet({
 
 export function StatPill({ value, label }: { value: string; label: string }) {
   return (
-    <div className="flex flex-1 flex-col items-center rounded-2xl bg-white/15 px-2 py-3 text-center">
+    <div className="flex flex-1 flex-col items-center rounded-2xl bg-card/15 px-2 py-3 text-center">
       <span className="font-display text-[26px] font-extrabold leading-none">{value}</span>
       <span className="mt-1 text-[15px] font-bold text-brand-soft">{label}</span>
     </div>

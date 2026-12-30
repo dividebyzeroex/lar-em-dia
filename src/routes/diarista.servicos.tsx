@@ -211,7 +211,7 @@ function MeusServicos() {
         <Link
           to="/$slug"
           params={{ slug: profile.slug }}
-          className="mt-4 flex min-h-14 items-center justify-center rounded-[18px] bg-card text-[18px] font-extrabold text-foreground transition active:scale-[0.97]"
+          className="mt-4 flex min-h-14 items-center justify-center rounded-[18px] bg-card text-[18px] font-extrabold text-night transition active:scale-[0.97]"
         >
           Ver minha página de avaliações
         </Link>

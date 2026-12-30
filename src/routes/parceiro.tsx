@@ -120,7 +120,7 @@ function Frame({
   };
   return (
     <main className="min-h-screen bg-background print:bg-white">
-      <header className="bg-hero px-5 py-4 text-primary-foreground print:hidden">
+      <header className="bg-linear-to-br from-night via-brand-deep to-primary px-5 py-4 text-primary-foreground print:hidden">
         <div
           className={cn(
             "mx-auto flex items-center justify-between gap-3",

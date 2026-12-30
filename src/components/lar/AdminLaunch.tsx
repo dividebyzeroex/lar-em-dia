@@ -129,7 +129,7 @@ function LaunchCard({ row, onChanged }: { row: Launch; onChanged: () => Promise<
     <div className="card-lar flex flex-col gap-3 p-4">
       <div className="flex items-center justify-between gap-2">
         <p className="text-[20px] font-extrabold">{row.city}</p>
-        <span className={cn("rounded-full px-3 py-1 text-[14px] font-extrabold", open ? "bg-success-bg text-success-deep" : "bg-sol-tint text-sol")}>
+        <span className={cn("rounded-full px-3 py-1 text-[14px] font-extrabold", open ? "bg-success-bg text-success-deep" : "bg-sol-tint text-night")}>
           {open ? `Aberta em ${dateBR(row.opened_at!)}` : served ? "Pré-lançamento" : "Só cadastro"}
         </span>
       </div>

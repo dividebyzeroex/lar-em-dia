@@ -40,7 +40,7 @@ export function PreLaunchCard({ launch, slug }: { launch: LaunchInfo; slug: stri
       {launch.position ? (
         <p className="text-[19px] font-extrabold">Você é a diarista nº {launch.position} da lista.</p>
       ) : (
-        <Link to="/diarista/cadastro" className="rounded-2xl bg-sol-tint p-3 text-[17px] font-extrabold text-sol underline">
+        <Link to="/diarista/cadastro" className="rounded-2xl bg-sol-tint p-3 text-[17px] font-extrabold text-night underline">
           Termine seu cadastro para entrar na lista.
         </Link>
       )}

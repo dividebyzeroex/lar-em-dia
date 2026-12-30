@@ -25,7 +25,7 @@ export function Shell({ children, demo }: { children: ReactNode; demo: boolean }
                 href={whatsappLink(SUPPORT_WHATSAPP, "Oi! Preciso de ajuda para pedir faxina no Lustrei.")}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex min-h-11 items-center gap-1.5 rounded-full bg-white/15 px-3 text-[16px] font-extrabold"
+                className="flex min-h-11 items-center gap-1.5 rounded-full bg-card/15 px-3 text-[16px] font-extrabold"
               >
                 <MessageCircle className="size-5" aria-hidden="true" /> Ajuda
               </a>
@@ -153,7 +153,7 @@ export function ProSummary({ pro, light = false }: { pro: ProCard; light?: boole
 export function FounderSeal({ light = false }: { light?: boolean }) {
   return (
     <span
-      className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[13px] font-extrabold", light ? "bg-sol text-night" : "bg-sol-tint text-sol")}
+      className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[13px] font-extrabold", light ? "bg-sol text-night" : "bg-sol-tint text-night")}
       title="Chegou antes de o Lustrei abrir na cidade"
     >
       <Award className="size-3.5" aria-hidden="true" /> Fundadora

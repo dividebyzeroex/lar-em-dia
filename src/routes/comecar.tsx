@@ -127,7 +127,7 @@ function Jornada() {
               { icon: Users, text: "Agenda e clientes, sempre grátis" },
               { icon: QrCode, text: "Pix direto na sua conta" },
             ].map(({ icon: Icon, text }) => (
-              <li key={text} className="flex items-center gap-3 rounded-2xl bg-white/12 p-3">
+              <li key={text} className="flex items-center gap-3 rounded-2xl bg-card/12 p-3">
                 <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sol text-night">
                   <Icon className="size-6" aria-hidden="true" />
                 </span>
@@ -167,9 +167,9 @@ function Jornada() {
           </span>
           <h1 className="mt-5 text-center font-display text-[34px] font-extrabold leading-tight">Falta só confirmar seu e-mail</h1>
           <ol className="mt-6 flex flex-col gap-3 text-[19px] font-bold">
-            <li className="rounded-2xl bg-white/12 p-4">1. Abra o e-mail que mandamos para {email.trim().toLowerCase()}.</li>
-            <li className="rounded-2xl bg-white/12 p-4">2. Toque no botão do e-mail.</li>
-            <li className="rounded-2xl bg-white/12 p-4">3. O cadastro continua sozinho.</li>
+            <li className="rounded-2xl bg-card/12 p-4">1. Abra o e-mail que mandamos para {email.trim().toLowerCase()}.</li>
+            <li className="rounded-2xl bg-card/12 p-4">2. Toque no botão do e-mail.</li>
+            <li className="rounded-2xl bg-card/12 p-4">3. O cadastro continua sozinho.</li>
           </ol>
           <p className="mt-4 text-[17px] text-brand-soft">Não achou? Veja na caixa de spam ou lixo eletrônico.</p>
           <div className="mt-auto pt-6">
@@ -228,7 +228,7 @@ function Jornada() {
 
   return (
     <Shell>
-      <section className="bg-hero px-5 pb-6 pt-6 text-primary-foreground" data-speech>
+      <section className="bg-linear-to-br from-primary to-brand-deep px-5 pb-6 pt-6 text-primary-foreground" data-speech>
         <TopBar />
         <div className="mt-5 flex items-center justify-between gap-3">
           <button type="button" onClick={() => goTo(ORDER[stepNumber - 1]!)} className="-ml-2 flex min-h-12 items-center gap-1 rounded-xl px-2 text-[17px] font-extrabold text-brand-soft">
@@ -269,7 +269,7 @@ function ProgressBar({ done }: { done: number }) {
   return (
     <div className="mt-3 flex gap-1" aria-hidden="true">
       {Array.from({ length: TOTAL }, (_, index) => (
-        <span key={index} className={cn("h-2 flex-1 rounded-full transition-colors duration-300", index < done ? "bg-sol" : "bg-white/35")} />
+        <span key={index} className={cn("h-2 flex-1 rounded-full transition-colors duration-300", index < done ? "bg-sol" : "bg-card/35")} />
       ))}
     </div>
   );
@@ -292,7 +292,7 @@ function Shell({ children, dark = false }: { children: ReactNode; dark?: boolean
       <div
         className={cn(
           "relative mx-auto flex min-h-screen w-full max-w-[430px] flex-col overflow-clip shadow-float sm:min-h-[860px] sm:rounded-[32px]",
-          dark ? "bg-hero" : "bg-foam",
+          dark ? "bg-linear-to-b from-night via-brand-deep to-primary" : "bg-foam",
         )}
       >
         {children}

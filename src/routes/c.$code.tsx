@@ -105,7 +105,7 @@ function Moradores() {
       : `${kindLabel(page.kind)} ${page.name}`;
   return (
     <div className="min-h-screen bg-background">
-      <header className="bg-hero px-5 pb-10 pt-6 text-primary-foreground">
+      <header className="bg-linear-to-br from-night via-brand-deep to-primary px-5 pb-10 pt-6 text-primary-foreground">
         <div className="mx-auto flex max-w-3xl flex-col gap-5">
           <Link
             to="/"

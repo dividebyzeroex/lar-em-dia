@@ -342,7 +342,7 @@ function PedidoCliente() {
             <ChevronLeft className="size-5" aria-hidden="true" /> Meu negócio
           </Link>
         ) : null}
-        <div className="rounded-3xl bg-hero p-5 text-primary-foreground shadow-float">
+        <div className="rounded-3xl bg-linear-to-br from-primary to-brand-deep p-5 text-primary-foreground shadow-float">
           <p className="text-[16px] font-extrabold text-white">{request.service}</p>
           <p className="font-display text-[26px] font-extrabold leading-tight">{dayInfo(request.date).short}, {hour(request.start)}</p>
           <p className="text-[15px] font-bold text-brand-soft">

@@ -7,9 +7,6 @@ const host = typeof window === "undefined" ? "" : window.location.hostname;
 export const isAdminHost: boolean = host.startsWith("admin.");
 const isPublicHost = ["lustrei.com.br", "www.lustrei.com.br", "lar-em-dia-three.vercel.app"].includes(host);
 
-/** Versão de teste da Vercel: mostra os serviços novos ainda desligados, para conferir antes de ligar. */
-export const isPreviewHost: boolean = host.endsWith("-dividebyzeroexs-projects.vercel.app");
-
 /** O painel não existe no endereço do site. Nas prévias e no computador de quem desenvolve, abre para conferir. */
 export const panelHere: boolean = !isPublicHost;
 

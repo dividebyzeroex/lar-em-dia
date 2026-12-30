@@ -70,7 +70,7 @@ export function InvitedByClient({ code }: { code: string | null }) {
   }, [code]);
   if (!who) return null;
   return (
-    <p className="flex items-start gap-3 rounded-[22px] bg-white/15 p-4 text-[18px] font-extrabold leading-7 text-white">
+    <p className="flex items-start gap-3 rounded-[22px] bg-card/15 p-4 text-[18px] font-extrabold leading-7 text-white">
       <HeartHandshake className="mt-1 size-6 shrink-0 text-sol" aria-hidden="true" />
       <span>
         {who.client}
