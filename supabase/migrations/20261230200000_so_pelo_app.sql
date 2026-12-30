@@ -133,7 +133,7 @@ language sql stable security definer set search_path to 'public' as $$
 $$;
 revoke all on function public.final_price(public.booking_requests, numeric) from public, anon, authenticated;
 select pg_temp.troca('public.auto_step(uuid,timestamptz,boolean)', 'x where x.price <= a.max_price order by', 'x where public.final_price(r, x.price) <= a.max_price order by');
-select pg_temp.troca('public.auto_step(uuid,timestamptz,boolean)', 'select min(x.price) into lowest', 'select min(public.final_price(r, x.price)) into lowest');
+select pg_temp.troca('public.auto_step(uuid,timestamptz,boolean)', 'select min(x.price)', 'select min(public.final_price(r, x.price))');
 select pg_temp.troca('public.auto_step(uuid,timestamptz,boolean)', $a$'preco', a.price, 'ate'$a$, $b$'preco', public.final_price(r, a.price), 'no_app', public.setting_int('pay_in_app', 0) = 1, 'ate'$b$);
 select pg_temp.troca('public.auto_step(uuid,timestamptz,boolean)', $a$    'R$ ' || replace(replace(a.price::text, '.00', ''), '.', ',') || '. Se quiser trocar, toque até as ' || to_char(a.confirm_at at time zone 'America/Sao_Paulo', 'HH24:MI') || '.',$a$,
 $b$    'R$ ' || replace(replace(public.final_price(r, a.price)::numeric(10,2)::text, '.00', ''), '.', ',') || case when public.setting_int('pay_in_app', 0) = 1 then '. Toque para pagar e marcar, ou para trocar.' else '. Se quiser trocar, toque até as ' || to_char(a.confirm_at at time zone 'America/Sao_Paulo', 'HH24:MI') || '.' end,$b$);
