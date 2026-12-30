@@ -1,5 +1,6 @@
 // Faxina express: tipo, dia e pronto. A busca sai na hora para as diaristas livres nesse dia, e a primeira que aceita aparece.
 // O WhatsApp é pedido enquanto ela espera, para chamar quem saiu da tela. E-mail e endereço, só quando ela fecha com quem aceitou.
+import { demoExpress, demoReach, demoStart, demoStatus, DEMO_STOP } from "./expressDemo";
 import { claimFriendCode } from "./promo";
 import { appPriceFromRow, errorMessage, getClientMemory, proFromRow, rememberExpress, type AppPrice } from "./market";
 import { relativeDay, shownName, type ProCard } from "./model";
@@ -97,6 +98,7 @@ export function saveExpress(ref: ExpressRef | null): void {
 }
 
 export async function expressInfo(neighborhood = ""): Promise<ExpressInfo | null> {
+  if (demoExpress) return { on: true, open: true, padrao: true, pesada: true, pros: [] };
   if (!liveEnabled || !supabase) return null;
   const { data, error } = await supabase.rpc("express_info", { p_neighborhood: neighborhood });
   if (error || !data) return null;
@@ -123,6 +125,7 @@ export function savedReach(): ExpressReach {
 }
 
 export async function startExpress(service: ExpressService, neighborhood: string, date: string, house: { bedrooms: number; bathrooms: number }): Promise<{ ok: true; ref: ExpressRef } | Failure> {
+  if (demoExpress) return { ok: true, ref: demoStart(service, neighborhood, date, house) };
   if (!supabase) return fail();
   const { data, error } = await supabase.rpc("express_begin", { p_service: service, p_neighborhood: neighborhood, p_date: date, p_bedrooms: house.bedrooms, p_bathrooms: house.bathrooms });
   if (error || !data) return fail(error?.message);
@@ -135,6 +138,7 @@ export async function startExpress(service: ExpressService, neighborhood: string
 
 /** null: a busca não existe mais. undefined: sem internet agora, tenta de novo. */
 export async function expressStatus(ref: ExpressRef): Promise<ExpressView | null | undefined> {
+  if (demoExpress) return demoStatus();
   if (!supabase) return null;
   const { data, error } = await supabase.rpc("express_status", { p_id: ref.id, p_token: ref.token });
   if (error) return undefined;
@@ -163,12 +167,14 @@ export async function expressStatus(ref: ExpressRef): Promise<ExpressView | null
 }
 
 export async function cancelExpress(ref: ExpressRef): Promise<void> {
+  if (demoExpress) return saveExpress(null);
   saveExpress(null);
   await supabase?.rpc("express_cancel", { p_id: ref.id, p_token: ref.token });
 }
 
 /** As propostas venceram: pergunta de novo a quem já tinha aceitado. */
 export async function renewExpress(ref: ExpressRef): Promise<{ ok: true } | Failure> {
+  if (demoExpress) return { ok: false, error: DEMO_STOP };
   if (!supabase) return fail();
   const { error } = await supabase.rpc("express_renew", { p_id: ref.id, p_token: ref.token });
   return error ? fail(error.message) : { ok: true };
@@ -176,6 +182,7 @@ export async function renewExpress(ref: ExpressRef): Promise<{ ok: true } | Fail
 
 /** Enquanto espera, ela deixa o WhatsApp: a equipe chama se alguém aceitar e ela não voltar. */
 export async function reachExpress(ref: ExpressRef, phone: string): Promise<{ ok: true } | Failure> {
+  if (demoExpress) return demoReach(phone), { ok: true };
   if (!supabase) return fail();
   const { error } = await supabase.rpc("express_reach", { p_id: ref.id, p_token: ref.token, p_phone: phone });
   if (error) return fail(error.message);
@@ -189,6 +196,7 @@ export async function reachExpress(ref: ExpressRef, phone: string): Promise<{ ok
 
 /** Conta o tamanho da casa. "rever": a diarista precisa confirmar o valor. */
 export async function sizeExpress(ref: ExpressRef, offerId: string, bedrooms: number, bathrooms: number): Promise<{ ok: true; state: "ativa" | "rever" } | Failure> {
+  if (demoExpress) return { ok: false, error: DEMO_STOP };
   if (!supabase) return fail();
   const { data, error } = await supabase.rpc("express_size", { p_id: ref.id, p_token: ref.token, p_offer: offerId, p_bedrooms: bedrooms, p_bathrooms: bathrooms });
   if (error) return fail(error.message);
@@ -203,6 +211,7 @@ export interface ExpressContact {
 }
 
 export async function closeExpress(ref: ExpressRef, offerId: string, contact: ExpressContact, neighborhood: string): Promise<{ ok: true; requestId: string } | Failure> {
+  if (demoExpress) return { ok: false, error: DEMO_STOP };
   if (!supabase) return fail();
   const { data, error } = await supabase.rpc("express_close", {
     p_id: ref.id,
@@ -239,6 +248,7 @@ interface PayingExpress {
 
 /** Fecha pagando pelo app: abre o Pix ou o cartão. url nula: o pagamento pelo app foi desligado, fecha direto. */
 export async function payExpress(ref: ExpressRef, offerId: string, contact: ExpressContact, neighborhood: string, method: "pix" | "card"): Promise<{ ok: true; url: string | null } | Failure> {
+  if (demoExpress) return { ok: false, error: DEMO_STOP };
   const result = await callApi<{ url?: string }>("/api/assinatura", { method: "POST", body: JSON.stringify({ action: "express_pagar", id: ref.id, token: ref.token, offer: offerId, contact, method }) });
   if (!result.ok) return result;
   try {
