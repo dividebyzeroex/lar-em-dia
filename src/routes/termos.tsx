@@ -156,7 +156,7 @@ function Termos() {
         <li><strong>Quando se paga:</strong> a cliente paga o valor inteiro ao escolher a diarista. A faxina só fica marcada depois do pagamento. Na reserva com preço fechado, ela paga antes.</li>
         <li>
           <strong>Reserva com preço fechado (Faxina express):</strong> em alguns dias, a cliente pode pagar no Pix um preço fechado antes de haver diarista. O valor é do Lustrei para aquela casa e aquele dia, sem acréscimos. Depois do pagamento, o Lustrei tem 2 horas para
-          confirmar uma diarista. A primeira que aceitar o valor e o horário fica com a faxina. Se nenhuma aceitar nesse prazo, ou se a cliente cancelar antes da confirmação, devolvemos tudo. Depois da confirmação, valem as mesmas regras das outras faxinas pagas ao Lustrei.
+          confirmar uma diarista. A primeira que aceitar o valor e o horário fica com a faxina. Se nenhuma aceitar nesse prazo, ou se a cliente cancelar antes da confirmação, devolvemos tudo em até 3 dias úteis. Depois da confirmação, valem as mesmas regras das outras faxinas pagas ao Lustrei.
         </li>
         <li>
           <strong>Valor final:</strong> o valor aparece antes de pagar e não muda depois, nem para mais, nem para menos. Ele é o preço da diarista, com acréscimo de {DEMAND.todayPct}% no pedido feito para o mesmo dia e de{" "}

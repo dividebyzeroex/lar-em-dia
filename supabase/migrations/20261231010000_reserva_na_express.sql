@@ -1,5 +1,6 @@
 -- Reserva na Faxina express: a cliente paga um preço fechado no Pix, e só depois chamamos as diaristas.
--- A primeira que aceita fica. Sem ninguém em 2 horas, devolvemos tudo sozinhos.
+-- A primeira que aceita fica. Sem ninguém em 2 horas, devolvemos tudo em até 3 dias úteis: no Pix, o Stripe só devolve com saldo já
+-- liberado, e o Pix leva 2 dias úteis. O sistema tenta de hora em hora, e a equipe pode fazer o Pix por fora e marcar.
 -- Junto: aviso quando uma diarista aceita e a cliente não volta, e "pedir de novo" quando as propostas venceram.
 
 create table if not exists public.express_reservations (
@@ -27,7 +28,10 @@ create table if not exists public.express_reservations (
   search_id uuid references public.express_searches (id) on delete set null,
   request_id uuid references public.booking_requests (id) on delete set null,
   attempts integer not null default 0,
+  last_try_at timestamptz,
   last_error text,
+  -- A equipe vai devolver por fora: o sistema para de tentar, para não devolver duas vezes.
+  by_hand boolean not null default false,
   created_at timestamptz not null default now()
 );
 create index if not exists express_reservations_status on public.express_reservations (status);
@@ -288,6 +292,8 @@ begin
   if v.id is null or v.status <> 'paga' then return false; end if;
   update public.express_searches set status = 'cancelada' where id = v.search_id and status = 'buscando';
   update public.express_reservations set status = 'devolver', reason = p_reason where id = v.id;
+  perform public.enqueue_email('reserva_fim', v.id::text, v.contact ->> 'email', jsonb_build_object('primeiro', public.first_name(v.contact ->> 'name'), 'valor', v.price,
+    'quando', public.express_when(v.date), 'bairro', v.neighborhood, 'motivo', p_reason));
   return true;
 end $$;
 
@@ -300,10 +306,15 @@ begin
   return true;
 end $$;
 
+create or replace function public.reserve_retry(v public.express_reservations) returns boolean
+language sql stable set search_path = public as $$
+  select v.status = 'devolver' and not v.by_hand and v.payment_intent is not null and v.attempts < 200 and (v.last_try_at is null or v.last_try_at < now() - interval '55 minutes');
+$$;
+
 create or replace function public.reserve_due() returns jsonb
 language sql stable security definer set search_path = public as $$
   select coalesce(jsonb_agg(jsonb_build_object('id', id, 'payment_intent', payment_intent)), '[]'::jsonb)
-  from public.express_reservations where status = 'devolver' and payment_intent is not null and attempts < 6;
+  from public.express_reservations v where public.reserve_retry(v);
 $$;
 
 create or replace function public.reserve_refunded(p_id uuid, p_error text) returns void
@@ -311,9 +322,9 @@ language plpgsql security definer set search_path = public as $$
 declare v public.express_reservations;
 begin
   if coalesce(p_error, '') <> '' then
-    update public.express_reservations set attempts = attempts + 1, last_error = left(p_error, 300) where id = p_id and status = 'devolver' returning * into v;
+    update public.express_reservations set attempts = attempts + 1, last_try_at = now(), last_error = left(p_error, 300) where id = p_id and status = 'devolver' returning * into v;
     if v.attempts = 1 then
-      perform public.admin_push('reserva', 'admin_reserva', 'Uma devolução não passou', 'O Stripe não devolveu a reserva de ' || v.neighborhood || '. Vamos tentar de novo. Toque para ver.', '/admin#operar/express', 'reserva-' || v.id);
+      perform public.admin_push('reserva', 'admin_reserva', 'Devolver R$ ' || replace(trim(to_char(v.price, 'FM999990.00')), '.', ',') || ' da reserva', 'O Stripe ainda não tem saldo para devolver a reserva de ' || v.neighborhood || '. Toque para fazer o Pix à cliente.', '/admin#operar/express', 'reserva-' || v.id);
       perform public.push_kick();
     end if;
     return;
@@ -321,7 +332,7 @@ begin
   update public.express_reservations set status = 'devolvida', last_error = null where id = p_id and status = 'devolver' returning * into v;
   if not found then return; end if;
   perform public.enqueue_email('reserva_devolvida', v.id::text, v.contact ->> 'email', jsonb_build_object('primeiro', public.first_name(v.contact ->> 'name'), 'valor', v.price,
-    'quando', public.express_when(v.date), 'dia', v.date, 'bairro', v.neighborhood, 'motivo', v.reason));
+    'quando', public.express_when(v.date), 'dia', v.date, 'bairro', v.neighborhood, 'motivo', v.reason, 'por_fora', v.by_hand));
 end $$;
 
 create or replace function public.reserve_tick(p_now timestamptz default now()) returns integer
@@ -339,13 +350,13 @@ begin
   -- 2. Últimos 30 minutos.
   for v in update public.express_reservations set warned_at = p_now where status = 'paga' and warned_at is null and deadline <= p_now + interval '30 minutes' and deadline > p_now returning * loop
     n := n + public.admin_push('reserva', 'admin_reserva', 'Faltam 30 minutos para a reserva de ' || v.neighborhood,
-      'Sem diarista até ' || to_char(v.deadline at time zone 'America/Sao_Paulo', 'HH24:MI') || ', devolvemos o dinheiro sozinhos.', '/admin#operar/express', 'reserva-' || v.id);
+      'Sem diarista até ' || to_char(v.deadline at time zone 'America/Sao_Paulo', 'HH24:MI') || ', a reserva acaba e o dinheiro volta para a cliente.', '/admin#operar/express', 'reserva-' || v.id);
   end loop;
   -- 3. Acabou o prazo: devolve tudo.
   for v in select * from public.express_reservations where status = 'paga' and deadline <= p_now loop
     if public.reserve_stop(v.id, 'prazo') then
       late := late + 1;
-      n := n + public.admin_push('reserva', 'admin_reserva', 'Reserva de ' || v.neighborhood || ' sem diarista', 'O prazo acabou. Estamos devolvendo o dinheiro à cliente.', '/admin#operar/express', 'reserva-' || v.id);
+      n := n + public.admin_push('reserva', 'admin_reserva', 'Reserva de ' || v.neighborhood || ' sem diarista', 'O prazo acabou. Já avisamos a cliente que o dinheiro volta.', '/admin#operar/express', 'reserva-' || v.id);
     end if;
   end loop;
   delete from public.express_reservations where status = 'pendente' and created_at < p_now - interval '2 days';
@@ -380,7 +391,7 @@ begin
   delete from public.express_payments where status = 'pendente' and created_at < now() - interval '2 days';
   select (select count(*) from public.faxina_payments where status = 'devolver' and attempts < 6)
     + (select count(*) from public.express_payments where status = 'devolver' and attempts < 6)
-    + (select count(*) from public.express_reservations where status = 'devolver' and attempts < 6) into n;
+    + (select count(*) from public.express_reservations v where public.reserve_retry(v)) into n;
   return n;
 end $function$;
 
@@ -406,7 +417,7 @@ begin
   return coalesce((select jsonb_agg(jsonb_build_object('id', v.id, 'status', v.status, 'reason', v.reason, 'price', v.price, 'gets', v.pro_amount, 'date', v.date, 'arrive', v.arrive,
       'neighborhood', v.neighborhood, 'bedrooms', v.bedrooms, 'bathrooms', v.bathrooms, 'paid_at', v.paid_at, 'deadline', v.deadline, 'search_id', v.search_id,
       'client', coalesce(v.contact ->> 'name', r.name, ''), 'client_phone', coalesce(v.contact ->> 'phone', r.phone, ''),
-      'pro', (select name from public.profiles where id = r.owner), 'error', v.last_error, 'payment_intent', v.payment_intent,
+      'pro', (select name from public.profiles where id = r.owner), 'error', v.last_error, 'by_hand', v.by_hand, 'payment_intent', v.payment_intent,
       -- Quem está livre no dia: primeiro as do bairro, depois as da cidade. Quem disse não fica no fim.
       'pros', case when v.status = 'paga' then coalesce((select jsonb_agg(jsonb_build_object('id', q.id, 'name', q.name, 'phone', q.phone, 'near', q.near, 'refused', q.refused, 'push', q.push) order by q.refused, q.near desc, q.push desc, q.name)
         from (select p.id, p.name, p.phone, p.id = any (coalesce(s.called, '{}')) as near,
@@ -441,10 +452,21 @@ begin
   if not public.is_admin() then raise exception 'sem_acesso'; end if;
   if not public.reserve_stop(p_id, 'equipe') then
     -- Já era para devolver e falhou: tenta tudo de novo.
-    update public.express_reservations set attempts = 0 where id = p_id and status = 'devolver';
+    update public.express_reservations set last_try_at = null, by_hand = false where id = p_id and status = 'devolver';
     if not found then return false; end if;
   end if;
   perform public.pay_kick();
+  return true;
+end $$;
+
+-- Pix por fora, em dois passos: primeiro o sistema para de tentar; depois a equipe marca que fez.
+create or replace function public.admin_reserve_by_hand(p_id uuid, p_done boolean) returns boolean
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'sem_acesso'; end if;
+  update public.express_reservations set by_hand = true where id = p_id and status = 'devolver' and (not p_done or by_hand);
+  if not found then return false; end if;
+  if p_done then perform public.reserve_refunded(p_id, ''); end if;
   return true;
 end $$;
 
@@ -614,10 +636,10 @@ where admin_id is not null and not admin_topics && '{express_aceite,reserva}'::t
 
 -- ---------- Quem pode chamar o quê ----------
 revoke all on function public.bank_day(date), public.reserve_from(date), public.reserve_open(), public.reserve_info(), public.reserve_start(text, date, text, integer, integer, text, text, text, text), public.reserve_again(uuid, uuid),
-  public.reserve_session(uuid, text), public.reserve_paid(uuid, text, text), public.reserve_match(uuid, uuid), public.reserve_stop(uuid, text), public.reserve_cancel(uuid, uuid), public.reserve_due(),
-  public.reserve_refunded(uuid, text), public.reserve_tick(timestamptz), public.reserve_status(uuid, uuid), public.admin_reservations(), public.admin_reserve_assign(uuid, uuid), public.admin_reserve_refund(uuid),
+  public.reserve_session(uuid, text), public.reserve_paid(uuid, text, text), public.reserve_match(uuid, uuid), public.reserve_stop(uuid, text), public.reserve_cancel(uuid, uuid), public.reserve_due(), public.reserve_retry(public.express_reservations),
+  public.admin_reserve_by_hand(uuid, boolean), public.reserve_refunded(uuid, text), public.reserve_tick(timestamptz), public.reserve_status(uuid, uuid), public.admin_reservations(), public.admin_reserve_assign(uuid, uuid), public.admin_reserve_refund(uuid),
   public.admin_reserve_get(), public.admin_reserve_set(boolean, integer), public.express_lapsed(public.express_searches), public.express_can_renew(public.express_searches), public.express_renew(uuid, uuid) from public, anon, authenticated;
 grant execute on function public.reserve_info(), public.reserve_status(uuid, uuid), public.reserve_cancel(uuid, uuid), public.express_renew(uuid, uuid) to anon, authenticated, service_role;
 grant execute on function public.reserve_start(text, date, text, integer, integer, text, text, text, text), public.reserve_again(uuid, uuid), public.reserve_session(uuid, text), public.reserve_paid(uuid, text, text),
   public.reserve_due(), public.reserve_refunded(uuid, text) to service_role;
-grant execute on function public.admin_reservations(), public.admin_reserve_assign(uuid, uuid), public.admin_reserve_refund(uuid), public.admin_reserve_get(), public.admin_reserve_set(boolean, integer) to authenticated, service_role;
+grant execute on function public.admin_reservations(), public.admin_reserve_assign(uuid, uuid), public.admin_reserve_refund(uuid), public.admin_reserve_by_hand(uuid, boolean), public.admin_reserve_get(), public.admin_reserve_set(boolean, integer) to authenticated, service_role;

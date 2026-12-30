@@ -68,7 +68,7 @@ export function ReserveForm({ info, date, house, hood, onHood, known, back, onCo
         <ol className="grid gap-1.5 rounded-[22px] bg-card p-4 text-[17px] leading-snug">
           <li><strong>1.</strong> Você paga no Pix e a faxina fica reservada.</li>
           <li><strong>2.</strong> Chamamos as diaristas e confirmamos o nome em até 2 horas.</li>
-          <li><strong>3.</strong> Se nenhuma puder, devolvemos tudo.</li>
+          <li><strong>3.</strong> Se nenhuma puder, devolvemos tudo em até 3 dias úteis.</li>
         </ol>
         <div>
           <p className="mb-2 text-[17px] font-bold">Que horas ela chega?</p>
@@ -110,7 +110,7 @@ export function ReserveForm({ info, date, house, hood, onHood, known, back, onCo
         </button>
         <CancelRulesBox />
         <p className="text-[16px] leading-snug">
-          Enquanto não houver diarista confirmada, você pode cancelar e recebe tudo de volta. Seu telefone e seu endereço vão só para a diarista confirmada e para a equipe do Lustrei. Ao pagar, você aceita os{" "}
+          Enquanto não houver diarista confirmada, você pode cancelar e recebe tudo de volta, em até 3 dias úteis. Seu telefone e seu endereço vão só para a diarista confirmada e para a equipe do Lustrei. Ao pagar, você aceita os{" "}
           <Link to="/termos" target="_blank" className="underline">termos</Link> e a <Link to="/privacidade" target="_blank" className="underline">privacidade</Link>.
         </p>
       </form>
@@ -198,7 +198,7 @@ export function ReserveScreen({ reference, returned, onReset }: { reference: Exp
   if (view.status === "devolver" || view.status === "devolvida") {
     const sent = view.status === "devolvida";
     return (
-      <Scene live title={view.reason === "cliente" ? "Reserva cancelada" : "Nenhuma diarista pôde ir"} text={`${view.reason === "cliente" ? "" : "Sentimos muito. "}${sent ? `Devolvemos ${formatMoney(view.price)} no mesmo Pix.` : `Estamos devolvendo ${formatMoney(view.price)} no mesmo Pix. Costuma cair no mesmo dia.`}`} stage={small}>
+      <Scene live title={view.reason === "cliente" ? "Reserva cancelada" : "Nenhuma diarista pôde ir"} text={`${view.reason === "cliente" ? "" : "Sentimos muito. "}${sent ? `Já devolvemos ${formatMoney(view.price)}.` : `Você recebe ${formatMoney(view.price)} de volta em até 3 dias úteis. Avisamos no seu e-mail.`}`} stage={small}>
         <div className="grid gap-3">
           <Link to="/pedir" search={{ tipo: "padrao", bairro: view.neighborhood }} onClick={onReset} className="flex min-h-16 items-center justify-center rounded-[18px] bg-primary px-5 text-[20px] font-bold text-primary-foreground">
             Pedir preços para outro dia
@@ -258,7 +258,7 @@ export function ReserveScreen({ reference, returned, onReset }: { reference: Exp
     >
       <div className="grid gap-4">
         <p className="text-[19px] leading-snug">
-          <strong className="font-bold">Você sabe o nome até as {clock(view.deadline)}.</strong> Chamamos {view.called} {view.called === 1 ? "diarista" : "diaristas"} para {what}. Se nenhuma puder, devolvemos tudo sozinhos.
+          <strong className="font-bold">Você sabe o nome até as {clock(view.deadline)}.</strong> Chamamos {view.called} {view.called === 1 ? "diarista" : "diaristas"} para {what}. Se nenhuma puder, devolvemos tudo em até 3 dias úteis.
         </p>
         <p className="text-[17px] leading-snug">Pode fechar esta tela: mandamos a confirmação por e-mail, e a equipe tem o seu WhatsApp.</p>
         <button type="button" onClick={() => setAsking(true)} className={cn(sceneLink, "mx-auto justify-center")}>
@@ -266,7 +266,7 @@ export function ReserveScreen({ reference, returned, onReset }: { reference: Exp
         </button>
       </div>
       <Sheet open={asking} title="Cancelar a reserva?" onClose={() => setAsking(false)}>
-        <p className="mb-4 text-[17px]">Paramos de procurar e devolvemos {formatMoney(view.price)} no mesmo Pix.</p>
+        <p className="mb-4 text-[17px]">Paramos de procurar e devolvemos {formatMoney(view.price)} em até 3 dias úteis.</p>
         <div className="grid gap-2">
           <Button client variant="secondary" onClick={() => setAsking(false)}>Continuar esperando</Button>
           <Button client sending={busy} onClick={() => void cancel()}>Cancelar e receber de volta</Button>

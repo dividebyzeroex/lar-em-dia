@@ -1,4 +1,4 @@
-// Reserva na express: preço fechado, pago no Pix antes de ter diarista. A confirmação sai em até 2 horas; sem ninguém, o dinheiro volta.
+// Reserva na express: preço fechado, pago no Pix antes de ter diarista. A confirmação sai em até 2 horas; sem ninguém, o dinheiro volta em até 3 dias úteis.
 import type { ExpressName, ExpressRef } from "./express";
 import { shownName } from "./model";
 import { proPhotoUrl } from "./photo";

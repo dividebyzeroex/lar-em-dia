@@ -37,6 +37,8 @@ interface Reservation {
   pro: string | null;
   error: string | null;
   payment_intent: string | null;
+  /** A equipe vai devolver por fora. */
+  by_hand: boolean;
   pros: Pro[];
 }
 
@@ -70,7 +72,7 @@ function Searching({ row, onDone }: { row: Reservation; onDone: () => void }) {
         <span className={cn("shrink-0 rounded-full px-3 py-1 text-[15px] font-extrabold", left <= 30 ? "bg-error-bg text-error-deep" : "bg-sol-tint")}>{left} min</span>
       </div>
       <p className="text-[16px] font-bold">
-        {row.client} pagou {formatMoney(Number(row.price))}. A diarista recebe {formatMoney(Number(row.gets))}. Sem ninguém até {clock(row.deadline)}, devolvemos sozinhos.
+        {row.client} pagou {formatMoney(Number(row.price))}. A diarista recebe {formatMoney(Number(row.gets))}. Sem ninguém até {clock(row.deadline)}, a reserva acaba e o dinheiro precisa voltar.
       </p>
       {row.client_phone ? (
         <Talk who="cliente" phone={row.client_phone} text={`Oi, ${firstName(row.client)}! Aqui é do Lustrei. Recebemos o seu Pix e já estamos confirmando a diarista da sua faxina de ${relativeDay(row.date).toLowerCase()}.`}>
@@ -107,14 +109,14 @@ function Searching({ row, onDone }: { row: Reservation; onDone: () => void }) {
           {all ? "Mostrar menos" : `Ver todas as ${row.pros.length}`}
         </button>
       ) : null}
-      <button type="button" disabled={busy !== ""} className="min-h-12 text-[16px] font-extrabold text-error-deep underline" onClick={() => void run("devolver", "admin_reserve_refund", { p_id: row.id }, `Parar de procurar e devolver ${formatMoney(Number(row.price))} para ${row.client}?`, "Devolução pedida ao Stripe")}>
-        Parar e devolver agora
+      <button type="button" disabled={busy !== ""} className="min-h-12 text-[16px] font-extrabold text-error-deep underline" onClick={() => void run("devolver", "admin_reserve_refund", { p_id: row.id }, `Parar de procurar? ${row.client} é avisada de que recebe ${formatMoney(Number(row.price))} de volta em até 3 dias úteis.`, "Reserva encerrada. A devolução aparece logo abaixo")}>
+        Parar de procurar e devolver
       </button>
     </article>
   );
 }
 
-const DONE: Record<Reservation["status"], string> = { paga: "", confirmada: "Confirmada", devolver: "Devolvendo", devolvida: "Devolvida" };
+const DONE: Record<Reservation["status"], string> = { paga: "", confirmada: "Confirmada", devolver: "Falta devolver", devolvida: "Devolvida" };
 const WHY: Record<string, string> = { prazo: "ninguém pôde ir", cliente: "a cliente cancelou", equipe: "a equipe devolveu", erro: "falha ao abrir a busca" };
 
 export function ReservesAdmin() {
@@ -133,10 +135,12 @@ export function ReservesAdmin() {
   if (error) return <p role="alert" className="text-[16px] font-bold text-error-deep">{error}</p>;
   if (!rows?.length) return null;
 
-  const retry = async (row: Reservation) => {
-    const result = await adminCall<boolean>("admin_reserve_refund", { p_id: row.id });
-    if (result.error) toast.error(result.error);
-    else toast.success("Tentando devolver de novo");
+  const byHand = async (row: Reservation, done: boolean) => {
+    const value = formatMoney(Number(row.price));
+    if (!window.confirm(done ? `Você já fez o Pix de ${value} para ${row.client}? Ela recebe um e-mail avisando.` : `Devolver ${value} por um Pix seu? O sistema para de tentar pelo Stripe, para não devolver duas vezes. O dinheiro dela cai no seu banco depois.`)) return;
+    const result = await adminCall<boolean>("admin_reserve_by_hand", { p_id: row.id, p_done: done });
+    if (result.error || !result.data) toast.error(result.error ?? "Esta devolução já saiu pelo Stripe. Não faça o Pix.");
+    else toast.success(done ? "Marcada como devolvida" : "Agora peça a chave Pix e faça a devolução");
     void load();
   };
   return (
@@ -155,10 +159,21 @@ export function ReservesAdmin() {
               <p className="text-[16px] font-semibold text-stone">
                 {row.client || "Cliente"}, {formatMoney(Number(row.price))}. {row.pro ? `Vai ${firstName(row.pro)}` : row.reason ? `Motivo: ${WHY[row.reason] ?? row.reason}` : ""}.
               </p>
-              {row.status === "devolver" && row.error ? (
+              {row.status === "devolver" ? (
                 <div className="flex flex-col gap-2 rounded-2xl bg-error-bg p-3">
-                  <p className="text-[15px] font-bold text-error-deep [overflow-wrap:anywhere]">O Stripe não devolveu: {row.error}</p>
-                  <button type="button" className="min-h-12 rounded-[16px] border-2 border-foreground/30 px-4 text-[16px] font-extrabold" onClick={() => void retry(row)}>Tentar de novo</button>
+                  <p className="text-[16px] font-bold">
+                    {row.by_hand
+                      ? `Faça um Pix de ${formatMoney(Number(row.price))} para ${firstName(row.client)} e marque aqui. O sistema não vai mais devolver sozinho.`
+                      : `Prometemos devolver em até 3 dias úteis. O Stripe só devolve com saldo liberado, e tentamos de hora em hora. Para resolver já, faça você o Pix.`}
+                  </p>
+                  {row.by_hand ? (
+                    <>
+                      <Talk who="cliente" phone={row.client_phone} text={`Oi, ${firstName(row.client)}! Aqui é do Lustrei. Vou devolver os ${formatMoney(Number(row.price))} da sua reserva por Pix. Qual é a sua chave?`}>Pedir a chave Pix</Talk>
+                      <button type="button" className="min-h-12 rounded-[16px] border-2 border-foreground/30 px-4 text-[16px] font-extrabold" onClick={() => void byHand(row, true)}>Já fiz o Pix</button>
+                    </>
+                  ) : (
+                    <button type="button" className="min-h-12 rounded-[16px] border-2 border-foreground/30 px-4 text-[16px] font-extrabold" onClick={() => void byHand(row, false)}>Vou devolver por Pix</button>
+                  )}
                 </div>
               ) : null}
             </li>

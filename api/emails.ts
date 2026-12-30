@@ -706,7 +706,7 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
     subject: "Recebemos seu Pix. Faxina reservada",
     title: "Sua faxina está reservada",
     greeting: hello(s(d.primeiro)),
-    paragraphs: [`Já estamos chamando as diaristas. Confirmamos o nome de quem vai até as ${s(d.ate)}. Se não conseguirmos, devolvemos tudo no mesmo Pix, sem você precisar pedir.`],
+    paragraphs: [`Já estamos chamando as diaristas. Confirmamos o nome de quem vai até as ${s(d.ate)}. Se não conseguirmos, devolvemos tudo em até 3 dias úteis, sem você precisar pedir.`],
     details: [
       ["Você pagou", money(d.valor)],
       ["Dia", s(d.quando)],
@@ -716,13 +716,30 @@ const TEMPLATES: Record<string, (d: Data) => MailContent> = {
     button: { label: "Acompanhar a reserva", url: `${SITE}/faxina-express?reserva=${s(d.reserva)}&t=${s(d.token)}` },
   }),
 
+  // Acabou o prazo ou ela cancelou. O dinheiro ainda vai voltar.
+  reserva_fim: (d) => ({
+    subject: s(d.motivo) === "cliente" ? "Reserva cancelada" : "Não conseguimos uma diarista para esse dia",
+    title: s(d.motivo) === "cliente" ? "Sua reserva foi cancelada" : "Nenhuma diarista pôde ir",
+    greeting: hello(s(d.primeiro)),
+    paragraphs: [
+      ...(s(d.motivo) === "cliente" ? [] : ["Sentimos muito. Chamamos as diaristas livres, e nenhuma pôde ir nesse dia."]),
+      `Vamos devolver ${money(d.valor)}, o valor inteiro, em até 3 dias úteis. Você não precisa pedir.`,
+    ],
+    details: [
+      ["Dia pedido", s(d.quando)],
+      ["Bairro", s(d.bairro)],
+    ],
+    button: { label: "Pedir preços para outro dia", url: `${SITE}/pedir?tipo=padrao&bairro=${encodeURIComponent(s(d.bairro))}` },
+    after: ["Avisamos por aqui quando a devolução sair. Se a equipe chamar você no WhatsApp para combinar o Pix, ela nunca pede senha nem código."],
+  }),
+
   reserva_devolvida: (d) => ({
     subject: "Devolvemos o seu Pix",
     title: "Devolvemos o seu Pix",
     greeting: hello(s(d.primeiro)),
     paragraphs: [
-      s(d.motivo) === "cliente" ? "Você cancelou a reserva, e o valor inteiro já foi devolvido." : "Sentimos muito: nenhuma diarista pôde ir nesse dia. O valor inteiro já foi devolvido.",
-      "Costuma cair no mesmo dia, na conta de onde o Pix saiu.",
+      "O valor inteiro da sua reserva já foi devolvido.",
+      d.por_fora === true ? "Fizemos um Pix para a chave que você combinou com a equipe." : "Costuma cair no mesmo dia, na conta de onde o Pix saiu.",
     ],
     details: [
       ["Valor devolvido", money(d.valor)],

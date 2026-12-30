@@ -112,7 +112,7 @@ export async function startExpressPayment(body: Record<string, unknown>, base: s
   return json({ url: session.url });
 }
 
-const RESERVA = { name: "Lustrei: reserva de faxina", description: "Confirmamos o nome da diarista em até 2 horas. Se não der, devolvemos tudo." };
+const RESERVA = { name: "Lustrei: reserva de faxina", description: "Confirmamos o nome da diarista em até 2 horas. Se não der, devolvemos tudo em até 3 dias úteis." };
 
 /** Reserva da express: a cliente paga um preço fechado, só no Pix, e depois disso as diaristas são chamadas. */
 export async function startReserve(body: Record<string, unknown>, base: string): Promise<Response> {
@@ -305,6 +305,9 @@ export async function settlePayments(): Promise<{ devolvidas: number; erros: num
   }
   for (const item of await rpc<{ id: string; payment_intent: string }[]>("reserve_due", {})) {
     try {
+      // No Pix, a devolução sem saldo liberado falha, às vezes só depois de o pedido ser aceito: confere antes.
+      const intent = await stripe<{ amount_received: number }>(`/payment_intents/${item.payment_intent}`, undefined, "GET");
+      if (brl((await stripe<StripeBalance>("/balance", undefined, "GET")).available) * 100 < intent.amount_received) throw new Error("Ainda sem saldo liberado no Stripe.");
       await refund(item.payment_intent, null, `reserva_${item.payment_intent}`, { reservation_id: item.id });
       await rpc("reserve_refunded", { p_id: item.id, p_error: "" });
       result.devolvidas += 1;
