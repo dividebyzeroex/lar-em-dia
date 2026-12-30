@@ -9,6 +9,7 @@ import { ReserveForm, ReserveScreen } from "@/components/lar/ExpressReserve";
 import { ExpressOrbit } from "@/components/lar/ExpressOrbit";
 import { House } from "@/components/lar/House";
 import { HouseStart, Round, shownHouse } from "@/components/lar/HouseStart";
+import { HoodHelp } from "@/components/lar/HoodHelp";
 import { NeighborhoodSelect, useHoods } from "@/components/lar/PlaceFields";
 import { Scene, sceneLink } from "@/components/lar/Scene";
 import { Avatar, Button, Field, inputClass } from "@/components/lar/ui";
@@ -19,6 +20,7 @@ import { cancelExpress, checkExpress, closeExpress, expressInfo, expressStatus, 
 import { countStep, liveStep } from "@/lib/funnel";
 import { getClientMemory, getRequest, getServiceTypes } from "@/lib/market";
 import { addDays, dayInfo, DEFAULT_HOUSE, formatBRLShort, hour, maskPhone, mobileProblem, todayKey, whatsappLink, type HouseDetails, type ServiceType } from "@/lib/model";
+import { sureHood } from "@/lib/hoodGuess";
 import { findHood } from "@/lib/places";
 import { usePush } from "@/lib/push";
 import { draftHouse, saveDraftHouse } from "@/lib/requestDraft";
@@ -239,9 +241,9 @@ function ExpressPage() {
   const working = Boolean(ref) && !done && !current;
   useTopColor(working || starting ? "diarista" : "cliente");
 
-  const start = async () => {
+  const start = async (place: string) => {
     setStarting(true);
-    const result = await startExpress(service, known, date, house);
+    const result = await startExpress(service, place, date, house);
     setStarting(false);
     if (!result.ok) {
       toast.error(result.error);
@@ -435,7 +437,7 @@ function ExpressPage() {
   if (step === "bairro" && date) {
     return (
       <Scene title="Em que bairro?" text={`Faxina ${service === "pesada" ? "pesada" : "padrão"}, ${whenText(date)}, para ${homeText(house.bedrooms, house.bathrooms)}.`} links={back("dia")} stage={<House house={house} className="h-[min(42vw,260px)]" />}>
-        <HoodForm hood={hood} onHood={setHood} known={Boolean(known)} onSend={() => void start()} />
+        <HoodForm hood={hood} onHood={setHood} known={known} onSend={(name) => void start(name)} />
       </Scene>
     );
   }
@@ -550,24 +552,41 @@ function DayPicker({ today, fixed, onPick }: { today: boolean; fixed: ReserveInf
   );
 }
 
-/** Só o bairro: é o que basta para chamar quem atende ali. */
-function HoodForm({ hood, onHood, known, onSend }: { hood: string; onHood: (value: string) => void; known: boolean; onSend: () => void }) {
-  const [tried, setTried] = useState(false);
-  const problem = known ? "" : hood.trim() ? "Escolha um bairro da lista. Atendemos só a cidade de São Paulo." : "Escolha seu bairro.";
+/** Só o bairro: é o que basta para chamar quem atende ali. Escrito de outro jeito, ela toca no certo e já chama. */
+function HoodForm({ hood, onHood, known, onSend }: { hood: string; onHood: (value: string) => void; known: string; onSend: (name: string) => void }) {
+  const hoods = useHoods(SERVED_CITY);
+  const [empty, setEmpty] = useState(false);
+  const [asked, setAsked] = useState("");
+  const typed = hood.trim();
+  const go = (name: string) => {
+    onHood(name);
+    onSend(name);
+  };
   const send = (event: FormEvent) => {
     event.preventDefault();
-    setTried(true);
-    if (problem) return document.getElementById("express-bairro")?.querySelector("input")?.focus();
-    onSend();
+    if (known) return onSend(known);
+    setEmpty(!typed);
+    if (!typed) return document.getElementById("express-bairro")?.querySelector("input")?.focus();
+    // A lista não carregou: quem confere é o servidor.
+    if (hoods.length === 0) return onSend(typed);
+    const sure = sureHood(hoods, typed);
+    if (sure) return go(sure.name);
+    (document.activeElement as HTMLElement | null)?.blur();
+    setAsked(typed);
   };
+  const helping = Boolean(asked) && asked === typed && !known;
   return (
     <form onSubmit={send} noValidate className="grid gap-4">
       <div id="express-bairro">
-        <NeighborhoodSelect city={SERVED_CITY} value={hood} onChange={onHood} label="Seu bairro" error={tried && problem ? problem : undefined} />
+        <NeighborhoodSelect city={SERVED_CITY} value={hood} onChange={onHood} label="Seu bairro" quiet error={empty && !typed ? "Escolha seu bairro." : undefined} />
       </div>
-      <Button type="submit" className={cn(bigButton, "mt-1")}>
-        Chamar as diaristas
-      </Button>
+      {helping ? (
+        <HoodHelp key={asked} hoods={hoods} text={asked} onPick={go} />
+      ) : (
+        <Button type="submit" className={cn(bigButton, "mt-1")}>
+          Chamar as diaristas
+        </Button>
+      )}
       <p className="text-[16px] leading-snug">Pedir é grátis. Você vê quem aceitou e o preço antes de deixar seus dados.</p>
     </form>
   );

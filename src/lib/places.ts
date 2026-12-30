@@ -1,5 +1,8 @@
 // Cidades (lista oficial do IBGE) e bairros (lista do Lustrei), para escolher sem erro de digitação.
+import { placeKey } from "./hoodGuess";
 import { isDemoMode, supabase } from "./supabase";
+
+export { placeKey };
 
 export interface City {
   name: string;
@@ -19,9 +22,6 @@ export const WHOLE_CITY = "Cidade toda";
 export function isWholeCity(neighborhoods: string[]): boolean {
   return neighborhoods.some((item) => placeKey(item) === placeKey(WHOLE_CITY));
 }
-
-export const placeKey = (value: string): string =>
-  value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
 
 let citiesCache: Promise<City[]> | null = null;
 

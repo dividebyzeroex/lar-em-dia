@@ -6,7 +6,9 @@ import { CancelRulesBox } from "@/components/lar/CancelRules";
 import { EmailField } from "@/components/lar/ContactCard";
 import { ExpressOrbit } from "@/components/lar/ExpressOrbit";
 import { House } from "@/components/lar/House";
-import { NeighborhoodSelect } from "@/components/lar/PlaceFields";
+import { HoodHelp } from "@/components/lar/HoodHelp";
+import { NeighborhoodSelect, useHoods } from "@/components/lar/PlaceFields";
+import { sureHood } from "@/lib/hoodGuess";
 import { Pill, Scene, sceneLink } from "@/components/lar/Scene";
 import { Button, Field, inputClass, Sheet } from "@/components/lar/ui";
 import { addressFormProblem } from "@/lib/address";
@@ -36,11 +38,14 @@ export function ReserveForm({ info, date, house, hood, onHood, known, back, onCo
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const [refused, setRefused] = useState("");
+  const hoods = useHoods(SERVED_CITY);
+  const [asked, setAsked] = useState("");
   useEffect(() => liveStep("express_reserva"), []);
   const change = (patch: Partial<typeof draft>) => setDraft((value) => ({ ...value, ...patch }));
 
   const problems: Record<Key, string> = {
-    bairro: known ? "" : hood.trim() ? "Escolha um bairro da lista. Atendemos só a cidade de São Paulo." : "Escolha seu bairro.",
+    // A lista não carregou: quem confere é o servidor.
+    bairro: known || (hood.trim() && (hoods.length === 0 || sureHood(hoods, hood))) ? "" : hood.trim() ? "Escolha o seu bairro aqui embaixo." : "Escolha seu bairro.",
     address: addressFormProblem(draft.address),
     name: draft.name.trim().length < 2 ? "Escreva seu nome." : "",
     phone: mobileProblem(draft.phone),
@@ -52,11 +57,17 @@ export function ReserveForm({ info, date, house, hood, onHood, known, back, onCo
     event.preventDefault();
     if (busy) return;
     setTried(true);
+    if (problems.bairro) setAsked(hood);
     const first = KEYS.find((key) => problems[key]);
+    if (first === "bairro" && hood.trim()) {
+      // Opções para tocar: o teclado sai da frente.
+      (document.activeElement as HTMLElement | null)?.blur();
+      return document.getElementById("reserva-bairro")?.scrollIntoView({ block: "center" });
+    }
     if (first) return document.getElementById(`reserva-${first}`)?.querySelector("input")?.focus();
     setBusy(true);
     setRefused("");
-    const result = await startReserve({ neighborhood: hood, date, arrive, bedrooms: house.bedrooms, bathrooms: house.bathrooms, name: draft.name.trim(), phone: draft.phone, email: cleanEmail(draft.email), address: draft.address.trim() });
+    const result = await startReserve({ neighborhood: known ? hood : (sureHood(hoods, hood)?.name ?? hood), date, arrive, bedrooms: house.bedrooms, bathrooms: house.bathrooms, name: draft.name.trim(), phone: draft.phone, email: cleanEmail(draft.email), address: draft.address.trim() });
     if (result.ok) return window.location.assign(result.url);
     setBusy(false);
     setRefused(result.error);
@@ -81,7 +92,8 @@ export function ReserveForm({ info, date, house, hood, onHood, known, back, onCo
           </div>
         </div>
         <div id="reserva-bairro">
-          <NeighborhoodSelect city={SERVED_CITY} value={hood} onChange={onHood} label="Seu bairro" error={shown("bairro")} />
+          <NeighborhoodSelect city={SERVED_CITY} value={hood} onChange={onHood} label="Seu bairro" quiet error={shown("bairro")} />
+          {shown("bairro") && hood.trim() && asked === hood ? <div className="mt-3"><HoodHelp key={hood} hoods={hoods} text={hood} onPick={onHood} /></div> : null}
         </div>
         <div id="reserva-address">
           <Field label="Rua, número e complemento" error={shown("address")}>

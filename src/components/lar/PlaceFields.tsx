@@ -17,6 +17,7 @@ import {
   type City,
   type Hood,
 } from "@/lib/places";
+import { guessHoods, matchedAlias } from "@/lib/hoodGuess";
 import { isProCity, isServedCity, isSoonCity, PRO_CITIES, SERVED_CITY } from "@/lib/coverage";
 import { cn } from "@/lib/utils";
 import { inputClass } from "./ui";
@@ -389,6 +390,7 @@ export function NeighborhoodSelect({
   error,
   label = "Bairro",
   inputClassName,
+  quiet = false,
 }: {
   city: string;
   value: string;
@@ -396,14 +398,16 @@ export function NeighborhoodSelect({
   error?: string | undefined;
   label?: string;
   inputClassName?: string;
+  /** A tela já ajuda quem escreveu um bairro fora da lista. */
+  quiet?: boolean;
 }) {
   const id = useId();
   const hoods = useHoods(city);
   const [open, setOpen] = useState(false);
   const closer = useRef<number | undefined>(undefined);
   const exact = findHood(hoods, value);
-  const options = open && !(exact && placeKey(exact.name) === placeKey(value)) ? searchHoods(hoods, value, 6) : [];
-  const unknown = !open && hoods.length > 0 && value.trim().length >= 2 && !exact;
+  const options = open && !(exact && placeKey(exact.name) === placeKey(value)) ? guessHoods(hoods, value, 6) : [];
+  const unknown = !quiet && !open && hoods.length > 0 && value.trim().length >= 2 && !exact;
 
   // Escrito de outro jeito ("jardins"): troca pelo nome da lista.
   useEffect(() => {
@@ -452,7 +456,10 @@ export function NeighborhoodSelect({
               }}
             >
               <MapPin className="size-5 shrink-0 text-primary" aria-hidden="true" />
-              <span className="flex-1">{hood.name}</span>
+              <span className="min-w-0 flex-1">
+                {hood.name}
+                {matchedAlias(hood, value) ? <span className="block text-[14px] font-medium text-stone">Inclui {matchedAlias(hood, value)}</span> : null}
+              </span>
               {hood.region ? <span className="text-[14px] text-stone">{hood.region}</span> : null}
             </button>
           ))}
