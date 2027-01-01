@@ -67,9 +67,18 @@ function Person({ role, name, phone }: { role: string; name: string; phone: stri
 
 const siteLink = (row: Row): string => `https://lustrei.com.br/faxina-express?busca=${row.id}&t=${row.token}`;
 
+/** Na express só com WhatsApp a diarista não dá preço (vem 0): as duas combinam depois. */
+const offerPrice = (price: number): string => (Number(price) > 0 ? formatBRLShort(Number(price)) : "a combinar");
+
+/** Express só com WhatsApp: a cliente escolheu, mas não existe pedido, então a busca não vem como "fechada". */
+const pickedOf = (row: Row) => (row.state === "fechada" ? undefined : row.offers.find((offer) => offer.chosen));
+
 /** O recado sai pronto conforme o ponto em que a busca parou. */
 function clientText(row: Row): string {
+  const picked = pickedOf(row);
+  if (picked) return `Oi! Aqui é do Lustrei. Vi que você escolheu a ${picked.pro} para a faxina de ${relativeDay(row.date).toLowerCase()}. Vocês já conseguiram combinar?`;
   const fresh = row.offers.find((offer) => offer.fresh);
+  if (row.waiting && fresh && !(Number(fresh.price) > 0)) return `Oi! Aqui é do Lustrei. A ${fresh.pro} pode fazer a sua faxina de ${relativeDay(row.date).toLowerCase()} e está esperando você. O valor vocês combinam pelo WhatsApp. Para escolher: ${siteLink(row)}`;
   if (row.waiting && fresh) return `Oi! Aqui é do Lustrei. A ${fresh.pro} aceitou a sua faxina de ${relativeDay(row.date).toLowerCase()} por ${formatBRLShort(Number(fresh.price))} e está esperando você. Para fechar: ${siteLink(row)}`;
   return `Oi! Aqui é do Lustrei. Vi que você procurou uma faxina em ${row.neighborhood}. Ainda precisa? Posso ajudar.`;
 }
@@ -117,7 +126,7 @@ export function ExpressList() {
                 {row.service}, {row.neighborhood}
                 <span className="block text-[16px] font-bold text-stone">Para {relativeDay(row.date).toLowerCase()}. Ela viu a busca pela última vez em {dateTimeBR(row.seen_at)}.</span>
               </p>
-              <p className="text-[17px] font-bold">Esperando: {row.offers.filter((offer) => offer.fresh).map((offer) => `${offer.pro} (${formatBRLShort(Number(offer.price))})`).join(", ")}</p>
+              <p className="text-[17px] font-bold">Esperando: {row.offers.filter((offer) => offer.fresh).map((offer) => `${offer.pro} (${offerPrice(offer.price)})`).join(", ")}</p>
               {row.client_phone ? <ClientContact row={row} /> : <p className="text-[16px] text-stone">{row.client_email ? `Só deixou o e-mail: ${row.client_email}` : "Ela não deixou contato. Se voltar pelo mesmo celular, verá a proposta."}</p>}
             </article>
           ))}
@@ -166,11 +175,11 @@ export function ExpressList() {
                   <li key={row.id} className="py-3">
                     <p className="flex items-baseline justify-between gap-3 text-[17px] font-extrabold">
                       <span>{row.service}, {row.neighborhood}</span>
-                      <span className="shrink-0 text-[15px] text-stone">{row.state === "aberta" ? "Procurando agora" : row.state === "cancelada" ? "Cliente cancelou" : "Tempo acabou"}</span>
+                      <span className="shrink-0 text-[15px] text-stone">{pickedOf(row) ? "Cliente escolheu" : row.state === "aberta" ? "Procurando agora" : row.state === "cancelada" ? "Cliente cancelou" : "Tempo acabou"}</span>
                     </p>
                     <p className="text-[15px] text-stone">Para {relativeDay(row.date).toLowerCase()}. Pediu em {dateTimeBR(row.created_at)}. {row.called} chamadas.</p>
                     <p className="text-[16px] font-bold">
-                      {row.offers.length > 0 ? `Aceitaram: ${row.offers.map((offer) => `${offer.pro} (${formatBRLShort(Number(offer.price))})`).join(", ")}` : "Ninguém aceitou"}
+                      {pickedOf(row) ? `Escolheu: ${pickedOf(row)!.pro} (${offerPrice(pickedOf(row)!.price)})` : row.offers.length > 0 ? `Aceitaram: ${row.offers.map((offer) => `${offer.pro} (${offerPrice(offer.price)})`).join(", ")}` : "Ninguém aceitou"}
                     </p>
                     {row.state === "cancelada" ? null : <ClientContact row={row} />}
                   </li>
