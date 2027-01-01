@@ -7,6 +7,8 @@ import { formatBRLShort } from "@/lib/model";
 import { formatMoney } from "@/lib/rules";
 
 const stateText = (call: ExpressCall): string => {
+  // Busca só com nome e WhatsApp: sem preço nem tamanho da casa.
+  if (call.neighborhood === "São Paulo") return call.mine?.status === "ativa" ? "Você disse que pode ir. Esperando a cliente" : "Bairro e preço no WhatsApp. Toque para dizer se pode ir";
   if (call.fixed) return `Já paga: você recebe ${formatMoney(call.fixed.gets)}. A primeira que aceitar fica`;
   if (call.mine?.status === "venceu") return "Ainda pode ir? Toque para confirmar o seu preço";
   if (call.mine?.status === "rever") return "A casa é maior: confirme o valor";

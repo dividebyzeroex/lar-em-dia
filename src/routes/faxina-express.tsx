@@ -7,6 +7,8 @@ import { toast } from "sonner";
 import { EmailField } from "@/components/lar/ContactCard";
 import { ReserveForm, ReserveScreen } from "@/components/lar/ExpressReserve";
 import { ExpressOrbit } from "@/components/lar/ExpressOrbit";
+import { ExpressWhats } from "@/components/lar/ExpressWhats";
+import { contatoStatus, savedContato } from "@/lib/expressContato";
 import { House } from "@/components/lar/House";
 import { HouseStart, Round, shownHouse } from "@/components/lar/HouseStart";
 import { HoodHelp } from "@/components/lar/HoodHelp";
@@ -84,8 +86,27 @@ interface Done {
 /** Começa pelo dia. "casa" só abre por "Mudar"; "bairro" chama as diaristas. */
 type Step = "dia" | "casa" | "bairro" | "reserva";
 
+/** Busca nova: só nome e WhatsApp. Quem já estava no meio de uma busca antiga (ou de uma reserva) continua nela. */
 function ExpressPage() {
   useTitle("Faxina express · Lustrei");
+  const search = Route.useSearch();
+  const link = search.busca && search.t ? { id: search.busca, token: search.t } : null;
+  const [mode, setMode] = useState<"whats" | "antigo" | null>(() => {
+    if (search.reserva) return "antigo";
+    if (link) return null;
+    if (savedContato()) return "whats";
+    if (savedExpress() || savedReserve()) return "antigo";
+    return "whats";
+  });
+  useEffect(() => {
+    if (mode !== null || !link) return;
+    void contatoStatus(link).then((view) => setMode(view ? "whats" : "antigo"));
+  }, [mode, link]);
+  if (mode === null) return <Scene live title="Abrindo sua busca" stage={<House house={DEFAULT_HOUSE} className="h-[min(48vw,300px)]" />}>{null}</Scene>;
+  return mode === "whats" ? <ExpressWhats link={link} /> : <ExpressLegacy />;
+}
+
+function ExpressLegacy() {
   const search = Route.useSearch();
   const navigate = useNavigate();
   const memory = useMemo(() => getClientMemory(), []);

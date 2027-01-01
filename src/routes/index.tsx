@@ -10,6 +10,7 @@ import { HOOD_PAGES } from "@/lib/hoodPages";
 import { HelpButton } from "@/components/lar/Easy";
 import { SiteFooter } from "@/components/lar/SiteFooter";
 import { expressStatus, savedExpress, type ExpressView } from "@/lib/express";
+import { contatoStatus, savedContato, type ContatoView } from "@/lib/expressContato";
 import { DEFAULT_HOUSE, SERVICE_TYPES, TURN_ID, firstName, formatBRLShort, type HouseDetails } from "@/lib/model";
 import { draftHouse, saveDraftHouse } from "@/lib/requestDraft";
 import { serviceGuide } from "@/lib/serviceDetails";
@@ -103,6 +104,8 @@ function Landing() {
         }
         stage={<House house={house} bathroomsOnly={serviceGuide(type).rooms === "bathrooms"} className="h-[min(62vw,380px)]" />}
       >
+        {express ? <ExpressHero /> : null}
+        {express ? <p className="mb-3 mt-7 text-[18px] font-bold">Ou escolha o dia com calma</p> : null}
         <HouseStart
           types={shown}
           tipo={type.id}
@@ -118,11 +121,6 @@ function Landing() {
           cta="Escolher o dia"
           onGo={go}
         />
-        {express ? (
-          <Link to="/faxina-express" className={cn(sceneLink, "mt-1 w-fit")}>
-            Tem pressa? Faxina express
-          </Link>
-        ) : null}
       </Scene>
 
       <main>
@@ -281,6 +279,24 @@ function EnterOptions({ enterTo }: { enterTo: "/entrar" | "/demo" }) {
 /** Busca da Faxina express aberta neste celular: quem saiu da tela volta por aqui. */
 function ExpressResume() {
   const [view, setView] = useState<ExpressView | null>(null);
+  const [whats, setWhats] = useState<ContatoView | null>(null);
+  useEffect(() => {
+    const ref = savedContato();
+    if (!ref) return;
+    let alive = true;
+    const load = () => {
+      if (document.visibilityState !== "visible") return;
+      void contatoStatus(ref).then((next) => alive && next !== undefined && setWhats(next));
+    };
+    load();
+    const timer = window.setInterval(load, 10_000);
+    document.addEventListener("visibilitychange", load);
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", load);
+    };
+  }, []);
   useEffect(() => {
     const ref = savedExpress();
     if (!ref) return;
@@ -298,6 +314,19 @@ function ExpressResume() {
       document.removeEventListener("visibilitychange", load);
     };
   }, []);
+  if (whats?.status === "buscando") {
+    const first = whats.offers[0];
+    return (
+      <Link to="/faxina-express" className="flex min-h-16 items-center gap-3 rounded-[22px] bg-night p-4 text-white">
+        <Zap className="size-7 shrink-0" aria-hidden="true" />
+        <span className="flex-1" role="status">
+          <span className="block text-[20px] font-extrabold leading-tight">{first ? (whats.offers.length === 1 ? `${first.pro.name} pode ir` : `${whats.offers.length} diaristas podem ir`) : "Sua busca está aberta"}</span>
+          <span className="block text-[17px] font-bold">{first ? "Toque para escolher" : "Procurando diaristas. Toque para acompanhar"}</span>
+        </span>
+        <ArrowRight className="size-6 shrink-0" aria-hidden="true" />
+      </Link>
+    );
+  }
   if (view?.status !== "buscando") return null;
   const offer = view.offers.find((item) => item.status === "ativa");
   return (
@@ -351,4 +380,22 @@ function WelcomeBack() {
     );
   }
   return null;
+}
+
+/** A faxina express em primeiro lugar: hoje ou amanhã, só nome e WhatsApp. */
+function ExpressHero() {
+  return (
+    <Link to="/faxina-express" className="group block rounded-[26px] bg-night p-5 text-white shadow-[0_18px_40px_-18px_rgba(0,0,0,0.55)] transition active:scale-[0.98]">
+      <span className="flex items-center gap-2 text-[16px] font-bold uppercase tracking-[0.08em] text-[#5ff0d0]">
+        <Zap className="size-5" aria-hidden="true" />
+        Faxina express
+      </span>
+      <span className="mt-2 block font-display text-[clamp(28px,7.4vw,40px)] font-bold leading-[1.05] tracking-[-0.03em]">Diarista para hoje ou amanhã</span>
+      <span className="mt-2 block text-[18px] font-medium leading-snug text-white/85">Só nome e WhatsApp. Você pode sair do celular: avisamos quando uma diarista puder ir.</span>
+      <span className="mt-4 flex min-h-16 items-center justify-center gap-2 rounded-[18px] bg-[#5ff0d0] px-5 text-[21px] font-bold text-[#04201c]">
+        Pedir faxina express
+        <ArrowRight className="size-6 transition group-active:translate-x-1" aria-hidden="true" />
+      </span>
+    </Link>
+  );
 }
