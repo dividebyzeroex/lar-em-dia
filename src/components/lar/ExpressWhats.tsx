@@ -7,7 +7,7 @@ import { ExpressOrbit } from "@/components/lar/ExpressOrbit";
 import { House } from "@/components/lar/House";
 import { Scene, sceneLink } from "@/components/lar/Scene";
 import { Avatar, Button, Field, inputClass } from "@/components/lar/ui";
-import { cancelExpress, expressInfo, whenText, type ExpressInfo, type ExpressRef } from "@/lib/express";
+import { cancelExpress, expressInfo, whenText, type ExpressInfo, type ExpressRef, type ExpressService } from "@/lib/express";
 import { contatoStatus, pickContato, savedContato, saveContato, startContato, type ContatoOffer, type ContatoView } from "@/lib/expressContato";
 import { countStep, liveStep } from "@/lib/funnel";
 import { getClientMemory } from "@/lib/market";
@@ -20,7 +20,8 @@ const quiet = cn(sceneLink, "mx-auto justify-center");
 const bigButton = "min-h-16 text-[21px]";
 const small = "h-[min(48vw,300px)]";
 
-export function ExpressWhats({ link }: { link: ExpressRef | null }) {
+/** dia e service vêm do "Para quando?" do pedido: com o dia pronto, começa no nome e WhatsApp. */
+export function ExpressWhats({ link, dia = "", service = "padrao" }: { link: ExpressRef | null; dia?: string; service?: ExpressService }) {
   const [ref, setRef] = useState<ExpressRef | null>(() => {
     if (link) {
       saveContato(link);
@@ -29,7 +30,7 @@ export function ExpressWhats({ link }: { link: ExpressRef | null }) {
     return savedContato();
   });
   const [info, setInfo] = useState<ExpressInfo | null | undefined>(undefined);
-  const [date, setDate] = useState("");
+  const [date, setDate] = useState(() => (dia === todayKey() || dia === addDays(todayKey(), 1) ? dia : ""));
   const [view, setView] = useState<ContatoView | null>(null);
   const [starting, setStarting] = useState(false);
   const seen = useRef("");
@@ -91,7 +92,7 @@ export function ExpressWhats({ link }: { link: ExpressRef | null }) {
 
   const start = async (name: string, phone: string) => {
     setStarting(true);
-    const result = await startContato("padrao", date, name, phone);
+    const result = await startContato(service, date, name, phone);
     setStarting(false);
     if (!result.ok) {
       toast.error(result.error);
@@ -120,7 +121,8 @@ export function ExpressWhats({ link }: { link: ExpressRef | null }) {
   };
 
   const normal = (
-    <Link to="/pedir" className="flex min-h-16 w-full items-center justify-center rounded-[18px] bg-primary px-5 text-center text-[20px] font-bold text-primary-foreground">
+    // Com o dia no endereço, o "Para quando?" não manda de volta para a express.
+    <Link to="/pedir" search={{ dia: addDays(todayKey(), 1) }} className="flex min-h-16 w-full items-center justify-center rounded-[18px] bg-primary px-5 text-center text-[20px] font-bold text-primary-foreground">
       Fazer um pedido normal
     </Link>
   );
@@ -227,7 +229,7 @@ export function ExpressWhats({ link }: { link: ExpressRef | null }) {
     return (
       <Scene
         title="Seu nome e WhatsApp"
-        text={`Faxina ${whenText(date)}. Avisamos no WhatsApp quando uma diarista puder ir.`}
+        text={`Faxina ${service === "pesada" ? "pesada " : ""}${whenText(date)}. Avisamos no WhatsApp quando uma diarista puder ir.`}
         links={
           <button type="button" onClick={() => setDate("")} className={sceneLink}>
             Voltar
@@ -240,7 +242,7 @@ export function ExpressWhats({ link }: { link: ExpressRef | null }) {
     );
   }
 
-  const today = info?.padrao ?? true;
+  const today = info?.[service] ?? true;
   const base = todayKey();
   const option = "flex min-h-[86px] items-center justify-center rounded-[18px] bg-night text-white transition active:scale-[0.95]";
   return (

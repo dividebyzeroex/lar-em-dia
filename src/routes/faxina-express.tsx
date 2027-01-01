@@ -103,7 +103,7 @@ function ExpressPage() {
     void contatoStatus(link).then((view) => setMode(view ? "whats" : "antigo"));
   }, [mode, link]);
   if (mode === null) return <Scene live title="Abrindo sua busca" stage={<House house={DEFAULT_HOUSE} className="h-[min(48vw,300px)]" />}>{null}</Scene>;
-  return mode === "whats" ? <ExpressWhats link={link} /> : <ExpressLegacy />;
+  return mode === "whats" ? <ExpressWhats link={link} dia={search.dia ?? ""} service={search.tipo ?? "padrao"} /> : <ExpressLegacy />;
 }
 
 function ExpressLegacy() {
