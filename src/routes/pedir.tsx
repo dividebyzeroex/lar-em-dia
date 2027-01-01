@@ -131,6 +131,8 @@ function Pedir() {
     team ? { ...fromChat, house: { ...EMPTY_HOUSE, ...fromChat?.house } } : readJson<Draft>("sessionStorage", DRAFT_KEY),
   );
   const [date, setDate] = useState(dia && dia > todayKey() && dia <= addDays(todayKey(), DAYS_AHEAD) ? dia : draft.date && draft.date >= todayKey() ? draft.date : "");
+  // Chegou com o dia pronto (da express para o pedido normal, por exemplo): hoje e amanhã não mandam de volta para a express.
+  const [cameWithDay] = useState(Boolean(dia));
   const [start, setStart] = useState(draft.start ?? "");
   // Na casa de outra pessoa, nada da casa de quem pede entra no pedido.
   const [other, setOther] = useState(para === "outra" || draft.other === true);
@@ -300,9 +302,12 @@ function Pedir() {
 
   // Quem tem pressa pode ir pela express: a primeira que aceitar. Só quando o pedido cabe nela.
   const clock = new Date().getHours() + new Date().getMinutes() / 60;
-  const canRush =
+  const rushDay = (key: string) =>
     express && !team && !demo && !directPro && !diarista && !other && ["padrao", "pesada"].includes(type.id) && frequency === FREQUENCIES[0] &&
-    house.extras.length === 0 && !message.trim() && clock >= 7 && clock < 21.5 && date <= addDays(today, 14) && (date !== today || clock < (type.id === "pesada" ? 10.75 : 12.75));
+    house.extras.length === 0 && !message.trim() && clock >= 7 && clock < 21.5 && key <= addDays(today, 14) && (key !== today || clock < (type.id === "pesada" ? 10.75 : 12.75));
+  const canRush = rushDay(date);
+  const goExpress = (key: string) =>
+    void navigate({ to: "/faxina-express", search: { tipo: type.id === "pesada" ? "pesada" : "padrao", dia: key, quartos: house.bedrooms, banheiros: house.bathrooms, ...(neighborhood ? { bairro: neighborhood } : {}) } });
 
   // Quem está contando pela primeira vez responde uma pergunta por tela. Quem volta para mudar algo
   // (ou já tem quase tudo preenchido) vê as respostas juntas, numa página só.
@@ -596,11 +601,17 @@ function Pedir() {
       return (
         <Scene title="Para quando?" links={back(asking || guide.rooms === "none" ? "detalhes" : "tipo")} stage={stage(small)}>
           <div className="grid grid-cols-4 gap-2">
-            {[...(todayTimes.length > 0 ? [today] : []), tomorrow].map((key) => (
-              <button key={key} type="button" aria-pressed={key === date} onClick={() => pick(key)} className={cn(dayButton, todayTimes.length > 0 ? "col-span-2" : "col-span-4", key === date && "bg-night text-white")}>
-                <span className="text-[25px] font-bold leading-tight">{key === today ? "Hoje" : "Amanhã"}</span>
-              </button>
-            ))}
+            {[...(todayTimes.length > 0 ? [today] : []), tomorrow].map((key) => {
+              // Hoje e amanhã vão direto para a express, quando o pedido cabe nela.
+              const rush = !cameWithDay && rushDay(key);
+              const on = key === date;
+              return (
+                <button key={key} type="button" aria-pressed={rush ? undefined : on} onClick={() => (rush ? goExpress(key) : pick(key))} className={cn(dayButton, todayTimes.length > 0 ? "col-span-2" : "col-span-4", on && "bg-night text-white")}>
+                  <span className="text-[25px] font-bold leading-tight">{key === today ? "Hoje" : "Amanhã"}</span>
+                  {rush ? <span className="text-[16px] font-medium leading-tight">express</span> : null}
+                </button>
+              );
+            })}
             {days.slice(1).map((key) => {
               const info = dayInfo(key);
               return (
@@ -653,7 +664,7 @@ function Pedir() {
             <button
               type="button"
               className={cn(choice, "bg-night text-white")}
-              onClick={() => void navigate({ to: "/faxina-express", search: { tipo: type.id === "pesada" ? "pesada" : "padrao", dia: date, quartos: house.bedrooms, banheiros: house.bathrooms, ...(neighborhood ? { bairro: neighborhood } : {}) } })}
+              onClick={() => goExpress(date)}
             >
               <span className="text-[25px] font-bold leading-tight tracking-[-0.02em]">Quero resolver já</span>
               <span className="text-[17px] leading-snug">A primeira que aceitar aparece com o preço. Você só confirma.</span>
