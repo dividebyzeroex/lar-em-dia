@@ -560,8 +560,8 @@ function Pedir() {
           first={from.id}
           house={house}
           onHouse={setHouse}
-          title={directPro ? `Faxina com ${directFirst}` : "Monte a sua casa"}
-          text={directPro ? "Só ela recebe o pedido. Ela responde com o preço, e você confirma." : "As diaristas mandam o preço, e você escolhe quem vai."}
+          title={directPro ? `Faxina com ${directFirst}` : beyond ? "O que você precisa?" : "Monte a sua casa"}
+          text={directPro ? "Só ela recebe o pedido. Ela responde com o preço, e você confirma." : `${beyond ? "Os profissionais" : "As diaristas"} mandam o preço, e você escolhe quem vai.`}
           links={
             <Link to="/minha-conta" className={sceneLink}>
               {memory && memory.requests.length > 0 ? "Meus pedidos" : "Já tenho conta"}

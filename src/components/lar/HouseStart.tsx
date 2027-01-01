@@ -2,7 +2,7 @@
 import { ChevronRight, Minus, Plus } from "lucide-react";
 import { useState } from "react";
 import { Pill } from "@/components/lar/Scene";
-import { DEFAULT_HOUSE, formatBRLShort, HOUSE_COUNTS, type HouseDetails, type ServiceType } from "@/lib/model";
+import { CATEGORIES, categoryOf, DEFAULT_HOUSE, formatBRLShort, HOUSE_COUNTS, isCleaning, type HouseDetails, type ServiceType } from "@/lib/model";
 import { usePriceGuide } from "@/lib/priceGuide";
 import { serviceGuide } from "@/lib/serviceDetails";
 
@@ -20,8 +20,13 @@ export function HouseStart({ types, tipo, onTipo, house, onHouse, cta, onGo, not
   const [open, setOpen] = useState(false);
   const type = types.find((item) => item.id === tipo) ?? types[0]!;
   const guide = serviceGuide(type);
-  const main = MAIN.flatMap((id) => types.filter((item) => item.id === id));
-  const others = types.filter((item) => !main.includes(item));
+  // Serviços além da limpeza, na ordem dos grupos. Nenhum ligado no painel: a tela fica só com a faxina, como sempre.
+  const cleaning = types.filter((item) => isCleaning(item.id));
+  const trades = CATEGORIES.flatMap((category) => (category.cleaning ? [] : types.filter((item) => categoryOf(item.id).id === category.id)));
+  const trade = !isCleaning(type.id);
+  const mixed = cleaning.length > 0 && trades.length > 0;
+  const main = MAIN.flatMap((id) => cleaning.filter((item) => item.id === id));
+  const others = cleaning.filter((item) => !main.includes(item));
   const chosenOther = others.find((item) => item.id === type.id);
   const shown = shownHouse(house);
   const counts = HOUSE_COUNTS.filter((item) => (guide.rooms === "all" ? item.key !== "livingRooms" : guide.rooms === "bathrooms" ? item.key === "bathrooms" : false));
@@ -29,18 +34,35 @@ export function HouseStart({ types, tipo, onTipo, house, onHouse, cta, onGo, not
 
   return (
     <>
-      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Tipo de faxina">
-        {main.map((item) => (
-          <Pill key={item.id} on={item.id === type.id} onClick={() => (setOpen(false), onTipo(item.id))}>
-            {short(item.name)}
-          </Pill>
-        ))}
-        {others.length > 0 ? (
-          <Pill on={Boolean(chosenOther) && !open} onClick={() => setOpen((value) => !value)}>
-            {chosenOther && !open ? short(chosenOther.name) : "Outras"}
-          </Pill>
-        ) : null}
-      </div>
+      {trades.length > 0 ? (
+        <div className="mb-4 flex flex-wrap gap-1.5" role="group" aria-label="O que você precisa">
+          {mixed ? (
+            <Pill on={!trade} onClick={() => (setOpen(false), trade && onTipo((main[0] ?? cleaning[0]!).id))}>
+              Faxina
+            </Pill>
+          ) : null}
+          {trades.map((item) => (
+            <Pill key={item.id} on={item.id === type.id} onClick={() => (setOpen(false), onTipo(item.id))}>
+              {item.name}
+            </Pill>
+          ))}
+        </div>
+      ) : null}
+      {mixed && !trade ? <p className="mb-2 text-[17px] font-bold">Qual faxina?</p> : null}
+      {trade ? null : (
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Tipo de faxina">
+          {main.map((item) => (
+            <Pill key={item.id} on={item.id === type.id} onClick={() => (setOpen(false), onTipo(item.id))}>
+              {short(item.name)}
+            </Pill>
+          ))}
+          {others.length > 0 ? (
+            <Pill on={Boolean(chosenOther) && !open} onClick={() => setOpen((value) => !value)}>
+              {chosenOther && !open ? short(chosenOther.name) : "Outras"}
+            </Pill>
+          ) : null}
+        </div>
+      )}
       {open ? (
         <ul className="mt-3">
           {others.map((item) => (
@@ -89,7 +111,9 @@ export function HouseStart({ types, tipo, onTipo, house, onHouse, cta, onGo, not
           {cta}
         </button>
       </div>
-      <p className="text-[16px] leading-snug">{note ?? `Umas ${type.hours} horas. Cada diarista confirma o preço dela, e casa maior pode custar mais. Pedir é grátis, só na cidade de São Paulo.`}</p>
+      <p className="text-[16px] leading-snug">{note ?? (trade
+        ? `${type.hours === 1 ? "Cerca de 1 hora" : `Umas ${type.hours} horas`}. O profissional confirma o preço depois de saber o que você precisa. Pedir é grátis, só na cidade de São Paulo.`
+        : `Umas ${type.hours} horas. Cada diarista confirma o preço dela, e casa maior pode custar mais. Pedir é grátis, só na cidade de São Paulo.`)}</p>
     </>
   );
 }

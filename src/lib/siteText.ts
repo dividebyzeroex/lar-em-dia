@@ -6,6 +6,20 @@ import { escapeHtml, readyHeader, readyHtml, SITE_PAGES } from "./sitePages";
 export const HOME_TITLE = "Sua casa limpa por quem você escolhe";
 export const HOME_TEXT = "Monte a casa e veja quanto custa.";
 
+/** "jardinagem, pintura e mais 2": os nomes dos serviços ligados além da faxina, sem encher a tela. */
+export function namesOf(names: string[], most = 3): string {
+  const low = names.map((name) => name.charAt(0).toLowerCase() + name.slice(1));
+  const list = low.length > most ? [...low.slice(0, most), `mais ${low.length - most}`] : low;
+  return list.length < 2 ? (list[0] ?? "") : `${list.slice(0, -1).join(", ")} e ${list.at(-1)}`;
+}
+
+/** Textos da página inicial quando há serviço além da faxina ligado no painel. */
+export const mixedHome = (names: string[]) => ({
+  title: "Sua casa cuidada por quem você escolhe",
+  text: `Faxina, ${namesOf(names)}. Escolha o serviço e veja quanto custa.`,
+  faq: { q: "Vocês fazem só faxina?", a: `Não. Você também pode pedir ${namesOf(names, 10)}. Conte o que precisa e escolha o dia. Você vê o preço antes de fechar.` },
+});
+
 /** app/direct: a resposta em cada posição da chave de pagamento do painel. Sem nenhuma, vale "a" nas duas. */
 interface Faq {
   q: string;

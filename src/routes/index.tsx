@@ -11,7 +11,7 @@ import { HelpButton } from "@/components/lar/Easy";
 import { SiteFooter } from "@/components/lar/SiteFooter";
 import { expressStatus, savedExpress, type ExpressView } from "@/lib/express";
 import { contatoStatus, savedContato, type ContatoView } from "@/lib/expressContato";
-import { DEFAULT_HOUSE, SERVICE_TYPES, TURN_ID, firstName, formatBRLShort, type HouseDetails } from "@/lib/model";
+import { categoryOf, DEFAULT_HOUSE, isCleaning, SERVICE_TYPES, TURN_ID, firstName, formatBRLShort, type HouseDetails, type ServiceType } from "@/lib/model";
 import { draftHouse, saveDraftHouse } from "@/lib/requestDraft";
 import { serviceGuide } from "@/lib/serviceDetails";
 import { House } from "@/components/lar/House";
@@ -26,7 +26,7 @@ import { countStep } from "@/lib/funnel";
 import { useAppSettings } from "@/lib/settings";
 import { SERVICE_PAGES } from "@/lib/servicePages";
 import { SITE_PAGES } from "@/lib/sitePages";
-import { faqsFor, HOME_FAQS, HOME_TEXT, HOME_TITLE } from "@/lib/siteText";
+import { faqsFor, HOME_FAQS, HOME_TEXT, HOME_TITLE, mixedHome } from "@/lib/siteText";
 import { usePageMeta } from "@/lib/usePageMeta";
 
 export const Route = createFileRoute("/")({ component: Landing });
@@ -48,7 +48,7 @@ const heading = "font-display text-[clamp(36px,8.4vw,68px)] font-bold leading-no
 
 function Landing() {
   const pay = usePayTexts();
-  const homeFaqs = faqsFor(HOME_FAQS, useAppSettings().payInApp ? "app" : "direct");
+  const baseFaqs = faqsFor(HOME_FAQS, useAppSettings().payInApp ? "app" : "direct");
   usePageMeta(SITE_PAGES.home);
   useTopColor("cliente");
   useEffect(() => countStep("inicial"), []);
@@ -64,6 +64,11 @@ function Landing() {
     });
   }, []);
   const shown = types.filter((type) => type.id !== TURN_ID);
+  // A página se ajusta sozinha ao painel: sem serviço além da limpeza ligado, fala só de faxina.
+  const cleaning = shown.filter((item) => isCleaning(item.id));
+  const trades = shown.filter((item) => !isCleaning(item.id));
+  const mixed = trades.length > 0 ? mixedHome(trades.map((item) => item.name)) : null;
+  const homeFaqs = mixed ? [mixed.faq, ...baseFaqs] : baseFaqs;
   const [tipo, setTipo] = useState("padrao");
   const [house, setHouse] = useState<HouseDetails>(() => shownHouse(draftHouse() ?? getClientMemory()?.house ?? DEFAULT_HOUSE));
   const [allFaqs, setAllFaqs] = useState(false);
@@ -73,6 +78,8 @@ function Landing() {
 
   const go = () => {
     countStep("tipo");
+    // Jardim, pintura e outros não têm casa para montar: seguem para as perguntas do serviço.
+    if (!isCleaning(type.id)) return void navigate({ to: "/pedir", search: { tipo: type.id, passo: "detalhes" } });
     countStep("detalhes");
     saveDraftHouse(house);
     void navigate({ to: "/pedir", search: { tipo: type.id, passo: "quando" } });
@@ -82,8 +89,8 @@ function Landing() {
     <div className="min-h-screen bg-white" data-speech>
       <Scene
         big
-        title={HOME_TITLE}
-        text={HOME_TEXT}
+        title={mixed?.title ?? HOME_TITLE}
+        text={mixed?.text ?? HOME_TEXT}
         links={
           <>
             <Link to="/sou-diarista" className={sceneLink}>
@@ -105,7 +112,7 @@ function Landing() {
         stage={<House house={house} bathroomsOnly={serviceGuide(type).rooms === "bathrooms"} className="h-[min(62vw,380px)]" />}
       >
         {express ? <ExpressHero /> : null}
-        {express ? <p className="mb-3 mt-7 text-[18px] font-bold">Ou escolha o dia com calma</p> : null}
+        {express ? <p className="mb-3 mt-7 text-[18px] font-bold">{mixed ? "Ou escolha o serviço e o dia com calma" : "Ou escolha o dia com calma"}</p> : null}
         <HouseStart
           types={shown}
           tipo={type.id}
@@ -118,7 +125,7 @@ function Landing() {
             countStep("tipo");
             setHouse(value);
           }}
-          cta="Escolher o dia"
+          cta={isCleaning(type.id) ? "Escolher o dia" : "Continuar"}
           onGo={go}
         />
       </Scene>
@@ -128,17 +135,17 @@ function Landing() {
           <div className={cn(wide, two)}>
             <div>
               <h2 id="quem-title" className={heading}>Você vê quem é antes de abrir a porta</h2>
-              <p className="mt-4 max-w-[36ch] text-[20px] font-medium leading-snug">Cada diarista responde com o preço dela. Você compara com calma e escolhe quem vai.</p>
+              <p className="mt-4 max-w-[36ch] text-[20px] font-medium leading-snug">{mixed ? "Cada profissional responde com o próprio preço." : "Cada diarista responde com o preço dela."} Você compara com calma e escolhe quem vai.</p>
             </div>
             <div>
-              <FreePros types={shown} />
+              <FreePros types={cleaning} />
             </div>
           </div>
         </section>
 
         <section className={cn(band, "bg-[#0b7f78] text-white")} aria-labelledby="outra-title">
           <div className={cn(wide, two)}>
-            <h2 id="outra-title" className={heading}>Se ela não for, a gente acha outra</h2>
+            <h2 id="outra-title" className={heading}>{mixed ? "Se a diarista não for, a gente acha outra" : "Se ela não for, a gente acha outra"}</h2>
             <ul className="text-[21px] font-medium leading-snug">
               {PROMISES.map((item) => (item === PAY_PROMISE ? pay.homePromise : item)).map((text) => (
                 <li key={text} className="border-t-2 border-white/30 py-[18px]">
@@ -154,21 +161,22 @@ function Landing() {
             <div className={cn(wide, two)}>
               <div>
                 <h2 id="precos-title" className={heading}>Quanto custa</h2>
-                <p className="mt-4 max-w-[36ch] text-[20px] font-medium leading-snug">Preços a partir de. Existe um valor mínimo para cada faxina, para ninguém trabalhar por menos do que vale.</p>
+                <p className="mt-4 max-w-[36ch] text-[20px] font-medium leading-snug">Preços a partir de. Existe um valor mínimo para cada {mixed ? "serviço" : "faxina"}, para ninguém trabalhar por menos do que vale.</p>
               </div>
-              <ul>
-                {shown.map((item) => (
-                  <li key={item.id}>
-                    <Link to="/pedir" search={{ tipo: item.id }} className="flex items-baseline justify-between gap-4 border-t-2 border-mist py-4 transition-colors hover:text-primary">
-                      <span className="min-w-0">
-                        <span className="block text-[clamp(25px,6vw,38px)] font-bold leading-[1.08] tracking-[-0.03em]">{item.name}</span>
-                        <span className="mt-1 block text-[16px] font-medium leading-snug">{item.description}</span>
-                      </span>
-                      <span className="shrink-0 whitespace-nowrap text-[clamp(25px,6vw,38px)] font-bold tracking-[-0.03em]">R$ {item.minPrice}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
+              {mixed ? (
+                <div className="grid gap-10">
+                  <div>
+                    <h3 className="mb-3 text-[21px] font-bold">Limpeza da casa</h3>
+                    <PriceList types={cleaning} />
+                  </div>
+                  <div>
+                    <h3 className="mb-3 text-[21px] font-bold">Outros serviços</h3>
+                    <PriceList types={trades} />
+                  </div>
+                </div>
+              ) : (
+                <PriceList types={shown} />
+              )}
             </div>
           </section>
         ) : null}
@@ -181,6 +189,18 @@ function Landing() {
               <Link to="/sou-diarista" className="mt-6 flex min-h-16 items-center justify-center rounded-[18px] bg-night px-6 text-[21px] font-bold text-white transition active:scale-[0.98]">
                 Quero receber pedidos
               </Link>
+              {trades.length > 0 ? (
+                <>
+                  <p className="mt-7 text-[18px] font-bold">Faz outro serviço? Cadastre-se como:</p>
+                  <div className="flex flex-wrap gap-x-5">
+                    {trades.map((item) => categoryOf(item.id)).map((group) => (
+                      <Link key={group.id} to="/comecar" search={{ profissao: group.id }} className={sceneLink}>
+                        {group.pro}
+                      </Link>
+                    ))}
+                  </div>
+                </>
+              ) : null}
             </div>
           </div>
         </section>
@@ -204,7 +224,7 @@ function Landing() {
                 </button>
               )}
               <div className="mt-6">
-                <HelpButton text="Oi! Quero pedir uma faxina e estou com uma dúvida." label="Perguntar no WhatsApp" />
+                <HelpButton text={`Oi! Quero pedir ${mixed ? "um serviço" : "uma faxina"} e estou com uma dúvida.`} label="Perguntar no WhatsApp" />
               </div>
             </div>
           </div>
@@ -238,6 +258,25 @@ function Landing() {
       </main>
       <SiteFooter />
     </div>
+  );
+}
+
+/** Nome, o que faz e o preço inicial. Tocar já começa o pedido daquele serviço. */
+function PriceList({ types }: { types: ServiceType[] }) {
+  return (
+    <ul>
+      {types.map((item) => (
+        <li key={item.id}>
+          <Link to="/pedir" search={{ tipo: item.id }} className="flex items-baseline justify-between gap-4 border-t-2 border-mist py-4 transition-colors hover:text-primary">
+            <span className="min-w-0">
+              <span className="block text-[clamp(25px,6vw,38px)] font-bold leading-[1.08] tracking-[-0.03em]">{item.name}</span>
+              <span className="mt-1 block text-[16px] font-medium leading-snug">{item.description}</span>
+            </span>
+            <span className="shrink-0 whitespace-nowrap text-[clamp(25px,6vw,38px)] font-bold tracking-[-0.03em]">R$ {item.minPrice}</span>
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }
 
