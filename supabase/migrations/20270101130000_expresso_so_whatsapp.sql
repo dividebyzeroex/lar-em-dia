@@ -151,3 +151,4 @@ revoke all on function public.express_contato_start(text, date, text, text), pub
   public.express_contato_card(uuid), public.express_contato_accept(uuid, text) from public;
 grant execute on function public.express_contato_start(text, date, text, text), public.express_contato_status(uuid, uuid), public.express_contato_pick(uuid, uuid, uuid) to anon, authenticated;
 grant execute on function public.express_contato_card(uuid), public.express_contato_accept(uuid, text) to authenticated;
+revoke execute on function public.express_contato_card(uuid), public.express_contato_accept(uuid, text) from anon;
