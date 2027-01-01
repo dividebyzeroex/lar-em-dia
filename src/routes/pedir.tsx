@@ -300,11 +300,11 @@ function Pedir() {
   const wanted: Step = !chosenType ? "tipo" : (passo ?? "detalhes");
   const step: Step = wanted === "tipo" || wanted === "detalhes" ? wanted : !detailed ? "detalhes" : (wanted === "dados" || wanted === "rumo") && !whenOk ? "quando" : wanted;
 
-  // Quem tem pressa pode ir pela express: a primeira que aceitar. Só quando o pedido cabe nela.
+  // Quem tem pressa pode ir pela express, que atende só hoje e amanhã. Só quando o pedido cabe nela.
   const clock = new Date().getHours() + new Date().getMinutes() / 60;
   const rushDay = (key: string) =>
     express && !team && !demo && !directPro && !diarista && !other && ["padrao", "pesada"].includes(type.id) && frequency === FREQUENCIES[0] &&
-    house.extras.length === 0 && !message.trim() && clock >= 7 && clock < 21.5 && key <= addDays(today, 14) && (key !== today || clock < (type.id === "pesada" ? 10.75 : 12.75));
+    house.extras.length === 0 && !message.trim() && clock >= 7 && clock < 21.5 && key <= tomorrow && (key !== today || clock < (type.id === "pesada" ? 10.75 : 12.75));
   const canRush = rushDay(date);
   const goExpress = (key: string) =>
     void navigate({ to: "/faxina-express", search: { tipo: type.id === "pesada" ? "pesada" : "padrao", dia: key, quartos: house.bedrooms, banheiros: house.bathrooms, ...(neighborhood ? { bairro: neighborhood } : {}) } });
