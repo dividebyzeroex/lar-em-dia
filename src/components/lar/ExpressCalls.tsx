@@ -7,6 +7,8 @@ import { formatBRLShort } from "@/lib/model";
 import { formatMoney } from "@/lib/rules";
 
 const stateText = (call: ExpressCall): string => {
+  // Busca só com nome e WhatsApp: sem preço nem tamanho da casa.
+  if (!call.neighborhood) return call.mine?.status === "ativa" ? "Você disse que pode ir. Esperando a cliente" : "Bairro e preço no WhatsApp. Toque para dizer se pode ir";
   if (call.fixed) return `Já paga: você recebe ${formatMoney(call.fixed.gets)}. A primeira que aceitar fica`;
   if (call.mine?.status === "venceu") return "Ainda pode ir? Toque para confirmar o seu preço";
   if (call.mine?.status === "rever") return "A casa é maior: confirme o valor";
@@ -39,7 +41,7 @@ export function ExpressCalls() {
             <Zap className="size-7" aria-hidden="true" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-[22px] font-bold leading-tight tracking-[-0.02em]">Faxina {whenText(call.date)}, em {call.neighborhood}</span>
+            <span className="block text-[22px] font-bold leading-tight tracking-[-0.02em]">Faxina {whenText(call.date)}, em {call.neighborhood || "São Paulo"}</span>
             <span className="block text-[16px] font-medium">{stateText(call)}</span>
           </span>
           <ChevronRight className="size-7 shrink-0" aria-hidden="true" />
