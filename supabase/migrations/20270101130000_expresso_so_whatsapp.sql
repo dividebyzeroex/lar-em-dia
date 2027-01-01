@@ -1,6 +1,6 @@
 -- Expresso só com nome e WhatsApp: a cliente escolhe hoje ou amanhã, deixa nome e WhatsApp e pode sair.
 -- As diaristas de São Paulo livres no dia dizem se podem ir e a que horas. Bairro, tamanho e preço a cliente
--- combina no WhatsApp com a diarista que escolher. Tudo aqui é novo: as funções do expresso antigo não mudam.
+-- combina no WhatsApp com a diarista que escolher. O bairro da busca fica "São Paulo" (a tabela exige um nome). Tudo aqui é novo: as funções do expresso antigo não mudam.
 alter table public.express_searches add column if not exists contato boolean not null default false;
 alter table public.express_searches add column if not exists client_name text;
 
@@ -38,7 +38,7 @@ begin
   then raise exception 'express_muitas'; end if;
 
   insert into public.express_searches (service_id, neighborhood, origin_key, date, expires_at, contato, client_name, phone)
-  values (t.id, '', case when known then origin end, v_date,
+  values (t.id, 'São Paulo', case when known then origin end, v_date,
     -- Hoje: 3 horas para a equipe chamar a cliente. Amanhã: até as 22h de hoje, nunca menos de uma hora.
     case when v_date = today then now() + interval '3 hours'
       else greatest(least(now() + interval '24 hours', (v_date - 1 + time '22:00') at time zone 'America/Sao_Paulo'), now() + interval '60 minutes') end,
