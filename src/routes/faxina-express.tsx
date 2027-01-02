@@ -27,7 +27,8 @@ import { findHood } from "@/lib/places";
 import { usePush } from "@/lib/push";
 import { draftHouse, saveDraftHouse } from "@/lib/requestDraft";
 import { reserveDay, reserveFits, reserveInfo, savedReserve, saveReserve, type ReserveInfo } from "@/lib/reserve";
-import { useTitle } from "@/lib/useTitle";
+import { SITE_PAGES } from "@/lib/sitePages";
+import { usePageMeta } from "@/lib/usePageMeta";
 import { useTopColor } from "@/lib/useTopColor";
 import { CancelRulesBox } from "@/components/lar/CancelRules";
 import { formatMoney, type PayMethod } from "@/lib/rules";
@@ -88,7 +89,7 @@ type Step = "dia" | "casa" | "bairro" | "reserva";
 
 /** Busca nova: só nome e WhatsApp. Quem já estava no meio de uma busca antiga (ou de uma reserva) continua nela. */
 function ExpressPage() {
-  useTitle("Faxina express · Lustrei");
+  usePageMeta(SITE_PAGES.express);
   const search = Route.useSearch();
   const link = search.busca && search.t ? { id: search.busca, token: search.t } : null;
   const [mode, setMode] = useState<"whats" | "antigo" | null>(() => {

@@ -38,6 +38,11 @@ export const SITE_PAGES = {
     title: "Pedir faxina em São Paulo · Lustrei",
     description: "Peça uma faxina em São Paulo em poucos toques. Monte a casa, escolha o dia e receba o preço das diaristas. Pedir é grátis, sem senha e sem cartão.",
   },
+  express: {
+    path: "/faxina-express",
+    title: "Faxina express em São Paulo: diarista para hoje ou amanhã · Lustrei",
+    description: "Precisa de diarista para hoje ou amanhã em São Paulo? Deixe nome e WhatsApp. Avisamos quando uma diarista puder ir, e você escolhe quem vai. Pedir é grátis.",
+  },
   empresas: {
     path: "/empresas",
     title: "Parceria para condomínios e imobiliárias · Lustrei",

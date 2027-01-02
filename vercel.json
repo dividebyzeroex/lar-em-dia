@@ -52,7 +52,7 @@
       "destination": "/servico/:tipo/index.html"
     },
     {
-      "source": "/:pagina(sou-diarista|agenda-gratis|negocios|temporada|pedir|empresas|termos|privacidade|codigo-de-conduta|excluir-conta)",
+      "source": "/:pagina(sou-diarista|agenda-gratis|negocios|temporada|pedir|faxina-express|empresas|termos|privacidade|codigo-de-conduta|excluir-conta)",
       "destination": "/:pagina/index.html"
     },
     {

@@ -131,6 +131,18 @@ export function pageBody(key: keyof typeof SITE_PAGES, prices: Prices): string {
       services(prices),
     ]);
   }
+  if (key === "express") {
+    return main([
+      `<h1 class="font-display text-[34px] font-extrabold leading-tight">Faxina express em São Paulo</h1>`,
+      `<p>Diarista para hoje ou amanhã, na cidade de São Paulo. Você deixa nome e WhatsApp e pode sair: avisamos quando uma diarista puder ir. Pedir é grátis.</p>`,
+      `<h2>Como funciona</h2>${pairs([
+        { title: "Escolha o dia", text: "Hoje ou amanhã. Chamamos as diaristas das 7h às 21h30." },
+        { title: "Veja quem pode ir", text: "Cada diarista diz a que horas chega, e você escolhe quem vai." },
+        { title: "Combine no WhatsApp", text: "Bairro, tamanho da casa e preço vocês combinam direto." },
+      ])}`,
+      `<p><a href="/pedir">Quero escolher outro dia e comparar preços</a></p>`,
+    ]);
+  }
   if (key === "souDiarista") {
     return (
       readyHeader(false, "Mais faxinas, com preço justo.", "Trabalhe como diarista em São Paulo. Os primeiros dias são grátis.", "/comecar", "Começar grátis") +
